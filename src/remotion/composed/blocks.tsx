@@ -21,6 +21,7 @@ export interface BlockContext {
   accent: (i: number) => string;
   /** Mid tone of the backdrop, used for icon tiles. */
   tone: string;
+  cardTheme?: string;
 }
 
 const GOOD = '#5cf2a8';
@@ -132,15 +133,52 @@ const Shell: React.FC<{ t: Timed; rect: Rect; children: React.ReactNode }> = ({ 
 };
 
 /** A soft panel behind text-heavy blocks so they read on any backdrop. */
-const panel = (ctx: BlockContext, themePalette?: LegoThemePalette): React.CSSProperties => ({
-  background: themePalette
-    ? (ctx.palette.light ? themePalette.bg : themePalette.darkBg)
-    : (ctx.palette.light ? 'rgba(255,255,255,0.55)' : 'rgba(20,4,58,0.45)'),
-  border: themePalette ? `2.5px solid ${themePalette.border}` : undefined,
-  borderRadius: 28,
-  padding: '18px 28px',
-  boxShadow: themePalette ? themePalette.glow : '0 10px 0 rgba(0,0,0,0.12)',
-});
+const panel = (ctx: BlockContext, themePalette?: LegoThemePalette): React.CSSProperties => {
+  if (themePalette) {
+    return {
+      background: ctx.palette.light ? themePalette.bg : themePalette.darkBg,
+      border: `2.5px solid ${themePalette.border}`,
+      borderRadius: 28,
+      padding: '18px 28px',
+      boxShadow: themePalette.glow,
+    };
+  }
+  if (ctx.cardTheme === 'contrast') {
+    return {
+      background: ctx.palette.light ? 'rgba(255,255,255,0.95)' : 'rgba(10,4,34,0.92)',
+      border: `2.5px solid ${ctx.accent(0)}`,
+      borderRadius: 28,
+      padding: '18px 28px',
+      boxShadow: `0 0 32px ${ctx.accent(0)}44, 0 14px 32px rgba(0,0,0,0.45)`,
+    };
+  }
+  if (ctx.cardTheme === 'glass') {
+    return {
+      background: ctx.palette.light ? 'rgba(255,255,255,0.48)' : 'rgba(255,255,255,0.1)',
+      backdropFilter: 'blur(20px)',
+      border: '1.5px solid rgba(255,255,255,0.38)',
+      borderRadius: 28,
+      padding: '18px 28px',
+      boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.35), 0 12px 28px rgba(0,0,0,0.22)',
+    };
+  }
+  if (ctx.cardTheme === 'light') {
+    return {
+      background: ctx.palette.light ? 'rgba(255,251,235,0.94)' : 'rgba(255,255,255,0.24)',
+      backdropFilter: 'blur(16px)',
+      border: '1.5px solid rgba(255,255,255,0.58)',
+      borderRadius: 28,
+      padding: '18px 28px',
+      boxShadow: 'inset 0 0 24px rgba(255,255,255,0.16), 0 12px 28px rgba(0,0,0,0.25)',
+    };
+  }
+  return {
+    background: ctx.palette.light ? 'rgba(255,255,255,0.55)' : 'rgba(20,4,58,0.45)',
+    borderRadius: 28,
+    padding: '18px 28px',
+    boxShadow: '0 10px 0 rgba(0,0,0,0.12)',
+  };
+};
 
 const shadow = (ctx: BlockContext) => (ctx.palette.light ? '0 3px 0 rgba(42,27,94,0.12)' : '0 5px 0 rgba(0,0,0,0.25)');
 

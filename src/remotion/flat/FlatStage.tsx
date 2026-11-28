@@ -3,6 +3,7 @@ import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion'
 import { Backdrop } from './Backdrop';
 import { FLAT_FONT, FlatAmbience, paletteFor } from './theme';
 import { arrivalTransform, useVariation, useVisualTheme } from './variation';
+import { useLegoScene } from '../lego/LegoBlock';
 import './flat-stage.css';
 
 /**
@@ -18,13 +19,16 @@ export const FlatStage: React.FC<{
   ambience: FlatAmbience;
   /** Layout and padding classes from the template's former outer frame. */
   className?: string;
+  cardTheme?: string;
   children: React.ReactNode;
-}> = ({ ambience, className = '', children }) => {
+}> = ({ ambience, className = '', cardTheme: propCardTheme, children }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const arrive = spring({ frame, fps, config: { damping: 200 }, durationInFrames: 22 });
   const variation = useVariation();
   const theme = useVisualTheme();
+  const { scene } = useLegoScene();
+  const resolvedCardTheme = propCardTheme || (scene as any)?.cardTheme || 'dark';
   const palette = paletteFor(ambience, variation.hueShift, theme);
 
   return (
@@ -34,6 +38,7 @@ export const FlatStage: React.FC<{
       </AbsoluteFill>
       <div
         data-theme={theme}
+        data-card-theme={resolvedCardTheme}
         className={`flat-stage relative w-full h-full overflow-hidden select-none ${className}`}
         style={{
           fontFamily: FLAT_FONT,

@@ -3,7 +3,7 @@ import { useCurrentFrame } from 'remotion';
 import { FLAT_FONT, mix, shade } from './theme';
 import { Float, PopIn } from './motion';
 import { resolveStemIcon } from './stemIcons';
-import { useCurrentLegoPiece } from '../lego/LegoBlock';
+import { useCurrentLegoPiece, useLegoScene } from '../lego/LegoBlock';
 
 /**
  * One STEM object in flat-explainer dress: a solid two-tone shape hovering
@@ -23,38 +23,78 @@ export const LabelTag: React.FC<{ text: string; color: string; size?: number; po
   color,
   size = 26,
   pointer = true,
-}) => (
-  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-    <div
-      style={{
-        fontFamily: FLAT_FONT,
-        fontWeight: 800,
-        fontSize: `var(--lego-font-size, ${size}px)`,
-        lineHeight: 1.15,
-        color: readableOn(color),
-        background: `var(--lego-accent-solid, ${color})`,
-        padding: `${size * 0.22}px ${size * 0.6}px`,
-        borderRadius: size * 0.32,
-        boxShadow: `0 ${size * 0.14}px 0 ${shade(color, -0.35)}`,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {text}
-    </div>
-    {pointer ? (
+}) => {
+  const { scene } = useLegoScene();
+  const pieceCtx = useCurrentLegoPiece();
+  const activeColor = pieceCtx.solidColor || color;
+  const cardTheme = (scene as any)?.cardTheme || 'dark';
+
+  const isContrast = cardTheme === 'contrast';
+  const isGlass = cardTheme === 'glass';
+  const isLight = cardTheme === 'light';
+
+  const bg = isContrast
+    ? 'rgba(10, 4, 32, 0.94)'
+    : isGlass
+    ? 'rgba(255, 255, 255, 0.16)'
+    : isLight
+    ? 'rgba(255, 253, 247, 0.94)'
+    : `var(--lego-accent-solid, ${activeColor})`;
+
+  const textColor = isContrast
+    ? activeColor
+    : isGlass
+    ? '#ffffff'
+    : isLight
+    ? '#1e1b4b'
+    : readableOn(activeColor);
+
+  const border =
+    isContrast || isGlass || isLight
+      ? `2.5px solid ${activeColor}`
+      : undefined;
+
+  const boxShadow = isContrast
+    ? `0 0 24px ${activeColor}66, 0 ${size * 0.14}px 0 ${shade(activeColor, -0.45)}`
+    : isGlass
+    ? `inset 0 1px 1px rgba(255,255,255,0.45), 0 8px 20px rgba(0,0,0,0.22)`
+    : `0 ${size * 0.14}px 0 ${shade(activeColor, -0.35)}`;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div
         style={{
-          width: 0,
-          height: 0,
-          marginTop: size * 0.12,
-          borderLeft: `${size * 0.3}px solid transparent`,
-          borderRight: `${size * 0.3}px solid transparent`,
-          borderTop: `${size * 0.32}px solid ${shade(color, -0.35)}`,
+          fontFamily: FLAT_FONT,
+          fontWeight: 800,
+          fontSize: `var(--lego-font-size, ${size}px)`,
+          lineHeight: 1.15,
+          color: textColor,
+          background: bg,
+          border,
+          backdropFilter: isGlass ? 'blur(14px)' : undefined,
+          padding: `${size * 0.22}px ${size * 0.6}px`,
+          borderRadius: size * 0.32,
+          boxShadow,
+          whiteSpace: 'nowrap',
         }}
-      />
-    ) : null}
-  </div>
-);
+      >
+        {text}
+      </div>
+      {pointer ? (
+        <div
+          style={{
+            width: 0,
+            height: 0,
+            marginTop: size * 0.12,
+            borderLeft: `${size * 0.3}px solid transparent`,
+            borderRight: `${size * 0.3}px solid transparent`,
+            borderTop: `${size * 0.32}px solid ${shade(activeColor, -0.35)}`,
+          }}
+        />
+      ) : null}
+    </div>
+  );
+};
 
 /**
  * Isometric hexagon tile. The tile takes the scene's own tone so it sits in

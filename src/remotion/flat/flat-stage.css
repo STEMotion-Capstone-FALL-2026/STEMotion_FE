@@ -412,6 +412,66 @@
 .flat-stage[data-theme="daylight"] svg text[fill="#ffffff"] { fill: #0f172a; }
 
 /* ============================================================================
+ * Scene-wide Card Tone Overrides ([data-card-theme="contrast" | "glass" | "light"])
+ * Applies consistently to ALL cards in the scene (primary and secondary cards).
+ * Placed before [data-lego-theme] so individual Lego block colors still override.
+ * ============================================================================ */
+
+/* 1. ĐẬM NÉT (contrast): Deep high-opacity cards, 2px glowing border, strong shadow */
+.flat-stage[data-card-theme="contrast"] .rounded-2xl,
+.flat-stage[data-card-theme="contrast"] .rounded-xl {
+  background-color: var(--fs-panel-strong, rgba(10, 2, 34, 0.94));
+  background-image: none;
+  border-width: 2px;
+  border-color: var(--fs-border-strong, rgba(165, 180, 252, 0.85));
+  box-shadow: 0 0 36px rgba(99, 102, 241, 0.32), 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+.flat-stage[data-theme="daylight"][data-card-theme="contrast"] .rounded-2xl,
+.flat-stage[data-theme="daylight"][data-card-theme="contrast"] .rounded-xl {
+  background-color: #ffffff;
+  border-width: 2.5px;
+  border-color: #4338ca;
+  box-shadow: 0 16px 36px rgba(30, 27, 75, 0.16), 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+/* 2. KÍNH MỜ (glass): Frosted translucent glass with specular white rim */
+.flat-stage[data-card-theme="glass"] .rounded-2xl,
+.flat-stage[data-card-theme="glass"] .rounded-xl {
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(22px) saturate(140%);
+  border-width: 1.5px;
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 14px 34px rgba(0, 0, 0, 0.24);
+}
+.flat-stage[data-theme="daylight"][data-card-theme="glass"] .rounded-2xl,
+.flat-stage[data-theme="daylight"][data-card-theme="glass"] .rounded-xl {
+  background-color: rgba(255, 255, 255, 0.48);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.32) 100%);
+  backdrop-filter: blur(20px);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 12px 28px rgba(15, 23, 42, 0.06);
+}
+
+/* 3. SÁNG NHẸ (light): Luminous lifted pastel-tinted card surface */
+.flat-stage[data-card-theme="light"] .rounded-2xl,
+.flat-stage[data-card-theme="light"] .rounded-xl {
+  background-color: rgba(255, 255, 255, 0.22);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.12) 100%);
+  backdrop-filter: blur(16px);
+  border-width: 1.5px;
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.16), 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+.flat-stage[data-theme="daylight"][data-card-theme="light"] .rounded-2xl,
+.flat-stage[data-theme="daylight"][data-card-theme="light"] .rounded-xl {
+  background-color: #fffbeb;
+  background-image: linear-gradient(135deg, #fffdf7 0%, #fef3c7 100%);
+  border-color: #f59e0b;
+  box-shadow: 0 12px 28px rgba(217, 119, 6, 0.12);
+}
+
+/* ============================================================================
  * Per-LegoBlock Accent Theme Overrides ([data-lego-theme])
  * Synchronously recolors both the card/frame AND the inner content (formulas,
  * titles, badges, step labels, checkmarks, and body text) when a Producer

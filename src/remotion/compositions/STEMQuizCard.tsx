@@ -14,6 +14,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
   explanation = 'Ghi nhớ bản chất quy luật để suy luận chính xác.',
   customFontSize,
   cardScale: userCardScale = 1.0,
+  cardTheme = 'dark',
   cardWidth = 'standard',
 }) => {
   const safeOptions = Array.isArray(options) && options.length > 0 ? options : [
@@ -53,7 +54,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
   const isAnswerRevealed = frame >= answerRevealFrame;
 
   return (
-    <FlatStage ambience="cell" className="flex flex-col justify-between p-16">
+    <FlatStage ambience="cell" cardTheme={cardTheme} className="flex flex-col justify-between p-16">
 
       {/* Header */}
       <LegoBlock id="header" label="Tiêu đề Câu hỏi" kind="title" className="relative z-10">

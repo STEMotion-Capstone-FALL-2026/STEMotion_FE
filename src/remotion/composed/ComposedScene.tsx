@@ -25,6 +25,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
   blocks,
   narration = '',
   durationInFrames = 240,
+  cardTheme = 'dark',
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -41,6 +42,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
     palette,
     accent: (i) => accentAt(i + variation.accentShift, theme),
     tone: palette.light ? palette.sky[2] : palette.sky[1],
+    cardTheme,
   };
 
   return (

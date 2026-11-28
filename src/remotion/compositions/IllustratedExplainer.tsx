@@ -525,6 +525,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
   durationInFrames = 180,
   customFontSize,
   cardScale,
+  cardTheme = 'dark',
   id,
 }) => {
   const frame = useCurrentFrame();
@@ -533,8 +534,44 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
   const theme = useVisualTheme();
   const accent: Accent = (i) => accentAt(i + variation.accentShift, theme);
   const palette = paletteFor(ambience, variation.hueShift, theme);
-  // Tiles sit in the scene's own tone: the mid tone on dark fields, the edge tone on light ones.
-  const tone = palette.light ? palette.sky[2] : palette.sky[1];
+  // Tiles sit in the scene's own tone, adjusted by cardTheme (Mặc Định / Đậm Nét / Kính Mờ / Sáng Nhẹ).
+  const baseTone = palette.light ? palette.sky[2] : palette.sky[1];
+  const tone =
+    cardTheme === 'contrast'
+      ? shade(baseTone, -0.45)
+      : cardTheme === 'light'
+      ? shade(baseTone, 0.42)
+      : cardTheme === 'glass'
+      ? shade(baseTone, 0.2)
+      : baseTone;
+  const headerBannerStyle: React.CSSProperties =
+    cardTheme === 'contrast'
+      ? {
+          background: palette.light ? 'rgba(255, 255, 255, 0.95)' : 'rgba(10, 4, 32, 0.9)',
+          border: `2.5px solid ${accent(0)}`,
+          borderRadius: 28,
+          padding: '20px 36px',
+          boxShadow: `0 0 36px ${accent(0)}44, 0 16px 36px rgba(0,0,0,0.45)`,
+        }
+      : cardTheme === 'glass'
+      ? {
+          background: palette.light ? 'rgba(255, 255, 255, 0.48)' : 'rgba(255, 255, 255, 0.1)',
+          backdropFilter: 'blur(20px)',
+          border: '1.5px solid rgba(255, 255, 255, 0.38)',
+          borderRadius: 28,
+          padding: '20px 36px',
+          boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.35), 0 14px 32px rgba(0,0,0,0.22)',
+        }
+      : cardTheme === 'light'
+      ? {
+          background: palette.light ? 'rgba(255, 251, 235, 0.94)' : 'rgba(255, 255, 255, 0.24)',
+          backdropFilter: 'blur(16px)',
+          border: '1.5px solid rgba(255, 255, 255, 0.58)',
+          borderRadius: 28,
+          padding: '20px 36px',
+          boxShadow: 'inset 0 0 24px rgba(255,255,255,0.18), 0 14px 32px rgba(0,0,0,0.25)',
+        }
+      : {};
   // Each scene arrives by pulling back out of a slight zoom instead of a hard cut.
   const arrive = spring({ frame, fps, config: { damping: 200 }, durationInFrames: 22 });
   const safeIcons: Icons =
@@ -603,7 +640,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
         </CameraDrift>
       </AbsoluteFill>
 
-      <div style={{ position: 'absolute', top: 64, zIndex: 20, ...headlineBox }}>
+      <div style={{ position: 'absolute', top: 64, zIndex: 20, ...headlineBox, ...headerBannerStyle }}>
         <LegoBlock
           id="headline"
           label="Tiêu đề Minh họa (Headline)"
