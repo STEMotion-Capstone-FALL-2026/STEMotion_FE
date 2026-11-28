@@ -68,6 +68,10 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
   const activeProject = useRef(script.id);
   activeProject.current = script.id;
   useEffect(() => {
+    setYtUnavailable(false);
+    setYtError(null);
+  }, [isOpen, script.id]);
+  useEffect(() => {
     setEmbedCode(null); setPublished(false); setInlineError(null);
     setYoutubeOn(false); setYtForm(initialYouTubeForm(script.title)); setYtError(null); setYtResult(null); setYtRetrying(false);
   }, [script.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -203,7 +207,9 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           <button onClick={onClose} disabled={busy} aria-label="Đóng"><X size={20} /></button>
         </div>
         <p className="text-sm text-slate-600">Trạng thái: {script.videoStatus}. File tải xuống là video đã kết xuất trên máy chủ.</p>
-        {artifact&&<div className="text-sm space-y-1"><p>Trạng thái video: {integrityLabel(artifact.integrity)} · {freshnessLabel(artifact.freshness)} · nội dung chưa thẩm định</p>
+        {artifact&&<div className="text-sm space-y-1"><p>Trạng thái video: {integrityLabel(artifact.integrity)} · {freshnessLabel(artifact.freshness)}</p>
+          {artifact.verificationStatus === 'UNVERIFIED' && <p>Hồ sơ STEM chưa được thẩm định chuyên môn.</p>}
+          {artifact.verificationStatus === 'LEGACY_UNMAPPED' && <p>Video cũ chưa có liên kết với hồ sơ STEM.</p>}
           {artifact.reasons.map(reason=><p key={reason}>{reasonLabel(reason)}</p>)}
           {artifact.publishEligibility.requiresLegacyAcknowledgement&&artifact.integrity!=='MISMATCH'&&<label><input type="checkbox" checked={acknowledged} onChange={event=>setAcknowledged(event.target.checked)}/>Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM.</label>}
         </div>}

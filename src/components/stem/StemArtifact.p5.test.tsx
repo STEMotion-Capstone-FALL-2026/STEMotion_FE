@@ -16,6 +16,16 @@ beforeEach(()=>{vi.spyOn(client,'getArtifactStatus').mockResolvedValue(status())
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 const modal=()=>render(<PublishModal isOpen canPublish script={script} onClose={()=>{}} onNotify={()=>{}}/>);
 
+it.each([
+ ['UNVERIFIED', 'Hồ sơ STEM chưa được thẩm định chuyên môn.'],
+ ['LEGACY_UNMAPPED', 'Video cũ chưa có liên kết với hồ sơ STEM.'],
+] as const)('labels STEM provenance independently of clip approval: %s', async (verificationStatus, label) => {
+ vi.mocked(client.getArtifactStatus).mockResolvedValue(status({verificationStatus}));
+ modal();
+ expect(await screen.findByText(label)).toBeTruthy();
+ expect(screen.queryByText(/· nội dung chưa thẩm định/)).toBeNull();
+});
+
 it('requires explicit unverified acknowledgement and sends exact artifact preconditions',async()=>{
  const publish=vi.spyOn(publicationService,'publishInternal').mockResolvedValue({id:'publication',projectId:script.id,lmsEmbedCode:null,youtubeUrl:null,publishedAt:'TEST_ONLY'});
  modal();const ack=await screen.findByRole('checkbox');const button=screen.getByRole('button',{name:/Xuất bản vào thư viện/});

@@ -230,10 +230,13 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const fullInputProps = useMemo(() => ({ script }), [script]);
+  const previewWorkspaceId = script.workspaceId && script.visualTheme && script.visualTheme !== 'default'
+    ? `${script.workspaceId}::${script.visualTheme}`
+    : script.workspaceId;
+  const fullInputProps = useMemo(() => ({ script: { ...script, workspaceId: previewWorkspaceId } }), [script, previewWorkspaceId]);
   const singleInputProps = useMemo(
-    () => ({ scene: selectedScene, workspaceId: script.workspaceId }),
-    [selectedScene, script.workspaceId]
+    () => ({ scene: selectedScene, workspaceId: previewWorkspaceId }),
+    [selectedScene, previewWorkspaceId]
   );
 
   // Seek player to active scene's settled frame when switching mode or scene so all Lego blocks are visible

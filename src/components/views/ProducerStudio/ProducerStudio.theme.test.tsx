@@ -1,0 +1,29 @@
+import type { ComponentProps } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { ProducerStudio } from './ProducerStudio';
+import { reviewService } from '../../../services';
+
+vi.mock('../../../hooks/useEditLease', () => ({ useEditLease: () => ({ canEdit: true }) }));
+vi.mock('../../RemotionPlayerWrapper', () => ({
+  RemotionPlayerWrapper: ({ script }: { script: { visualTheme: string } }) =>
+    <output aria-label="Player theme">{script.visualTheme}</output>,
+}));
+vi.mock('../../stem/StemReadOnlySummary', () => ({ StemReadOnlySummary: () => null }));
+vi.mock('./SceneListColumn', () => ({ SceneListColumn: () => null }));
+vi.mock('./SceneInspector', () => ({ SceneInspector: () => null }));
+
+it('reflects a reloaded composition in both the selector and preview after a local choice', () => {
+  vi.spyOn(reviewService, 'getReviewHistory').mockResolvedValue([]);
+  const scene = { id: 's', type: 'TITLE_HERO' };
+  const onUpdateTheme = vi.fn();
+  const props = { script: { id: 'p', visualTheme: 'academic', scenes: [scene] },
+    selectedScene: scene, onUpdateTheme } as unknown as ComponentProps<typeof ProducerStudio>;
+  const view = render(<ProducerStudio {...props} />);
+  const selector = screen.getByRole('combobox') as HTMLSelectElement;
+  fireEvent.change(selector, { target: { value: 'cyber' } });
+  expect(onUpdateTheme).toHaveBeenCalledWith('cyber');
+  view.rerender(<ProducerStudio {...props} script={{ ...props.script, visualTheme: 'sunset' }} />);
+  expect(selector.value).toBe('sunset');
+  expect(screen.getByLabelText('Player theme').textContent).toBe('sunset');
+});

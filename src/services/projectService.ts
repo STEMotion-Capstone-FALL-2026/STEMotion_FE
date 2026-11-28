@@ -8,6 +8,7 @@
 
 import { apiClient } from './apiClient';
 import { workspaceService } from './workspaceService';
+import { authService } from './authService';
 import { STEMScript, STEMSubject, SceneData } from '../types/stem';
 
 export interface CreateProjectPayload {
@@ -24,7 +25,7 @@ export interface CreateProjectPayload {
 export const projectService = {
   /** Scripts of the active workspace, optionally narrowed by subject. */
   async getProjects(filterSubject?: STEMSubject): Promise<STEMScript[]> {
-    const workspaceId = await workspaceService.resolveActiveWorkspaceId();
+    const workspaceId = await workspaceService.resolveActiveWorkspaceId(authService.getCurrentUser().systemRole === 'ADMIN' ? 'all' : 'mine');
     if (!workspaceId) return [];
     const list = await apiClient.get<STEMScript[]>(`/workspaces/${workspaceId}/scripts`);
     return filterSubject ? list.filter((p) => p.subject === filterSubject) : list;
@@ -43,7 +44,8 @@ export const projectService = {
   },
 
   async createProject(payload: CreateProjectPayload): Promise<STEMScript> {
-    const workspaceId = await workspaceService.resolveActiveWorkspaceId();
+    const workspaceId = await workspaceService.resolveActiveWorkspaceId(authService.getCurrentUser().systemRole === 'ADMIN' ? 'all' : 'mine');
+    if (!workspaceId) throw new Error('Chưa có workspace để tạo dự án.');
     return apiClient.post<STEMScript>(`/workspaces/${workspaceId}/scripts`, {
       title: payload.title,
       subject: payload.subject,

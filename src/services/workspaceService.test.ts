@@ -58,6 +58,18 @@ describe('workspaceService', () => {
     expect(activeId).toBe('ws-2');
   });
 
+  it('resolves an Admin selection outside their own memberships', async () => {
+    const all = vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'B', name: 'B', membersCount: 0, activeProjects: 0 },
+    ]);
+    const mine = vi.spyOn(workspaceService, 'getMyWorkspaces');
+    workspaceService.setActiveWorkspaceId('B');
+    await expect(workspaceService.resolveActiveWorkspaceId('all')).resolves.toBe('B');
+    expect(all).toHaveBeenCalledOnce();
+    expect(mine).not.toHaveBeenCalled();
+    expect(workspaceService.getCachedWorkspaceId()).toBe('B');
+  });
+
   it('resolveActiveWorkspaceId returns first workspace if cached is absent', async () => {
     const rawWorkspaces = [
       { id: 'ws-1', name: 'Tổ A', membersCount: 1, activeProjects: 0, myRole: 'WRITER', isLeader: false },
@@ -67,6 +79,14 @@ describe('workspaceService', () => {
     const activeId = await workspaceService.resolveActiveWorkspaceId();
 
     expect(activeId).toBe('ws-1');
+  });
+
+  it('keeps the Admin selection when the workspace list is unavailable', async () => {
+    global.fetch = mockJson(503, { message: 'Unavailable' }) as typeof fetch;
+    workspaceService.setActiveWorkspaceId('B');
+    await expect(workspaceService.resolveActiveWorkspaceId('all')).rejects.toMatchObject({ status: 503 });
+    expect(workspaceService.getCachedWorkspaceId()).toBe('B');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('resolveActiveWorkspaceId returns null without calling POST /workspaces when mine is empty', async () => {

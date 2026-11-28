@@ -89,7 +89,8 @@ export function createCompositionSaver(
         } catch (error) {
           saveError = error;
           if(error instanceof ApiError&&error.status===429)cooldownUntil=Date.now()+1000*(error.retryAfterSeconds??error.details?.retryAfterSeconds??60);
-          if(!pending||pending.generation<current.generation)pending=current;
+          // A newer edit may already be queued in chain, leaving pending empty.
+          if (!disposed && current.generation === generation) pending = current;
           if (!disposed) handlers.onError(error);
         }
       });

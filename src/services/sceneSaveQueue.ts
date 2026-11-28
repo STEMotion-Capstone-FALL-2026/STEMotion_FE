@@ -41,9 +41,11 @@ const rateLimitError=(scriptId:string):ApiError|undefined=>{
   return seconds>0?new ApiError('Autosave tạm dừng do giới hạn tần suất.','FE_AUTOSAVE_PAUSED',429,undefined,seconds):undefined;
 };
 const chains = new Map<string, Promise<unknown>>();
+let session = 0;
 
 /** Runs the PUT after every earlier save for the same script has settled. */
 const enqueue = (scriptId: string, scenes: SceneData[]): Promise<STEMScript> => {
+  const owner = session;
   const generation = (generations.get(scriptId) ?? 0) + 1;
   generations.set(scriptId, generation);
   unsaved.add(scriptId);
@@ -52,6 +54,7 @@ const enqueue = (scriptId: string, scenes: SceneData[]): Promise<STEMScript> => 
   const next = previous
     .catch(() => undefined)
     .then(async () => {
+      if (owner !== session) throw new Error('Phiên chỉnh sửa đã kết thúc.');
       const paused=rateLimitError(scriptId);if(paused)throw paused;
       const submitted = scenes.map(scene => ({ ...scene, id: resolveId(scriptId, scene.id) }));
       const baseRevision = draftRevisions.get(scriptId);
@@ -60,6 +63,7 @@ const enqueue = (scriptId: string, scenes: SceneData[]): Promise<STEMScript> => 
         payload.baseRevision = baseRevision;
       }
       const saved = await apiClient.put<STEMScript>(`/scripts/${scriptId}`, payload);
+      if (owner !== session) throw new Error('Phiên chỉnh sửa đã kết thúc.');
       if (typeof saved?.draftRevision === 'number') {
         draftRevisions.set(scriptId, saved.draftRevision);
       }
@@ -84,6 +88,7 @@ const enqueue = (scriptId: string, scenes: SceneData[]): Promise<STEMScript> => 
       });
       return saved;
     }).catch(error => {
+      if (owner !== session) throw error;
       if((error as ApiError)?.status===429)cooldownUntil.set(scriptId,Date.now()+1000*((error as ApiError).retryAfterSeconds??(error as ApiError).details?.retryAfterSeconds??60));
       if (generations.get(scriptId) === generation) lastErrors.set(scriptId, error);
       notify({ scriptId, error });
@@ -101,6 +106,19 @@ const cancelPending = (scriptId: string) => {
 };
 
 export const sceneSaveQueue = {
+  clearSession(): void {
+    session++;
+    timers.forEach(timer => clearTimeout(timer));
+    timers.clear();
+    pending.clear();
+    chains.clear();
+    identities.clear();
+    draftRevisions.clear();
+    generations.clear();
+    cooldownUntil.clear();
+    unsaved.clear();
+    lastErrors.clear();
+  },
   isDirty: (scriptId: string) => unsaved.has(scriptId) || pending.has(scriptId),
   async flush(scriptId: string): Promise<void> {
     const latest = pending.get(scriptId);

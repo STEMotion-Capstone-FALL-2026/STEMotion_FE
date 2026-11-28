@@ -19,6 +19,23 @@ describe('sceneSaveQueue', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('drops debounced and queued edits and ignores a late save after logout', async () => {
+    let finish!: (value: unknown) => void;
+    put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const first = sceneSaveQueue.saveNow('p', scenes('first'));
+    const second = sceneSaveQueue.saveNow('p', scenes('second'));
+    sceneSaveQueue.schedule('other', scenes('pending'));
+    await settle();
+    sceneSaveQueue.clearSession();
+    finish({ draftRevision: 5 });
+    await expect(first).rejects.toThrow();
+    await expect(second).rejects.toThrow();
+    await vi.runAllTimersAsync();
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(sceneSaveQueue.getDraftRevision('p')).toBeUndefined();
+    expect(sceneSaveQueue.isDirty('other')).toBe(false);
+  });
+
   it('coalesces a burst of edits into one save of the latest scenes', async () => {
     put.mockResolvedValue({});
     for (const label of ['a', 'ab', 'abc', 'abcd']) {

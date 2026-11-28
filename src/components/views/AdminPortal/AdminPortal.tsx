@@ -525,12 +525,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     loadSequence.current.users = request;
     setLoadingUsers(true);
     try {
-      const [allUsers, wsList, activeId] = await Promise.all([
-        adminService.getAllUsers(), workspaceService.getAllWorkspaces(), workspaceService.resolveActiveWorkspaceId(),
+      const [allUsers, wsList] = await Promise.all([
+        adminService.getAllUsers(), workspaceService.getAllWorkspaces(),
       ]);
       if (request !== loadSequence.current.users) return;
       setUsers(allUsers); setWorkspaceList(wsList);
       void loadWorkspaceStats(wsList);
+      const activeId = workspaceService.getCachedWorkspaceId();
       const chosenId = activeId && wsList.some(w => w.id === activeId) ? activeId : wsList[0]?.id || '';
       setCurrentWorkspaceId(chosenId);
       const loadedMembers = chosenId ? await workspaceService.getMembers(chosenId) : [];
@@ -607,7 +608,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
 
   const handleQuickAddToWorkspace = actions.wrap(async (user: AdminUserDto) => {
     try {
-      const workspaceId = currentWorkspaceId || (await workspaceService.resolveActiveWorkspaceId());
+      const workspaceId = currentWorkspaceId || (await workspaceService.resolveActiveWorkspaceId('all'));
       if (!workspaceId) return;
       const role = assignmentRoles[user.id];
       if (!role) return;
@@ -635,7 +636,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
   const handleRemoveWorkspaceMember = actions.wrap(async (member: WorkspaceMemberDto) => {
     if (!window.confirm(`Xóa ${member.name} (${member.username || member.googleEmail || member.email || member.id}) khỏi Không gian làm việc hiện tại?`)) return;
     try {
-      const workspaceId = currentWorkspaceId || (await workspaceService.resolveActiveWorkspaceId());
+      const workspaceId = currentWorkspaceId || (await workspaceService.resolveActiveWorkspaceId('all'));
       if (!workspaceId) return;
       await workspaceService.removeMember(workspaceId, member.id);
       setMembers((prev) => prev.filter((m) => m.id !== member.id));

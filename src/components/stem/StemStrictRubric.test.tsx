@@ -273,6 +273,9 @@ describe('Task 5 & 6: Rubric với Fingerprint, Chế độ STRICT và Xử lý 
 describe('Task 2: Graceful Fallback when STEM is Disabled (404 Not Found)', () => {
   it('WriterStudio permits submission without brief when STEM API returns 404', async () => {
     const script = dummyScript({ scriptStatus: 'DRAFT' });
+    vi.spyOn(collabService, 'acquireLease').mockResolvedValue({
+      projectId: script.id, resourceType: 'script-draft', held: false, mine: false, required: false,
+    });
     vi.spyOn(scriptService, 'getStemTarget').mockRejectedValue(new ApiError('Not found', 'NOT_FOUND', 404));
     const submitSpy = vi.spyOn(projectService, 'submitForReview').mockResolvedValue({ ...script, scriptStatus: 'IN_REVIEW' });
     vi.spyOn(projectService, 'getProjectById').mockResolvedValue({ ...script, scriptStatus: 'IN_REVIEW' });
@@ -298,6 +301,7 @@ describe('Task 2: Graceful Fallback when STEM is Disabled (404 Not Found)', () =
 
     // Submit button should succeed
     const submitBtn = screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ });
+    await waitFor(() => expect(submitBtn.matches(':disabled')).toBe(false));
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -306,3 +310,4 @@ describe('Task 2: Graceful Fallback when STEM is Disabled (404 Not Found)', () =
     });
   });
 });
+import { collabService } from '../../services/collabService';

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../services/apiClient';
 import { collabService, Lease, LeaseType } from '../services/collabService';
 
@@ -15,61 +15,67 @@ export interface EditLeaseState {
   retry: () => void;
 }
 
-/**
- * Holds the edit lease of a project's script draft or composition while the studio is open:
- * acquires it, renews it every 30 s and releases it on close. A project created before project
- * roles does not need the lease, but still waits while someone else holds it.
- */
-export function useEditLease(projectId: string | null | undefined, type: LeaseType, enabled = true): EditLeaseState {
-  const [lease, setLease] = useState<Lease | null>(null);
-  const [heldBy, setHeldBy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const holding = useRef(false);
+// Keep releases from an earlier mount ahead of reacquisition of the same resource.
+const pending = new Map<string, Promise<void>>();
+function enqueue(key: string, operation: () => Promise<void>) {
+  const next = (pending.get(key) ?? Promise.resolve()).then(operation);
+  pending.set(key, next);
+  void next.finally(() => { if (pending.get(key) === next) pending.delete(key); });
+}
 
-  const acquire = useCallback(async () => {
-    if (!projectId) return;
-    try {
-      const next = await collabService.acquireLease(projectId, type);
-      holding.current = next.mine;
-      setLease(next);
-      setHeldBy(null);
-      setError(null);
-    } catch (e) {
-      holding.current = false;
-      if (e instanceof ApiError && e.code === 'EDIT_LEASE_HELD') {
-        setHeldBy((e.details?.holderName as string) || 'Một thành viên khác');
-        setError(null);
-      } else if (e instanceof ApiError && e.status === 403) {
-        // Not an editor of this project (e.g. a Reviewer opening it): read-only, no lease to take.
-        setLease(null);
-        setError(null);
-      } else {
-        setError(e instanceof Error ? e.message : 'Không lấy được quyền chỉnh sửa');
-      }
-    }
-  }, [projectId, type]);
+export function useEditLease(projectId: string | null | undefined, type: LeaseType, enabled = true): EditLeaseState {
+  const [attempt, setAttempt] = useState(0);
+  const session = useMemo(() => ({ projectId, type, enabled, attempt }), [projectId, type, enabled, attempt]);
+  const [result, setResult] = useState<{
+    session: typeof session; lease: Lease | null; heldBy: string | null; error: string | null;
+  } | null>(null);
 
   useEffect(() => {
-    if (!projectId || !enabled) return;
-    let stopped = false;
-    void acquire();
-    const timer = window.setInterval(() => { if (!stopped) void acquire(); }, LEASE_RENEW_MS);
-    const release = () => {
-      if (holding.current) {
-        holding.current = false;
-        void collabService.releaseLease(projectId, type).catch(() => undefined);
+    if (!session.projectId || !session.enabled) return;
+    const id = session.projectId;
+    const key = session.type + ':' + id;
+    let active = true;
+    let mine = false;
+    let timer: number;
+    const acquire = () => enqueue(key, async () => {
+      if (!active) return;
+      try {
+        const lease = await collabService.acquireLease(id, session.type);
+        mine = lease.mine;
+        if (active) setResult({ session, lease, heldBy: null, error: null });
+      } catch (e) {
+        if (active) {
+          const held = e instanceof ApiError && e.code === 'EDIT_LEASE_HELD';
+          setResult({ session, lease: null, heldBy: held ? e.details?.holderName || 'Một thành viên khác' : null,
+            error: held ? null : e instanceof Error ? e.message : 'Không lấy được quyền chỉnh sửa' });
+        }
       }
+      if (active) timer = window.setTimeout(acquire, LEASE_RENEW_MS);
+    });
+    acquire();
+    const stop = () => {
+      if (!active) return;
+      active = false;
+      window.clearTimeout(timer);
+      enqueue(key, async () => {
+        if (mine) await collabService.releaseLease(id, session.type).catch(() => undefined);
+      });
     };
-    window.addEventListener('beforeunload', release);
+    window.addEventListener('pagehide', stop);
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) setAttempt(a => a + 1);
+    };
+    window.addEventListener('pageshow', resume);
     return () => {
-      stopped = true;
-      window.clearInterval(timer);
-      window.removeEventListener('beforeunload', release);
-      release();
+      window.removeEventListener('pageshow', resume);
+      window.removeEventListener('pagehide', stop);
+      stop();
     };
-  }, [projectId, type, enabled, acquire, attempt]);
+  }, [session]);
 
-  const canEdit = !heldBy && (lease ? lease.mine || !lease.required : true);
-  return { canEdit, heldBy, lease, error, retry: () => setAttempt(a => a + 1) };
+  const current = result?.session === session ? result : null;
+  const lease = current?.lease ?? null;
+  const canEdit = Boolean(lease && (lease.mine || (!lease.required && !lease.held)));
+  return { canEdit, heldBy: current?.heldBy ?? null, lease, error: current?.error ?? null,
+    retry: () => setAttempt(a => a + 1) };
 }

@@ -49,6 +49,7 @@ export interface ProductionDraftInfo {
 }
 
 interface ProducerStudioProps {
+  loadingComposition?: boolean;
   script: STEMScript;
   production?: ProductionDraftInfo;
   selectedScene: SceneData;
@@ -106,6 +107,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   onUpdateTheme,
   onSyncDurations,
   isSyncingDurations = false,
+  loadingComposition = false,
   isSubmittingForReview = false,
   showToast,
 }) => {
@@ -113,10 +115,10 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   // sent back to production keeps its old URL but must be rendered again.
   const retryActions = useActionGuard();
   const status = script.videoStatus;
-  const statusEditable = Boolean(production) && !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED');
+  const statusEditable = !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED');
   const lease = useEditLease(script.id, 'composition', statusEditable && Boolean(script.id));
   const isLocked = Boolean(
-    isSyncingDurations || isSubmittingForReview ||
+    loadingComposition || isSyncingDurations || isSubmittingForReview ||
     (statusEditable && !lease.canEdit) ||
     (production && !production.editable) ||
     status === 'IN_QA' ||
@@ -125,6 +127,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   );
   const lockReason = statusEditable && lease.heldBy
     ? `${lease.heldBy} đang chỉnh bản dựng này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình dựng (chậm nhất 90 giây sau khi họ rời đi).`
+    : statusEditable && lease.error ? lease.error
     : isSubmittingForReview
     ? 'Đang lưu và gửi bản dựng. Vui lòng chờ trước khi chỉnh sửa.'
     : isSyncingDurations
@@ -177,43 +180,12 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     };
   }, [script.id, script.videoStatus]);
 
-  const [selectedTheme, setSelectedTheme] = useState<VisualTheme>(
-    () => ((script as any).visualTheme as VisualTheme) || 'default'
-  );
-
-  // Sync selectedTheme when the composition loads from the server for this project.
-  // Only apply the server value if the user has NOT yet made a local theme selection
-  // for this project session — prevents the race where GET /composition resolves after
-  // the user already picked a theme and overwrites their choice.
-  const themeOverriddenByUser = React.useRef(false);
-  const lastSyncedScriptId = React.useRef(script.id);
-  useEffect(() => {
-    if (script.id !== lastSyncedScriptId.current) {
-      // Project changed — reset flag so the incoming server value is accepted.
-      themeOverriddenByUser.current = false;
-      lastSyncedScriptId.current = script.id;
-    }
-    if (!themeOverriddenByUser.current) {
-      const incoming = ((script as any).visualTheme as VisualTheme) || 'default';
-      setSelectedTheme(incoming);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [script.id, (script as any).visualTheme]);
+  const selectedTheme = script.visualTheme ?? 'default';
 
   const handleSelectTheme = (themeId: VisualTheme) => {
     if (isLocked) {
       showToast?.(lockReason, 'warn');
       return;
-    }
-    // Mark that the user has actively chosen a theme for this session so that
-    // a late-arriving GET /composition response does not overwrite the selection.
-    themeOverriddenByUser.current = true;
-    setSelectedTheme(themeId);
-    (script as any).visualTheme = themeId;
-    // Embed theme seed suffix into workspaceId so RemotionPlayer picks up variation if workspace is present
-    if (script.workspaceId) {
-      const baseWorkspace = script.workspaceId.split('::')[0];
-      script.workspaceId = themeId === 'default' ? baseWorkspace : `${baseWorkspace}::${themeId}`;
     }
     onUpdateTheme?.(themeId);
     showToast?.(`Đã áp dụng phong cách hình ảnh: ${THEME_OPTIONS.find(t => t.id === themeId)?.name}`, 'info');
@@ -445,6 +417,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             <div className="text-xs">
               <span className="font-bold text-amber-950">Chế độ xem (Chỉ đọc): </span>
               <span className="text-amber-900 font-medium">{lockReason}</span>
+              {statusEditable && (lease.error || lease.heldBy) && <button type="button" onClick={lease.retry} className="ml-2 underline">Thử lại</button>}
             </div>
           </div>
           {status === 'IN_QA' && (

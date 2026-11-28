@@ -6,9 +6,17 @@ import { apiClient, authService, workspaceService, projectService, reviewService
 
 // Keep App's real state, services, saver and modal; substitute only heavy view presentation.
 vi.mock('./components/layout/HeaderNav', () => ({ HeaderNav: (p: any) => <><button onClick={p.onOpenCreateProjectModal}>Create project</button><button onClick={p.onNavigateToDashboard}>Dashboard</button></> }));
-vi.mock('./components/views/ProjectDashboard/ProjectDashboardView', () => ({ ProjectDashboardView: (p: any) => <button onClick={() => p.onSelectProject(p.scripts[0]?.id)}>Open project</button> }));
+vi.mock('./components/LoginScreen', () => ({ LoginScreen: (p: any) => <button onClick={p.onAuthenticated}>Login</button> }));
+vi.mock('./components/views/ProjectDashboard/ProjectDashboardView', () => ({ ProjectDashboardView: (p: any) => <>
+  <button onClick={() => p.onSelectProject(p.scripts[0]?.id)}>Open project</button>
+  <button onClick={() => p.onScopeChange('MINE')}>Mine</button>
+  <button onClick={() => p.onScopeChange('WORKSPACE')}>Workspace</button>
+  <output aria-label="projects">{p.scripts.map((s: any) => s.title).join(',')}</output>
+</> }));
 vi.mock('./components/views/ProducerStudio/ProducerStudio', () => ({ ProducerStudio: (p: any) => <div>
   <span>{p.script.scenes[0]?.title}</span>
+  <output aria-label="Preview theme">{p.script.visualTheme}</output>
+  <button onClick={() => p.onUpdateTheme('cyber')}>Choose cyber</button>
   <button onClick={() => p.updateSceneProperty((s: any) => ({ ...s, title: 'Unsaved edit' }))}>Edit scene</button>
   <button disabled={p.isSyncingDurations || p.isSubmittingForReview} onClick={p.onSyncDurations}>Sync</button>
   <button disabled={p.isSyncingDurations || p.isSubmittingForReview} onClick={p.onSubmitForReview}>Submit video</button>
@@ -37,6 +45,38 @@ async function openProducer() {
   await screen.findByText('Saved draft');
 }
 describe('App UX workflow integration', () => {
+  it('opens a fresh dashboard after session expiry and a new login', async () => {
+    await openProducer();
+    act(() => { window.dispatchEvent(new CustomEvent('stemotion:unauthorized')); });
+    vi.mocked(projectService.getProjects).mockResolvedValue([{ ...project, id: 'other', title: 'New account project' }]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Login' }));
+    await screen.findByText('New account project');
+    expect(screen.queryByText('Saved draft')).toBeNull();
+  });
+
+  it('keeps the latest scope when an older list arrives last', async () => {
+    let finish!: (list: typeof project[]) => void;
+    vi.spyOn(projectService, 'getMyScripts').mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    render(<App />);
+    await screen.findByText('Project');
+    fireEvent.click(screen.getByRole('button', { name: 'Mine' }));
+    vi.mocked(projectService.getProjects).mockResolvedValue([{ ...project, title: 'Workspace result' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Workspace' }));
+    await screen.findByText('Workspace result');
+    await act(async () => finish([{ ...project, title: 'Old result' }]));
+    expect(screen.getByLabelText('projects').textContent).toBe('Workspace result');
+  });
+  it('uses the reloaded theme after discarding a conflicting local selection', async () => {
+    vi.spyOn(apiClient, 'put').mockRejectedValue(Object.assign(new Error('conflict'), { code: 'STALE_REVISION' }));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await openProducer();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose cyber' }));
+    expect(screen.getByLabelText('Preview theme').textContent).toBe('cyber');
+    vi.mocked(compositionService.get).mockResolvedValue({ ...draft, visualTheme: null, revision: 2 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải bản dựng mới nhất' }, { timeout: 5000 }));
+    await waitFor(() => expect(screen.getByLabelText('Preview theme').textContent).toBe('default'));
+    await screen.findByText('Saved draft');
+  });
   it('does not replace an unsaved project when creating another project', async () => {
     vi.spyOn(apiClient, 'put').mockRejectedValue(new Error('Save failed'));
     const create = vi.spyOn(projectService, 'createProject');

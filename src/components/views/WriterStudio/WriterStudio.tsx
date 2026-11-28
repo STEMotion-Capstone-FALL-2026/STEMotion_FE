@@ -489,6 +489,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
   return (
     <section aria-busy={isSubmitting} className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
       <fieldset disabled={isSubmitting || isSyncingDurations} className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden border-0 p-0 m-0">
+      {statusAllowsEdit && lease.error && <p role="alert" className="bg-amber-50 p-3 text-sm text-amber-900">{lease.error} <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
       {statusAllowsEdit && lease.heldBy && <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">{lease.heldBy} đang chỉnh sửa kịch bản này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình soạn (chậm nhất 90 giây sau khi họ rời đi). <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
       {!statusAllowsEdit && <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">Kịch bản đã gửi duyệt hoặc được khóa xuất bản. Bạn vẫn có thể xem nội dung và góp ý; chỉ chỉnh sửa sau khi Reviewer yêu cầu sửa lại.</p>}
       {commentsError && <div role="alert" className="bg-amber-50 p-3 text-sm"><p>{commentsError}</p><button onClick={() => void fetchComments()} className="underline">Tải lại góp ý</button></div>}
@@ -557,7 +558,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
           {/* Nút gửi sang Reviewer (Bước 1 -> Bước 2) */}
           <button
             onClick={mutations.wrap(async () => {
-              if (isSubmitting) return;
+              if (isSubmitting || !canEdit) return;
               setIsSubmitting(true);
               try {
                 await sceneSaveQueue.saveNow(script.id,script.scenes);
@@ -592,7 +593,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 setIsSubmitting(false);
               }
             })}
-            disabled={isSubmitting || !['DRAFT', 'CHANGE_REQUESTED'].includes(script.scriptStatus)}
+            disabled={isSubmitting || !canEdit}
             className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-xs flex items-center space-x-1.5"
           >
             <Send className="w-3.5 h-3.5" />

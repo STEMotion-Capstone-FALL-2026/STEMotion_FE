@@ -61,13 +61,21 @@ const EMPTY_SCRIPT: STEMScript = {
 };
 
 export default function App() {
-  // Navigation Role: 'producer' | 'writer' | 'reviewer' | 'admin' | 'library'
-  // ---- Session -----------------------------------------------------------
-  // In mock mode the studio opens straight away; against a real backend the
-  // user must sign in first so every request carries a JWT.
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
-    () => Boolean(apiClient.getAuthToken())
-  );
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(apiClient.getAuthToken()));
+  const endSession = useCallback(() => {
+    authService.logout();
+    sceneSaveQueue.clearSession();
+    setIsAuthenticated(false);
+  }, []);
+  useEffect(() => {
+    window.addEventListener('stemotion:unauthorized', endSession);
+    return () => window.removeEventListener('stemotion:unauthorized', endSession);
+  }, [endSession]);
+  return isAuthenticated ? <SessionWorkspace onLogout={endSession} /> :
+    <LoginScreen onAuthenticated={() => setIsAuthenticated(true)} />;
+}
+
+function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(false);
 
   const [currentRole, setCurrentRole] = useState<AppView>(() => authService.getCurrentUser().systemRole === 'ADMIN' ? 'admin' : 'dashboard');
@@ -112,16 +120,6 @@ export default function App() {
     if (role === 'admin') setIsInStudio(false);
   };
 
-  // Clears per-session view state so the next login lands on the dashboard, not the last open script.
-  const resetSessionView = () => {
-    openProjectRequest.current++;
-    setIsInStudio(false);
-    setIsLibraryView(false);
-    setScript(EMPTY_SCRIPT);
-    setComments([]);
-    setActiveSceneId('');
-    setReviewerMode('script');
-  };
 
   // Multi-workspace state
   const [workspaces, setWorkspaces] = useState<any[]>([]);
@@ -183,7 +181,7 @@ export default function App() {
   useEffect(() => {
     if (peekYouTubeReturn()) window.history.replaceState(window.history.state, '', '/');
   }, []);
-  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
+  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(Boolean(currentUser.requiresPasswordChange));
   const [isVersionDiffModalOpen, setIsVersionDiffModalOpen] = useState(false);
   const [isSwapAssetModalOpen, setIsSwapAssetModalOpen] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
@@ -238,7 +236,8 @@ export default function App() {
   };
 
   // ---- Load the studio from the backend -----------------------------------
-  const bootstrapInFlight = React.useRef(false);
+  const bootstrapRequest = useRef(0);
+  const projectListRequest = useRef(0);
   /** Loads only server-owned workspace and script data. */
   useEffect(() => sceneSaveQueue.subscribe(event => {
     if (event.scriptId !== script.id) return;
@@ -267,11 +266,15 @@ export default function App() {
   }), [script.id]);
 
   const bootstrapFromApi = useCallback(async () => {
-    if (bootstrapInFlight.current) return;
-    bootstrapInFlight.current = true;
+    const request = ++bootstrapRequest.current;
+    const listRequest = ++projectListRequest.current;
+    setDashboardScope('WORKSPACE');
+    setProjectsList([]);
+    setIsFetchingProjects(false);
     setIsBootstrapping(true);
     try {
       const profile = await authService.fetchCurrentUser();
+      if (request !== bootstrapRequest.current) return;
       setCurrentUser(profile);
       if (profile.requiresPasswordChange) {
         setIsChangePasswordModalOpen(true);
@@ -280,18 +283,11 @@ export default function App() {
 
       // Remembered before resolving, which would otherwise fall back to the first workspace.
       const remembered = peekYouTubeReturn() ?? workspaceService.getCachedWorkspaceId();
-      let myWorkspaces = await workspaceService.getMyWorkspaces(true);
-      if (profile.systemRole === 'ADMIN') {
-        try {
-          const allWorkspaces = await workspaceService.getAllWorkspaces();
-          if (allWorkspaces && allWorkspaces.length > 0) {
-            myWorkspaces = allWorkspaces;
-          }
-        } catch {
-          // keep myWorkspaces
-        }
-      }
+      const myWorkspaces = profile.systemRole === 'ADMIN'
+        ? await workspaceService.getAllWorkspaces()
+        : await workspaceService.getMyWorkspaces(true);
 
+      if (request !== bootstrapRequest.current) return;
       if (myWorkspaces.length > 0) {
         setHasNoWorkspace(false);
         const active = myWorkspaces.find((w) => w.id === remembered) ?? myWorkspaces[0];
@@ -334,6 +330,7 @@ export default function App() {
         }
 
         const list = await projectService.getProjects();
+        if (request !== bootstrapRequest.current || listRequest !== projectListRequest.current) return;
         setProjectsList(list);
         if (list.length === 0) {
           setScript(EMPTY_SCRIPT);
@@ -357,6 +354,7 @@ export default function App() {
         }
       }
     } catch (error: any) {
+      if (request !== bootstrapRequest.current) return;
       console.error('[bootstrap] Không tải được dữ liệu từ backend:', error);
       if (error?.status === 401) {
         showToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'info');
@@ -364,24 +362,16 @@ export default function App() {
         showToast('Không tải được dữ liệu từ máy chủ. Kiểm tra backend đã chạy chưa.', 'warn');
       }
     } finally {
-      bootstrapInFlight.current = false;
-      setIsBootstrapping(false);
+      if (request === bootstrapRequest.current) setIsBootstrapping(false);
     }
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      void bootstrapFromApi();
-    }
-  }, [isAuthenticated, bootstrapFromApi]);
+    void bootstrapFromApi();
+    return () => { bootstrapRequest.current++; projectListRequest.current++; };
+  }, [bootstrapFromApi]);
 
-  // apiClient raises this the moment any request comes back 401, so an expired
-  // session sends the user to the login screen instead of a broken studio.
   useEffect(() => {
-    const onUnauthorized = () => {
-      setIsAuthenticated(false);
-      workspaceService.clearCache();
-    };
     const onPasswordChangeReq = () => {
       setIsChangePasswordModalOpen(true);
     };
@@ -392,11 +382,9 @@ export default function App() {
         void bootstrapFromApi();
       }
     };
-    window.addEventListener('stemotion:unauthorized', onUnauthorized);
     window.addEventListener('stemotion:password-change-required', onPasswordChangeReq);
     window.addEventListener('stemotion:workspace-changed', onWorkspaceChanged);
     return () => {
-      window.removeEventListener('stemotion:unauthorized', onUnauthorized);
       window.removeEventListener('stemotion:password-change-required', onPasswordChangeReq);
       window.removeEventListener('stemotion:workspace-changed', onWorkspaceChanged);
     };
@@ -417,6 +405,7 @@ export default function App() {
 
   const loadComposition = useCallback(async (projectId: string) => {
     const request = ++compositionLoad.current;
+    setComposition(null);
     compositionSaver.current?.dispose();
     compositionSaver.current = null;
     try {
@@ -469,7 +458,7 @@ export default function App() {
   const viewScript: STEMScript = inProduction && composition ? {
     ...script,
     scenes: composition.scenes,
-    visualTheme: (composition.visualTheme as VisualTheme) || script.visualTheme,
+    visualTheme: composition.visualTheme ?? 'default',
   } : script;
 
   const saveBeforeLeave = async () => {
@@ -514,6 +503,7 @@ export default function App() {
       setComposition((prev) => (prev ? { ...prev, visualTheme: theme } : prev));
       compositionSaver.current?.schedule(composition.scenes, theme);
       setIsSavingComposition(true);
+      return;
     }
     setScript((prev) => ({ ...prev, visualTheme: theme }));
   };
@@ -899,16 +889,17 @@ export default function App() {
 
   const refreshProjectsList = async (overrideScope?: 'WORKSPACE' | 'MINE') => {
     const scopeToUse = overrideScope || dashboardScope;
+    const request = ++projectListRequest.current;
     setIsFetchingProjects(true);
     try {
       const list = scopeToUse === 'MINE'
         ? await projectService.getMyScripts()
         : await projectService.getProjects();
-      setProjectsList(list);
+      if (request === projectListRequest.current) setProjectsList(list);
     } catch (e: any) {
-      showToast('Không làm mới được danh sách: ' + (e?.message || 'lỗi máy chủ'), 'warn');
+      if (request === projectListRequest.current) showToast('Không làm mới được danh sách: ' + (e?.message || 'lỗi máy chủ'), 'warn');
     } finally {
-      setIsFetchingProjects(false);
+      if (request === projectListRequest.current) setIsFetchingProjects(false);
     }
   };
 
@@ -1164,21 +1155,6 @@ export default function App() {
     }
   };
 
-  if (!isAuthenticated) {
-    return (
-      <LoginScreen
-        onAuthenticated={(user) => {
-          setProfileOpen(false);
-          setCurrentRole(user.systemRole === 'ADMIN' ? 'admin' : 'dashboard');
-          setCurrentUser(user);
-          setIsAuthenticated(true);
-          if (user.requiresPasswordChange) {
-            setIsChangePasswordModalOpen(true);
-          }
-        }}
-      />
-    );
-  }
 
   return (
     <div className="flex flex-col h-screen w-full bg-slate-100 text-slate-900 overflow-hidden font-sans">
@@ -1212,11 +1188,7 @@ export default function App() {
         onOpenProfile={() => setProfileOpen(true)}
         onLogout={async () => {
           if (!await saveBeforeLeave()) return;
-          authService.logout();
-          resetSessionView();
-          setIsAuthenticated(false);
-          setIsChangePasswordModalOpen(false);
-          setIsManageMembersModalOpen(false);
+          onLogout();
         }}
         onRoleChange={handleRoleChange}
         activeGroup={activeGroup}
@@ -1262,9 +1234,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                authService.logout();
-                resetSessionView();
-                setIsAuthenticated(false);
+                onLogout();
               }}
               className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors"
             >
@@ -1326,6 +1296,8 @@ export default function App() {
 
       {isInStudio && !isLibraryView && script.scenes.length > 0 && currentRole === 'producer' && (
         <ProducerStudio
+          key={script.id}
+          loadingComposition={inProduction && !composition}
           script={viewScript}
           production={inProduction && composition ? {
             revision: composition.revision,
@@ -1540,10 +1512,7 @@ export default function App() {
           void bootstrapFromApi();
         }}
         onLogout={() => {
-          authService.logout();
-          setIsAuthenticated(false);
-          setIsChangePasswordModalOpen(false);
-          setIsManageMembersModalOpen(false);
+          onLogout();
         }}
       />
       {profileOpen && <ProfileSettingsModal onClose={() => setProfileOpen(false)} onUpdated={setCurrentUser} />}

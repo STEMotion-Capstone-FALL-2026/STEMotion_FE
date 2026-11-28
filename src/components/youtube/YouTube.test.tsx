@@ -158,6 +158,18 @@ describe('PublishModal with YouTube', () => {
   const toggle = () => fireEvent.click(screen.getByRole('button', { name: /Đăng kèm lên YouTube/ }));
   const publishButton = () => screen.getByRole('button', { name: /Xuất bản vào thư viện/ });
 
+  it.each(['reopen', 'switch project'])('offers YouTube again after a temporary outage on %s', async action => {
+    vi.spyOn(publicationService, 'publishYoutube').mockRejectedValue(new ApiError('YouTube offline', 'PUBLISH_TARGET_UNAVAILABLE', 503));
+    const view = open();
+    toggle();
+    fireEvent.click(publishButton());
+    await waitFor(() => expect(screen.queryByRole('button', { name: /đăng kèm.*YouTube/i })).toBeNull());
+    const props = { canPublish: true, script, onClose: vi.fn(), onNotify: vi.fn() };
+    if (action === 'reopen') view.rerender(<PublishModal {...props} isOpen={false} />);
+    view.rerender(<PublishModal {...props} isOpen script={action === 'reopen' ? script : { ...script, id: 'other' }} />);
+    expect(screen.getByRole('button', { name: /Đăng kèm lên YouTube/ })).toBeTruthy();
+  });
+
   it('library-only publish stays as before; YouTube adds the form and sends one request with all targets', async () => {
     const internal = vi.spyOn(publicationService, 'publishInternal');
     const youtube = vi.spyOn(publicationService, 'publishYoutube').mockResolvedValue(publication());

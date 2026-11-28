@@ -6,6 +6,25 @@ const saved = (revision: number): Composition =>
   ({ projectId: 'p', scriptVersionNo: 1, revision, editable: true, scenes: [] }) as Composition;
 
 describe('createCompositionSaver', () => {
+  it('does not replay a failed edit after a newer queued edit succeeds', async () => {
+    let rejectFirst!: (error: Error) => void;
+    const save = vi.fn()
+      .mockImplementationOnce(() => new Promise((_, reject) => { rejectFirst = reject; }))
+      .mockResolvedValue(saved(1));
+    const saver = createCompositionSaver('p', 0, { onSaved: vi.fn(), onError: vi.fn() }, { save });
+    saver.schedule(scenes('A'));
+    const first = expect(saver.flush()).rejects.toThrow('offline');
+    await Promise.resolve();
+    saver.schedule(scenes('B'));
+    const second = saver.flush();
+    rejectFirst(new Error('offline'));
+    await first;
+    await second;
+    await saver.flush();
+    expect(save.mock.calls).toEqual([['p', 0, scenes('A')], ['p', 0, scenes('B')]]);
+    expect(saver.isDirty?.()).toBe(false);
+    saver.dispose();
+  });
   it('keeps the latest theme when a subsequent scene edit is coalesced, and tracks dirty state', async () => {
     const save = vi.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(saved(1));
     const saver = createCompositionSaver('p', 0, { onSaved: vi.fn(), onError: vi.fn() }, { delayMs: 10000, save });

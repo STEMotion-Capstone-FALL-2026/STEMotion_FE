@@ -7,7 +7,7 @@
  * error than operate against a workspace that does not exist.
  */
 
-import { apiClient } from './apiClient';
+import { apiClient, ApiError } from './apiClient';
 import { WorkspaceRole } from '../types/stem';
 
 export interface WorkspaceSummary {
@@ -44,6 +44,7 @@ const ACTIVE_WORKSPACE_KEY = 'stemotion_active_workspace';
 
 /** Per-page-load cache; cleared on sign-out so the next user starts clean. */
 let cachedWorkspaces: WorkspaceSummary[] | null = null;
+let cacheGeneration = 0;
 
 export const workspaceService = {
   getCachedWorkspaceId(): string | null {
@@ -56,6 +57,7 @@ export const workspaceService = {
 
   /** Drops the cache, e.g. after signing out or creating a workspace. */
   clearCache(): void {
+    cacheGeneration++;
     cachedWorkspaces = null;
   },
 
@@ -74,35 +76,37 @@ export const workspaceService = {
   async getMyWorkspaces(forceRefresh = false): Promise<WorkspaceSummary[]> {
     if (forceRefresh) cachedWorkspaces = null;
     if (cachedWorkspaces) return cachedWorkspaces;
+    const generation = cacheGeneration;
     const mine = await apiClient.get<any[]>('/workspaces/mine');
     const list = Array.isArray(mine) ? mine : [];
-    cachedWorkspaces = list.map((w) => this._toWorkspaceSummary(w));
-    return cachedWorkspaces;
+    const workspaces = list.map((w) => this._toWorkspaceSummary(w));
+    if (generation === cacheGeneration) cachedWorkspaces = workspaces;
+    return workspaces;
   },
 
   async getAllWorkspaces(): Promise<WorkspaceSummary[]> {
     try {
       const all = await apiClient.get<any[]>('/workspaces');
-      if (Array.isArray(all) && all.length > 0) {
-        return all.map((w) => this._toWorkspaceSummary(w));
-      }
-    } catch {
-      // not admin or /workspaces not accessible, fall back to /workspaces/mine
+      return all.map(w => this._toWorkspaceSummary(w));
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 403) throw error;
+      return this.getMyWorkspaces(true);
     }
-    return this.getMyWorkspaces(true);
   },
 
   /**
    * Returns the workspace to operate in.
    * Never auto-creates a workspace. Returns null if user is not in any workspace.
    */
-  async resolveActiveWorkspaceId(): Promise<string | null> {
-    const mine = await this.getMyWorkspaces();
+  async resolveActiveWorkspaceId(scope: 'mine' | 'all' = 'mine'): Promise<string | null> {
+    const generation = cacheGeneration;
+    const accessible = scope === 'all' ? await this.getAllWorkspaces() : await this.getMyWorkspaces();
+    if (generation !== cacheGeneration) throw new Error('Phiên làm việc đã thay đổi.');
     const cached = this.getCachedWorkspaceId();
-    if (cached && mine.some((workspace) => workspace.id === cached)) return cached;
-    if (mine.length > 0) {
-      this.setActiveWorkspaceId(mine[0].id);
-      return mine[0].id;
+    if (cached && accessible.some((workspace) => workspace.id === cached)) return cached;
+    if (accessible.length > 0) {
+      this.setActiveWorkspaceId(accessible[0].id);
+      return accessible[0].id;
     }
     return null;
   },

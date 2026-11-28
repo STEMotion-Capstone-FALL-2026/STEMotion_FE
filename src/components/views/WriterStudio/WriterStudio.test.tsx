@@ -6,6 +6,7 @@ import { scriptService } from '../../../services/scriptService';
 import { projectService } from '../../../services/projectService';
 import { narrationService, reviewService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
+import { collabService } from '../../../services/collabService';
 
 const scene = { id: 's', title: 'Scene', narration: 'Hello', type: 'TITLE_HERO', durationInFrames: 90 };
 function props(id = 'p'): ComponentProps<typeof WriterStudio> {
@@ -16,7 +17,12 @@ function props(id = 'p'): ComponentProps<typeof WriterStudio> {
     aiAnalysisResult: { type: null, title: '', details: [] }, onAiDecision: vi.fn(), handleTriggerAiAction: vi.fn(), showToast: vi.fn(),
   } as any;
 }
-beforeEach(() => { vi.spyOn(reviewService, 'getComments').mockResolvedValue([]); });
+beforeEach(() => {
+  vi.spyOn(reviewService, 'getComments').mockResolvedValue([]);
+  vi.spyOn(collabService, 'acquireLease').mockResolvedValue({
+    projectId: 'p', resourceType: 'script-draft', mine: false, required: false, held: false,
+  });
+});
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('disables editing and explains why after a script is submitted', async () => {
@@ -36,6 +42,7 @@ it('locks sync while saving and preserves durations on a 503 response', async ()
   const sync = vi.spyOn(narrationService, 'syncDurations').mockImplementation(() => new Promise((_, reject) => { fail = reject; }));
   const input = props(); render(<WriterStudio {...input} />);
   const button = screen.getByRole('button', { name: /Khớp Thời Lượng Giọng Đọc/ });
+  await waitFor(() => expect(button.matches(':disabled')).toBe(false));
   await act(async () => { fireEvent.click(button); fireEvent.click(button); });
   expect(sync).toHaveBeenCalledTimes(1);
   expect(button.closest('fieldset')?.disabled).toBe(true);
@@ -51,6 +58,7 @@ it('discards audio from a preview request after switching project', async () => 
   const revoke = vi.fn(); Object.defineProperty(URL, 'revokeObjectURL', { value: revoke, configurable: true });
   const audio = vi.fn(function () {}); vi.stubGlobal('Audio', audio);
   const { rerender } = render(<WriterStudio {...props('old')} />);
+  await waitFor(() => expect(screen.getByRole('button', { name: /Nghe Thử Giọng Đọc/ }).matches(':disabled')).toBe(false));
   fireEvent.click(screen.getByRole('button', { name: /Nghe Thử Giọng Đọc/ }));
   rerender(<WriterStudio {...props('new')} />);
   await act(async () => finish('blob:old-audio'));
