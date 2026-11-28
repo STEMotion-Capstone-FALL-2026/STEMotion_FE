@@ -5,7 +5,6 @@ import {
   createLegoBlockPreset,
   type LegoPieceDescriptor,
 } from '../remotion/lego/catalog';
-import { decomposeSceneToComposed } from '../remotion/lego/decompose';
 import {
   Edit3,
   Plus,
@@ -638,12 +637,6 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     setSelectedId(newBlock.id);
   };
 
-  const handleDecomposeScene = () => {
-    const composed = decomposeSceneToComposed(scene);
-    updateSceneProperty(() => composed);
-    setSelectedId(composed.blocks[0]?.id || null);
-  };
-
   const handleResetAllLayouts = () => {
     updateSceneProperty((s: SceneData) => ({
       ...s,
@@ -755,20 +748,6 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
                 </div>
               )}
             </div>
-
-            {/* Decompose Template into Freeform COMPOSED Scene */}
-            {(scene.type !== 'COMPOSED' ||
-              scene.blocks.some((b) => b.kind === 'icons' && (b.icons?.length || 0) > 1)) && (
-              <button
-                type="button"
-                onClick={handleDecomposeScene}
-                className="px-2.5 py-1 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-lg border border-indigo-400/40 cursor-pointer transition-all"
-                title="Tách khuôn mẫu cố định thành cảnh COMPOSED tự do hoàn toàn"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Tách Lego Tự Do</span>
-              </button>
-            )}
 
             {/* Reset All Layouts */}
             {(Object.keys(scene.componentLayouts || {}).length > 0 ||

@@ -19,7 +19,6 @@ import {
   createLegoBlockPreset,
   type LegoPieceDescriptor,
 } from '../../../remotion/lego/catalog';
-import { decomposeSceneToComposed } from '../../../remotion/lego/decompose';
 
 interface LegoInspectorSectionProps {
   selectedScene: SceneData;
@@ -237,12 +236,6 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     onSelectLegoPiece?.(block.id);
   };
 
-  const handleDecompose = () => {
-    const composed = decomposeSceneToComposed(selectedScene);
-    updateSceneProperty(() => composed);
-    onSelectLegoPiece?.(composed.blocks[0]?.id || null);
-  };
-
   return (
     <div className="p-3 bg-gradient-to-br from-slate-50 to-blue-50/50 border border-blue-200 rounded-xl space-y-2.5">
       {/* Header */}
@@ -317,20 +310,6 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
             ))}
           </div>
         </div>
-      )}
-
-      {/* Decompose to COMPOSED Action */}
-      {(selectedScene.type !== 'COMPOSED' ||
-        selectedScene.blocks.some((b) => b.kind === 'icons' && (b.icons?.length || 0) > 1)) && (
-        <button
-          type="button"
-          onClick={handleDecompose}
-          className="w-full py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
-          title="Chuyển đổi khuôn mẫu cố định này thành cảnh Lego tự do (COMPOSED) để thêm/xóa/sắp xếp từng khối độc lập"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Tách Toàn Bộ Thành Cảnh Tự Do (COMPOSED)</span>
-        </button>
       )}
 
       {/* List of Lego Pieces in Current Scene */}
