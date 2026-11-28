@@ -1,0 +1,24 @@
+.library-stem-filters > label {
+  @apply flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-slate-700;
+}
+
+.library-stem-filters :is(input, select) {
+  @apply h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900;
+}
+
+.library-stem-filters :is(input, select):focus-visible,
+.library-pagination button:focus-visible {
+  @apply outline outline-2 outline-offset-2 outline-indigo-600;
+}
+
+.library-pagination button {
+  @apply grid h-9 w-9 place-items-center rounded-md border border-slate-300 bg-white;
+}
+
+.library-pagination button:enabled:hover {
+  @apply bg-slate-100;
+}
+
+.library-pagination button:disabled {
+  @apply cursor-not-allowed opacity-40;
+}

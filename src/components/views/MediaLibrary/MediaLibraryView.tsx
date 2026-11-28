@@ -4,6 +4,9 @@ import {
   Download,
   Search,
   Filter,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Film,
   Calendar,
   User,
@@ -16,6 +19,7 @@ import {
 import { STEMScript, STEMSubject } from '../../../types/stem';
 import { libraryService, LibraryItem, type LibraryQuery, type LibraryFilters } from '../../../services/libraryService';
 import { StemLearningCard } from '../../stem/StemLearningCard';
+import './MediaLibraryView.css';
 
 interface MediaLibraryViewProps {
   script: STEMScript;
@@ -134,8 +138,9 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[240px]">
+        <section aria-label="Tìm kiếm và lọc học liệu" className="bg-white border border-slate-200 rounded-lg p-4">
+          <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full min-w-0 sm:w-auto sm:flex-1">
             <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
             <input
               type="text"
@@ -164,13 +169,12 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
             </select>
           </div>
 
-          <div className="text-xs text-slate-500 font-medium ml-auto">
-            Hiển thị: <b>{total ?? filteredClips.length}</b> video · Trang {page + 1}
+          <button type="button" onClick={()=>void openFilters()} aria-expanded={advanced} aria-controls="library-stem-filters"
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 aria-expanded:border-indigo-300 aria-expanded:bg-indigo-50 aria-expanded:text-indigo-700 focus-visible:outline-indigo-600">
+            Bộ lọc STEM <ChevronDown aria-hidden="true" size={15} className={advanced ? 'rotate-180' : ''} />
+          </button>
           </div>
-        </div>
-
-        <button type="button" onClick={()=>void openFilters()} aria-expanded={advanced} className="text-sm underline">Bộ lọc STEM</button>
-        {advanced && <div className="flex flex-wrap gap-3 bg-white rounded-xl p-4 border text-sm">
+        {advanced && <div id="library-stem-filters" className="library-stem-filters mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <label>Cấp học<select aria-label="Cấp học" value={query.educationLevel || ''} onChange={e=>changeFilter('educationLevel',e.target.value)}><option value="">Tất cả</option>{(facets?.educationLevels || ['PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY']).map(x=><option key={x}>{x}</option>)}</select></label>
           <label>Lớp<input aria-label="Lọc theo lớp" value={query.grade || ''} maxLength={128} onChange={e=>changeFilter('grade',e.target.value)}/></label>
           <label>Môn trong hồ sơ<input aria-label="Môn trong hồ sơ" value={query.subjectId || ''} maxLength={128} onChange={e=>changeFilter('subjectId',e.target.value)}/></label>
@@ -180,7 +184,14 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
           <label>Kênh<select aria-label="Kênh sử dụng" value={query.channel || ''} onChange={e=>changeFilter('channel',e.target.value)}><option value="">Tất cả</option><option value="DEPARTMENT_LIBRARY">Kho tổ chuyên môn</option></select></label>
           <label>Hồ sơ<select aria-label="Trạng thái hồ sơ" value={query.verificationStatus || ''} onChange={e=>changeFilter('verificationStatus',e.target.value)}><option value="">Tất cả</option><option value="LEGACY_UNMAPPED">Chưa đối chiếu</option><option value="UNVERIFIED">Chưa thẩm định</option></select></label>
         </div>}
-        <nav aria-label="Phân trang thư viện" className="flex gap-4 text-sm"><button disabled={loading || page===0} onClick={()=>setPage(v=>v-1)}>Trang trước</button><button disabled={loading || (pages!=null ? page+1>=pages : clips.length<20)} onClick={()=>setPage(v=>v+1)}>Trang sau</button></nav>
+        </section>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+          <span>Hiển thị: <b>{total ?? filteredClips.length}</b> video · Trang {page + 1}</span>
+          <nav aria-label="Phân trang thư viện" className="library-pagination flex items-center gap-1.5">
+            <button type="button" aria-label="Trang trước" title="Trang trước" disabled={loading || page===0} onClick={()=>setPage(v=>v-1)}><ChevronLeft size={16} /></button>
+            <button type="button" aria-label="Trang sau" title="Trang sau" disabled={loading || (pages!=null ? page+1>=pages : clips.length<20)} onClick={()=>setPage(v=>v+1)}><ChevronRight size={16} /></button>
+          </nav>
+        </div>
 
         {/* Video Clips Grid */}
         {loadError && (
