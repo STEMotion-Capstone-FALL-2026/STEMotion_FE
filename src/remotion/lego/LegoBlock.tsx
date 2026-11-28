@@ -2,6 +2,7 @@ import React, { createContext, useContext } from 'react';
 import { AbsoluteFill } from 'remotion';
 import type { ComposedBlock, LegoComponentLayout, LegoTheme, SceneData } from '../../types/stem';
 import { accentAt, paletteFor } from '../flat/theme';
+import { useVisualTheme } from '../flat/variation';
 import { OVERLAY_KINDS, layoutBlocks, timeBlocks } from '../composed/layout';
 import { BlockContext, Overlay, SlottedBlock } from '../composed/blocks';
 
@@ -22,61 +23,96 @@ export const useLegoLayout = (id: string): LegoComponentLayout | undefined => {
   return componentLayouts[id];
 };
 
-const THEME_ACCENTS: Partial<Record<LegoTheme, { solid: string; border: string; bg: string; text: string; glow: string }>> = {
+export interface LegoThemePalette {
+  solid: string;
+  secondary: string;
+  border: string;
+  bg: string;
+  darkBg: string;
+  text: string;
+  darkText: string;
+  glow: string;
+}
+
+export const THEME_ACCENTS: Partial<Record<LegoTheme, LegoThemePalette>> = {
   cyan: {
-    solid: '#06B6D4',
-    border: 'rgba(13, 148, 136, 0.55)',
-    bg: 'rgba(240, 253, 250, 0.92)',
-    text: '#0F766E',
-    glow: '0 8px 24px rgba(13, 148, 136, 0.18)',
+    solid: '#22D3EE',
+    secondary: '#67E8F9',
+    border: '#22D3EE',
+    bg: 'rgba(236, 254, 255, 0.94)',
+    darkBg: 'rgba(6, 52, 74, 0.88)',
+    text: '#0E7490',
+    darkText: '#ECFEFF',
+    glow: '0 8px 28px rgba(6, 182, 212, 0.32)',
   },
   purple: {
-    solid: '#A855F7',
-    border: 'rgba(124, 58, 237, 0.55)',
-    bg: 'rgba(245, 243, 255, 0.92)',
+    solid: '#C084FC',
+    secondary: '#D8B4FE',
+    border: '#C084FC',
+    bg: 'rgba(250, 245, 255, 0.94)',
+    darkBg: 'rgba(54, 18, 96, 0.88)',
     text: '#6D28D9',
-    glow: '0 8px 24px rgba(124, 58, 237, 0.18)',
+    darkText: '#FAF5FF',
+    glow: '0 8px 28px rgba(168, 85, 247, 0.35)',
   },
   emerald: {
-    solid: '#10B981',
-    border: 'rgba(5, 150, 105, 0.55)',
-    bg: 'rgba(236, 253, 245, 0.92)',
+    solid: '#34D399',
+    secondary: '#6EE7B7',
+    border: '#34D399',
+    bg: 'rgba(236, 253, 245, 0.94)',
+    darkBg: 'rgba(6, 58, 43, 0.88)',
     text: '#047857',
-    glow: '0 8px 24px rgba(5, 150, 105, 0.18)',
+    darkText: '#ECFDF5',
+    glow: '0 8px 28px rgba(16, 185, 129, 0.32)',
   },
   amber: {
-    solid: '#F59E0B',
-    border: 'rgba(217, 119, 6, 0.55)',
-    bg: 'rgba(255, 251, 235, 0.92)',
+    solid: '#FBBF24',
+    secondary: '#FDE047',
+    border: '#FBBF24',
+    bg: 'rgba(255, 251, 235, 0.94)',
+    darkBg: 'rgba(69, 34, 8, 0.88)',
     text: '#B45309',
-    glow: '0 8px 24px rgba(217, 119, 6, 0.18)',
+    darkText: '#FFFBEB',
+    glow: '0 8px 28px rgba(245, 158, 11, 0.34)',
   },
   rose: {
-    solid: '#F43F5E',
-    border: 'rgba(225, 29, 72, 0.55)',
-    bg: 'rgba(255, 241, 242, 0.92)',
+    solid: '#FB7185',
+    secondary: '#FDA4AF',
+    border: '#FB7185',
+    bg: 'rgba(255, 241, 242, 0.94)',
+    darkBg: 'rgba(76, 12, 36, 0.88)',
     text: '#BE123C',
-    glow: '0 8px 24px rgba(225, 29, 72, 0.18)',
+    darkText: '#FFF1F2',
+    glow: '0 8px 28px rgba(244, 63, 94, 0.34)',
   },
   slate: {
-    solid: '#64748B',
-    border: 'rgba(71, 85, 105, 0.55)',
-    bg: 'rgba(248, 250, 252, 0.92)',
+    solid: '#94A3B8',
+    secondary: '#CBD5E1',
+    border: '#94A3B8',
+    bg: 'rgba(241, 245, 249, 0.94)',
+    darkBg: 'rgba(15, 23, 42, 0.92)',
     text: '#334155',
-    glow: '0 8px 24px rgba(71, 85, 105, 0.18)',
+    darkText: '#F8FAFC',
+    glow: '0 8px 24px rgba(148, 163, 184, 0.28)',
   },
   blue: {
-    solid: '#3B82F6',
-    border: 'rgba(37, 99, 235, 0.55)',
-    bg: 'rgba(239, 246, 255, 0.92)',
+    solid: '#60A5FA',
+    secondary: '#93C5FD',
+    border: '#60A5FA',
+    bg: 'rgba(239, 246, 255, 0.94)',
+    darkBg: 'rgba(15, 36, 84, 0.88)',
     text: '#1D4ED8',
-    glow: '0 8px 24px rgba(37, 99, 235, 0.18)',
+    darkText: '#EFF6FF',
+    glow: '0 8px 28px rgba(37, 99, 235, 0.32)',
   },
   dark: {
     solid: '#38BDF8',
-    border: 'rgba(56, 189, 248, 0.55)',
+    secondary: '#7DD3FC',
+    border: '#38BDF8',
     bg: 'rgba(15, 23, 42, 0.92)',
+    darkBg: 'rgba(15, 23, 42, 0.92)',
     text: '#F8FAFC',
+    darkText: '#F8FAFC',
     glow: '0 8px 24px rgba(15, 23, 42, 0.35)',
   },
 };
@@ -94,13 +130,14 @@ export interface LegoBlockProps {
   applyThemeBox?: boolean;
 }
 
-interface LegoPieceContextValue {
+export interface LegoPieceContextValue {
   id?: string;
   layout?: LegoComponentLayout;
   solidColor?: string;
+  themePalette?: LegoThemePalette;
 }
 
-const LegoPieceContext = createContext<LegoPieceContextValue>({});
+export const LegoPieceContext = createContext<LegoPieceContextValue>({});
 
 export const useCurrentLegoPiece = () => useContext(LegoPieceContext);
 
@@ -166,7 +203,7 @@ export const LegoBlock: React.FC<LegoBlockProps> = ({
   }
 
   return (
-    <LegoPieceContext.Provider value={{ id, layout, solidColor: themePalette?.solid }}>
+    <LegoPieceContext.Provider value={{ id, layout, solidColor: themePalette?.solid, themePalette }}>
       <div
         data-lego-id={id}
         data-lego-label={label || id}
@@ -186,6 +223,7 @@ export const LegoBlock: React.FC<LegoBlockProps> = ({
  * on top of a template scene.
  */
 export const ExtraLegoBlocksLayer: React.FC<{ scene?: SceneData }> = ({ scene }) => {
+  const visualTheme = useVisualTheme();
   const extraBlocks = scene?.extraBlocks;
   if (!extraBlocks || extraBlocks.length === 0 || !scene) {
     return null;
@@ -215,10 +253,10 @@ export const ExtraLegoBlocksLayer: React.FC<{ scene?: SceneData }> = ({ scene })
 
   const timed = timeBlocks(blocksWithDefaultRects, scene.narration || '', totalFrames);
   const rects = layoutBlocks('center', timed);
-  const palette = paletteFor('space', 0);
+  const palette = paletteFor('space', 0, visualTheme);
   const ctx: BlockContext = {
     palette,
-    accent: (i) => accentAt(i),
+    accent: (i) => accentAt(i, visualTheme),
     tone: palette.light ? palette.sky[2] : palette.sky[1],
   };
 

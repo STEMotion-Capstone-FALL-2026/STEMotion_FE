@@ -8,7 +8,7 @@ import { useDrift } from '../flat/motion';
 import { FLAT_FONT, AmbiencePalette, shade } from '../flat/theme';
 import { Mascot } from '../director/assets/general';
 import { Rect, Timed, fitFont } from './layout';
-import { LegoBlock } from '../lego/LegoBlock';
+import { LegoBlock, LegoPieceContext, LegoThemePalette, THEME_ACCENTS, useCurrentLegoPiece, useLegoLayout } from '../lego/LegoBlock';
 
 /**
  * The building blocks of a composed scene. Each block draws itself inside
@@ -60,11 +60,12 @@ const useEnter = (enter: number) => {
 /** Positions a block, runs its entrance, exit, emphasis and strike-through. */
 const Shell: React.FC<{ t: Timed; rect: Rect; children: React.ReactNode }> = ({ t, rect, children }) => {
   const frame = useCurrentFrame();
+  const layout = useLegoLayout(t.block.id);
   const p = useEnter(t.enter);
   const motion = t.block.motion ?? DEFAULT_MOTION[t.block.kind];
   const out = exitProgress(frame, t.leave);
   const drift = useDrift(`blk-${t.block.id}`, 8, 0.02);
-  if (t.block.hidden) return null;
+  if (t.block.hidden || layout?.hidden) return null;
   if (frame < t.enter - 1 || out >= 1) return null;
 
   let transform = '';
@@ -78,68 +79,78 @@ const Shell: React.FC<{ t: Timed; rect: Rect; children: React.ReactNode }> = ({ 
   if (t.block.emphasis === 'pulse') transform += ` scale(${1 + 0.035 * Math.sin(since * 0.15)})`;
   if (t.block.emphasis === 'float') transform += ` translate(${drift.x}px, ${drift.y}px)`;
   if (t.block.emphasis === 'shake' && since > 14 && since < 34) transform += ` translateX(${Math.sin(since * 1.9) * 9}px)`;
-  const userScale = typeof t.block.scale === 'number' && Number.isFinite(t.block.scale) ? t.block.scale : 1;
+  const userScale = typeof t.block.scale === 'number' && Number.isFinite(t.block.scale) ? t.block.scale : (layout?.scale ?? 1);
+  const themePalette = layout?.theme ? THEME_ACCENTS[layout.theme] : undefined;
 
   const struck = t.strike !== null ? interpolate(frame, [t.strike, t.strike + 12], [0, 1], clamp) : 0;
   return (
-    <div
-      data-lego-id={t.block.id}
-      data-lego-kind={t.block.kind}
-      style={{
-        position: 'absolute',
-        left: rect.x,
-        top: rect.y,
-        width: rect.w,
-        height: rect.h,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        transform: `${transform} scale(${(1 - 0.08 * out) * userScale})`,
-        opacity: opacity * (1 - out) * (1 - 0.45 * struck),
-        fontFamily: FLAT_FONT,
-      }}
-    >
-      {/* The wrapper hugs the content, so a strike-through spans the words, not the slot. */}
-      <div style={{ position: 'relative', display: 'inline-flex', maxWidth: '100%', maxHeight: '100%' }}>
-        {children}
-        {struck > 0 ? (
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            style={{ position: 'absolute', inset: '-4% -3%', width: '106%', height: '108%', overflow: 'visible' }}
-          >
-            <line
-              x1={0}
-              y1={62}
-              x2={100 * struck}
-              y2={62 - 24 * struck}
-              stroke={BAD}
-              strokeWidth={12}
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        ) : null}
+    <LegoPieceContext.Provider value={{ id: t.block.id, layout, solidColor: themePalette?.solid, themePalette }}>
+      <div
+        data-lego-id={t.block.id}
+        data-lego-kind={t.block.kind}
+        data-lego-theme={layout?.theme}
+        style={{
+          position: 'absolute',
+          left: rect.x,
+          top: rect.y,
+          width: rect.w,
+          height: rect.h,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transform: `${transform} scale(${(1 - 0.08 * out) * userScale})`,
+          opacity: opacity * (1 - out) * (1 - 0.45 * struck),
+          fontFamily: FLAT_FONT,
+          zIndex: layout?.zIndex,
+        }}
+      >
+        {/* The wrapper hugs the content, so a strike-through spans the words, not the slot. */}
+        <div style={{ position: 'relative', display: 'inline-flex', maxWidth: '100%', maxHeight: '100%' }}>
+          {children}
+          {struck > 0 ? (
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              style={{ position: 'absolute', inset: '-4% -3%', width: '106%', height: '108%', overflow: 'visible' }}
+            >
+              <line
+                x1={0}
+                y1={62}
+                x2={100 * struck}
+                y2={62 - 24 * struck}
+                stroke={BAD}
+                strokeWidth={12}
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          ) : null}
+        </div>
       </div>
-    </div>
+    </LegoPieceContext.Provider>
   );
 };
 
 /** A soft panel behind text-heavy blocks so they read on any backdrop. */
-const panel = (ctx: BlockContext): React.CSSProperties => ({
-  background: ctx.palette.light ? 'rgba(255,255,255,0.55)' : 'rgba(20,4,58,0.45)',
+const panel = (ctx: BlockContext, themePalette?: LegoThemePalette): React.CSSProperties => ({
+  background: themePalette
+    ? (ctx.palette.light ? themePalette.bg : themePalette.darkBg)
+    : (ctx.palette.light ? 'rgba(255,255,255,0.55)' : 'rgba(20,4,58,0.45)'),
+  border: themePalette ? `2.5px solid ${themePalette.border}` : undefined,
   borderRadius: 28,
   padding: '18px 28px',
-  boxShadow: '0 10px 0 rgba(0,0,0,0.12)',
+  boxShadow: themePalette ? themePalette.glow : '0 10px 0 rgba(0,0,0,0.12)',
 });
 
 const shadow = (ctx: BlockContext) => (ctx.palette.light ? '0 3px 0 rgba(42,27,94,0.12)' : '0 5px 0 rgba(0,0,0,0.25)');
 
 const Title: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
+  const { themePalette, layout } = useCurrentLegoPiece();
   const text = t.block.text ?? '';
-  const size = t.block.fontSize || fitFont(text, rect.w * 0.96, rect.h * 0.92, 92, 30, 1.1);
+  const size = t.block.fontSize || layout?.fontSize || fitFont(text, rect.w * 0.96, rect.h * 0.92, 92, 30, 1.1);
+  const color = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.solid) : toneColor(t.block.tone, ctx);
   return (
-    <div style={{ fontSize: size, fontWeight: 800, lineHeight: 1.1, textAlign: 'center', color: toneColor(t.block.tone, ctx), textShadow: shadow(ctx) }}>
+    <div style={{ fontSize: size, fontWeight: 800, lineHeight: 1.1, textAlign: 'center', color, textShadow: shadow(ctx) }}>
       {text}
     </div>
   );
@@ -147,16 +158,24 @@ const Title: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
 
 const Text: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
   const frame = useCurrentFrame();
+  const { themePalette, layout } = useCurrentLegoPiece();
   const text = t.block.text ?? '';
-  const size = t.block.fontSize || fitFont(text, rect.w * 0.9, rect.h * 0.85, 52, 22, 1.3);
+  const size = t.block.fontSize || layout?.fontSize || fitFont(text, rect.w * 0.9, rect.h * 0.85, 52, 22, 1.3);
   const typed = t.block.motion === 'type' ? Math.floor(interpolate(frame, [t.enter, t.enter + text.length * 0.9], [0, text.length], clamp)) : text.length;
-  const color = t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.textSoft;
-  // Right and wrong statements sit on a panel so red and green stay legible on any backdrop.
-  const marked = t.block.tone === 'good' || t.block.tone === 'bad';
+  const color = themePalette
+    ? (ctx.palette.light ? themePalette.text : themePalette.secondary)
+    : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.textSoft);
+  // Right and wrong statements (or themed text blocks) sit on a panel so they stay legible on any backdrop.
+  const marked = Boolean(themePalette) || t.block.tone === 'good' || t.block.tone === 'bad';
   return (
     <div
       style={{
-        ...(marked ? { ...panel(ctx), background: 'rgba(14,4,40,0.62)', border: `3px solid ${color}` } : {}),
+        ...(marked
+          ? {
+              ...panel(ctx, themePalette),
+              ...(themePalette ? {} : { background: 'rgba(14,4,40,0.62)', border: `3px solid ${color}` }),
+            }
+          : {}),
         fontSize: size,
         fontWeight: marked ? 700 : 600,
         lineHeight: 1.3,
@@ -173,15 +192,18 @@ const Text: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
 
 const List: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
   const frame = useCurrentFrame();
+  const { themePalette, layout } = useCurrentLegoPiece();
   const items = (t.block.items ?? []).slice(0, 6);
   const span = Math.min(Number.isFinite(t.leave) ? t.leave - t.enter - 20 : 999, 34 * items.length);
   const longest = items.reduce((a, b) => (b.length > a.length ? b : a), '');
-  const size = t.block.fontSize || Math.min(fitFont(longest, rect.w * 0.78, (rect.h * 0.82) / Math.max(1, items.length), 46, 20, 1.25), 46);
+  const size = t.block.fontSize || layout?.fontSize || Math.min(fitFont(longest, rect.w * 0.78, (rect.h * 0.82) / Math.max(1, items.length), 46, 20, 1.25), 46);
+  const itemTextColor = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.darkText) : ctx.palette.text;
   return (
-    <div style={{ ...panel(ctx), display: 'flex', flexDirection: 'column', gap: size * 0.45, maxWidth: rect.w }}>
+    <div style={{ ...panel(ctx, themePalette), display: 'flex', flexDirection: 'column', gap: size * 0.45, maxWidth: rect.w }}>
       {items.map((item, i) => {
         const at = t.enter + (span * i) / Math.max(1, items.length);
         const k = interpolate(frame, [at, at + 12], [0, 1], clamp);
+        const dotColor = themePalette ? themePalette.solid : ctx.accent(i);
         return (
           <LegoBlock
             key={i}
@@ -190,8 +212,8 @@ const List: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
             kind="step"
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: size * 0.5, opacity: k, transform: `translateX(${(1 - k) * -30}px)` }}>
-              <div style={{ width: size * 0.5, height: size * 0.5, borderRadius: '50%', background: `var(--lego-accent-solid, ${ctx.accent(i)})`, flexShrink: 0 }} />
-              <div style={{ fontSize: `var(--lego-font-size, ${size}px)`, fontWeight: 700, color: `var(--lego-accent-solid, ${ctx.palette.text})`, lineHeight: 1.25 }}>{item}</div>
+              <div style={{ width: size * 0.5, height: size * 0.5, borderRadius: '50%', background: `var(--lego-accent-solid, ${dotColor})`, flexShrink: 0 }} />
+              <div style={{ fontSize: `var(--lego-font-size, ${size}px)`, fontWeight: 700, color: `var(--lego-accent-solid, ${itemTextColor})`, lineHeight: 1.25 }}>{item}</div>
             </div>
           </LegoBlock>
         );
@@ -202,29 +224,33 @@ const List: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
 
 const Formula: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
   const frame = useCurrentFrame();
+  const { themePalette, layout } = useCurrentLegoPiece();
   const latex = t.block.latex ?? '';
   // Rendered TeX is far narrower per source character than prose.
-  const size = t.block.fontSize || Math.min(fitFont(latex.replace(/\\[a-z]+/gi, 'x'), rect.w * 0.85, rect.h * 0.7, 80, 26, 1.6), 80);
+  const size = t.block.fontSize || layout?.fontSize || Math.min(fitFont(latex.replace(/\\[a-z]+/gi, 'x'), rect.w * 0.85, rect.h * 0.7, 80, 26, 1.6), 80);
   const reveal = (t.block.motion ?? 'draw') === 'draw' ? interpolate(frame, [t.enter, t.enter + 26], [0, 100], clamp) : 100;
-  const color = t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.text;
+  const color = themePalette
+    ? (ctx.palette.light ? themePalette.text : themePalette.solid)
+    : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.text);
   return (
-    <div style={{ ...panel(ctx), clipPath: `inset(0 ${100 - reveal}% 0 0 round 28px)` }}>
+    <div style={{ ...panel(ctx, themePalette), clipPath: `inset(0 ${100 - reveal}% 0 0 round 28px)` }}>
       <div style={{ fontSize: size, color }} dangerouslySetInnerHTML={renderLatexToString(latex)} />
     </div>
   );
 };
 
 const Icon: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
+  const { themePalette, layout } = useCurrentLegoPiece();
   const icon = t.block.icon ?? { name: 'sparkle' };
   const size = Math.max(70, Math.min(rect.h * 0.52, rect.w * 0.5, 230));
   return (
     <StemIcon
       name={icon.name}
       label={icon.label}
-      color={t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.accent(0)}
+      color={themePalette?.solid || (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.accent(0))}
       size={size}
       delay={t.enter}
-      labelSize={t.block.fontSize || Math.max(20, size * 0.16)}
+      labelSize={t.block.fontSize || layout?.fontSize || Math.max(20, size * 0.16)}
       tone={ctx.tone}
       hero={t.block.emphasis === 'pulse'}
     />
@@ -261,22 +287,27 @@ const Icons: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
 
 const NumberBlock: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
   const frame = useCurrentFrame();
+  const { themePalette, layout } = useCurrentLegoPiece();
   const value = t.block.value ?? 0;
   const counting = (t.block.motion ?? 'count') === 'count';
   const k = counting ? interpolate(frame, [t.enter, t.enter + 40], [0, 1], { ...clamp, easing: (x) => 1 - Math.pow(1 - x, 3) }) : 1;
   const decimals = Number.isInteger(value) ? 0 : Math.min(3, String(value).split('.')[1]?.length ?? 1);
   const shown = (value * k).toLocaleString('vi-VN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const label = t.block.text;
-  const size = t.block.fontSize ? t.block.fontSize * 1.8 : fitFont(`${shown} ${t.block.unit ?? ''}`, rect.w * 0.9, rect.h * (label ? 0.6 : 0.85), 150, 36, 1.05);
-  const color = t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.accent(0);
+  const baseFont = t.block.fontSize || layout?.fontSize;
+  const size = baseFont ? baseFont * 1.8 : fitFont(`${shown} ${t.block.unit ?? ''}`, rect.w * 0.9, rect.h * (label ? 0.6 : 0.85), 150, 36, 1.05);
+  const color = themePalette
+    ? (ctx.palette.light ? themePalette.text : themePalette.solid)
+    : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.accent(0));
+  const labelColor = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.secondary) : ctx.palette.textSoft;
   return (
-    <div style={{ textAlign: 'center' }}>
+    <div style={{ ...(themePalette ? panel(ctx, themePalette) : {}), textAlign: 'center' }}>
       <div style={{ fontSize: size, fontWeight: 800, lineHeight: 1.05, color, textShadow: shadow(ctx) }}>
         {shown}
         {t.block.unit ? <span style={{ fontSize: size * 0.45, marginLeft: size * 0.12 }}>{t.block.unit}</span> : null}
       </div>
       {label ? (
-        <div style={{ fontSize: Math.max(22, size * 0.28), fontWeight: 700, color: ctx.palette.textSoft, marginTop: 8 }}>{label}</div>
+        <div style={{ fontSize: Math.max(22, size * 0.28), fontWeight: 700, color: labelColor, marginTop: 8 }}>{label}</div>
       ) : null}
     </div>
   );
@@ -285,6 +316,7 @@ const NumberBlock: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t,
 const Chart: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const { themePalette, layout } = useCurrentLegoPiece();
   const points = (t.block.points ?? []).slice(0, 8);
   const max = Math.max(1e-9, ...points.map((p) => Math.abs(p.value)));
   const w = rect.w * 0.9;
@@ -293,10 +325,10 @@ const Chart: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
   const plotH = h - labelH * 2.2;
   const slot = w / Math.max(1, points.length);
   const bar = slot * 0.58;
-  const font = t.block.fontSize || Math.max(16, Math.min(30, slot * 0.2, labelH * 0.7));
+  const font = t.block.fontSize || layout?.fontSize || Math.max(16, Math.min(30, slot * 0.2, labelH * 0.7));
   return (
     <svg width={w} height={h} style={{ overflow: 'visible' }}>
-      <line x1={0} y1={labelH + plotH} x2={w} y2={labelH + plotH} stroke={ctx.palette.textSoft} strokeOpacity={0.5} strokeWidth={4} />
+      <line x1={0} y1={labelH + plotH} x2={w} y2={labelH + plotH} stroke={themePalette?.border || ctx.palette.textSoft} strokeOpacity={0.5} strokeWidth={4} />
       {points.map((p, i) => {
         const at = t.enter + i * 7;
         const k = spring({ frame: frame - at, fps, config: { damping: 16 } });
@@ -305,12 +337,12 @@ const Chart: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
         const y = labelH + plotH - bh;
         return (
           <g key={i}>
-            <rect x={x} y={y} width={bar} height={bh} rx={Math.min(16, bar / 4)} fill={ctx.accent(i)} />
-            <text x={x + bar / 2} y={y - 10} textAnchor="middle" fontSize={font} fontWeight={800} fill={ctx.palette.text} opacity={k}>
+            <rect x={x} y={y} width={bar} height={bh} rx={Math.min(16, bar / 4)} fill={themePalette?.solid || ctx.accent(i)} />
+            <text x={x + bar / 2} y={y - 10} textAnchor="middle" fontSize={font} fontWeight={800} fill={themePalette ? themePalette.secondary : ctx.palette.text} opacity={k}>
               {p.value.toLocaleString('vi-VN')}
               {t.block.unit ? ` ${t.block.unit}` : ''}
             </text>
-            <text x={x + bar / 2} y={labelH + plotH + labelH} textAnchor="middle" fontSize={font} fontWeight={700} fill={ctx.palette.textSoft}>
+            <text x={x + bar / 2} y={labelH + plotH + labelH} textAnchor="middle" fontSize={font} fontWeight={700} fill={themePalette ? themePalette.darkText : ctx.palette.textSoft}>
               {p.label}
             </text>
           </g>
@@ -322,16 +354,17 @@ const Chart: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
 
 const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
   const frame = useCurrentFrame();
+  const { themePalette, layout } = useCurrentLegoPiece();
   const options = (t.block.options ?? []).slice(0, 4);
   const revealed = t.reveal !== null ? interpolate(frame, [t.reveal, t.reveal + 10], [0, 1], clamp) : 0;
   const rows = options.length + (t.block.question ? 1.3 : 0);
   const longest = [t.block.question ?? '', ...options].reduce((a, b) => (b.length > a.length ? b : a), '');
-  const size = t.block.fontSize || Math.min(44, fitFont(longest, rect.w * 0.8, (rect.h * 0.8) / Math.max(1, rows), 44, 20, 1.25));
+  const size = t.block.fontSize || layout?.fontSize || Math.min(44, fitFont(longest, rect.w * 0.8, (rect.h * 0.8) / Math.max(1, rows), 44, 20, 1.25));
   return (
-    <div style={{ ...panel(ctx), display: 'flex', flexDirection: 'column', gap: size * 0.4, minWidth: rect.w * 0.6, maxWidth: rect.w }}>
+    <div style={{ ...panel(ctx, themePalette), display: 'flex', flexDirection: 'column', gap: size * 0.4, minWidth: rect.w * 0.6, maxWidth: rect.w }}>
       {t.block.question ? (
         <LegoBlock id={`${t.block.id}__question`} label="Câu hỏi trắc nghiệm" kind="quiz">
-          <div style={{ fontSize: `var(--lego-font-size, ${Math.round(size * 1.08)}px)`, fontWeight: 800, color: `var(--lego-accent-solid, ${ctx.palette.text})`, marginBottom: size * 0.2 }}>
+          <div style={{ fontSize: `var(--lego-font-size, ${Math.round(size * 1.08)}px)`, fontWeight: 800, color: `var(--lego-accent-solid, ${themePalette ? (ctx.palette.light ? themePalette.text : themePalette.solid) : ctx.palette.text})`, marginBottom: size * 0.2 }}>
             {t.block.question}
           </div>
         </LegoBlock>
@@ -341,6 +374,7 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
         const at = t.enter + 8 + i * 6;
         const k = interpolate(frame, [at, at + 10], [0, 1], clamp);
         const bg = correct ? `rgba(92,242,168,${0.25 * revealed})` : 'transparent';
+        const optColor = themePalette ? themePalette.solid : ctx.accent(i);
         return (
           <LegoBlock
             key={i}
@@ -355,7 +389,7 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
                 gap: size * 0.5,
                 padding: `${size * 0.2}px ${size * 0.4}px`,
                 borderRadius: size * 0.5,
-                border: `3px solid ${correct && revealed > 0 ? GOOD : shade(ctx.accent(i), -0.1)}`,
+                border: `3px solid ${correct && revealed > 0 ? GOOD : shade(optColor, -0.1)}`,
                 background: bg,
                 opacity: k * (correct ? 1 : 1 - 0.55 * revealed),
                 transform: `scale(${correct ? 1 + 0.05 * revealed : 1})`,
@@ -366,7 +400,7 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
                   width: size * 1.1,
                   height: size * 1.1,
                   borderRadius: '50%',
-                  background: correct && revealed > 0.5 ? GOOD : ctx.accent(i),
+                  background: correct && revealed > 0.5 ? GOOD : optColor,
                   color: '#24164f',
                   fontWeight: 800,
                   fontSize: size * 0.7,
@@ -378,7 +412,7 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
               >
                 {correct && revealed > 0.5 ? '✓' : String.fromCharCode(65 + i)}
               </div>
-              <div style={{ fontSize: `var(--lego-font-size, ${size}px)`, fontWeight: 700, color: `var(--lego-accent-solid, ${ctx.palette.text})` }}>{o}</div>
+              <div style={{ fontSize: `var(--lego-font-size, ${size}px)`, fontWeight: 700, color: `var(--lego-accent-solid, ${themePalette ? (ctx.palette.light ? themePalette.text : themePalette.darkText) : ctx.palette.text})` }}>{o}</div>
             </div>
           </LegoBlock>
         );
@@ -389,6 +423,7 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
 
 const Guide: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
   const frame = useCurrentFrame();
+  const { themePalette, layout } = useCurrentLegoPiece();
   const text = t.block.text;
   const scale = Math.min(rect.h / 420, (text ? rect.w * 0.42 : rect.w) / 380, 1.2);
   const bubble = interpolate(frame, [t.enter + 10, t.enter + 22], [0, 1], clamp);
@@ -397,17 +432,17 @@ const Guide: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
     <div style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', justifyContent: 'center' }}>
       <LegoBlock id={`${t.block.id}__mascot`} label="Nhân vật Trợ giảng" kind="diagram">
         <svg width={380 * scale} height={420 * scale} viewBox="-190 -200 380 420">
-          <Mascot pose={t.block.pose ?? 'idle'} color={ctx.accent(1)} />
+          <Mascot pose={t.block.pose ?? 'idle'} color={themePalette?.solid || ctx.accent(1)} />
         </svg>
       </LegoBlock>
       {text ? (
         <LegoBlock id={`${t.block.id}__speech`} label="Lời thoại Trợ giảng" kind="card">
           <div
             style={{
-              ...panel(ctx),
-              background: ctx.palette.light ? '#ffffff' : '#fff8e8',
-              color: '#2b0a5e',
-              fontSize: `var(--lego-font-size, ${t.block.fontSize || fitFont(text, Math.max(200, bubbleW) * 0.85, rect.h * 0.55, 42, 20, 1.25)}px)`,
+              ...panel(ctx, themePalette),
+              background: themePalette ? themePalette.bg : (ctx.palette.light ? '#ffffff' : '#fff8e8'),
+              color: themePalette ? themePalette.text : '#2b0a5e',
+              fontSize: `var(--lego-font-size, ${t.block.fontSize || layout?.fontSize || fitFont(text, Math.max(200, bubbleW) * 0.85, rect.h * 0.55, 42, 20, 1.25)}px)`,
               fontWeight: 700,
               lineHeight: 1.25,
               maxWidth: Math.max(200, bubbleW),

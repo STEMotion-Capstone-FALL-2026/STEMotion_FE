@@ -482,6 +482,21 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     setIsEditingText(false);
   };
 
+  const applyLayoutPatch = (
+    layouts: Record<string, LegoComponentLayout> | undefined,
+    pieceId: string,
+    patch: Partial<LegoComponentLayout>
+  ): Record<string, LegoComponentLayout> => {
+    const current = { ...(layouts?.[pieceId] || {}), ...patch };
+    if ('theme' in patch && !patch.theme) {
+      delete current.theme;
+    }
+    return {
+      ...(layouts || {}),
+      [pieceId]: current,
+    };
+  };
+
   const updateSelectedPieceLayout = (patch: Partial<LegoComponentLayout>) => {
     if (!selectedPiece) return;
 
@@ -498,7 +513,14 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
             ...(patch.hidden !== undefined ? { hidden: patch.hidden } : {}),
           };
         }
-        return { ...s, blocks: nextBlocks };
+        const nextLayouts =
+          'theme' in patch || patch.zIndex !== undefined
+            ? applyLayoutPatch(s.componentLayouts, selectedPiece.id, {
+                ...('theme' in patch ? { theme: patch.theme } : {}),
+                ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
+              })
+            : s.componentLayouts;
+        return { ...s, blocks: nextBlocks, ...(nextLayouts ? { componentLayouts: nextLayouts } : {}) };
       });
       return;
     }
@@ -515,20 +537,21 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
             ...(patch.hidden !== undefined ? { hidden: patch.hidden } : {}),
           };
         }
-        return { ...s, extraBlocks: nextExtra };
+        const nextLayouts =
+          'theme' in patch || patch.zIndex !== undefined
+            ? applyLayoutPatch(s.componentLayouts, selectedPiece.id, {
+                ...('theme' in patch ? { theme: patch.theme } : {}),
+                ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
+              })
+            : s.componentLayouts;
+        return { ...s, extraBlocks: nextExtra, ...(nextLayouts ? { componentLayouts: nextLayouts } : {}) };
       });
       return;
     }
 
     updateSceneProperty((s: SceneData) => ({
       ...s,
-      componentLayouts: {
-        ...(s.componentLayouts || {}),
-        [selectedPiece.id]: {
-          ...(s.componentLayouts?.[selectedPiece.id] || {}),
-          ...patch,
-        },
-      },
+      componentLayouts: applyLayoutPatch(s.componentLayouts, selectedPiece.id, patch),
     }));
   };
 
@@ -543,7 +566,9 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
           const { x, y, w, h, scale, fontSize, ...rest } = nextBlocks[idx];
           nextBlocks[idx] = rest as ComposedBlock;
         }
-        return { ...s, blocks: nextBlocks };
+        const nextLayouts = { ...(s.componentLayouts || {}) };
+        delete nextLayouts[selectedPiece.id];
+        return { ...s, blocks: nextBlocks, componentLayouts: nextLayouts };
       });
       return;
     }
@@ -649,13 +674,15 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
   const selectedLayout: LegoComponentLayout = selectedPiece
     ? selectedPiece.isComposedBlock && scene.type === 'COMPOSED'
       ? {
-          scale: scene.blocks[selectedPiece.blockIndex!]?.scale ?? 1,
-          fontSize: scene.blocks[selectedPiece.blockIndex!]?.fontSize,
+          ...(scene.componentLayouts?.[selectedPiece.id] || {}),
+          scale: scene.blocks[selectedPiece.blockIndex!]?.scale ?? scene.componentLayouts?.[selectedPiece.id]?.scale ?? 1,
+          fontSize: scene.blocks[selectedPiece.blockIndex!]?.fontSize ?? scene.componentLayouts?.[selectedPiece.id]?.fontSize,
         }
       : selectedPiece.isExtraBlock
       ? {
-          scale: scene.extraBlocks?.[selectedPiece.blockIndex!]?.scale ?? 1,
-          fontSize: scene.extraBlocks?.[selectedPiece.blockIndex!]?.fontSize,
+          ...(scene.componentLayouts?.[selectedPiece.id] || {}),
+          scale: scene.extraBlocks?.[selectedPiece.blockIndex!]?.scale ?? scene.componentLayouts?.[selectedPiece.id]?.scale ?? 1,
+          fontSize: scene.extraBlocks?.[selectedPiece.blockIndex!]?.fontSize ?? scene.componentLayouts?.[selectedPiece.id]?.fontSize,
         }
       : scene.componentLayouts?.[selectedPiece.id] || {}
     : {};
@@ -955,25 +982,39 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
             </button>
           </div>
 
-          {/* Theme Color Dots (for Template Lego Pieces) */}
-          {!selectedPiece.isComposedBlock && !selectedPiece.isExtraBlock && (
-            <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-              <Palette className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
-              {LEGO_THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => updateSelectedPieceLayout({ theme: t.id })}
-                  title={`Đổi màu nhấn: ${t.label}`}
-                  className={`w-4 h-4 rounded-full ${t.colorClass} cursor-pointer transition-transform ${
-                    selectedLayout.theme === t.id
-                      ? 'ring-2 ring-white scale-125'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
+          {/* Theme Color Dots (for All Lego Pieces: Frame + Content) */}
+          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
+            <Palette className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
+            <button
+              type="button"
+              onClick={() => updateSelectedPieceLayout({ theme: undefined })}
+              title="Màu mặc định theo Style chung"
+              className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border cursor-pointer transition-colors ${
+                !selectedLayout.theme
+                  ? 'bg-indigo-600 text-white border-indigo-400'
+                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+              }`}
+            >
+              Mặc định
+            </button>
+            {LEGO_THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() =>
+                  updateSelectedPieceLayout({
+                    theme: selectedLayout.theme === t.id ? undefined : t.id,
+                  })
+                }
+                title={`Đổi màu khung & nội dung: ${t.label} (bấm lần nữa để về Mặc định)`}
+                className={`w-4 h-4 rounded-full ${t.colorClass} cursor-pointer transition-transform ${
+                  selectedLayout.theme === t.id
+                    ? 'ring-2 ring-white scale-125'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+              />
+            ))}
+          </div>
 
           {/* Layer Z-Index Controls */}
           {!selectedPiece.isComposedBlock && !selectedPiece.isExtraBlock && (

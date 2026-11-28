@@ -56,27 +56,45 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
   };
 
   const getPieceLayout = (piece: LegoPieceDescriptor): LegoComponentLayout => {
+    const savedLayout = selectedScene.componentLayouts?.[piece.id] || {};
     if (piece.isComposedBlock && selectedScene.type === 'COMPOSED') {
       const b = selectedScene.blocks[piece.blockIndex!];
       return {
+        ...savedLayout,
         dx: b?.x ?? piece.defaultRect.x,
         dy: b?.y ?? piece.defaultRect.y,
-        scale: b?.scale ?? 1,
-        fontSize: b?.fontSize,
-        hidden: b?.hidden,
+        scale: b?.scale ?? savedLayout.scale ?? 1,
+        fontSize: b?.fontSize ?? savedLayout.fontSize,
+        hidden: b?.hidden ?? savedLayout.hidden,
       };
     }
     if (piece.isExtraBlock) {
       const b = selectedScene.extraBlocks?.[piece.blockIndex!];
       return {
+        ...savedLayout,
         dx: b?.x ?? piece.defaultRect.x,
         dy: b?.y ?? piece.defaultRect.y,
-        scale: b?.scale ?? 1,
-        fontSize: b?.fontSize,
-        hidden: b?.hidden,
+        scale: b?.scale ?? savedLayout.scale ?? 1,
+        fontSize: b?.fontSize ?? savedLayout.fontSize,
+        hidden: b?.hidden ?? savedLayout.hidden,
       };
     }
-    return selectedScene.componentLayouts?.[piece.id] || {};
+    return savedLayout;
+  };
+
+  const applyLayoutPatch = (
+    layouts: Record<string, LegoComponentLayout> | undefined,
+    pieceId: string,
+    patch: Partial<LegoComponentLayout>
+  ): Record<string, LegoComponentLayout> => {
+    const current = { ...(layouts?.[pieceId] || {}), ...patch };
+    if ('theme' in patch && !patch.theme) {
+      delete current.theme;
+    }
+    return {
+      ...(layouts || {}),
+      [pieceId]: current,
+    };
   };
 
   const updatePieceLayout = (
@@ -101,7 +119,14 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
             ...(patch.hidden !== undefined ? { hidden: patch.hidden } : {}),
           };
         }
-        return { ...s, blocks: nextBlocks };
+        const nextLayouts =
+          'theme' in patch || patch.zIndex !== undefined
+            ? applyLayoutPatch(s.componentLayouts, piece.id, {
+                ...('theme' in patch ? { theme: patch.theme } : {}),
+                ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
+              })
+            : s.componentLayouts;
+        return { ...s, blocks: nextBlocks, ...(nextLayouts ? { componentLayouts: nextLayouts } : {}) };
       });
       return;
     }
@@ -123,20 +148,21 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
             ...(patch.hidden !== undefined ? { hidden: patch.hidden } : {}),
           };
         }
-        return { ...s, extraBlocks: nextExtra };
+        const nextLayouts =
+          'theme' in patch || patch.zIndex !== undefined
+            ? applyLayoutPatch(s.componentLayouts, piece.id, {
+                ...('theme' in patch ? { theme: patch.theme } : {}),
+                ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
+              })
+            : s.componentLayouts;
+        return { ...s, extraBlocks: nextExtra, ...(nextLayouts ? { componentLayouts: nextLayouts } : {}) };
       });
       return;
     }
 
     updateSceneProperty((s: SceneData) => ({
       ...s,
-      componentLayouts: {
-        ...(s.componentLayouts || {}),
-        [piece.id]: {
-          ...(s.componentLayouts?.[piece.id] || {}),
-          ...patch,
-        },
-      },
+      componentLayouts: applyLayoutPatch(s.componentLayouts, piece.id, patch),
     }));
   };
 
@@ -150,7 +176,9 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
           const { x, y, w, h, scale, fontSize, hidden, ...rest } = nextBlocks[idx];
           nextBlocks[idx] = rest as ComposedBlock;
         }
-        return { ...s, blocks: nextBlocks };
+        const nextLayouts = { ...(s.componentLayouts || {}) };
+        delete nextLayouts[piece.id];
+        return { ...s, blocks: nextBlocks, componentLayouts: nextLayouts };
       });
       return;
     }
@@ -461,29 +489,43 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                     </div>
                   </div>
 
-                  {/* Theme Dots for Template Pieces */}
-                  {!isFreeform && (
-                    <div className="flex items-center justify-between pt-0.5">
-                      <span className="text-[10px] font-semibold text-slate-500">
-                        Màu nhấn khối:
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {THEME_OPTIONS.map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => updatePieceLayout(piece, { theme: t.id })}
-                            title={t.label}
-                            className={`w-4 h-4 rounded-full ${t.dot} cursor-pointer transition-transform ${
-                              layout.theme === t.id
-                                ? 'ring-2 ring-slate-900 scale-125'
-                                : 'opacity-70 hover:opacity-100'
-                            }`}
-                          />
-                        ))}
-                      </div>
+                  {/* Theme Dots for All Lego Pieces (Frame + Inner Content) */}
+                  <div className="flex items-center justify-between pt-0.5">
+                    <span className="text-[10px] font-semibold text-slate-500">
+                      Màu khung & nội dung:
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => updatePieceLayout(piece, { theme: undefined })}
+                        title="Dùng màu mặc định theo Style chung của video"
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border cursor-pointer transition-colors ${
+                          !layout.theme
+                            ? 'bg-slate-800 text-white border-slate-800'
+                            : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                        }`}
+                      >
+                        Mặc định
+                      </button>
+                      {THEME_OPTIONS.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() =>
+                            updatePieceLayout(piece, {
+                              theme: layout.theme === t.id ? undefined : t.id,
+                            })
+                          }
+                          title={`${t.label} (bấm lần nữa để về Mặc định)`}
+                          className={`w-4 h-4 rounded-full ${t.dot} cursor-pointer transition-transform ${
+                            layout.theme === t.id
+                              ? 'ring-2 ring-slate-900 scale-125'
+                              : 'opacity-70 hover:opacity-100'
+                          }`}
+                        />
+                      ))}
                     </div>
-                  )}
+                  </div>
 
                   {/* Quick Inline Text Edit */}
                   {piece.buildTextPatch && piece.textValue !== undefined && (
