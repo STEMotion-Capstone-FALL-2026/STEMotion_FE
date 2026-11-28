@@ -22,18 +22,58 @@ export interface Composition {
   visualTheme?: string | null;
 }
 
+const EXT_THEME_FALLBACK: Record<string, string> = {
+  chalkboard: 'academic',
+  daylight: 'sunset',
+  blueprint: 'cyber',
+  solar: 'emerald',
+};
+
+const extThemeStorageKey = (projectId: string) => `stemotion_ext_theme_${projectId}`;
+
+const readExtendedTheme = (projectId: string, serverTheme?: string | null): string | null | undefined => {
+  try {
+    const local = window.localStorage?.getItem(extThemeStorageKey(projectId));
+    if (local && EXT_THEME_FALLBACK[local] && (!serverTheme || serverTheme === EXT_THEME_FALLBACK[local])) {
+      return local;
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  return serverTheme;
+};
+
+const rememberExtendedTheme = (projectId: string, theme?: string | null) => {
+  try {
+    if (!theme) return;
+    if (EXT_THEME_FALLBACK[theme]) {
+      window.localStorage?.setItem(extThemeStorageKey(projectId), theme);
+    } else {
+      window.localStorage?.removeItem(extThemeStorageKey(projectId));
+    }
+  } catch {
+    // ignore storage access errors
+  }
+};
+
 export const compositionService = {
-  get(projectId: string): Promise<Composition> {
-    return apiClient.get<Composition>(`/scripts/${projectId}/composition`);
+  async get(projectId: string): Promise<Composition> {
+    const res = await apiClient.get<Composition>(`/scripts/${projectId}/composition`);
+    const resolvedTheme = readExtendedTheme(projectId, res.visualTheme);
+    return resolvedTheme && resolvedTheme !== res.visualTheme ? { ...res, visualTheme: resolvedTheme } : res;
   },
 
   /** Fails with 409 when someone saved a newer revision first. */
-  save(projectId: string, baseRevision: number, scenes: SceneData[], visualTheme?: string | null): Promise<Composition> {
-    return apiClient.put<Composition>(`/scripts/${projectId}/composition`, {
+  async save(projectId: string, baseRevision: number, scenes: SceneData[], visualTheme?: string | null): Promise<Composition> {
+    rememberExtendedTheme(projectId, visualTheme);
+    const isExtended = Boolean(visualTheme && EXT_THEME_FALLBACK[visualTheme]);
+    const wireTheme = isExtended && visualTheme ? EXT_THEME_FALLBACK[visualTheme] : (visualTheme ?? undefined);
+    const saved = await apiClient.put<Composition>(`/scripts/${projectId}/composition`, {
       baseRevision,
       scenes,
-      visualTheme: visualTheme ?? undefined,
+      visualTheme: wireTheme,
     });
+    return isExtended && visualTheme ? { ...saved, visualTheme } : saved;
   },
 };
 

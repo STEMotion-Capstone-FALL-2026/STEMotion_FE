@@ -6,7 +6,7 @@ import type { ComposedProps } from '@/types/stem';
 import { Backdrop } from '../flat/Backdrop';
 import { CameraDrift } from '../flat/motion';
 import { FLAT_FONT, accentAt, paletteFor } from '../flat/theme';
-import { arrivalTransform, useVariation } from '../flat/variation';
+import { arrivalTransform, useVariation, useVisualTheme } from '../flat/variation';
 import { BlockContext, Overlay, SlottedBlock } from './blocks';
 import { OVERLAY_KINDS, layoutBlocks, timeBlocks } from './layout';
 
@@ -29,7 +29,8 @@ export const ComposedScene: React.FC<ComposedProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const variation = useVariation(id);
-  const palette = paletteFor(ambience, variation.hueShift);
+  const theme = useVisualTheme();
+  const palette = paletteFor(ambience, variation.hueShift, theme);
   const arrive = spring({ frame, fps, config: { damping: 200 }, durationInFrames: 22 });
 
   const list = useMemo(() => (Array.isArray(blocks) ? blocks.slice(0, MAX_COMPOSED_BLOCKS) : []), [blocks]);
@@ -38,7 +39,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
 
   const ctx: BlockContext = {
     palette,
-    accent: (i) => accentAt(i + variation.accentShift),
+    accent: (i) => accentAt(i + variation.accentShift, theme),
     tone: palette.light ? palette.sky[2] : palette.sky[1],
   };
 
@@ -46,7 +47,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
     <AbsoluteFill style={{ overflow: 'hidden', fontFamily: FLAT_FONT }}>
       <AbsoluteFill style={{ transform: arrivalTransform(variation.arrival, arrive, 0.08) }}>
         <CameraDrift durationInFrames={durationInFrames} zoom={0.03} pan={10} move={variation.camera}>
-          <Backdrop ambience={ambience} seed={variation.backdropSeed || ambience} hueShift={variation.hueShift} />
+          <Backdrop ambience={ambience} seed={variation.backdropSeed || ambience} hueShift={variation.hueShift} theme={theme} />
         </CameraDrift>
       </AbsoluteFill>
       <AbsoluteFill style={{ transform: arrivalTransform(variation.arrival, arrive, 0.06) }}>

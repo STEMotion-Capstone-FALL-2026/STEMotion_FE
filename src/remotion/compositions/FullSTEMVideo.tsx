@@ -113,11 +113,19 @@ export class SceneErrorBoundary extends React.Component<
 
 export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
   const scenes = script?.scenes || [];
+  const rawWorkspaceId = script?.workspaceId || '';
+  const presetTheme = (scenes[0] as any)?.visualThemePreset as string | undefined;
+  const effectiveTheme = presetTheme || script?.visualTheme;
+  const baseSeed = rawWorkspaceId.split('::')[0] || '';
+  const videoSeed =
+    effectiveTheme && effectiveTheme !== 'default'
+      ? `${baseSeed}::${effectiveTheme}`
+      : rawWorkspaceId;
   return (
     // The workspace seeds the tint, accent order and arrival style, so every clip of a
     // department shares one look (the proposal's "consistent STEM clips"); scenes still
     // vary their camera move and composition side (flat/variation.ts).
-    <VideoSeedContext.Provider value={script?.workspaceId || ''}>
+    <VideoSeedContext.Provider value={videoSeed}>
     <Series>
       {scenes.map((scene) => {
         const narrationUrl = (scene as SceneData & { narrationAudioUrl?: string }).narrationAudioUrl;

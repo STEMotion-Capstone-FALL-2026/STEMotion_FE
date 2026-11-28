@@ -10,7 +10,7 @@ import { LabelTag, StemIcon } from '../flat/StemIcon';
 import { Swarm } from '../flat/Swarm';
 import { resolveStemIcon } from '../flat/stemIcons';
 import { FLAT_FONT, accentAt, glow, paletteFor, shade } from '../flat/theme';
-import { arrivalTransform, useVariation } from '../flat/variation';
+import { arrivalTransform, useVariation, useVisualTheme } from '../flat/variation';
 import { LegoBlock } from '../lego/LegoBlock';
 
 /**
@@ -530,8 +530,9 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const variation = useVariation(id);
-  const accent: Accent = (i) => accentAt(i + variation.accentShift);
-  const palette = paletteFor(ambience, variation.hueShift);
+  const theme = useVisualTheme();
+  const accent: Accent = (i) => accentAt(i + variation.accentShift, theme);
+  const palette = paletteFor(ambience, variation.hueShift, theme);
   // Tiles sit in the scene's own tone: the mid tone on dark fields, the edge tone on light ones.
   const tone = palette.light ? palette.sky[2] : palette.sky[1];
   // Each scene arrives by pulling back out of a slight zoom instead of a hard cut.
@@ -560,6 +561,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
             detail={detail}
             seed={variation.backdropSeed || ambience}
             hueShift={variation.hueShift}
+            theme={theme}
           />
         </CameraDrift>
       </AbsoluteFill>

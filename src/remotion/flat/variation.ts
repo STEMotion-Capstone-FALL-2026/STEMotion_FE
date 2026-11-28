@@ -15,6 +15,44 @@ import { random } from 'remotion';
 export type CameraMove = 'push-left' | 'push-right' | 'pull-back' | 'rise';
 export type Arrival = 'pull' | 'push' | 'slide';
 
+export type VisualThemeId =
+  | 'default'
+  | 'cyber'
+  | 'emerald'
+  | 'sunset'
+  | 'academic'
+  | 'chalkboard'
+  | 'daylight'
+  | 'blueprint'
+  | 'solar';
+
+export const VISUAL_THEME_IDS: readonly VisualThemeId[] = [
+  'default',
+  'cyber',
+  'emerald',
+  'sunset',
+  'academic',
+  'chalkboard',
+  'daylight',
+  'blueprint',
+  'solar',
+] as const;
+
+export const extractVisualTheme = (videoSeed: string): VisualThemeId => {
+  if (!videoSeed) return 'default';
+  if (videoSeed.includes('::')) {
+    const raw = videoSeed.split('::').pop()?.trim() || '';
+    if ((VISUAL_THEME_IDS as readonly string[]).includes(raw)) {
+      return raw as VisualThemeId;
+    }
+  }
+  const trimmed = videoSeed.trim();
+  if ((VISUAL_THEME_IDS as readonly string[]).includes(trimmed)) {
+    return trimmed as VisualThemeId;
+  }
+  return 'default';
+};
+
 export interface Variation {
   /** Hue rotation applied to every backdrop of the video, in degrees. */
   hueShift: number;
@@ -80,6 +118,12 @@ export const useVariation = (fallbackSceneSeed = ''): Variation => {
   const videoSeed = React.useContext(VideoSeedContext);
   const sceneSeed = React.useContext(SceneSeedContext) || fallbackSceneSeed;
   return React.useMemo(() => variationFor(videoSeed, sceneSeed), [videoSeed, sceneSeed]);
+};
+
+/** Returns the active visual style extracted from VideoSeedContext ('default' maintains original render). */
+export const useVisualTheme = (): VisualThemeId => {
+  const videoSeed = React.useContext(VideoSeedContext);
+  return React.useMemo(() => extractVisualTheme(videoSeed), [videoSeed]);
 };
 
 /** Camera transform at progress t (0..1) through the scene. */

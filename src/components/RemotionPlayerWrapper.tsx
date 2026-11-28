@@ -230,8 +230,10 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const previewWorkspaceId = script.workspaceId && script.visualTheme && script.visualTheme !== 'default'
-    ? `${script.workspaceId}::${script.visualTheme}`
+  const effectiveVisualTheme =
+    ((script.scenes?.[0] as any)?.visualThemePreset as string | undefined) || script.visualTheme;
+  const previewWorkspaceId = effectiveVisualTheme && effectiveVisualTheme !== 'default'
+    ? (script.workspaceId ? `${script.workspaceId}::${effectiveVisualTheme}` : `::${effectiveVisualTheme}`)
     : script.workspaceId;
   const fullInputProps = useMemo(() => ({ script: { ...script, workspaceId: previewWorkspaceId } }), [script, previewWorkspaceId]);
   const singleInputProps = useMemo(

@@ -29,7 +29,16 @@ import { StemReadOnlySummary } from '../../stem/StemReadOnlySummary';
 import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../../services/stemClient';
 import { SceneInspector } from './SceneInspector';
 
-export type VisualTheme = 'default' | 'cyber' | 'emerald' | 'sunset' | 'academic';
+export type VisualTheme =
+  | 'default'
+  | 'cyber'
+  | 'emerald'
+  | 'sunset'
+  | 'academic'
+  | 'chalkboard'
+  | 'daylight'
+  | 'blueprint'
+  | 'solar';
 
 export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previewClass: string }[] = [
   { id: 'default', name: 'Hiện đại (Indigo)', icon: '✨', previewClass: 'from-indigo-600 to-purple-700' },
@@ -37,6 +46,10 @@ export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previ
   { id: 'emerald', name: 'Nature Lab (Sinh / Hóa)', icon: '🌿', previewClass: 'from-emerald-700 to-teal-800' },
   { id: 'sunset', name: 'Sáng tạo (Đại chúng)', icon: '🌅', previewClass: 'from-amber-600 to-rose-600' },
   { id: 'academic', name: 'Học thuật (Toán học)', icon: '📘', previewClass: 'from-slate-800 to-slate-900' },
+  { id: 'chalkboard', name: 'Bảng Phấn Lớp Học (Toán / Lý)', icon: '🖍️', previewClass: 'from-emerald-950 to-green-900' },
+  { id: 'daylight', name: 'Canva Pastel Sáng (Bài giảng)', icon: '☀️', previewClass: 'from-amber-100 via-sky-100 to-indigo-100' },
+  { id: 'blueprint', name: 'Kỹ thuật & Robotics (Blueprint)', icon: '📐', previewClass: 'from-blue-800 to-indigo-950' },
+  { id: 'solar', name: 'Quang học & Thực nghiệm (Vids Lab)', icon: '🧪', previewClass: 'from-teal-800 to-amber-700' },
 ];
 
 /** The producer's draft of the approved script (Production Workspace). */

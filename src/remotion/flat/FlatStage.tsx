@@ -2,7 +2,7 @@ import React from 'react';
 import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Backdrop } from './Backdrop';
 import { FLAT_FONT, FlatAmbience, paletteFor } from './theme';
-import { arrivalTransform, useVariation } from './variation';
+import { arrivalTransform, useVariation, useVisualTheme } from './variation';
 import './flat-stage.css';
 
 /**
@@ -24,14 +24,16 @@ export const FlatStage: React.FC<{
   const { fps } = useVideoConfig();
   const arrive = spring({ frame, fps, config: { damping: 200 }, durationInFrames: 22 });
   const variation = useVariation();
-  const palette = paletteFor(ambience, variation.hueShift);
+  const theme = useVisualTheme();
+  const palette = paletteFor(ambience, variation.hueShift, theme);
 
   return (
     <AbsoluteFill style={{ overflow: 'hidden' }}>
       <AbsoluteFill style={{ transform: arrivalTransform(variation.arrival, arrive, 0.06) }}>
-        <Backdrop ambience={ambience} seed={variation.backdropSeed || ambience} hueShift={variation.hueShift} />
+        <Backdrop ambience={ambience} seed={variation.backdropSeed || ambience} hueShift={variation.hueShift} theme={theme} />
       </AbsoluteFill>
       <div
+        data-theme={theme}
         className={`flat-stage relative w-full h-full overflow-hidden select-none ${className}`}
         style={{
           fontFamily: FLAT_FONT,

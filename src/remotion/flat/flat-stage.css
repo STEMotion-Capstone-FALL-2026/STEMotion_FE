@@ -75,3 +75,338 @@
   background-image: linear-gradient(90deg, #fff3c4 0%, #ffd23f 45%, #ff7ab8 100%);
   text-shadow: none;
 }
+
+/* ============================================================================
+ * STEM Visual Style Overrides (Google Vids & Canva Education Inspired)
+ * Note: [data-theme="default"] ("Hiện đại (Indigo)") is intentionally excluded
+ * below so it preserves 100% of the original violet/indigo rules above.
+ * ============================================================================ */
+
+.flat-stage[data-theme="cyber"] {
+  --fs-panel-strong: rgba(2, 12, 27, 0.92);
+  --fs-panel-main: rgba(4, 22, 44, 0.84);
+  --fs-panel-mid: rgba(6, 30, 58, 0.74);
+  --fs-panel-faint: rgba(4, 22, 44, 0.45);
+  --fs-panel-elevated: rgba(10, 44, 78, 0.78);
+  --fs-panel-chip: rgba(0, 240, 255, 0.14);
+  --fs-card-gradient: linear-gradient(135deg, rgba(4, 24, 48, 0.9) 0%, rgba(8, 47, 73, 0.82) 100%);
+  --fs-border: rgba(0, 240, 255, 0.28);
+  --fs-border-strong: rgba(0, 240, 255, 0.55);
+  --fs-accent-border: rgba(0, 240, 255, 0.62);
+  --fs-card-glow: 0 0 32px rgba(0, 240, 255, 0.18), inset 0 0 18px rgba(0, 240, 255, 0.06);
+  --fs-text-100: #ecfeff;
+  --fs-text-200: #cffafe;
+  --fs-text-300: #a5f3fc;
+  --fs-text-400: #67e8f9;
+  --fs-text-500: #38bdf8;
+  --fs-text-600: #0284c7;
+  --fs-formula-text: #00f0ff;
+  --fs-accent-text: #00f0ff;
+  --fs-accent-bg: rgba(0, 240, 255, 0.16);
+  --fs-step-label: #4ade80;
+  --fs-title-gradient: linear-gradient(90deg, #ecfeff 0%, #00f0ff 48%, #4ade80 100%);
+}
+
+.flat-stage[data-theme="emerald"] {
+  --fs-panel-strong: rgba(2, 26, 19, 0.9);
+  --fs-panel-main: rgba(5, 44, 32, 0.82);
+  --fs-panel-mid: rgba(7, 56, 41, 0.72);
+  --fs-panel-faint: rgba(5, 44, 32, 0.44);
+  --fs-panel-elevated: rgba(12, 74, 54, 0.76);
+  --fs-panel-chip: rgba(52, 211, 153, 0.16);
+  --fs-card-gradient: linear-gradient(135deg, rgba(5, 46, 34, 0.9) 0%, rgba(13, 82, 60, 0.8) 100%);
+  --fs-border: rgba(110, 231, 183, 0.28);
+  --fs-border-strong: rgba(52, 211, 153, 0.52);
+  --fs-accent-border: rgba(52, 211, 153, 0.6);
+  --fs-card-glow: 0 18px 40px rgba(2, 24, 17, 0.45), 0 0 28px rgba(52, 211, 153, 0.14);
+  --fs-text-100: #f0fdf4;
+  --fs-text-200: #dcfce7;
+  --fs-text-300: #bbf7d0;
+  --fs-text-400: #86efac;
+  --fs-text-500: #4ade80;
+  --fs-text-600: #22c55e;
+  --fs-formula-text: #fde047;
+  --fs-accent-text: #6ee7b7;
+  --fs-accent-bg: rgba(52, 211, 153, 0.18);
+  --fs-step-label: #fde047;
+  --fs-title-gradient: linear-gradient(90deg, #f0fdf4 0%, #6ee7b7 45%, #fde047 100%);
+}
+
+.flat-stage[data-theme="sunset"] {
+  --fs-panel-strong: rgba(38, 8, 20, 0.9);
+  --fs-panel-main: rgba(62, 14, 33, 0.82);
+  --fs-panel-mid: rgba(78, 19, 41, 0.72);
+  --fs-panel-faint: rgba(62, 14, 33, 0.44);
+  --fs-panel-elevated: rgba(104, 26, 52, 0.76);
+  --fs-panel-chip: rgba(251, 146, 60, 0.18);
+  --fs-card-gradient: linear-gradient(135deg, rgba(66, 15, 35, 0.9) 0%, rgba(112, 28, 46, 0.82) 100%);
+  --fs-border: rgba(253, 186, 116, 0.28);
+  --fs-border-strong: rgba(251, 146, 60, 0.52);
+  --fs-accent-border: rgba(251, 146, 60, 0.62);
+  --fs-card-glow: 0 18px 42px rgba(32, 6, 16, 0.5), 0 0 30px rgba(251, 146, 60, 0.16);
+  --fs-text-100: #fffbeb;
+  --fs-text-200: #fef3c7;
+  --fs-text-300: #fde68a;
+  --fs-text-400: #fed7aa;
+  --fs-text-500: #fdba74;
+  --fs-text-600: #fb923c;
+  --fs-formula-text: #fde047;
+  --fs-accent-text: #fdba74;
+  --fs-accent-bg: rgba(251, 146, 60, 0.2);
+  --fs-step-label: #fb7185;
+  --fs-title-gradient: linear-gradient(90deg, #fef9c3 0%, #fbbf24 45%, #fb7185 100%);
+}
+
+.flat-stage[data-theme="academic"] {
+  --fs-panel-strong: rgba(7, 17, 32, 0.92);
+  --fs-panel-main: rgba(14, 31, 56, 0.86);
+  --fs-panel-mid: rgba(19, 41, 72, 0.78);
+  --fs-panel-faint: rgba(14, 31, 56, 0.48);
+  --fs-panel-elevated: rgba(28, 56, 94, 0.82);
+  --fs-panel-chip: rgba(251, 191, 36, 0.16);
+  --fs-card-gradient: linear-gradient(135deg, rgba(14, 31, 56, 0.92) 0%, rgba(24, 49, 86, 0.86) 100%);
+  --fs-border: rgba(148, 163, 184, 0.3);
+  --fs-border-strong: rgba(251, 191, 36, 0.52);
+  --fs-accent-border: rgba(251, 191, 36, 0.58);
+  --fs-card-glow: 0 20px 44px rgba(5, 12, 24, 0.55);
+  --fs-text-100: #f8fafc;
+  --fs-text-200: #f1f5f9;
+  --fs-text-300: #e2e8f0;
+  --fs-text-400: #cbd5e1;
+  --fs-text-500: #94a3b8;
+  --fs-text-600: #64748b;
+  --fs-formula-text: #fef08a;
+  --fs-accent-text: #fbbf24;
+  --fs-accent-bg: rgba(251, 191, 36, 0.16);
+  --fs-step-label: #60a5fa;
+  --fs-title-gradient: linear-gradient(90deg, #ffffff 0%, #fde68a 50%, #93c5fd 100%);
+}
+
+.flat-stage[data-theme="chalkboard"] {
+  --fs-panel-strong: rgba(10, 29, 21, 0.92);
+  --fs-panel-main: rgba(16, 44, 32, 0.86);
+  --fs-panel-mid: rgba(21, 56, 41, 0.78);
+  --fs-panel-faint: rgba(16, 44, 32, 0.5);
+  --fs-panel-elevated: rgba(28, 70, 52, 0.82);
+  --fs-panel-chip: rgba(253, 224, 71, 0.16);
+  --fs-card-gradient: linear-gradient(135deg, rgba(16, 44, 32, 0.9) 0%, rgba(23, 60, 44, 0.85) 100%);
+  --fs-border: rgba(248, 250, 252, 0.34);
+  --fs-border-strong: rgba(253, 224, 71, 0.6);
+  --fs-accent-border: rgba(248, 250, 252, 0.55);
+  --fs-card-glow: 0 12px 30px rgba(5, 16, 11, 0.45);
+  --fs-text-100: #f8fafc;
+  --fs-text-200: #f1f5f9;
+  --fs-text-300: #e2e8f0;
+  --fs-text-400: #cbd5e1;
+  --fs-text-500: #94a3b8;
+  --fs-text-600: #64748b;
+  --fs-formula-text: #fde047;
+  --fs-accent-text: #fde047;
+  --fs-accent-bg: rgba(253, 224, 71, 0.16);
+  --fs-step-label: #fda4af;
+  --fs-title-gradient: linear-gradient(90deg, #ffffff 0%, #fde047 50%, #86efac 100%);
+}
+
+.flat-stage[data-theme="daylight"] {
+  --fs-panel-strong: rgba(255, 255, 255, 0.96);
+  --fs-panel-main: rgba(255, 255, 255, 0.92);
+  --fs-panel-mid: rgba(248, 250, 252, 0.9);
+  --fs-panel-faint: rgba(241, 245, 249, 0.82);
+  --fs-panel-elevated: rgba(238, 242, 255, 0.94);
+  --fs-panel-chip: rgba(79, 70, 229, 0.12);
+  --fs-card-gradient: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 242, 255, 0.92) 100%);
+  --fs-border: rgba(99, 102, 241, 0.24);
+  --fs-border-strong: rgba(79, 70, 229, 0.45);
+  --fs-accent-border: rgba(79, 70, 229, 0.48);
+  --fs-card-glow: 0 16px 36px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(79, 70, 229, 0.08);
+  --fs-text-100: #0f172a;
+  --fs-text-200: #1e293b;
+  --fs-text-300: #334155;
+  --fs-text-400: #475569;
+  --fs-text-500: #64748b;
+  --fs-text-600: #475569;
+  --fs-formula-text: #312e81;
+  --fs-accent-text: #4338ca;
+  --fs-accent-bg: rgba(79, 70, 229, 0.12);
+  --fs-step-label: #d97706;
+  --fs-title-gradient: linear-gradient(90deg, #312e81 0%, #4f46e5 45%, #e11d48 100%);
+}
+
+.flat-stage[data-theme="blueprint"] {
+  --fs-panel-strong: rgba(8, 22, 60, 0.92);
+  --fs-panel-main: rgba(14, 36, 92, 0.86);
+  --fs-panel-mid: rgba(18, 46, 112, 0.78);
+  --fs-panel-faint: rgba(14, 36, 92, 0.5);
+  --fs-panel-elevated: rgba(25, 60, 138, 0.82);
+  --fs-panel-chip: rgba(56, 189, 248, 0.18);
+  --fs-card-gradient: linear-gradient(135deg, rgba(14, 36, 92, 0.92) 0%, rgba(23, 56, 128, 0.86) 100%);
+  --fs-border: rgba(125, 211, 252, 0.35);
+  --fs-border-strong: rgba(56, 189, 248, 0.65);
+  --fs-accent-border: rgba(250, 204, 21, 0.65);
+  --fs-card-glow: 0 16px 38px rgba(6, 15, 42, 0.5), inset 0 0 14px rgba(56, 189, 248, 0.08);
+  --fs-text-100: #f0f9ff;
+  --fs-text-200: #e0f2fe;
+  --fs-text-300: #bae6fd;
+  --fs-text-400: #7dd3fc;
+  --fs-text-500: #38bdf8;
+  --fs-text-600: #0284c7;
+  --fs-formula-text: #facc15;
+  --fs-accent-text: #38bdf8;
+  --fs-accent-bg: rgba(56, 189, 248, 0.18);
+  --fs-step-label: #fb923c;
+  --fs-title-gradient: linear-gradient(90deg, #ffffff 0%, #7dd3fc 48%, #facc15 100%);
+}
+
+.flat-stage[data-theme="solar"] {
+  --fs-panel-strong: rgba(3, 28, 28, 0.92);
+  --fs-panel-main: rgba(6, 48, 48, 0.84);
+  --fs-panel-mid: rgba(9, 62, 61, 0.76);
+  --fs-panel-faint: rgba(6, 48, 48, 0.46);
+  --fs-panel-elevated: rgba(13, 82, 79, 0.8);
+  --fs-panel-chip: rgba(255, 209, 102, 0.18);
+  --fs-card-gradient: linear-gradient(135deg, rgba(6, 48, 48, 0.9) 0%, rgba(15, 92, 87, 0.82) 100%);
+  --fs-border: rgba(94, 234, 212, 0.28);
+  --fs-border-strong: rgba(255, 209, 102, 0.55);
+  --fs-accent-border: rgba(255, 107, 74, 0.62);
+  --fs-card-glow: 0 18px 42px rgba(2, 20, 20, 0.5), 0 0 28px rgba(45, 212, 191, 0.14);
+  --fs-text-100: #f0fdfa;
+  --fs-text-200: #ccfbf1;
+  --fs-text-300: #99f6e4;
+  --fs-text-400: #5eead4;
+  --fs-text-500: #2dd4bf;
+  --fs-text-600: #14b8a6;
+  --fs-formula-text: #ffd166;
+  --fs-accent-text: #ffd166;
+  --fs-accent-bg: rgba(255, 209, 102, 0.16);
+  --fs-step-label: #ff6b4a;
+  --fs-title-gradient: linear-gradient(90deg, #f0fdfa 0%, #ffd166 48%, #ff6b4a 100%);
+}
+
+/* Shared variable consumers for non-default themes */
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/95,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/90 {
+  background-color: var(--fs-panel-strong);
+}
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/40,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/40 {
+  background-color: var(--fs-panel-faint);
+}
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/90,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/85,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/80 {
+  background-color: var(--fs-panel-main);
+}
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/70,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/60 {
+  background-color: var(--fs-panel-mid);
+}
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-800,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-800\/90,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-800\/80 {
+  background-color: var(--fs-panel-elevated);
+}
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-800\/40 {
+  background-color: var(--fs-panel-chip);
+}
+.flat-stage[data-theme]:not([data-theme="default"]) .from-slate-900,
+.flat-stage[data-theme]:not([data-theme="default"]) .from-blue-950\/50,
+.flat-stage[data-theme]:not([data-theme="default"]) .from-amber-950\/50,
+.flat-stage[data-theme]:not([data-theme="default"]) .from-indigo-950\/40 {
+  background-image: var(--fs-card-gradient);
+}
+
+.flat-stage[data-theme]:not([data-theme="default"]) .border-slate-900,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-slate-800,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-slate-800\/80,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-slate-800\/50,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-slate-700,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-slate-700\/80 {
+  border-color: var(--fs-border);
+}
+.flat-stage[data-theme]:not([data-theme="default"]) .border-slate-600\/70,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-slate-600\/60 {
+  border-color: var(--fs-border-strong);
+}
+.flat-stage[data-theme]:not([data-theme="default"]) .border-blue-500\/40,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-blue-500\/30,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-indigo-500\/30,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-indigo-500\/40,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-purple-500\/30,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-emerald-500\/40,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-emerald-500\/30,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-rose-500\/30,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-cyan-500\/30,
+.flat-stage[data-theme]:not([data-theme="default"]) .border-amber-500\/30 {
+  border-color: var(--fs-accent-border);
+  box-shadow: var(--fs-card-glow);
+}
+
+.flat-stage[data-theme]:not([data-theme="default"]) .text-slate-100 { color: var(--fs-text-100); }
+.flat-stage[data-theme]:not([data-theme="default"]) .text-slate-200 { color: var(--fs-text-200); }
+.flat-stage[data-theme]:not([data-theme="default"]) .text-slate-300 { color: var(--fs-text-300); }
+.flat-stage[data-theme]:not([data-theme="default"]) .text-slate-400 { color: var(--fs-text-400); }
+.flat-stage[data-theme]:not([data-theme="default"]) .text-slate-500 { color: var(--fs-text-500); }
+.flat-stage[data-theme]:not([data-theme="default"]) .text-slate-600 { color: var(--fs-text-600); }
+
+.flat-stage[data-theme]:not([data-theme="default"]) .text-blue-300,
+.flat-stage[data-theme]:not([data-theme="default"]) .text-blue-200,
+.flat-stage[data-theme]:not([data-theme="default"]) .text-indigo-100,
+.flat-stage[data-theme]:not([data-theme="default"]) .text-indigo-300 {
+  color: var(--fs-formula-text);
+}
+
+.flat-stage[data-theme]:not([data-theme="default"]) .text-blue-400,
+.flat-stage[data-theme]:not([data-theme="default"]) .text-indigo-400,
+.flat-stage[data-theme]:not([data-theme="default"]) .text-purple-400,
+.flat-stage[data-theme]:not([data-theme="default"]) .text-cyan-400 {
+  color: var(--fs-accent-text);
+}
+
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-blue-600\/20,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-blue-500\/20,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-indigo-500\/20,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-indigo-600\/20,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-purple-600\/20,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-cyan-500\/20 {
+  background-color: var(--fs-accent-bg);
+}
+
+.flat-stage[data-theme]:not([data-theme="default"]) .text-amber-400 {
+  color: var(--fs-step-label);
+}
+
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-clip-text {
+  background-image: var(--fs-title-gradient);
+  text-shadow: none;
+}
+
+/* Chalkboard classroom dashed chalk borders & chalk dust feel */
+.flat-stage[data-theme="chalkboard"] .rounded-2xl,
+.flat-stage[data-theme="chalkboard"] .rounded-xl {
+  border-width: 2px;
+  border-style: dashed;
+}
+
+/* Daylight (Canva Education Bright Classroom) high-contrast adjustments */
+.flat-stage[data-theme="daylight"] .text-white { color: #0f172a; }
+.flat-stage[data-theme="daylight"] .text-emerald-200,
+.flat-stage[data-theme="daylight"] .text-emerald-300,
+.flat-stage[data-theme="daylight"] .text-emerald-400 { color: #047857; }
+.flat-stage[data-theme="daylight"] .text-rose-200,
+.flat-stage[data-theme="daylight"] .text-rose-300,
+.flat-stage[data-theme="daylight"] .text-rose-400 { color: #be123c; }
+.flat-stage[data-theme="daylight"] .text-amber-200,
+.flat-stage[data-theme="daylight"] .text-amber-300,
+.flat-stage[data-theme="daylight"] .text-amber-400 { color: #b45309; }
+.flat-stage[data-theme="daylight"] .text-purple-200,
+.flat-stage[data-theme="daylight"] .text-purple-300,
+.flat-stage[data-theme="daylight"] .text-purple-400 { color: #6d28d9; }
+.flat-stage[data-theme="daylight"] .text-cyan-200,
+.flat-stage[data-theme="daylight"] .text-cyan-300,
+.flat-stage[data-theme="daylight"] .text-cyan-400 { color: #0e7490; }
+.flat-stage[data-theme="daylight"] .bg-rose-950\/30 { background-color: rgba(255, 228, 230, 0.85); }
+.flat-stage[data-theme="daylight"] .bg-emerald-950\/80,
+.flat-stage[data-theme="daylight"] .bg-emerald-900\/30 { background-color: rgba(209, 250, 229, 0.9); }
+.flat-stage[data-theme="daylight"] svg text[fill="#ffffff"] { fill: #0f172a; }

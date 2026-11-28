@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalTransform, cameraTransform, variationFor } from './variation';
-import { hueRotate, paletteFor } from './theme';
+import { VISUAL_THEME_IDS, arrivalTransform, cameraTransform, extractVisualTheme, variationFor } from './variation';
+import { accentAt, hueRotate, paletteFor } from './theme';
 
 describe('variationFor', () => {
   it('keeps the reference look when there is no video seed', () => {
@@ -66,5 +66,36 @@ describe('hueRotate', () => {
     const tinted = paletteFor('space', 20);
     expect(tinted.sky).not.toEqual(base.sky);
     expect(tinted.text).toBe(base.text);
+  });
+});
+
+describe('STEM visual themes', () => {
+  it('extracts visual theme from workspace seed suffix and falls back to default', () => {
+    expect(extractVisualTheme('')).toBe('default');
+    expect(extractVisualTheme('ws-123')).toBe('default');
+    expect(extractVisualTheme('ws-123::default')).toBe('default');
+    expect(extractVisualTheme('ws-123::cyber')).toBe('cyber');
+    expect(extractVisualTheme('::chalkboard')).toBe('chalkboard');
+    expect(extractVisualTheme('daylight')).toBe('daylight');
+    expect(extractVisualTheme('ws-123::unknown')).toBe('default');
+  });
+
+  it('keeps default (Hiện đại Indigo) identical to original paletteFor and gives distinct palettes for all other STEM styles', () => {
+    const defaultPalette = paletteFor('lab', 14, 'default');
+    expect(defaultPalette).toEqual(paletteFor('lab', 14));
+
+    const seenSkies = new Set<string>([defaultPalette.sky.join(',')]);
+    for (const theme of VISUAL_THEME_IDS) {
+      if (theme === 'default') continue;
+      const p = paletteFor('lab', 14, theme);
+      expect(seenSkies.has(p.sky.join(','))).toBe(false);
+      seenSkies.add(p.sky.join(','));
+      expect(accentAt(0, theme)).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+
+    // Daylight is a bright classroom theme with dark ink text
+    const daylight = paletteFor('lab', 0, 'daylight');
+    expect(daylight.light).toBe(true);
+    expect(daylight.text).toBe('#0f172a');
   });
 });
