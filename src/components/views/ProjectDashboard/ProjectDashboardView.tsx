@@ -7,6 +7,7 @@ import {
   BookOpen,
   Clock,
   Layers,
+  ChevronLeft,
   ChevronRight,
   Sparkles,
   CheckCircle2,
@@ -75,6 +76,8 @@ export const getProjectStageBadge = (sc: STEMScript) => {
   return STAGE_CONFIGS[stage] || STAGE_CONFIGS.DRAFT;
 };
 
+const PROJECTS_PER_PAGE = 9;
+
 export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   scripts,
   currentRole,
@@ -92,6 +95,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [selectedStage, setSelectedStage] = useState<string>('ALL');
+  const [currentPage, setCurrentPage] = useState<number>(1);
 
   // 1. Phân quyền hiển thị danh sách theo Role:
   // - Producer: Chỉ xem các kịch bản từ khi ĐÃ DUYỆT (APPROVED) trở đi để dựng video. Không thấy DRAFT và SCRIPT_REVIEW.
@@ -224,6 +228,28 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
       return matchSearch && matchSubject && matchStage;
     });
   }, [roleAccessibleScripts, searchTerm, selectedSubject, selectedStage]);
+
+  // Reset về trang 1 khi thay đổi bộ lọc, từ khóa tìm kiếm, vai trò hoặc phạm vi
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedSubject, selectedStage, currentRole, scope]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredScripts.length / PROJECTS_PER_PAGE));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedScripts = useMemo(() => {
+    const startIdx = (safeCurrentPage - 1) * PROJECTS_PER_PAGE;
+    return filteredScripts.slice(startIdx, startIdx + PROJECTS_PER_PAGE);
+  }, [filteredScripts, safeCurrentPage]);
+
+  const startItem = filteredScripts.length === 0 ? 0 : (safeCurrentPage - 1) * PROJECTS_PER_PAGE + 1;
+  const endItem = Math.min(safeCurrentPage * PROJECTS_PER_PAGE, filteredScripts.length);
 
   const canCreate = currentRole === 'writer';
 
@@ -400,8 +426,9 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredScripts.map((sc) => {
+          <div className="flex-1 flex flex-col">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {paginatedScripts.map((sc) => {
               const stage = pipelineStage(sc);
               const stageConfig = getProjectStageBadge(sc);
               const subStyle = SUBJECT_COLORS[sc.subject] || {
@@ -534,6 +561,74 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                 </div>
               );
             })}
+            </div>
+
+            {/* Pagination Footer (9 projects/page - 3x3 layout) */}
+            <div
+              className="mt-6 bg-white rounded-2xl border border-slate-200 px-5 py-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"
+              aria-label="Phân trang danh sách dự án"
+            >
+              <div className="flex items-center gap-2">
+                <span>
+                  Hiển thị <strong className="text-slate-800">{startItem}–{endItem}</strong> trong tổng số{' '}
+                  <strong className="text-slate-800">{filteredScripts.length}</strong> dự án
+                </span>
+                <span className="hidden sm:inline text-slate-300">•</span>
+                <span className="hidden sm:inline text-[11px] text-slate-400">
+                  Trang <strong className="text-slate-700">{safeCurrentPage}</strong> / {totalPages} ({PROJECTS_PER_PAGE} dự án/trang)
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safeCurrentPage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 flex items-center gap-1 transition-colors cursor-pointer"
+                  title="Trang trước"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Trước</span>
+                </button>
+
+                <div className="flex items-center gap-1 px-1">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .filter((p) => p === 1 || p === totalPages || Math.abs(p - safeCurrentPage) <= 1)
+                    .map((p, idx, arr) => {
+                      const prev = arr[idx - 1];
+                      const showEllipsis = prev && p - prev > 1;
+                      return (
+                        <React.Fragment key={p}>
+                          {showEllipsis && <span className="px-1 text-slate-400 select-none">…</span>}
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPage(p)}
+                            aria-current={p === safeCurrentPage ? 'page' : undefined}
+                            className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                              p === safeCurrentPage
+                                ? 'bg-brand-600 text-white shadow-xs'
+                                : 'hover:bg-slate-100 text-slate-600 border border-transparent hover:border-slate-200'
+                            }`}
+                          >
+                            {p}
+                          </button>
+                        </React.Fragment>
+                      );
+                    })}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={safeCurrentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 flex items-center gap-1 transition-colors cursor-pointer"
+                  title="Trang sau"
+                >
+                  <span>Sau</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
