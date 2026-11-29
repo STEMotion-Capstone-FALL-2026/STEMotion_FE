@@ -128,34 +128,34 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   // sent back to production keeps its old URL but must be rendered again.
   const retryActions = useActionGuard();
   const status = script.videoStatus;
+  const rendering = isRendering || status === 'RENDERING';
   const statusEditable = !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED');
   const lease = useEditLease(script.id, 'composition', statusEditable && Boolean(script.id));
   const isLocked = Boolean(
-    loadingComposition || isSyncingDurations || isSubmittingForReview ||
+    rendering || loadingComposition || isSyncingDurations || isSubmittingForReview ||
     (statusEditable && !lease.canEdit) ||
     (production && !production.editable) ||
     status === 'IN_QA' ||
     status === 'APPROVED' ||
     status === 'PUBLISHED'
   );
-  const lockReason = statusEditable && lease.heldBy
+  const lockReason = rendering ? 'Đang kết xuất. Có thể chỉnh sửa sau khi hoàn tất.'
+    : statusEditable && lease.heldBy
     ? `${lease.heldBy} đang chỉnh bản dựng này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình dựng (chậm nhất 90 giây sau khi họ rời đi).`
     : statusEditable && lease.error ? lease.error
     : isSubmittingForReview
     ? 'Đang lưu và gửi bản dựng. Vui lòng chờ trước khi chỉnh sửa.'
     : isSyncingDurations
     ? 'Đang đồng bộ thời lượng. Vui lòng chờ trước khi chỉnh sửa hoặc gửi duyệt.'
-    : production?.lockedReason || (
-    status === 'IN_QA'
-      ? 'Clip đang trong quá trình chờ Reviewer thẩm định chất lượng trên Web Player. Bản dựng tạm thời được khóa để bảo đảm tính nhất quán.'
+    : status === 'IN_QA'
+      ? 'Clip đang chờ thẩm định.'
       : status === 'APPROVED' || status === 'PUBLISHED'
       ? 'Clip đã được phê duyệt hoặc xuất bản. Không thể chỉnh sửa thêm.'
-      : 'Bản dựng đang ở chế độ chỉ đọc.'
-  );
+      : production?.lockedReason || 'Bản dựng đang ở chế độ chỉ đọc.';
 
   const action = status === 'APPROVED' || status === 'PUBLISHED'
     ? { label: status === 'PUBLISHED' ? 'Xuất bản lại' : 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
-    : status === 'RENDERING'
+    : rendering
       ? { label: 'Đang kết xuất…', run: undefined, disabled: true }
       : { label: production ? `Kết xuất bản dựng r${production.revision} (Tùy chọn)` : 'Kết xuất MP4 (Tùy chọn)', run: startRender, disabled: isRendering };
 
@@ -252,18 +252,12 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   });
   return (
     <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
-      <StemReadOnlySummary script={script} compositionVersionNo={production?.scriptVersionNo} compositionRevision={production?.revision}/>
-      <p role="note" className="px-4 py-1 text-xs text-amber-800">{PRESENTATION_REVIEW_NOTICE}</p>
       {/* Top Bar Studio */}
-      <div className="studio-toolbar bg-white border-b px-6 py-2.5 flex justify-between items-center text-xs shrink-0 z-10 shadow-2xs">
-        <div className="flex items-center space-x-3">
-          <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
-            PRODUCER WORKSPACE
-          </span>
-          <span className="text-slate-300">/</span>
-          <span className="font-bold text-sm text-slate-900">{script.title}</span>
-          <span className="text-slate-500 font-mono text-[11px]">
-            • {script.scenes.length} Scenes (Tổng: {script.totalDurationSeconds}s)
+      <div className="bg-white border-b px-4 py-2 text-xs shrink-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2">
+          <h1 className="min-w-0 break-words text-base font-bold text-slate-900">{script.title}</h1>
+          <span className="text-slate-500 whitespace-nowrap">
+            {script.scenes.length} cảnh · {script.totalDurationSeconds}s
           </span>
           {production && (
             <span
@@ -272,7 +266,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : 'bg-slate-100 text-slate-600 border-slate-200'
               }`}
-              title={production.lockedReason || 'Chỉnh thuộc tính từng cảnh; kịch bản đã duyệt không đổi'}
+              title={isLocked ? lockReason : 'Chỉnh thuộc tính từng cảnh; kịch bản đã duyệt không đổi'}
             >
               {production.editable ? null : <Lock className="w-3 h-3" />}
               {production.saving && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -281,12 +275,13 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           )}
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 [&>button]:whitespace-nowrap">
           {/* Google Vids Theme Selector */}
           <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
             <Palette className="w-3.5 h-3.5 text-indigo-600" />
-            <span className="text-[11px] text-slate-500 font-medium">Style:</span>
+            <span className="text-[11px] text-slate-500 font-medium">Phong cách</span>
             <select
+              aria-label="Phong cách bản dựng"
               disabled={isLocked}
               value={selectedTheme}
               onChange={(e) => handleSelectTheme(e.target.value as VisualTheme)}
@@ -350,44 +345,35 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           >
             {isSyncingDurations ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
               : <Sparkles className={`w-3.5 h-3.5 ${isLocked ? 'text-slate-400' : 'text-amber-600'}`} />}
-            <span>{isSyncingDurations ? 'Đang đồng bộ…' : '⚡ Tự Khớp Giọng Đọc'}</span>
+            <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Khớp giọng đọc'}</span>
           </button>
           {onSubmitForReview && (
             <button
               onClick={onSubmitForReview}
               aria-busy={isSubmittingForReview}
-              disabled={isLocked || isRendering}
+              disabled={isLocked}
               className={`px-4 py-1.5 rounded-lg shadow-xs flex items-center space-x-1.5 transition-colors font-bold ${
-                status === 'IN_QA'
-                  ? 'bg-amber-100 text-amber-800 border border-amber-300 cursor-not-allowed opacity-90'
-                  : status === 'APPROVED'
-                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-not-allowed opacity-90'
+                isLocked ? 'bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed'
                   : 'bg-purple-600 hover:bg-purple-700 text-white cursor-pointer'
               }`}
-              title={
-                status === 'IN_QA'
-                  ? 'Clip đã được gửi và đang chờ Reviewer thẩm định trên Web Player'
-                  : status === 'APPROVED'
-                  ? 'Clip đã được Reviewer phê duyệt hoàn tất'
-                  : 'Gửi clip sang cho Reviewer thẩm định chất lượng trên Web Player (không cần chờ render MP4)'
-              }
+              title={isLocked ? lockReason : 'Gửi bản dựng cho Reviewer thẩm định'}
             >
               {isSubmittingForReview ? (
                 <><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Đang lưu và gửi duyệt…</span></>
               ) : status === 'IN_QA' ? (
                 <>
                   <Clock className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Đang Chờ Reviewer Duyệt Clip</span>
+                  <span>Đang chờ duyệt</span>
                 </>
-              ) : status === 'APPROVED' ? (
+              ) : status === 'APPROVED' || status === 'PUBLISHED' ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Clip Đã Được Duyệt</span>
+                  <span>Đã duyệt</span>
                 </>
               ) : (
                 <>
                   <Send className="w-3.5 h-3.5" />
-                  <span>Gửi Reviewer Duyệt Clip</span>
+                  <span>Gửi duyệt</span>
                 </>
               )}
             </button>
@@ -420,24 +406,21 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         </div>
       </div>
 
-      {/* Banner Khóa Bản Dựng Khi Đang Chờ Duyệt Hoặc Đã Duyệt */}
+      <StemReadOnlySummary compact script={script} compositionVersionNo={production?.scriptVersionNo} compositionRevision={production?.revision}>
+        <p role="note" className="text-slate-600">{PRESENTATION_REVIEW_NOTICE}</p>
+      </StemReadOnlySummary>
       {isLocked && (
-        <div className="bg-amber-500/10 border-b border-amber-500/25 px-6 py-2.5 flex items-center justify-between text-amber-900 shrink-0 z-10 animate-in fade-in">
+        <div role="status" className="bg-amber-50 border-b border-amber-200 px-4 py-1 flex items-center justify-between text-amber-900 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-800">
               <Lock className="w-3.5 h-3.5" />
             </div>
             <div className="text-xs">
-              <span className="font-bold text-amber-950">Chế độ xem (Chỉ đọc): </span>
+              <span className="font-bold text-amber-950">Chỉ đọc: </span>
               <span className="text-amber-900 font-medium">{lockReason}</span>
               {statusEditable && (lease.error || lease.heldBy) && <button type="button" onClick={lease.retry} className="ml-2 underline">Thử lại</button>}
             </div>
           </div>
-          {status === 'IN_QA' && (
-            <span className="text-[11px] font-semibold text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-300">
-              Chờ phản hồi từ Reviewer
-            </span>
-          )}
         </div>
       )}
 
@@ -474,7 +457,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         />
 
         {/* Cột 2: LIVE REMOTION PLAYER (Chạy Animation, KaTeX thật) */}
-        <main className="flex-1 min-h-0 bg-slate-900 p-4 md:p-6 overflow-y-auto custom-scrollbar flex flex-col justify-start">
+        <main className="order-first lg:order-none flex-1 min-h-0 bg-slate-900 p-4 md:p-6 overflow-y-auto custom-scrollbar flex flex-col justify-start">
           <div className="w-full max-w-3xl mx-auto space-y-4 pb-8">
             <RemotionPlayerWrapper
               script={script}

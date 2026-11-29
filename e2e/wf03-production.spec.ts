@@ -44,7 +44,7 @@ test.describe.serial('WF-03 production and rendering', () => {
     await expect.poll(async () => (await composition(request, ws.tokens.PRODUCER, projectId)).visualTheme).toBe('cyber');
 
     // Two 10 s scenes of about ten words: the worker measures roughly 3 s each.
-    await page.getByRole('button', { name: /Tự Khớp Giọng Đọc/ }).click();
+    await page.getByRole('button', { name: 'Khớp giọng đọc' }).click();
     await expect.poll(async () => (await composition(request, ws.tokens.PRODUCER, projectId)).scenes
       .map((s: { durationInFrames: number }) => s.durationInFrames)).toEqual([90, 90]);
   });

@@ -8,7 +8,7 @@ import { reviewService } from '../../services/reviewService';
 import type { StemArtifactStatus } from '../../types/stem';
 import { channelLabel, componentLabel, contextLabel, fieldLabel, findingMessage, freshnessLabel, integrityLabel, modeLabel, readinessLabel, reasonLabel, routeLabel, severityLabel } from './stemLabels';
 
-export function StemReadOnlySummary({script,compositionVersionNo,compositionRevision}:{script:STEMScript;compositionVersionNo?:number;compositionRevision?:number}) {
+export function StemReadOnlySummary({script,compositionVersionNo,compositionRevision,compact=false,children}:{script:STEMScript;compositionVersionNo?:number;compositionRevision?:number;compact?:boolean;children?:React.ReactNode}) {
   const {target,error:targetError}=useStemTarget(script.id,script.currentVersionNo??script.version);
   const [view,setView]=useState<StemViewResponse|null>(null);
   const [error,setError]=useState<unknown>(null);
@@ -32,7 +32,8 @@ export function StemReadOnlySummary({script,compositionVersionNo,compositionRevi
   const modeChanged=Boolean(artifact?.snapshotOrigin.capturedMode&&artifact?.snapshotOrigin.effectiveMode&&artifact.snapshotOrigin.capturedMode!==artifact.snapshotOrigin.effectiveMode);
   const tone=blocked?'border-rose-200 bg-rose-50 text-rose-800':stale?'border-amber-300 bg-amber-100 text-amber-900':'border-emerald-200 bg-emerald-50 text-emerald-800';
   const brief=view?.brief;
-  return <details className="border border-amber-200 bg-amber-50 p-3 text-xs space-y-2" open><summary className="font-semibold">Hồ sơ STEM · Bản nháp, chưa thẩm định</summary>
+  return <details className={compact ? 'shrink-0 max-h-[35vh] overflow-y-auto border-b bg-slate-50 px-4 py-2 text-xs space-y-2' : 'border border-amber-200 bg-amber-50 p-3 text-xs space-y-2'} open={!compact}><summary className="cursor-pointer font-semibold">Hồ sơ STEM{compact ? (view ? (brief ? ' · '+readinessLabel(view.readiness) : ' · Chưa gắn hồ sơ') : '') : ' · Bản nháp, chưa thẩm định'}{compact && blocked && ' · Cần kiểm tra trước khi xuất bản'}</summary>
+    {children}
     <StemErrorNotice error={targetError??error} onReload={()=>setReload(n=>n+1)}/>
     <section aria-label="Tình trạng STEM" className="space-y-1">
       {artifact?<div aria-label="Trạng thái artifact STEM" className={`rounded border px-2 py-1 ${tone}`}>

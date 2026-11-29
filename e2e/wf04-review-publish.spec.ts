@@ -65,7 +65,7 @@ test.describe.serial('WF-04 clip review and publishing', () => {
       const res = await request.put(`${API_URL}/qa-comments/${n.id}/resolve`, auth(ws.tokens.PRODUCER));
       expect(res.ok()).toBeTruthy();
     }
-    await page.getByRole('button', { name: 'Gửi Reviewer Duyệt Clip' }).click();
+    await page.getByRole('button', { name: 'Gửi duyệt' }).click();
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, projectId)).videoStatus).toBe('IN_QA');
   });
 

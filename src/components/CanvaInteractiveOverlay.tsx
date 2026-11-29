@@ -723,7 +723,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
           </span>
           <span className="text-[10px] text-slate-400 hidden md:inline">
             {disabled
-              ? '• Bản dựng đang khóa trong thời gian chờ Reviewer thẩm định'
+              ? ''
               : '• Kéo từng khối để di chuyển, kéo góc co giãn, đúp chuột sửa nội dung'}
           </span>
         </div>
