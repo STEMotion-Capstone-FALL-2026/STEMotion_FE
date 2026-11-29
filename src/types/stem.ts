@@ -57,6 +57,7 @@ export interface LegoComponentLayout {
 }
 
 export interface SceneBase {
+  motionVersion?: 1;
   id: string;
   /** Optional additive director plan; legacy scenes keep their existing renderer. */
   visualPlan?: import('../remotion/director/plan').ScenePlan;

@@ -170,6 +170,7 @@ const res = await apiClient.post<any>('/ai/script/action', {
       const durationInFrames = sc.durationInFrames || 240;
 
       const base: any = {
+        motionVersion: 1,
         id: `scene_ai_${Date.now()}_${idx}`,
         type,
         title: sc.title || `Phân cảnh ${idx + 1}`,
@@ -586,6 +587,7 @@ const res = await apiClient.post<any>('/ai/script/action', {
       };
     }
 
+    newScene = { ...newScene, motionVersion: 1 };
     const updatedScenes = [...currentScript.scenes, newScene];
     const totalDurationSeconds = Math.round(
       updatedScenes.reduce((sum, s) => sum + (s.durationInFrames || 150), 0) / 30

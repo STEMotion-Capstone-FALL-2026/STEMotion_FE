@@ -51,7 +51,7 @@ export const projectService = {
       subject: payload.subject,
       gradeLevel: payload.gradeLevel,
       fps: payload.fps ?? 30,
-      scenes: payload.scenes ?? [],
+      scenes: (payload.scenes ?? []).map(scene => ({ ...scene, motionVersion: 1 })),
     });
   },
 

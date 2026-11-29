@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { OutroProps } from '@/types/stem';
@@ -7,6 +8,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const OutroCard: React.FC<OutroProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title = 'Tổng Kết Bài Học',
   summaryPoints,
   nextLessonSuggestion = 'Bài học chuyên đề tiếp theo',
@@ -103,7 +106,7 @@ export const OutroCard: React.FC<OutroProps> = ({
               </h3>
               <div className="space-y-3">
                 {safeSummaryPoints.map((point, idx) => {
-                  const pointOpacity = interpolate(frame, [15 + idx * 10, 25 + idx * 10], [0, 1], {
+                  const pointOpacity = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeSummaryPoints.length) : interpolate(frame, [15 + idx * 10, 25 + idx * 10], [0, 1], {
                     extrapolateLeft: 'clamp',
                     extrapolateRight: 'clamp',
                   });

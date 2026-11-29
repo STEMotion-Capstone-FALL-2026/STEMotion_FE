@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DataChartProps } from '@/types/stem';
@@ -7,6 +8,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const DataChartVisual: React.FC<DataChartProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title = 'Biểu Đồ Số Liệu Trực Quan',
   xAxisLabel = 'Biến số độc lập (X)',
   yAxisLabel = 'Giá trị đo lường (Y)',
@@ -100,7 +103,7 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
           <div className="h-72 flex items-end justify-around gap-6 border-b border-l border-slate-700 p-4">
             {safeDataPoints.map((point, idx) => {
               const barDelay = 15 + idx * 8;
-              const barSpring = spring({
+              const barSpring = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeDataPoints.length) : spring({
                 frame: frame - barDelay,
                 fps,
                 config: { damping: 12, stiffness: 100 },
@@ -131,7 +134,7 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
                       height: `${animatedHeight}%`,
                       background: point.color || 'linear-gradient(to top, #059669, #34d399)',
                     }}
-                    className="w-full max-w-[64px] rounded-t-lg shadow-lg relative group transition-all"
+                    className={`w-full max-w-[64px] rounded-t-lg shadow-lg relative group ${motionVersion === 1 ? '' : 'transition-all'}`}
                   />
 
                   {/* Label */}

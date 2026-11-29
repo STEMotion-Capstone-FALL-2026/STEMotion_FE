@@ -32,6 +32,7 @@ const STAGE_SHIFT = 200;
 
 type Icons = IllustratedExplainerProps['icons'];
 /** Accent for the i-th object, rotated per video (see variation.ts). */
+type IconDelay = (index: number, fallback: number) => number;
 type Accent = (index: number) => string;
 
 /**
@@ -57,12 +58,13 @@ const at = (x: number, y: number, z = 1): React.CSSProperties => ({
   zIndex: z,
 });
 
-const FocusLayout: React.FC<{ icons: Icons; tone: string; accent: Accent; mirror: boolean; stage: number }> = ({
+const FocusLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; tone: string; accent: Accent; mirror: boolean; stage: number }> = ({
   icons,
   tone,
   accent,
   mirror,
   stage,
+  iconDelay,
 }) => {
   const frame = useCurrentFrame();
   const cx = 960 + stage * STAGE_SHIFT;
@@ -89,7 +91,7 @@ const FocusLayout: React.FC<{ icons: Icons; tone: string; accent: Accent; mirror
               label={ic.label}
               color={accent(iconIdx)}
               size={110}
-              delay={18 + i * 6}
+              delay={iconDelay(iconIdx, 18 + i * 6)}
               labelSize={24}
             />
           </LegoBlock>
@@ -138,9 +140,10 @@ const Connector: React.FC<{ x1: number; x2: number; y: number; delay: number; co
   );
 };
 
-const RowLayout: React.FC<{ icons: Icons; lineColor: string; tone: string; accent: Accent }> = ({
+const RowLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; lineColor: string; tone: string; accent: Accent }> = ({
   icons,
   lineColor,
+  iconDelay,
   tone,
   accent,
 }) => {
@@ -156,7 +159,7 @@ const RowLayout: React.FC<{ icons: Icons; lineColor: string; tone: string; accen
           x1={startX + gap * i + size * 0.7}
           x2={startX + gap * (i + 1) - size * 0.7}
           y={STAGE_Y + 10}
-          delay={22 + i * 14}
+          delay={iconDelay(i + 0.65, 22 + i * 14)}
           color={lineColor}
         />
       ))}
@@ -168,14 +171,14 @@ const RowLayout: React.FC<{ icons: Icons; lineColor: string; tone: string; accen
           kind="diagram"
           style={at(startX + gap * i, STAGE_Y, 2 + i)}
         >
-          <StemIcon tone={tone} name={ic.name} label={ic.label} color={accent(i)} size={size} delay={6 + i * 14} labelSize={26} />
+          <StemIcon tone={tone} name={ic.name} label={ic.label} color={accent(i)} size={size} delay={iconDelay(i, 6 + i * 14)} labelSize={26} />
         </LegoBlock>
       ))}
     </>
   );
 };
 
-const ClusterLayout: React.FC<{ icons: Icons; tone: string; accent: Accent }> = ({ icons, tone, accent }) => {
+const ClusterLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; tone: string; accent: Accent }> = ({ icons, tone, accent, iconDelay }) => {
   const cols = icons.length <= 4 ? Math.min(icons.length, 2) : 3;
   const rows = Math.ceil(icons.length / cols);
   const cellW = 440;
@@ -195,7 +198,7 @@ const ClusterLayout: React.FC<{ icons: Icons; tone: string; accent: Accent }> = 
             kind="diagram"
             style={at(960 + (col - (inRow - 1) / 2) * cellW, STAGE_Y + 20 + (row - (rows - 1) / 2) * cellH, 2 + i)}
           >
-            <StemIcon tone={tone} name={ic.name} label={ic.label} color={accent(i)} size={size} delay={6 + i * 7} labelSize={24} />
+            <StemIcon tone={tone} name={ic.name} label={ic.label} color={accent(i)} size={size} delay={iconDelay(i, 6 + i * 7)} labelSize={24} />
           </LegoBlock>
         );
       })}
@@ -522,6 +525,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
   layout = 'focus',
   detail = 'minimal',
   icons,
+  motionVersion,
   durationInFrames = 180,
   customFontSize,
   cardScale,
@@ -588,6 +592,10 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
         : { left: 120, right: 120, textAlign: 'center' };
   const captionSize = Math.round(base * 1.1);
 
+  const iconDelay: IconDelay = (index, fallback) => motionVersion === 1
+    ? Math.round(index * Math.max(0, durationInFrames - 24) * 0.8 / Math.max(1, safeIcons.length - 1))
+    : fallback;
+
   return (
     <AbsoluteFill style={{ overflow: 'hidden', fontFamily: FLAT_FONT }}>
       {/* The backdrop pushes in less than the stage, which reads as depth. */}
@@ -624,9 +632,9 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
             }}
           >
             {layout === 'row' ? (
-              <RowLayout icons={safeIcons} lineColor={palette.text} tone={tone} accent={accent} />
+              <RowLayout iconDelay={iconDelay} icons={safeIcons} lineColor={palette.text} tone={tone} accent={accent} />
             ) : layout === 'cluster' ? (
-              <ClusterLayout icons={safeIcons} tone={tone} accent={accent} />
+              <ClusterLayout iconDelay={iconDelay} icons={safeIcons} tone={tone} accent={accent} />
             ) : layout === 'swarm' ? (
               <SwarmLayout icons={safeIcons} tone={tone} accent={accent} mirror={variation.mirror} />
             ) : layout === 'exchange' ? (
@@ -634,7 +642,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
             ) : layout === 'zoom' ? (
               <ZoomLayout icons={safeIcons} tone={tone} accent={accent} durationInFrames={durationInFrames} />
             ) : (
-              <FocusLayout icons={safeIcons} tone={tone} accent={accent} mirror={variation.mirror} stage={stage} />
+              <FocusLayout iconDelay={iconDelay} icons={safeIcons} tone={tone} accent={accent} mirror={variation.mirror} stage={stage} />
             )}
           </div>
         </CameraDrift>

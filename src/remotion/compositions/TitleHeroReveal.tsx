@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { TitleHeroProps } from '@/types/stem';
@@ -7,6 +8,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title,
   subtitle,
   subject,
@@ -63,7 +66,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
     extrapolateRight: 'clamp',
   });
 
-  const subtitleOpacity = interpolate(frame, [25, 40], [0, 1], {
+  const subtitleOpacity = motionVersion === 1 ? sceneBeat(frame, durationInFrames, 1, 2) : interpolate(frame, [25, 40], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });

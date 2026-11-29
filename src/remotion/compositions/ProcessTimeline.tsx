@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ProcessTimelineProps } from '@/types/stem';
@@ -7,6 +8,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title,
   processTitle = 'Chu Trình Nguyên Phân Tế Bào (Mitosis Lifecycle)',
   stages = [
@@ -80,7 +83,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
   const { fps } = useVideoConfig();
 
   // Progress line length animation
-  const lineProgress = interpolate(frame, [0, 45], [0, 100], {
+  const lineProgress = interpolate(frame, [0, motionVersion === 1 ? Math.max(1, (durationInFrames - 1) * 0.84) : 45], [0, 100], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -124,7 +127,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
         <div className="relative mb-6">
           <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-500 transition-all shadow-lg shadow-emerald-500/50"
+              className={`h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-500 shadow-lg shadow-emerald-500/50 ${motionVersion === 1 ? '' : 'transition-all'}`}
               style={{ width: `${lineProgress}%` }}
             />
           </div>
@@ -134,12 +137,12 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
         <div className="grid grid-cols-4 gap-4">
           {safeStages.map((stg, idx) => {
             const delay = idx * 10;
-            const cardSpring = spring({
+            const cardSpring = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeStages.length) : spring({
               frame: frame - delay,
               fps,
               config: { damping: 14, stiffness: 90 },
             });
-            const isActive = frame >= delay;
+            const isActive = motionVersion === 1 ? cardSpring > 0 : frame >= delay;
 
             return (
               <LegoBlock key={idx} id={`stage-${idx}`} label={`Giai đoạn #${idx + 1}: ${stg.title}`} kind="step">
@@ -148,7 +151,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                     transform: `translateY(${(1 - Math.max(0, cardSpring)) * 40}px)`,
                     opacity: Math.max(0, cardSpring),
                   }}
-                  className={`rounded-2xl p-5 border flex flex-col justify-between transition-all backdrop-blur-md h-full ${
+                  className={`rounded-2xl p-5 border flex flex-col justify-between ${motionVersion === 1 ? '' : 'transition-all'} backdrop-blur-md h-full ${
                     isActive
                       ? getThemeClass()
                       : 'bg-slate-900/40 border-slate-800 opacity-60'

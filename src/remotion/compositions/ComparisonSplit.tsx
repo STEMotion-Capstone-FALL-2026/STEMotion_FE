@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ComparisonSplitProps } from '@/types/stem';
@@ -8,6 +9,8 @@ import { LegoBlock } from '../lego/LegoBlock';
 
 export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   const {
+    motionVersion,
+    durationInFrames = 150,
     title = 'So Sánh & Phân Biệt Đối Chiếu',
     topicA,
     topicB,
@@ -80,6 +83,9 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   };
 
   const frame = useCurrentFrame();
+  const pointStyle = (index: number) => motionVersion === 1
+    ? { opacity: sceneBeat(frame, durationInFrames, index, Math.max(safeTopicA.points.length, safeTopicB.points.length)) }
+    : undefined;
   const { fps } = useVideoConfig();
 
   const slideLeft = spring({
@@ -179,6 +185,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
                 <LegoBlock
                   key={idx}
                   id={`left-point-${idx}`}
+                  style={pointStyle(idx)}
                   label={`Ý A.${idx + 1}: ${String(pt).slice(0, 24)}`}
                   kind="step"
                 >
@@ -257,6 +264,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
                 <LegoBlock
                   key={idx}
                   id={`right-point-${idx}`}
+                  style={pointStyle(idx)}
                   label={`Ý B.${idx + 1}: ${String(pt).slice(0, 24)}`}
                   kind="step"
                 >

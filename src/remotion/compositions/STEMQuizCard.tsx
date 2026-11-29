@@ -7,6 +7,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const STEMQuizCard: React.FC<STEMQuizProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title = 'Câu Hỏi Trắc Nghiệm',
   question = 'Hãy lựa chọn phương án chính xác nhất:',
   options,
@@ -49,8 +51,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
     config: { damping: 14, stiffness: 100 },
   });
 
-  // Reveal answer after 4 seconds (frame 100 at 30fps)
-  const answerRevealFrame = 100;
+  const answerRevealFrame = motionVersion === 1 ? Math.round((durationInFrames - 1) * 0.65) : 100;
   const isAnswerRevealed = frame >= answerRevealFrame;
 
   return (

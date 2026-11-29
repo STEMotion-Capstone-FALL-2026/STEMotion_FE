@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DiagramExplainerProps } from '@/types/stem';
@@ -7,6 +8,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title = 'Sơ đồ cơ chế khoa học',
   diagramTitle = 'Mô hình trực quan',
   labels,
@@ -122,14 +125,11 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
         <div className="flex flex-col gap-4">
           {safeLabels.map((item, idx) => {
             const labelDelay = 20 + idx * 20;
-            const labelOpacity = interpolate(frame, [labelDelay, labelDelay + 12], [0, 1], {
+            const labelOpacity = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeLabels.length) : interpolate(frame, [labelDelay, labelDelay + 12], [0, 1], {
               extrapolateLeft: 'clamp',
               extrapolateRight: 'clamp',
             });
-            const labelX = interpolate(frame, [labelDelay, labelDelay + 12], [20, 0], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            });
+            const labelX = 20 * (1 - labelOpacity);
 
             return (
               <LegoBlock key={idx} id={`label-${idx}`} label={`Nhãn chú thích #${idx + 1}: ${item.name}`} kind="card">

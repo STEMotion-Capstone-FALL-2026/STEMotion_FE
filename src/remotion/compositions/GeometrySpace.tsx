@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { GeometrySpaceProps } from '@/types/stem';
@@ -8,6 +9,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title,
   theoremName = 'Định Lý Pytago (Pythagorean Theorem)',
   formulaLatex = 'a^2 + b^2 = c^2',
@@ -47,6 +50,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
 
   const baseSize = customFontSize || 30;
   const frame = useCurrentFrame();
+  const areaReveal = (index: number) => motionVersion === 1 ? sceneBeat(frame, durationInFrames, index, 3) : 1;
   const { fps } = useVideoConfig();
 
   const safeDims = {
@@ -97,32 +101,36 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
 
             <svg width="280" height="260" viewBox="0 0 280 260" className="overflow-visible">
               {/* Square on side A (left) */}
-              <rect
-                x="50"
-                y="110"
-                width="60"
-                height="60"
-                fill="rgba(59, 130, 246, 0.25)"
-                stroke="#3b82f6"
-                strokeWidth="2"
-              />
-              <text x="75" y="145" fill="#93c5fd" fontSize="11" fontWeight="bold" textAnchor="middle">
-                a² = {safeDims.a * safeDims.a}
-              </text>
+              <g opacity={areaReveal(0)}>
+                <rect
+                  x={110 - 60 * areaReveal(0)}
+                  y="110"
+                  width={60 * areaReveal(0)}
+                  height="60"
+                  fill="rgba(59, 130, 246, 0.25)"
+                  stroke="#3b82f6"
+                  strokeWidth="2"
+                />
+                <text x="75" y="145" fill="#93c5fd" fontSize="11" fontWeight="bold" textAnchor="middle">
+                  a² = {safeDims.a * safeDims.a}
+                </text>
+              </g>
 
               {/* Square on side B (bottom) */}
-              <rect
-                x="110"
-                y="170"
-                width="80"
-                height="80"
-                fill="rgba(16, 185, 129, 0.25)"
-                stroke="#10b981"
-                strokeWidth="2"
-              />
-              <text x="150" y="215" fill="#6ee7b7" fontSize="11" fontWeight="bold" textAnchor="middle">
-                b² = {safeDims.b * safeDims.b}
-              </text>
+              <g opacity={areaReveal(1)}>
+                <rect
+                  x="110"
+                  y="170"
+                  width="80"
+                  height={80 * areaReveal(1)}
+                  fill="rgba(16, 185, 129, 0.25)"
+                  stroke="#10b981"
+                  strokeWidth="2"
+                />
+                <text x="150" y="215" fill="#6ee7b7" fontSize="11" fontWeight="bold" textAnchor="middle">
+                  b² = {safeDims.b * safeDims.b}
+                </text>
+              </g>
 
               {/* Triangle ABC */}
               <polygon
@@ -147,19 +155,21 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
               </text>
 
               {/* Square on hypotenuse C (slanted visual outline) */}
-              <polygon
-                points="110,110 190,170 250,90 170,30"
-                fill="rgba(245, 158, 11, 0.2)"
-                stroke="#f59e0b"
-                strokeWidth="2"
-                strokeDasharray="4 4"
-              />
-              <text x="180" y="105" fill="#fde68a" fontSize="11" fontWeight="bold" textAnchor="middle">
-                c² = {safeDims.c * safeDims.c}
-              </text>
+              <g opacity={areaReveal(2)}>
+                <polygon
+                  points={`110,110 190,170 ${190 + 60 * areaReveal(2)},${170 - 80 * areaReveal(2)} ${110 + 60 * areaReveal(2)},${110 - 80 * areaReveal(2)}`}
+                  fill="rgba(245, 158, 11, 0.2)"
+                  stroke="#f59e0b"
+                  strokeWidth="2"
+                  strokeDasharray="4 4"
+                />
+                <text x="180" y="105" fill="#fde68a" fontSize="11" fontWeight="bold" textAnchor="middle">
+                  c² = {safeDims.c * safeDims.c}
+                </text>
+              </g>
             </svg>
 
-            <span className="text-[10px] font-mono text-cyan-400 mt-2">
+            <span style={{ opacity: areaReveal(2) }} className="text-[10px] font-mono text-cyan-400 mt-2">
               Diện tích: {safeDims.a * safeDims.a} + {safeDims.b * safeDims.b} = {safeDims.c * safeDims.c} (Đẳng thức chuẩn)
             </span>
           </div>

@@ -144,6 +144,8 @@ function detectStepOperation(
 }
 
 export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title,
   language,
   codeSnippet,
@@ -223,7 +225,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
   const codeLines = safeCodeSnippet.split('\n');
 
   // Xác định bước thực thi hiện tại theo frame
-  const stepDuration = Math.max(1, fps * 2.5);
+  const stepDuration = Math.max(1, motionVersion === 1 ? durationInFrames / safeSteps.length : fps * 2.5);
   const currentStepIndex = Math.min(
     Math.floor(frame / stepDuration),
     safeSteps.length - 1

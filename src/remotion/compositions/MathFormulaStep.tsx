@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { MathFormulaProps } from '@/types/stem';
@@ -8,6 +9,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const MathFormulaStep: React.FC<MathFormulaProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title = 'Công Thức Trọng Tâm',
   latex = 'f(x) = ax^2 + bx + c',
   steps,
@@ -114,14 +117,11 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
         {safeSteps.map((step, idx) => {
           const stepDelay = 25 + idx * 25;
-          const stepOpacity = interpolate(frame, [stepDelay, stepDelay + 15], [0, 1], {
+          const stepOpacity = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeSteps.length) : interpolate(frame, [stepDelay, stepDelay + 15], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
           });
-          const stepTranslateY = interpolate(frame, [stepDelay, stepDelay + 15], [20, 0], {
-            extrapolateLeft: 'clamp',
-            extrapolateRight: 'clamp',
-          });
+          const stepTranslateY = 20 * (1 - stepOpacity);
 
           return (
             <LegoBlock key={idx} id={`step-${idx}`} label={`Thẻ Bước #${idx + 1}`} kind="step">

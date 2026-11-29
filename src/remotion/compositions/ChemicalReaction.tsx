@@ -1,5 +1,6 @@
 'use client';
 
+import { sceneBeat } from './sceneBeat';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ChemicalReactionProps } from '@/types/stem';
@@ -8,6 +9,8 @@ import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
+  motionVersion,
+  durationInFrames = 150,
   title,
   equation = '2H_2 + O_2 \\xrightarrow{t^\\circ} 2H_2O',
   reactants = 'Khí Hydro (H2) + Khí Oxy (O2)',
@@ -158,7 +161,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
 
           {/* Reactants vs Products */}
           <div className="grid grid-cols-2 gap-4">
-            <LegoBlock id="reactants-box" label="Thẻ Chất tham gia" kind="card">
+            <LegoBlock id="reactants-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 0, 2) } : undefined} label="Thẻ Chất tham gia" kind="card">
               <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 h-full">
                 <span className="text-[11px] font-bold text-amber-400 block mb-1 font-mono uppercase">
                   Chất Tham Gia (Reactants)
@@ -171,7 +174,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
                 </p>
               </div>
             </LegoBlock>
-            <LegoBlock id="products-box" label="Thẻ Sản phẩm" kind="card">
+            <LegoBlock id="products-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 1, 2) } : undefined} label="Thẻ Sản phẩm" kind="card">
               <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 h-full">
                 <span className="text-[11px] font-bold text-emerald-400 block mb-1 font-mono uppercase">
                   Sản Phẩm Thu Được (Products)
