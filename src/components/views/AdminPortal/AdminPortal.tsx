@@ -1,3 +1,6 @@
+import { isCompletedVideo, loadWorkspaceVideoStat, type WorkspaceVideoStat } from './workspaceVideoStats';
+import { initialsOf } from '../../../utils/initials';
+import { TablePagination } from './TablePagination';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
@@ -41,8 +44,6 @@ import {
   ToggleRight,
   Building2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -150,125 +151,8 @@ const SCENE_TYPE_OPTIONS = [
   },
 ];
 
-/** Initials stand in for an avatar the backend does not store yet. */
-const initialsOf = (name: string): string => {
-  if (!name || !name.trim()) return '?';
-  const parts = name.trim().split(/\s+/);
-  return parts.length === 1
-    ? parts[0].slice(0, 2).toUpperCase()
-    : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-};
 
-
-function TablePagination({
-  currentPage,
-  totalPages,
-  totalItems,
-  pageSize,
-  onPageChange,
-  onPageSizeChange,
-  pageSizeOptions = [5, 10, 20, 50],
-}: {
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  pageSize: number;
-  onPageChange: (page: number) => void;
-  onPageSizeChange?: (size: number) => void;
-  pageSizeOptions?: number[];
-}) {
-  if (totalItems === 0) return null;
-  const start = Math.min((currentPage - 1) * pageSize + 1, totalItems);
-  const end = Math.min(currentPage * pageSize, totalItems);
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-slate-100 text-xs text-slate-500">
-      <div className="flex items-center gap-2">
-        <span>
-          Hiển thị <strong className="text-slate-800">{start}–{end}</strong> trên tổng số <strong className="text-slate-800">{totalItems}</strong>
-        </span>
-        {onPageSizeChange && (
-          <div className="flex items-center gap-1.5 ml-2">
-            <span className="text-[11px] text-slate-400">Số dòng/trang:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="px-2 py-0.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold cursor-pointer focus:outline-none focus:border-indigo-500"
-            >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          disabled={currentPage <= 1}
-          onClick={() => onPageChange(currentPage - 1)}
-          className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-          title="Trang trước"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-          <span>Trước</span>
-        </button>
-
-        <div className="flex items-center gap-1 px-1">
-          {Array.from({ length: totalPages }, (_, i) => i + 1)
-            .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
-            .map((p, idx, arr) => {
-              const prev = arr[idx - 1];
-              const showEllipsis = prev && p - prev > 1;
-              return (
-                <React.Fragment key={p}>
-                  {showEllipsis && <span className="px-1 text-slate-400 select-none">…</span>}
-                  <button
-                    type="button"
-                    onClick={() => onPageChange(p)}
-                    className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      p === currentPage
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'hover:bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                </React.Fragment>
-              );
-            })}
-        </div>
-
-        <button
-          type="button"
-          disabled={currentPage >= totalPages}
-          onClick={() => onPageChange(currentPage + 1)}
-          className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-          title="Trang sau"
-        >
-          <span>Sau</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export interface WorkspaceVideoStat {
-  workspaceId: string;
-  workspaceName: string;
-  department: string;
-  membersCount: number;
-  totalScripts: number;
-  completedVideos: number;
-  inProgressVideos: number;
-  unrenderedScripts: number;
-  completionRate: number;
-  scripts?: STEMScript[];
-}
+export type { WorkspaceVideoStat } from './workspaceVideoStats';
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersModal, onWorkspaceCreated }) => {
   const actions = useActionGuard();
@@ -462,49 +346,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     }
     setLoadingWorkspaceStats(true);
     try {
-      const stats = await Promise.all(
-        workspaces.map(async (ws) => {
-          try {
-            const scripts = await apiClient.get<STEMScript[]>(`/workspaces/${ws.id}/scripts`);
-            const safeScripts = Array.isArray(scripts) ? scripts : [];
-            const completed = safeScripts.filter(
-              (s) => s.videoStatus === 'APPROVED' || s.videoStatus === 'PUBLISHED'
-            ).length;
-            const inProgress = safeScripts.filter(
-              (s) => s.videoStatus === 'RENDERING' || s.videoStatus === 'IN_QA'
-            ).length;
-            const unrendered = safeScripts.filter(
-              (s) => !s.videoStatus || s.videoStatus === 'NOT_RENDERED'
-            ).length;
-            const total = safeScripts.length;
-            const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
-            return {
-              workspaceId: ws.id,
-              workspaceName: ws.name,
-              department: ws.department || 'Chung',
-              membersCount: ws.membersCount || 0,
-              totalScripts: total,
-              completedVideos: completed,
-              inProgressVideos: inProgress,
-              unrenderedScripts: unrendered,
-              completionRate: rate,
-              scripts: safeScripts,
-            };
-          } catch {
-            return {
-              workspaceId: ws.id,
-              workspaceName: ws.name,
-              department: ws.department || 'Chung',
-              membersCount: ws.membersCount || 0,
-              totalScripts: ws.activeProjects || 0,
-              completedVideos: 0,
-              inProgressVideos: 0,
-              unrenderedScripts: ws.activeProjects || 0,
-              completionRate: 0,
-            };
-          }
-        })
-      );
+      const stats = await Promise.all(workspaces.map(loadWorkspaceVideoStat));
       setWorkspaceStats(stats);
     } finally {
       setLoadingWorkspaceStats(false);
@@ -2832,7 +2674,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                   onClick={() => setVideoFilterTab("completed")}
                   className={"px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer " + (videoFilterTab === "completed" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-200/60")}
                 >
-                  Đã hoàn thành ({wsVideosList.filter((s) => s.videoStatus === "APPROVED" || s.videoStatus === "PUBLISHED").length})
+                  Đã hoàn thành ({wsVideosList.filter(isCompletedVideo).length})
                 </button>
                 <button
                   type="button"
@@ -2853,11 +2695,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                 <div className="py-12 text-center text-slate-400 text-xs">Đang tải danh sách video của không gian làm việc...</div>
               ) : (
                 (() => {
-                  const filtered = wsVideosList.filter((s) =>
-                    videoFilterTab === "completed"
-                      ? s.videoStatus === "APPROVED" || s.videoStatus === "PUBLISHED"
-                      : true
-                  );
+                  const filtered = videoFilterTab === "completed" ? wsVideosList.filter(isCompletedVideo) : wsVideosList;
 
                   if (filtered.length === 0) {
                     return (
@@ -2869,7 +2707,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                   }
 
                   return filtered.map((script) => {
-                    const isCompleted = script.videoStatus === "APPROVED" || script.videoStatus === "PUBLISHED";
+                    const isCompleted = isCompletedVideo(script);
                     const isPublished = script.videoStatus === "PUBLISHED";
                     const isRendering = script.videoStatus === "RENDERING";
                     const isQa = script.videoStatus === "IN_QA";

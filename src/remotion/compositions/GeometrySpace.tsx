@@ -1,6 +1,7 @@
 'use client';
 
 import { sceneBeat } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { GeometrySpaceProps } from '@/types/stem';
@@ -21,19 +22,6 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
   cardTheme = 'dark',
   cardWidth = 'standard',
 }) => {
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-4xl';
-      case 'wide':
-        return 'max-w-7xl';
-      case 'full':
-        return 'w-full px-2';
-      case 'standard':
-      default:
-        return 'max-w-6xl';
-    }
-  };
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -90,7 +78,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
           transformOrigin: 'center center',
           transition: 'transform 0.2s ease',
         }}
-        className={`flex-1 my-4 ${getWidthClass()} mx-auto w-full grid grid-cols-12 gap-8 items-center relative z-10`}
+        className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full grid grid-cols-12 gap-8 items-center relative z-10`}
       >
         {/* Left Column: Geometric SVG Diagram */}
         <LegoBlock id="shape-stage" label="Mô hình Hình học trực quan (SVG)" kind="diagram" className="col-span-5 h-full">

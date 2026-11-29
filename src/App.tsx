@@ -1,3 +1,4 @@
+import { useToasts } from './hooks/useToasts';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ProposeProjectModal } from './components/collab/ProposeProjectModal';
 import { ProjectTeamModal } from './components/collab/ProjectTeamModal';
@@ -22,7 +23,7 @@ import {
 
 // Layout Components
 import { HeaderNav } from './components/layout/HeaderNav';
-import { ToastContainer, ToastItem } from './components/layout/ToastContainer';
+import { ToastContainer } from './components/layout/ToastContainer';
 
 // Studio Views
 import { ProducerStudio, type VisualTheme } from './components/views/ProducerStudio/ProducerStudio';
@@ -189,28 +190,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   // Reviewer review mode: 'script' (Duyệt kịch bản của Writer) | 'video' (Duyệt video của Producer)
   const [reviewerMode, setReviewerMode] = useState<'script' | 'video'>('script');
 
-  // Toast notifications
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
-
-  const toastSeq = React.useRef(0);
-  const toastTimers = React.useRef<number[]>([]);
-
-  useEffect(() => {
-    return () => {
-      toastTimers.current.forEach((t) => window.clearTimeout(t));
-    };
-  }, []);
-
-  const showToast = (message: string, type: 'success' | 'info' | 'warn' = 'success') => {
-    // Date.now() alone collided when two toasts fired in the same millisecond,
-    // which React reported as duplicate keys.
-    const id = Date.now() * 1000 + (toastSeq.current++ % 1000);
-    setToasts((prev) => prev.some(t => t.message === message && t.type === type) ? prev : [...prev, { id, message, type }]);
-    const timer = window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, type === 'warn' ? 6000 : 3200);
-    toastTimers.current.push(timer);
-  };
+  const { toasts, showToast, dismissToast } = useToasts();
 
   // Keep sceneSaveQueue draftRevision in sync with the active script
   useEffect(() => {
@@ -697,17 +677,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     } catch (error: any) { showToast(error?.message || 'Không lưu được thay đổi phân cảnh.', 'warn'); }
   };
 
-  const handleMoveScene = (index: number, direction: 'up' | 'down') => {
-    if (!canEditScript()) return;
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= script.scenes.length) return;
-    const newScenes = [...script.scenes];
-    const temp = newScenes[index];
-    newScenes[index] = newScenes[targetIndex];
-    newScenes[targetIndex] = temp;
-    void persistSceneList(newScenes, `Đã di chuyển phân cảnh sang vị trí ${targetIndex + 1}.`);
-  };
-
   const handleReorderScenes = (fromIndex: number, toIndex: number) => {
     if (!canEditScript()) return;
     if (
@@ -722,6 +691,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     const [moved] = newScenes.splice(fromIndex, 1);
     newScenes.splice(toIndex, 0, moved);
     void persistSceneList(newScenes, `Đã di chuyển phân cảnh đến vị trí ${toIndex + 1}.`);
+  };
+
+  const handleMoveScene = (index: number, direction: 'up' | 'down') => {
+    handleReorderScenes(index, direction === 'up' ? index - 1 : index + 1);
   };
 
   const handleDuplicateScene = (scene: SceneData) => {
@@ -1164,7 +1137,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         </div>
       )}
       {/* Toast Notifications */}
-      <ToastContainer toasts={toasts} onDismiss={id => setToasts(items => items.filter(item => item.id !== id))} />
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       {(saveError || writerSaving || isSavingComposition) && <div className="bg-amber-50 text-amber-950 p-3 text-sm flex flex-wrap gap-3 items-center" role={saveError ? 'alert' : 'status'}>
         <span>{saveError || 'Đang lưu thay đổi…'}</span>
         {saveError && !saveConflict && <button disabled={writerSaving || isSavingComposition} onClick={() => void retrySave()} className="underline font-semibold">Thử lưu lại</button>}

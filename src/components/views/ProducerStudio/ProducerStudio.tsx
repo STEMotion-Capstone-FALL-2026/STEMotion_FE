@@ -1,3 +1,4 @@
+import { countNarrationWords } from '../../../utils/narration';
 ﻿import React, { useState, useEffect } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
@@ -323,7 +324,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               let adjustedCount = 0;
               script.scenes.forEach((sc) => {
                 if (sc.narration && sc.narration.trim()) {
-                  const words = sc.narration.trim().split(/\s+/).filter(Boolean).length;
+                  const words = countNarrationWords(sc.narration);
                   // Google Vids auto-fit pacing: Vietnamese TTS ~2.3 words/sec + 0.5s cushion buffer
                   const estSeconds = Math.max(4, Math.ceil(words / 2.3) + 1);
                   handleChangeDuration(sc.id, estSeconds);

@@ -1,8 +1,9 @@
 'use client';
 
-import { sceneBeat } from './sceneBeat';
+import { sceneReveal } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DiagramExplainerProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
@@ -22,19 +23,6 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
     { name: 'Cấu trúc trọng tâm', description: 'Phần tử tương tác chính của hệ thống' },
     { name: 'Trường lực / Môi trường', description: 'Tác nhân kích hoạt phản ứng hoặc chuyển động' },
   ];
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-4xl';
-      case 'wide':
-        return 'max-w-6xl';
-      case 'full':
-        return 'max-w-7xl';
-      case 'standard':
-      default:
-        return 'max-w-5xl';
-    }
-  };
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -82,7 +70,7 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
           transformOrigin: 'center center',
           transition: 'transform 0.2s ease',
         }}
-        className={`my-auto ${getWidthClass()} w-full mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center relative z-10`}
+        className={`my-auto ${cardWidthClass('medium', cardWidth)} w-full mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center relative z-10`}
       >
         {/* SVG Schematic Area */}
         <LegoBlock id="center-diagram" label={`Khung Sơ đồ (${diagramTitle})`} kind="diagram">
@@ -125,10 +113,7 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
         <div className="flex flex-col gap-4">
           {safeLabels.map((item, idx) => {
             const labelDelay = 20 + idx * 20;
-            const labelOpacity = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeLabels.length) : interpolate(frame, [labelDelay, labelDelay + 12], [0, 1], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            });
+            const labelOpacity = sceneReveal(frame, durationInFrames, motionVersion, idx, safeLabels.length, [labelDelay, labelDelay + 12]);
             const labelX = 20 * (1 - labelOpacity);
 
             return (

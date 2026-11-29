@@ -1,6 +1,7 @@
 'use client';
 
 import { sceneBeat } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DataChartProps } from '@/types/stem';
@@ -54,19 +55,6 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
     }
   };
 
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-3xl';
-      case 'wide':
-        return 'max-w-6xl';
-      case 'full':
-        return 'max-w-7xl';
-      case 'standard':
-      default:
-        return 'max-w-5xl';
-    }
-  };
 
   return (
     <FlatStage ambience="ocean" className="flex flex-col justify-between p-16">
@@ -85,7 +73,7 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
       </LegoBlock>
 
       {/* Main Chart Graphic - Inner Component Card */}
-      <LegoBlock id="chart-canvas" label="Khung Biểu đồ Chính" kind="chart" className={`my-auto ${getWidthClass()} w-full mx-auto relative z-10`}>
+      <LegoBlock id="chart-canvas" label="Khung Biểu đồ Chính" kind="chart" className={`my-auto ${cardWidthClass('narrow', cardWidth)} w-full mx-auto relative z-10`}>
         <div 
           style={{
             transform: `scale(${cardScale || 1.0})`,

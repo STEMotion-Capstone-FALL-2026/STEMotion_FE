@@ -1,6 +1,7 @@
 'use client';
 
-import { sceneBeat } from './sceneBeat';
+import { sceneReveal } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { TitleHeroProps } from '@/types/stem';
@@ -23,19 +24,6 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-3xl';
-      case 'wide':
-        return 'max-w-6xl';
-      case 'full':
-        return 'max-w-7xl';
-      case 'standard':
-      default:
-        return 'max-w-5xl';
-    }
-  };
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -66,10 +54,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
     extrapolateRight: 'clamp',
   });
 
-  const subtitleOpacity = motionVersion === 1 ? sceneBeat(frame, durationInFrames, 1, 2) : interpolate(frame, [25, 40], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
+  const subtitleOpacity = sceneReveal(frame, durationInFrames, motionVersion, 1, 2, [25, 40]);
 
   const subjectColorMap: Record<string, { bg: string; border: string; text: string; gradient: string }> = {
     Math: { bg: 'bg-blue-500/10', border: 'border-blue-500/30', text: 'text-blue-500', gradient: 'from-blue-600 to-indigo-600' },
@@ -105,7 +90,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
           transformOrigin: 'center center',
           transition: 'transform 0.2s ease',
         }}
-        className={`flex flex-col items-center justify-center relative z-10 w-full ${getWidthClass()}`}
+        className={`flex flex-col items-center justify-center relative z-10 w-full ${cardWidthClass('narrow', cardWidth)}`}
       >
         {/* Top Badge: Subject & Grade */}
         <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge">

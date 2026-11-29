@@ -1,5 +1,6 @@
 'use client';
 
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AlgorithmWalkthroughProps } from '@/types/stem';
@@ -156,19 +157,6 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
   cardWidth = 'standard',
   layoutSplit = 'equal',
 }) => {
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-4xl';
-      case 'wide':
-        return 'max-w-6xl';
-      case 'full':
-        return 'max-w-7xl';
-      case 'standard':
-      default:
-        return 'max-w-5xl';
-    }
-  };
 
   const getColSpanClass = () => {
     switch (layoutSplit) {
@@ -310,7 +298,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
           transformOrigin: 'center center',
           transition: 'transform 0.2s ease',
         }}
-        className={`my-auto ${getWidthClass()} w-full mx-auto grid grid-cols-12 gap-8 items-stretch relative z-10`}
+        className={`my-auto ${cardWidthClass('medium', cardWidth)} w-full mx-auto grid grid-cols-12 gap-8 items-stretch relative z-10`}
       >
         {/* Code Box (Cột trái) */}
         <LegoBlock

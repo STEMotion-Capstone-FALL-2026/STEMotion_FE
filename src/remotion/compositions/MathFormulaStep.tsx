@@ -1,8 +1,9 @@
 'use client';
 
-import { sceneBeat } from './sceneBeat';
+import { sceneReveal } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { MathFormulaProps } from '@/types/stem';
 import { renderLatexToString } from '@/utils/latex';
 import { FlatStage } from '../flat/FlatStage';
@@ -27,19 +28,6 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-3xl';
-      case 'wide':
-        return 'max-w-6xl';
-      case 'full':
-        return 'max-w-7xl';
-      case 'standard':
-      default:
-        return 'max-w-5xl';
-    }
-  };
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -97,7 +85,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = ({
       </LegoBlock>
 
       {/* Main Core Formula Box */}
-      <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className={`my-auto mx-auto ${getWidthClass()} w-full relative z-10`}>
+      <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className={`my-auto mx-auto ${cardWidthClass('narrow', cardWidth)} w-full relative z-10`}>
         <div 
           style={{ transform: `scale(${mainFormulaScale * (cardScale || 1.0)})`, transformOrigin: 'center center' }}
           className={`w-full ${getThemeClass()} rounded-2xl p-8 flex flex-col items-center`}
@@ -117,10 +105,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
         {safeSteps.map((step, idx) => {
           const stepDelay = 25 + idx * 25;
-          const stepOpacity = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeSteps.length) : interpolate(frame, [stepDelay, stepDelay + 15], [0, 1], {
-            extrapolateLeft: 'clamp',
-            extrapolateRight: 'clamp',
-          });
+          const stepOpacity = sceneReveal(frame, durationInFrames, motionVersion, idx, safeSteps.length, [stepDelay, stepDelay + 15]);
           const stepTranslateY = 20 * (1 - stepOpacity);
 
           return (

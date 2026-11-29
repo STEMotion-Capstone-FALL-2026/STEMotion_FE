@@ -1,3 +1,4 @@
+import { initialsOf } from '../../utils/initials';
 import { useActionGuard } from '../../hooks/useActionGuard';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -36,14 +37,6 @@ interface ManageMembersModalProps {
   workspaces?: WorkspaceItemSummary[];
   onSelectWorkspace?: (workspaceId: string) => void;
 }
-
-const initialsOf = (name: string): string => {
-  if (!name || !name.trim()) return '?';
-  const parts = name.trim().split(/\s+/);
-  return parts.length === 1
-    ? parts[0].slice(0, 2).toUpperCase()
-    : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-};
 
 export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   isOpen,

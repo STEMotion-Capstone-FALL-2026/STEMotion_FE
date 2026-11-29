@@ -1,6 +1,7 @@
 'use client';
 
 import { sceneBeat } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ProcessTimelineProps } from '@/types/stem';
@@ -49,19 +50,6 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
     { stageNumber: 3, title: 'Giai Đoạn 3', description: 'Phân ly và giải phóng năng lượng', badge: 'Pha 3' },
     { stageNumber: 4, title: 'Giai Đoạn 4', description: 'Hoàn tất và thiết lập trạng thái bền vững', badge: 'Pha 4' },
   ];
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-4xl';
-      case 'wide':
-        return 'max-w-7xl';
-      case 'full':
-        return 'w-full px-2';
-      case 'standard':
-      default:
-        return 'max-w-6xl';
-    }
-  };
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -121,7 +109,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
           transformOrigin: 'center center',
           transition: 'transform 0.2s ease',
         }}
-        className={`flex-1 my-3 ${getWidthClass()} mx-auto w-full flex flex-col justify-center relative z-10`}
+        className={`flex-1 my-3 ${cardWidthClass('broad', cardWidth)} mx-auto w-full flex flex-col justify-center relative z-10`}
       >
         {/* Horizontal Connecting Bar */}
         <div className="relative mb-6">

@@ -1,6 +1,7 @@
 'use client';
 
 import { sceneBeat } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ChemicalReactionProps } from '@/types/stem';
@@ -23,19 +24,6 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
   cardTheme = 'dark',
   cardWidth = 'standard',
 }) => {
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-4xl';
-      case 'wide':
-        return 'max-w-6xl';
-      case 'full':
-        return 'max-w-7xl';
-      case 'standard':
-      default:
-        return 'max-w-5xl';
-    }
-  };
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -93,7 +81,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
       {/* Main Content Area */}
       <div
         style={{ transform: `scale(${cardScale * userCardScale})`, transformOrigin: 'center center' }}
-        className={`flex-1 my-5 ${getWidthClass()} mx-auto w-full grid grid-cols-12 gap-8 items-center relative z-10`}
+        className={`flex-1 my-5 ${cardWidthClass('medium', cardWidth)} mx-auto w-full grid grid-cols-12 gap-8 items-center relative z-10`}
       >
         {/* Left Column: Animated Flask Graphic */}
         <LegoBlock id="flask-card" label="Mô phỏng Bình phản ứng" kind="diagram" className="col-span-5 h-full">

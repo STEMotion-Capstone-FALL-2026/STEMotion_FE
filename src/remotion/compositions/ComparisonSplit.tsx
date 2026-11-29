@@ -1,6 +1,7 @@
 'use client';
 
 import { sceneBeat } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ComparisonSplitProps } from '@/types/stem';
@@ -50,19 +51,6 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
               'Ứng dụng tối ưu trong kỹ thuật',
             ]),
     color: topicB?.color || '#f59e0b',
-  };
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-4xl';
-      case 'wide':
-        return 'max-w-7xl';
-      case 'full':
-        return 'w-full px-2';
-      case 'standard':
-      default:
-        return 'max-w-6xl';
-    }
   };
 
   const getThemeClass = (isTopicA: boolean) => {
@@ -147,7 +135,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
           transformOrigin: 'center center',
           transition: 'transform 0.2s ease',
         }}
-        className={`flex-1 my-4 ${getWidthClass()} mx-auto w-full grid grid-cols-11 gap-4 items-center relative z-10 min-h-0`}
+        className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full grid grid-cols-11 gap-4 items-center relative z-10 min-h-0`}
       >
         {/* Left Side: Topic A */}
         <LegoBlock id="left-column" label={`Cột Trái: ${safeTopicA.title}`} kind="card" className="col-span-5 h-full">

@@ -1,5 +1,6 @@
 'use client';
 
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { STEMQuizProps } from '@/types/stem';
@@ -31,19 +32,6 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-3xl';
-      case 'wide':
-        return 'max-w-6xl';
-      case 'full':
-        return 'max-w-7xl';
-      case 'standard':
-      default:
-        return 'max-w-5xl';
-    }
-  };
 
   const cardScale = spring({
     frame,
@@ -75,7 +63,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
       {/* Main Question & Option Cards */}
       <div 
         style={{ transform: `scale(${cardScale * userCardScale})`, transformOrigin: 'center center' }}
-        className={`my-auto ${getWidthClass()} w-full mx-auto relative z-10 flex flex-col gap-6`}
+        className={`my-auto ${cardWidthClass('narrow', cardWidth)} w-full mx-auto relative z-10 flex flex-col gap-6`}
       >
         <LegoBlock id="question-box" label="Khung Câu hỏi chính" kind="quiz">
           <div className="bg-slate-900/90 border border-slate-700 rounded-2xl p-6 shadow-2xl">

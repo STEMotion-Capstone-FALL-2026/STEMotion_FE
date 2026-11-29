@@ -1,8 +1,9 @@
 'use client';
 
-import { sceneBeat } from './sceneBeat';
+import { sceneReveal } from './sceneBeat';
+import { cardWidthClass } from './cardWidth';
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { OutroProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
@@ -24,19 +25,6 @@ export const OutroCard: React.FC<OutroProps> = ({
     'Hoàn thành bài tập thực hành trên hệ thống LMS',
     'Đón chờ chuyên đề ứng dụng trong bài học kế tiếp',
   ];
-  const getWidthClass = () => {
-    switch (cardWidth) {
-      case 'compact':
-        return 'max-w-4xl';
-      case 'wide':
-        return 'max-w-6xl';
-      case 'full':
-        return 'max-w-7xl';
-      case 'standard':
-      default:
-        return 'max-w-5xl';
-    }
-  };
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -91,7 +79,7 @@ export const OutroCard: React.FC<OutroProps> = ({
           transformOrigin: 'center center',
           transition: 'transform 0.2s ease',
         }}
-        className={`my-auto ${getWidthClass()} w-full mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-stretch relative z-10`}
+        className={`my-auto ${cardWidthClass('medium', cardWidth)} w-full mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-stretch relative z-10`}
       >
         {/* Key Takeaways */}
         <LegoBlock id="takeaways-list" label="Khung Điểm cốt lõi cần ghi nhớ" kind="card">
@@ -106,10 +94,7 @@ export const OutroCard: React.FC<OutroProps> = ({
               </h3>
               <div className="space-y-3">
                 {safeSummaryPoints.map((point, idx) => {
-                  const pointOpacity = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeSummaryPoints.length) : interpolate(frame, [15 + idx * 10, 25 + idx * 10], [0, 1], {
-                    extrapolateLeft: 'clamp',
-                    extrapolateRight: 'clamp',
-                  });
+                  const pointOpacity = sceneReveal(frame, durationInFrames, motionVersion, idx, safeSummaryPoints.length, [15 + idx * 10, 25 + idx * 10]);
                   return (
                     <LegoBlock
                       key={idx}
