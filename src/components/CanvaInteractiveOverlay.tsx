@@ -563,6 +563,19 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     }));
   };
 
+  const clearPieceLayouts = (
+    layouts: Record<string, LegoComponentLayout> | undefined,
+    pieceId: string
+  ): Record<string, LegoComponentLayout> => {
+    const next = { ...(layouts || {}) };
+    delete next[pieceId];
+    const prefix = `${pieceId}__`;
+    Object.keys(next).forEach((k) => {
+      if (k.startsWith(prefix)) delete next[k];
+    });
+    return next;
+  };
+
   const resetSelectedPiece = () => {
     if (!selectedPiece) return;
     if (selectedPiece.isComposedBlock && scene.type === 'COMPOSED') {
@@ -571,20 +584,29 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
         if (s.type !== 'COMPOSED') return s;
         const nextBlocks = [...s.blocks];
         if (nextBlocks[idx]) {
-          const { x, y, w, h, scale, fontSize, ...rest } = nextBlocks[idx];
+          const { x, y, w, h, scale, fontSize, hidden, ...rest } = nextBlocks[idx];
           nextBlocks[idx] = rest as ComposedBlock;
         }
-        const nextLayouts = { ...(s.componentLayouts || {}) };
-        delete nextLayouts[selectedPiece.id];
-        return { ...s, blocks: nextBlocks, componentLayouts: nextLayouts };
+        return { ...s, blocks: nextBlocks, componentLayouts: clearPieceLayouts(s.componentLayouts, selectedPiece.id) };
       });
       return;
     }
-    updateSceneProperty((s: SceneData) => {
-      const nextLayouts = { ...(s.componentLayouts || {}) };
-      delete nextLayouts[selectedPiece.id];
-      return { ...s, componentLayouts: nextLayouts };
-    });
+    if (selectedPiece.isExtraBlock) {
+      const idx = selectedPiece.blockIndex!;
+      updateSceneProperty((s: SceneData) => {
+        const nextExtra = [...(s.extraBlocks || [])];
+        if (nextExtra[idx]) {
+          const { x, y, w, h, scale, fontSize, hidden, ...rest } = nextExtra[idx];
+          nextExtra[idx] = rest as ComposedBlock;
+        }
+        return { ...s, extraBlocks: nextExtra, componentLayouts: clearPieceLayouts(s.componentLayouts, selectedPiece.id) };
+      });
+      return;
+    }
+    updateSceneProperty((s: SceneData) => ({
+      ...s,
+      componentLayouts: clearPieceLayouts(s.componentLayouts, selectedPiece.id),
+    }));
   };
 
   const deleteExtraOrComposedPiece = () => {

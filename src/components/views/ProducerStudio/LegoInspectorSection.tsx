@@ -166,6 +166,19 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     }));
   };
 
+  const clearPieceLayouts = (
+    layouts: Record<string, LegoComponentLayout> | undefined,
+    pieceId: string
+  ): Record<string, LegoComponentLayout> => {
+    const next = { ...(layouts || {}) };
+    delete next[pieceId];
+    const prefix = `${pieceId}__`;
+    Object.keys(next).forEach((k) => {
+      if (k.startsWith(prefix)) delete next[k];
+    });
+    return next;
+  };
+
   const resetPiece = (piece: LegoPieceDescriptor) => {
     if (piece.isComposedBlock && selectedScene.type === 'COMPOSED') {
       const idx = piece.blockIndex!;
@@ -176,17 +189,26 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
           const { x, y, w, h, scale, fontSize, hidden, ...rest } = nextBlocks[idx];
           nextBlocks[idx] = rest as ComposedBlock;
         }
-        const nextLayouts = { ...(s.componentLayouts || {}) };
-        delete nextLayouts[piece.id];
-        return { ...s, blocks: nextBlocks, componentLayouts: nextLayouts };
+        return { ...s, blocks: nextBlocks, componentLayouts: clearPieceLayouts(s.componentLayouts, piece.id) };
       });
       return;
     }
-    updateSceneProperty((s: SceneData) => {
-      const next = { ...(s.componentLayouts || {}) };
-      delete next[piece.id];
-      return { ...s, componentLayouts: next };
-    });
+    if (piece.isExtraBlock) {
+      const idx = piece.blockIndex!;
+      updateSceneProperty((s: SceneData) => {
+        const nextExtra = [...(s.extraBlocks || [])];
+        if (nextExtra[idx]) {
+          const { x, y, w, h, scale, fontSize, hidden, ...rest } = nextExtra[idx];
+          nextExtra[idx] = rest as ComposedBlock;
+        }
+        return { ...s, extraBlocks: nextExtra, componentLayouts: clearPieceLayouts(s.componentLayouts, piece.id) };
+      });
+      return;
+    }
+    updateSceneProperty((s: SceneData) => ({
+      ...s,
+      componentLayouts: clearPieceLayouts(s.componentLayouts, piece.id),
+    }));
   };
 
   const canDeletePiece = (piece: LegoPieceDescriptor) => {
