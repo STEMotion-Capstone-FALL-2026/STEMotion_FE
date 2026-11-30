@@ -4,11 +4,8 @@ import type {AssetId, ScenePlan} from './plan';
 import {validateScenePlan} from './plan';
 import {springLoop} from './motion';
 import {tokens} from './tokens';
-import {Arrow,Callout,GlowBody,KineticNumber,Label,Mascot,ParticleField,SpaceBackground,ZoomCamera} from './assets/general';
-import type {AssetProps} from './assets/general';
-import {ForceVector,OrbitPath,Pendulum,Lens,Wave} from './assets/physics';
-import {Atom,Molecule,Flask,ElementTile} from './assets/chemistry';
-const components: Record<AssetId, React.FC<AssetProps>> = {glow_body:GlowBody,mascot:Mascot,callout:Callout,arrow:Arrow,label:Label,kinetic_number:KineticNumber,force_vector:ForceVector,orbit_path:OrbitPath,pendulum:Pendulum,lens:Lens,wave:Wave,atom:Atom,molecule:Molecule,flask:Flask,element_tile:ElementTile};
+import {ParticleField,SpaceBackground,ZoomCamera} from './assets/general';
+import {DIRECTOR_ASSET_COMPONENTS as components} from './assetComponents';
 const positions: Record<string,[number,number]> = {main:[960,520],guide:[420,745],note_1:[1430,440],pointer:[1260,540],label:[960,140],quantity:[960,900]};
 export function scenePositions(plan: ScenePlan): Record<string,[number,number]> {
   const variant=plan.layout_variant ?? 'center';

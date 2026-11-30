@@ -1,4 +1,5 @@
 import type { ComposedBlock, SceneData } from '../../types/stem';
+import type { LegoPresetId } from './presets';
 import { layoutBlocks, timeBlocks } from '../composed/layout';
 
 export interface LegoPieceDescriptor {
@@ -1251,7 +1252,7 @@ export function applyBlockEditableText(
  * Factory to create a new freeform `ComposedBlock` when the user clicks "+ Thêm Khối Lego".
  */
 export function createLegoBlockPreset(
-  preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide',
+  preset: LegoPresetId,
   indexSeed: number,
 ): ComposedBlock {
   const id = `lego_${preset}_${Date.now().toString(36).slice(-4)}_${indexSeed}`;
