@@ -83,3 +83,25 @@ it('P4 keeps untouched OFF legacy submission without creating or validating a mi
   await waitFor(()=>expect(submit).toHaveBeenCalledWith('p'));
   expect(create).not.toHaveBeenCalled();expect(validate).not.toHaveBeenCalled();
 });
+
+it('applies the timeline template to a planned scene with fields the renderer can read', async () => {
+  const input = props();
+  const selected = { ...input.selectedScene, narration: 'Các giai đoạn của quy trình', visualPlan: { template_id: 'cosmic_zoom' } } as typeof input.selectedScene;
+  input.selectedScene = selected;
+  input.script.scenes = [selected];
+  render(<WriterStudio {...input} />);
+  const apply = await screen.findByRole('button', { name: 'Áp Dụng Mẫu Này' });
+  await waitFor(() => expect(apply.matches(':disabled')).toBe(false));
+  fireEvent.click(apply);
+  const updater = vi.mocked(input.updateSceneProperty).mock.calls[0][0];
+  const updated = updater(selected);
+  expect(updated.visualPlan).toBeUndefined();
+  expect(selected.visualPlan).toBeDefined();
+  expect(updated).toMatchObject({
+    id: selected.id, narration: selected.narration, type: 'PROCESS_TIMELINE',
+    stages: [
+      { stageNumber: 1, title: 'Giai đoạn 1', description: 'Bắt đầu' },
+      { stageNumber: 2, title: 'Giai đoạn 2', description: 'Phát triển' },
+    ],
+  });
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartPlot } from './ChartPlot';
 import { sceneBeat } from './sceneBeat';
 import { cardWidthClass } from './cardWidth';
 import React from 'react';
@@ -10,6 +11,7 @@ import { LegoBlock } from '../lego/LegoBlock';
 
 export const DataChartVisual: React.FC<DataChartProps> = ({
   motionVersion,
+  chartType = 'bar',
   durationInFrames = 150,
   title = 'Biểu Đồ Số Liệu Trực Quan',
   xAxisLabel = 'Biến số độc lập (X)',
@@ -87,7 +89,9 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
             <span>X-Axis: {xAxisLabel}</span>
           </div>
 
-          {/* Bars Container */}
+          {motionVersion === 1 && (chartType === 'line' || safeDataPoints.some(point => point.value < 0)) ? (
+            <ChartPlot chartType={chartType} dataPoints={safeDataPoints} frame={frame} durationInFrames={durationInFrames} />
+          ) : (
           <div className="h-72 flex items-end justify-around gap-6 border-b border-l border-slate-700 p-4">
             {safeDataPoints.map((point, idx) => {
               const barDelay = 15 + idx * 8;
@@ -133,6 +137,7 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
               );
             })}
           </div>
+          )}
         </div>
       </LegoBlock>
 

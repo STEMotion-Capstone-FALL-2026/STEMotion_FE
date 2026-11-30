@@ -81,3 +81,19 @@ describe('createCompositionSaver', () => {
     expect(save).not.toHaveBeenCalled();
   });
 });
+
+it('returns the revision containing edits made while a render is waiting for the draft', async () => {
+  let finish!: (value: Composition) => void;
+  const save = vi.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce(saved(2));
+  const saver = createCompositionSaver('p', 0, { onSaved: vi.fn(), onError: vi.fn() }, { save });
+  saver.schedule(scenes('first'));
+  const beforeRender = saver.flush();
+  await Promise.resolve();
+  saver.schedule(scenes('last edit'));
+  finish(saved(1));
+  await expect(beforeRender).resolves.toBe(2);
+  expect(save).toHaveBeenLastCalledWith('p', 1, scenes('last edit'));
+  expect(saver.isDirty?.()).toBe(false);
+  saver.dispose();
+});

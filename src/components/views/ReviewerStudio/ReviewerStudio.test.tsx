@@ -15,10 +15,10 @@ const scene = { id: 's1', title: 'Kịch bản gốc', type: 'TITLE_HERO', durat
 function props(id = 'p'): ComponentProps<typeof ReviewerStudio> {
   return {
     script: { id, title: 'Project', scriptStatus: 'APPROVED', videoStatus: 'IN_QA', scenes: [scene], fps: 30 },
-    selectedScene: scene, reviewerMode: 'video', comments: [], currentSec: 0,
-    newCommentInput: '', seekTimestampSec: null,
+    selectedScene: scene, reviewerMode: 'video', comments: [],
+    newCommentInput: '',
     setScript: vi.fn(), setReviewerMode: vi.fn(), setActiveSceneId: vi.fn(),
-    setCurrentSec: vi.fn(), setSeekTimestampSec: vi.fn(), setNewCommentInput: vi.fn(),
+    setNewCommentInput: vi.fn(),
     handleAddComment: vi.fn(), onRoleChange: vi.fn(), onOpenPublishModal: vi.fn(), showToast: vi.fn(),
   } as unknown as ComponentProps<typeof ReviewerStudio>;
 }
@@ -32,6 +32,52 @@ beforeEach(() => {
   vi.spyOn(reviewService, 'getQaReport').mockResolvedValue({ passed: true, findings: [], failCount: 0, warnCount: 0 } as any);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it('keeps separate scene drafts and preserves typing during a save', async () => {
+  const input = props();
+  input.reviewerMode = 'script';
+  const second = { ...input.selectedScene, id: 's2', title: 'Cảnh 2' };
+  input.script.scenes = [input.selectedScene, second];
+  let finish!: (value: any) => void;
+  const add = vi.spyOn(reviewService, 'addComment').mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  const { rerender } = render(<ReviewerStudio {...input} />);
+  const field = () => screen.getByPlaceholderText(/Nhập nội dung cần tác giả/) as HTMLTextAreaElement;
+  fireEvent.change(field(), { target: { value: 'Cảnh một' } });
+  rerender(<ReviewerStudio {...input} selectedScene={second} />);
+  expect(field().value).toBe('');
+  fireEvent.change(field(), { target: { value: 'Cảnh hai' } });
+  rerender(<ReviewerStudio {...input} />);
+  expect(field().value).toBe('Cảnh một');
+  fireEvent.submit(field().closest('form')!);
+  expect(add).toHaveBeenCalledWith('p', expect.objectContaining({ sceneId: 's1', content: 'Cảnh một' }));
+  fireEvent.change(field(), { target: { value: 'Góp ý tiếp theo' } });
+  await act(async () => finish({ id: 'c', sceneId: 's1', content: 'Cảnh một', status: 'OPEN', author: 'RV' }));
+  expect(field().value).toBe('Góp ý tiếp theo');
+  rerender(<ReviewerStudio {...input} selectedScene={second} />);
+  expect(field().value).toBe('Cảnh hai');
+});
+
+it('only pins to a loaded MP4 and uses the newly opened clip clock', async () => {
+  vi.spyOn(compositionService, 'get').mockImplementation(async id => composition(id));
+  const first = props('first');
+  const second = props('second');
+  first.script.videoUrl = '/first.mp4';
+  second.script.videoUrl = '/second.mp4';
+  const player = render(<ReviewerStudio key="first" {...first} />);
+  await waitFor(() => expect(player.container.querySelector('video')).toBeTruthy());
+  const firstVideo = player.container.querySelector('video')!;
+  firstVideo.currentTime = 17;
+  fireEvent.timeUpdate(firstVideo);
+  player.rerender(<ReviewerStudio key="second" {...second} newCommentInput="Xem lại" />);
+  await waitFor(() => expect(player.container.querySelector('video')).toBeTruthy());
+  const pin = screen.getByRole('button', { name: 'Ghim Vào Clip' }) as HTMLButtonElement;
+  expect(pin.disabled).toBe(true);
+  fireEvent.submit(pin.closest('form')!);
+  expect(second.handleAddComment).not.toHaveBeenCalled();
+  fireEvent.loadedMetadata(player.container.querySelector('video')!);
+  fireEvent.click(pin);
+  expect(second.handleAddComment).toHaveBeenCalledWith(0);
+});
 
 describe('reviewing the producer composition', () => {
   it('retains the rejection reason when saving fails and guards repeated confirmation', async () => {
@@ -110,4 +156,20 @@ describe('reviewing the producer composition', () => {
     expect(button.disabled).toBe(false);
     expect(input.showToast).toHaveBeenCalledWith('Offline', 'warn');
   });
+});
+it('seeks the open MP4 even when the same comment is clicked twice', async () => {
+  vi.spyOn(compositionService, 'get').mockResolvedValue(composition());
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const input = props();
+  input.script.videoUrl = '/sample.mp4';
+  input.comments = [{ id: 'c', content: 'Xem lại', timestampSec: 2, status: 'OPEN' } as any];
+  const { container } = render(<ReviewerStudio {...input} />);
+  await waitFor(() => expect(container.querySelector('video')).toBeTruthy());
+  const video = container.querySelector('video')!;
+  const jump = screen.getByRole('button', { name: /Nhảy tới/ });
+  fireEvent.click(jump);
+  expect(video.currentTime).toBe(2);
+  video.currentTime = 0;
+  fireEvent.click(jump);
+  expect(video.currentTime).toBe(2);
 });

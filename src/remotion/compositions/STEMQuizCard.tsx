@@ -1,5 +1,6 @@
 'use client';
 
+import { quizOptions } from '../../lib/quizOptions';
 import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
@@ -20,12 +21,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
   cardTheme = 'dark',
   cardWidth = 'standard',
 }) => {
-  const safeOptions = Array.isArray(options) && options.length > 0 ? options : [
-    'Phương án A: Khẳng định đúng',
-    'Phương án B: Chưa chính xác',
-    'Phương án C: Điều kiện chưa đủ',
-    'Phương án D: Cả A và B',
-  ];
+  const safeOptions = quizOptions(options);
   const baseSize = customFontSize || 30;
   const questionFontSize = Math.round(baseSize * 0.9);
   const optionFontSize = Math.max(14, Math.round(baseSize * 0.65));

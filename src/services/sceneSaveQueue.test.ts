@@ -173,3 +173,43 @@ describe('sceneSaveQueue', () => {
     unsubscribe();
   });
 });
+
+it('flush waits for edits scheduled while the previous script save is in flight', async () => {
+  let finish!: () => void;
+  put.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce({ draftRevision: 2 });
+  sceneSaveQueue.schedule('flush-late', scenes('first'));
+  const leaving = sceneSaveQueue.flush('flush-late');
+  await settle();
+  sceneSaveQueue.schedule('flush-late', scenes('last edit'));
+  finish();
+  await leaving;
+  expect(put).toHaveBeenLastCalledWith('/scripts/flush-late', { scenes: scenes('last edit') });
+  expect(sceneSaveQueue.isDirty('flush-late')).toBe(false);
+});
+
+it('clears a failed save only after the confirmed server reload succeeds', async () => {
+  const id = 'reload-after-conflict';
+  put.mockRejectedValueOnce(new Error('conflict'));
+  await expect(sceneSaveQueue.saveNow(id, scenes('local'))).rejects.toThrow();
+  await expect(sceneSaveQueue.reloadDraft(id, vi.fn().mockRejectedValue(new Error('offline')))).rejects.toThrow();
+  expect(sceneSaveQueue.isDirty(id)).toBe(true);
+  const server = { id, draftRevision: 8, scenes: scenes('server') };
+  await sceneSaveQueue.reloadDraft(id, vi.fn().mockResolvedValue(server));
+  await sceneSaveQueue.flush(id);
+  expect(sceneSaveQueue.isDirty(id)).toBe(false);
+  expect(sceneSaveQueue.getDraftRevision(id)).toBe(8);
+});
+
+it('preserves edits made while fetching a replacement draft', async () => {
+  const id = 'editing-during-reload';
+  let release!: (value: any) => void;
+  const reload = sceneSaveQueue.reloadDraft(id, () => new Promise(resolve => { release = resolve; }));
+  await settle();
+  sceneSaveQueue.schedule(id, scenes('new edit'));
+  release({ id, scenes: scenes('older snapshot') });
+  await expect(reload).rejects.toThrow('đã thay đổi');
+  put.mockResolvedValueOnce({ id, scenes: scenes('new edit') });
+  await sceneSaveQueue.flush(id);
+  expect(put).toHaveBeenLastCalledWith('/scripts/' + id, { scenes: scenes('new edit') });
+});

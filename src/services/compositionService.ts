@@ -110,9 +110,9 @@ export function createCompositionSaver(
   let cooldownUntil=0;
 
   const flush = (): Promise<number> => {
+    if(cooldownUntil>Date.now())return Promise.reject(new ApiError('Autosave bản dựng tạm dừng.','FE_AUTOSAVE_PAUSED',429,undefined,Math.ceil((cooldownUntil-Date.now())/1000)));
     if (timer) clearTimeout(timer);
     timer = undefined;
-    if(cooldownUntil>Date.now())return Promise.reject(new ApiError('Autosave bản dựng tạm dừng.','FE_AUTOSAVE_PAUSED',429,undefined,Math.ceil((cooldownUntil-Date.now())/1000)));
     const current = pending;
     pending = null;
     if (current) {
@@ -138,6 +138,7 @@ export function createCompositionSaver(
     return chain.then(() => {
       if (saveError) throw saveError;
       if (disposed) throw new Error('Bản dựng đã thay đổi. Vui lòng thử lại trên bản mới nhất.');
+      if (savedGeneration !== generation) return flush();
       return revision;
     });
   };

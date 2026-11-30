@@ -1,7 +1,8 @@
+import { quizOptions } from '../../../lib/quizOptions';
 import { SceneAppearanceControls } from './SceneAppearanceControls';
 import React, { useState } from 'react';
 import { Mic, Send, BarChart2, Plus, Trash2, Code2, HelpCircle, Layers, CheckCircle2, Award, Sparkles, X, Save, Check, Volume2, Lock } from 'lucide-react';
-import { SceneData } from '../../../types/stem';
+import { SceneData, DataChartProps, DiagramExplainerProps } from '../../../types/stem';
 import { IllustratedExplainerInspector } from './IllustratedExplainerInspector';
 import { LegoInspectorSection } from './LegoInspectorSection';
 
@@ -23,6 +24,28 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
   disabled = false,
 }) => {
   const [isSpeaking, setIsSpeaking] = useState(false);
+
+  const updateChartPoint = (index: number, patch: Partial<DataChartProps['dataPoints'][number]>) =>
+    updateSceneProperty((scene: SceneData) => scene.type === 'DATA_CHART' ? {
+      ...scene, dataPoints: scene.dataPoints.map((point, i) => i === index ? { ...point, ...patch } : point),
+    } : scene);
+
+  const updateDiagramLabel = (index: number, patch: Partial<DiagramExplainerProps['labels'][number]>) =>
+    updateSceneProperty((scene: SceneData) => scene.type === 'DIAGRAM_EXPLAINER' ? {
+      ...scene, labels: scene.labels.map((label, i) => i === index ? { ...label, ...patch } : label),
+    } : scene);
+
+  const updateMathStep = (index: number, patch: Partial<{ label: string; latexSnippet: string; explanation: string }>) =>
+    updateSceneProperty((s: SceneData) => s.type === 'MATH_FORMULA' ? {
+      ...s, steps: s.steps.map((step, i) => i === index ? { ...step, ...patch } : step),
+    } : s);
+
+  const updateFirstAlgorithmStep = (patch: Partial<{ variableState: string; note: string }>) =>
+    updateSceneProperty((scene: SceneData) => {
+      if (scene.type !== 'ALGORITHM_WALKTHROUGH') return scene;
+      const [first = { lineHighlight: 1, variableState: '', note: '' }, ...rest] = scene.steps || [];
+      return { ...scene, steps: [{ ...first, ...patch }, ...rest] };
+    });
 
   const handleSpeak = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -139,19 +162,22 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const curSteps = (selectedScene as any).steps || [];
-                    const nextNum = curSteps.length + 1;
-                    updateSceneProperty((s) => ({
-                      ...s,
-                      steps: [
-                        ...curSteps,
-                        {
-                          label: `Bước ${nextNum}`,
-                          latexSnippet: `x_${nextNum} = ...`,
-                          explanation: 'Mô tả diễn giải chi tiết cho bước này...',
-                        },
-                      ],
-                    }));
+                    updateSceneProperty((s: SceneData) => {
+                      if (s.type !== 'MATH_FORMULA') return s;
+                      const curSteps = s.steps || [];
+                      const nextNum = curSteps.length + 1;
+                      return {
+                        ...s,
+                        steps: [
+                          ...curSteps,
+                          {
+                            label: `Bước ${nextNum}`,
+                            latexSnippet: `x_${nextNum} = ...`,
+                            explanation: 'Mô tả diễn giải chi tiết cho bước này...',
+                          },
+                        ],
+                      };
+                    });
                   }}
                   className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold hover:bg-blue-700 flex items-center gap-1"
                 >
@@ -167,11 +193,14 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const curSteps = (selectedScene as any).steps || [];
-                        updateSceneProperty((s) => ({
-                          ...s,
-                          steps: curSteps.filter((_: any, i: number) => i !== idx),
-                        }));
+                        updateSceneProperty((s: SceneData) => {
+                          if (s.type !== 'MATH_FORMULA') return s;
+                          const curSteps = s.steps || [];
+                          return {
+                            ...s,
+                            steps: curSteps.filter((_: any, i: number) => i !== idx),
+                          };
+                        });
                       }}
                       className="text-slate-400 hover:text-rose-600 text-[10px]"
                       title="Xóa bước này"
@@ -185,9 +214,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                       placeholder="Nhãn bước (VD: Chiều dài dây)"
                       value={st.label || ''}
                       onChange={(e) => {
-                        const curSteps = [...((selectedScene as any).steps || [])];
-                        curSteps[idx] = { ...curSteps[idx], label: e.target.value };
-                        updateSceneProperty((s) => ({ ...s, steps: curSteps }));
+                        updateMathStep(idx, { label: e.target.value });
                       }}
                       className="p-1 border border-slate-200 rounded text-[11px] bg-slate-50"
                     />
@@ -196,9 +223,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                       placeholder="LaTeX (VD: l (m))"
                       value={st.latexSnippet || ''}
                       onChange={(e) => {
-                        const curSteps = [...((selectedScene as any).steps || [])];
-                        curSteps[idx] = { ...curSteps[idx], latexSnippet: e.target.value };
-                        updateSceneProperty((s) => ({ ...s, steps: curSteps }));
+                        updateMathStep(idx, { latexSnippet: e.target.value });
                       }}
                       className="p-1 border border-slate-200 rounded text-[11px] font-mono bg-slate-50 text-blue-900"
                     />
@@ -208,9 +233,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                     placeholder="Lời giải thích ngắn gọn..."
                     value={st.explanation || ''}
                     onChange={(e) => {
-                      const curSteps = [...((selectedScene as any).steps || [])];
-                      curSteps[idx] = { ...curSteps[idx], explanation: e.target.value };
-                      updateSceneProperty((s) => ({ ...s, steps: curSteps }));
+                      updateMathStep(idx, { explanation: e.target.value });
                     }}
                     className="w-full p-1 border border-slate-200 rounded text-[11px] bg-slate-50 text-slate-700"
                   />
@@ -232,9 +255,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                   type="text"
                   value={dp.label}
                   onChange={(e) => {
-                    const newPts = [...(selectedScene as any).dataPoints];
-                    newPts[i].label = e.target.value;
-                    updateSceneProperty((s) => ({ ...s, dataPoints: newPts }));
+                    updateChartPoint(i, { label: e.target.value });
                   }}
                   className="flex-1 p-1.5 border border-slate-200 rounded text-xs bg-white"
                 />
@@ -243,9 +264,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                   step="0.1"
                   value={dp.value}
                   onChange={(e) => {
-                    const newPts = [...(selectedScene as any).dataPoints];
-                    newPts[i].value = parseFloat(e.target.value) || 0;
-                    updateSceneProperty((s) => ({ ...s, dataPoints: newPts }));
+                    updateChartPoint(i, { value: parseFloat(e.target.value) || 0 });
                   }}
                   className="w-16 p-1.5 border border-slate-200 rounded text-xs font-mono text-right bg-white"
                 />
@@ -420,9 +439,10 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                     type="text"
                     value={stg.title}
                     onChange={(e) => {
-                      const newStgs = [...(selectedScene as any).stages];
-                      newStgs[sIdx].title = e.target.value;
-                      updateSceneProperty((s) => ({ ...s, stages: newStgs }));
+                      const value = e.target.value;
+                      updateSceneProperty((s: SceneData) => s.type === 'PROCESS_TIMELINE' ? {
+                        ...s, stages: s.stages.map((stage, i) => i === sIdx ? { ...stage, title: value } : stage),
+                      } : s);
                     }}
                     className="w-full p-1 border border-slate-100 rounded text-xs font-bold mb-1"
                   />
@@ -430,9 +450,10 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                     type="text"
                     value={stg.description}
                     onChange={(e) => {
-                      const newStgs = [...(selectedScene as any).stages];
-                      newStgs[sIdx].description = e.target.value;
-                      updateSceneProperty((s) => ({ ...s, stages: newStgs }));
+                      const value = e.target.value;
+                      updateSceneProperty((s: SceneData) => s.type === 'PROCESS_TIMELINE' ? {
+                        ...s, stages: s.stages.map((stage, i) => i === sIdx ? { ...stage, description: value } : stage),
+                      } : s);
                     }}
                     className="w-full p-1 border border-slate-100 rounded text-[11px]"
                   />
@@ -601,19 +622,23 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const currentPoints = (selectedScene as any).dataPoints || [];
-                    const nextNum = currentPoints.length + 1;
-                    updateSceneProperty((s) => ({
-                      ...s,
-                      dataPoints: [
-                        ...currentPoints,
-                        {
-                          label: `Mẫu ${nextNum}`,
-                          value: Math.round((Math.random() * 4 + 1) * 100) / 100,
-                          color: 'linear-gradient(to top, #059669, #34d399)',
-                        },
-                      ],
-                    }));
+                    const value = Math.round((Math.random() * 4 + 1) * 100) / 100;
+                    updateSceneProperty((s: SceneData) => {
+                      if (s.type !== 'DATA_CHART') return s;
+                      const currentPoints = s.dataPoints || [];
+                      const nextNum = currentPoints.length + 1;
+                      return {
+                        ...s,
+                        dataPoints: [
+                          ...currentPoints,
+                          {
+                            label: `Mẫu ${nextNum}`,
+                            value,
+                            color: 'linear-gradient(to top, #059669, #34d399)',
+                          },
+                        ],
+                      };
+                    });
                   }}
                   className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs"
                 >
@@ -630,9 +655,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                       type="text"
                       value={pt.label}
                       onChange={(e) => {
-                        const newPts = [...(selectedScene as any).dataPoints];
-                        newPts[pIdx].label = e.target.value;
-                        updateSceneProperty((s) => ({ ...s, dataPoints: newPts }));
+                        updateChartPoint(pIdx, { label: e.target.value });
                       }}
                       className="flex-1 p-1 border border-slate-200 rounded text-[11px] font-medium"
                       placeholder="Nhãn (ví dụ l = 0.25m)"
@@ -642,9 +665,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                       step="0.1"
                       value={pt.value}
                       onChange={(e) => {
-                        const newPts = [...(selectedScene as any).dataPoints];
-                        newPts[pIdx].value = Number(e.target.value);
-                        updateSceneProperty((s) => ({ ...s, dataPoints: newPts }));
+                        updateChartPoint(pIdx, { value: Number(e.target.value) });
                       }}
                       className="w-16 p-1 border border-slate-200 rounded text-[11px] font-bold text-center text-emerald-700"
                       placeholder="Giá trị"
@@ -653,8 +674,9 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          const newPts = (selectedScene as any).dataPoints.filter((_: any, idx: number) => idx !== pIdx);
-                          updateSceneProperty((s) => ({ ...s, dataPoints: newPts }));
+                          updateSceneProperty((s: SceneData) => s.type === 'DATA_CHART' && s.dataPoints?.length > 1 ? {
+                            ...s, dataPoints: s.dataPoints.filter((_, index) => index !== pIdx),
+                          } : s);
                         }}
                         className="p-1 text-slate-400 hover:text-rose-600 rounded"
                         title="Xóa cột này"
@@ -731,10 +753,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                   type="text"
                   value={(selectedScene as any).steps?.[0]?.variableState || ''}
                   onChange={(e) => {
-                    const steps = (selectedScene as any).steps || [{ lineHighlight: 1, variableState: '', note: '' }];
-                    const newSteps = [...steps];
-                    newSteps[0] = { ...newSteps[0], variableState: e.target.value };
-                    updateSceneProperty((s) => ({ ...s, steps: newSteps }));
+                    updateFirstAlgorithmStep({ variableState: e.target.value });
                   }}
                   className="w-full p-1.5 border border-slate-200 rounded text-xs font-mono bg-slate-900 text-emerald-400"
                   placeholder="{ i: 0, arr: [2, 5, 8] }"
@@ -747,10 +766,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                   rows={2}
                   value={(selectedScene as any).steps?.[0]?.note || ''}
                   onChange={(e) => {
-                    const steps = (selectedScene as any).steps || [{ lineHighlight: 1, variableState: '', note: '' }];
-                    const newSteps = [...steps];
-                    newSteps[0] = { ...newSteps[0], note: e.target.value };
-                    updateSceneProperty((s) => ({ ...s, steps: newSteps }));
+                    updateFirstAlgorithmStep({ note: e.target.value });
                   }}
                   className="w-full p-1.5 border border-slate-200 rounded text-xs leading-relaxed"
                   placeholder="Mô tả thuật toán đang thực thi..."
@@ -781,9 +797,9 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
 
             {/* 4 Options với Radio chọn đáp án đúng */}
             <div className="space-y-1.5">
-              <span className="text-[10px] text-slate-600 font-bold block">4 Đáp Án (Tick chọn đáp án đúng):</span>
-              {['A', 'B', 'C', 'D'].map((letter, idx) => {
-                const options = (selectedScene as any).options || ['Phương án A', 'Phương án B', 'Phương án C', 'Phương án D'];
+              <span className="text-[10px] text-slate-600 font-bold block">Các phương án (chọn đáp án đúng):</span>
+              {quizOptions(selectedScene.options).map((option, idx) => {
+                const letter = String.fromCharCode(65 + idx);
                 const isCorrect = (selectedScene as any).correctIndex === idx;
 
                 return (
@@ -795,7 +811,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                   >
                     <button
                       type="button"
-                      onClick={() => updateSceneProperty((s) => ({ ...s, correctIndex: idx }))}
+                      onClick={() => updateSceneProperty((s: SceneData) => s.type === 'STEM_QUIZ' && idx < quizOptions(s.options).length ? { ...s, correctIndex: idx } : s)}
                       className={`w-6 h-6 rounded-md flex items-center justify-center font-mono font-bold text-xs shrink-0 transition-colors ${
                         isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
@@ -805,11 +821,12 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                     </button>
                     <input
                       type="text"
-                      value={options[idx] || ''}
+                      value={option}
                       onChange={(e) => {
-                        const newOpts = [...options];
-                        newOpts[idx] = e.target.value;
-                        updateSceneProperty((s) => ({ ...s, options: newOpts }));
+                        const value = e.target.value;
+                        updateSceneProperty((s: SceneData) => s.type === 'STEM_QUIZ' ? {
+                          ...s, options: quizOptions(s.options).map((text, i) => i === idx ? value : text),
+                        } : s);
                       }}
                       className="flex-1 p-1 border border-slate-100 rounded text-xs"
                       placeholder={`Nội dung phương án ${letter}...`}
@@ -860,15 +877,18 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const currentLabels = (selectedScene as any).labels || [];
-                    const nextNum = currentLabels.length + 1;
-                    updateSceneProperty((s) => ({
-                      ...s,
-                      labels: [
-                        ...currentLabels,
-                        { name: `Bộ phận ${nextNum}`, description: 'Mô tả nguyên lý hoạt động của bộ phận mới' },
-                      ],
-                    }));
+                    updateSceneProperty((s: SceneData) => {
+                      if (s.type !== 'DIAGRAM_EXPLAINER') return s;
+                      const currentLabels = s.labels || [];
+                      const nextNum = currentLabels.length + 1;
+                      return {
+                        ...s,
+                        labels: [
+                          ...currentLabels,
+                          { name: `Bộ phận ${nextNum}`, description: 'Mô tả nguyên lý hoạt động của bộ phận mới', xPercent: 50, yPercent: 50 },
+                        ],
+                      };
+                    });
                   }}
                   className="px-2 py-0.5 rounded bg-purple-600 hover:bg-purple-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs"
                 >
@@ -885,9 +905,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                       type="text"
                       value={lbl.name}
                       onChange={(e) => {
-                        const newLabels = [...(selectedScene as any).labels];
-                        newLabels[lIdx].name = e.target.value;
-                        updateSceneProperty((s) => ({ ...s, labels: newLabels }));
+                        updateDiagramLabel(lIdx, { name: e.target.value });
                       }}
                       className="flex-1 p-1 border border-slate-200 rounded text-xs font-bold text-slate-800"
                       placeholder="Tên bộ phận"
@@ -896,8 +914,9 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          const newLabels = (selectedScene as any).labels.filter((_: any, idx: number) => idx !== lIdx);
-                          updateSceneProperty((s) => ({ ...s, labels: newLabels }));
+                          updateSceneProperty((s: SceneData) => s.type === 'DIAGRAM_EXPLAINER' && s.labels?.length > 1 ? {
+                            ...s, labels: s.labels.filter((_, index) => index !== lIdx),
+                          } : s);
                         }}
                         className="p-1 text-slate-400 hover:text-rose-600 rounded"
                         title="Xóa nhãn này"
@@ -910,9 +929,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                     rows={2}
                     value={lbl.description}
                     onChange={(e) => {
-                      const newLabels = [...(selectedScene as any).labels];
-                      newLabels[lIdx].description = e.target.value;
-                      updateSceneProperty((s) => ({ ...s, labels: newLabels }));
+                      updateDiagramLabel(lIdx, { description: e.target.value });
                     }}
                     className="w-full p-1 border border-slate-200 rounded text-[11px] text-slate-600"
                     placeholder="Mô tả chức năng..."
@@ -960,11 +977,14 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const currentPoints = (selectedScene as any).summaryPoints || [];
-                    updateSceneProperty((s) => ({
-                      ...s,
-                      summaryPoints: [...currentPoints, 'Điểm cốt lõi mới cần ghi nhớ'],
-                    }));
+                    updateSceneProperty((s: SceneData) => {
+                      if (s.type !== 'OUTRO') return s;
+                      const currentPoints = s.summaryPoints || [];
+                      return {
+                        ...s,
+                        summaryPoints: [...currentPoints, 'Điểm cốt lõi mới cần ghi nhớ'],
+                      };
+                    });
                   }}
                   className="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs"
                 >
@@ -980,9 +1000,10 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                     type="text"
                     value={pt}
                     onChange={(e) => {
-                      const newPoints = [...(selectedScene as any).summaryPoints];
-                      newPoints[ptIdx] = e.target.value;
-                      updateSceneProperty((s) => ({ ...s, summaryPoints: newPoints }));
+                      const value = e.target.value;
+                      updateSceneProperty((s: SceneData) => s.type === 'OUTRO' ? {
+                        ...s, summaryPoints: s.summaryPoints.map((point, i) => i === ptIdx ? value : point),
+                      } : s);
                     }}
                     className="flex-1 p-1 border-0 text-xs font-medium text-slate-800 outline-hidden"
                   />
@@ -990,8 +1011,9 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const newPoints = (selectedScene as any).summaryPoints.filter((_: any, idx: number) => idx !== ptIdx);
-                        updateSceneProperty((s) => ({ ...s, summaryPoints: newPoints }));
+                        updateSceneProperty((s: SceneData) => s.type === 'OUTRO' && s.summaryPoints?.length > 1 ? {
+                          ...s, summaryPoints: s.summaryPoints.filter((_, index) => index !== ptIdx),
+                        } : s);
                       }}
                       className="p-1 text-slate-400 hover:text-rose-600 rounded"
                     >

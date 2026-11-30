@@ -258,6 +258,10 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
   // Pointer drag / resize lifecycle
   useEffect(() => {
     if (!dragState || !updateSceneProperty) return;
+    if (disabled) {
+      setDragState(null);
+      return;
+    }
 
     const handlePointerMove = (e: PointerEvent) => {
       const deltaScreenX = e.clientX - dragState.startClientX;
@@ -401,11 +405,15 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
 
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    window.addEventListener('blur', handlePointerUp);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+      window.removeEventListener('blur', handlePointerUp);
     };
-  }, [dragState, updateSceneProperty, measureDomBoxes]);
+  }, [dragState, disabled, updateSceneProperty, measureDomBoxes]);
 
   // Every hook runs before the early return below: a hook after it would change the hook
   // count when playback starts and crash React (error #300, blank page).

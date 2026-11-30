@@ -3,7 +3,7 @@
 import { sceneReveal } from './sceneBeat';
 import { cardWidthClass } from './cardWidth';
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { TitleHeroProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
@@ -44,15 +44,8 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
     config: { damping: 12, stiffness: 100 },
   });
 
-  const titleOpacity = interpolate(frame, [10, 25], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
-  const titleY = interpolate(frame, [10, 25], [30, 0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
+  const titleOpacity = sceneReveal(frame, durationInFrames, motionVersion, 0, 2, [10, 25]);
+  const titleY = 30 * (1 - titleOpacity);
 
   const subtitleOpacity = sceneReveal(frame, durationInFrames, motionVersion, 1, 2, [25, 40]);
 

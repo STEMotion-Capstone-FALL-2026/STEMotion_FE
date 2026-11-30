@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Player, PlayerRef } from '@remotion/player';
-import { Audio } from 'remotion';
+import { CaptionTrack } from '../remotion/captions/CaptionTrack';
 import { STEMScript, SceneData } from '../types/stem';
 import { FullSTEMVideo, SceneErrorBoundary, renderSceneComponent, SafeAudio } from '../remotion/compositions/FullSTEMVideo';
 import { SceneSeedContext, VideoSeedContext } from '../remotion/flat/variation';
@@ -12,11 +12,12 @@ const SingleSceneRenderer: React.FC<{ scene: SceneData; workspaceId?: string }> 
 
   return (
     <VideoSeedContext.Provider value={workspaceId || ''}>
-      <SceneErrorBoundary scene={scene}>
+      <SceneErrorBoundary key={scene.id} scene={scene}>
         <SceneSeedContext.Provider value={scene.id}>
           {renderSceneComponent(scene)}
         </SceneSeedContext.Provider>
         {narrationUrl && <SafeAudio src={narrationUrl} />}
+        <CaptionTrack words={scene.captionWords} />
       </SceneErrorBoundary>
     </VideoSeedContext.Provider>
   );
@@ -27,6 +28,7 @@ interface RemotionPlayerWrapperProps {
   activeSceneId?: string;
   onSceneChange?: (sceneId: string) => void;
   seekTimestampSec?: number | null;
+  onSeekHandled?: () => void;
   onFrameUpdate?: (currentFrame: number, currentSec: number) => void;
   updateSceneProperty?: (updater: (s: any) => any) => void;
   activeLegoPieceId?: string | null;
@@ -40,6 +42,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   onSceneChange,
   seekTimestampSec,
   onFrameUpdate,
+  onSeekHandled,
   updateSceneProperty,
   activeLegoPieceId,
   onSelectLegoPiece,
@@ -54,6 +57,26 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   const [viewMode, setViewMode] = useState<'FULL' | 'SINGLE'>('FULL');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+
+  const fps = script.fps && script.fps > 0 ? script.fps : 30;
+  const editingCanvas = Boolean(updateSceneProperty && !disabled && isCanvaModeEnabled);
+  const hasScenes = Boolean(script.scenes?.length);
+
+  // Calculate total frames
+  const scenes = script.scenes || [];
+  const totalFrames = Math.max(1, scenes.reduce((sum, sc) => sum + (sc.durationInFrames || 150), 0));
+  const [localSceneId, setLocalSceneId] = useState<string>();
+  const selectedSceneIndex = Math.max(
+    0,
+    scenes.findIndex((s) => s.id === (activeSceneId ?? localSceneId))
+  );
+  const selectedScene = scenes[selectedSceneIndex] || scenes[0];
+
+  const sceneStart = scenes.slice(0, selectedSceneIndex).reduce((sum, scene) => sum + (scene.durationInFrames || 150), 0);
+  const timelineOffset = viewMode === 'SINGLE' ? sceneStart : 0;
+
+  const localFrame = viewMode === 'FULL' ? currentFrame - sceneStart : currentFrame;
+  const showingSelectedScene = localFrame >= 0 && localFrame < (selectedScene?.durationInFrames || 150);
 
   const toggleMute = () => {
     if (!playerRef.current) return;
@@ -102,7 +125,8 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
       const frame = current.getCurrentFrame();
       setCurrentFrame(frame);
       if (onFrameUpdateRef.current) {
-        onFrameUpdateRef.current(frame, frame / 30);
+        const timelineFrame = frame + timelineOffset;
+        onFrameUpdateRef.current(timelineFrame, timelineFrame / fps);
       }
     };
 
@@ -119,30 +143,12 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
       current.removeEventListener('play', onPlayState);
       current.removeEventListener('pause', onPlayState);
     };
-  }, []);
+  }, [fps, hasScenes, timelineOffset]);
 
-  // Handle external seek requests (e.g. from Reviewer comment click)
-  useEffect(() => {
-    if (seekTimestampSec !== undefined && seekTimestampSec !== null && playerRef.current) {
-      const targetFrame = Math.round(seekTimestampSec * 30);
-      playerRef.current.seekTo(targetFrame);
-      playerRef.current.pause();
-    }
-  }, [seekTimestampSec]);
-
-  // Calculate total frames
-  const scenes = script.scenes || [];
-  const totalFrames = Math.max(1, scenes.reduce((sum, sc) => sum + (sc.durationInFrames || 150), 0));
-  const selectedSceneIndex = Math.max(
-    0,
-    scenes.findIndex((s) => s.id === activeSceneId)
-  );
-  const selectedScene = scenes[selectedSceneIndex] || scenes[0];
-
-  const getSettledFrameForScene = (sceneIndex: number, mode: 'FULL' | 'SINGLE') => {
+  const getPreviewFrameForScene = (sceneIndex: number, mode: 'FULL' | 'SINGLE') => {
     const sc = scenes[sceneIndex] || scenes[0];
     const dur = sc?.durationInFrames || 150;
-    const settledLocal = Math.min(Math.max(0, dur - 5), Math.max(60, Math.round(dur * 0.65)));
+    const settledLocal = !editingCanvas ? 0 : Math.min(Math.max(0, dur - 5), Math.max(60, Math.round(dur * (sc?.motionVersion === 1 ? 0.85 : 0.65))));
     if (mode === 'SINGLE') {
       return settledLocal;
     }
@@ -224,7 +230,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   );
 
   const formatTime = (frameNum: number) => {
-    const totalSec = Math.floor(frameNum / 30);
+    const totalSec = Math.floor(frameNum / fps);
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
@@ -244,13 +250,33 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   // Seek player to active scene's settled frame when switching mode or scene so all Lego blocks are visible
   useEffect(() => {
     if (playerRef.current) {
-      const targetFrame = getSettledFrameForScene(selectedSceneIndex, viewMode);
+      const targetFrame = getPreviewFrameForScene(selectedSceneIndex, viewMode);
       playerRef.current.pause();
       playerRef.current.seekTo(targetFrame);
       setCurrentFrame(targetFrame);
       setIsPlaying(false);
     }
-  }, [viewMode, activeSceneId]);
+  }, [viewMode, selectedScene?.id, editingCanvas]);
+
+  // Handle external seek requests (e.g. from Reviewer comment click)
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player || seekTimestampSec == null || !Number.isFinite(seekTimestampSec)) return;
+    const target = Math.min(totalFrames - 1, Math.max(0, Math.round(seekTimestampSec * fps)));
+    const sceneDuration = selectedScene?.durationInFrames || 150;
+    if (viewMode === 'SINGLE' && (target < sceneStart || target >= sceneStart + sceneDuration)) {
+      setViewMode('FULL');
+      return;
+    }
+    const frame = target - timelineOffset;
+    player.pause();
+    player.seekTo(frame);
+    setCurrentFrame(frame);
+    setIsPlaying(false);
+    onSeekHandled?.();
+  }, [seekTimestampSec, fps, totalFrames, viewMode, sceneStart, selectedScene?.durationInFrames, timelineOffset, onSeekHandled]);
+
+  if (!selectedScene) return <div className="p-4 text-slate-500">Chưa có phân cảnh để xem trước.</div>;
 
   return (
     <div
@@ -311,7 +337,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Full Series ({Math.round(totalFrames / 30)}s)
+              Full Series ({Math.round(totalFrames / fps)}s)
             </button>
             <button
               type="button"
@@ -340,7 +366,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             durationInFrames={totalFrames}
             compositionWidth={1920}
             compositionHeight={1080}
-            fps={30}
+            fps={fps}
             style={{
               width: '100%',
               height: '100%',
@@ -357,7 +383,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             durationInFrames={selectedScene?.durationInFrames || 150}
             compositionWidth={1920}
             compositionHeight={1080}
-            fps={30}
+            fps={fps}
             style={{
               width: '100%',
               height: '100%',
@@ -370,12 +396,13 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
         )}
 
         {/* Lớp Tương Tác Trực Tiếp Canva / Lego WYSIWYG phủ lên Canvas */}
-        {isCanvaModeEnabled && updateSceneProperty && !isPlaying && (
+        {isCanvaModeEnabled && updateSceneProperty && !isPlaying && showingSelectedScene && (
           <CanvaInteractiveOverlay
+            key={selectedScene.id}
             scene={selectedScene}
             updateSceneProperty={updateSceneProperty}
             isPlaying={isPlaying}
-            currentFrame={currentFrame}
+            currentFrame={localFrame}
             stageContainerRef={canvasStageRef}
             activeLegoPieceId={activeLegoPieceId}
             onSelectLegoPiece={onSelectLegoPiece}
@@ -399,9 +426,10 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             <button
               key={sc.id}
               onClick={() => {
-                if (onSceneChange) onSceneChange(sc.id);
+                setLocalSceneId(sc.id);
+                onSceneChange?.(sc.id);
                 if (playerRef.current) {
-                  const target = getSettledFrameForScene(idx, viewMode);
+                  const target = getPreviewFrameForScene(idx, viewMode);
                   playerRef.current.pause();
                   playerRef.current.seekTo(target);
                   setCurrentFrame(target);
@@ -416,7 +444,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             >
               <span>{idx + 1}.</span>
               <span>{sc.type.replace('_', ' ')}</span>
-              <span className="text-[10px] opacity-60">({Math.round((sc.durationInFrames || 150) / 30)}s)</span>
+              <span className="text-[10px] opacity-60">({Math.round((sc.durationInFrames || 150) / fps)}s)</span>
             </button>
           );
         })}
@@ -471,7 +499,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
           <input
             type="range"
             min={0}
-            max={viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150}
+            max={(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150) - 1}
             value={currentFrame}
             onChange={(e) => {
               const frame = parseInt(e.target.value, 10);
@@ -486,7 +514,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
 
         <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0 whitespace-nowrap">
           <span className="px-2 py-1 bg-slate-900 rounded border border-slate-800 font-mono text-[11px] hidden xl:inline-block">
-            1080p • 30fps
+            1080p • {fps}fps
           </span>
           <button
             type="button"

@@ -1,6 +1,18 @@
-import type { SceneData } from '../../../types/stem';
+import type { SceneBase, SceneData } from '../../../types/stem';
 
-export const getContextualTemplateSuggestion = (narration: string, currentType: SceneData['type']) => {
+type SuggestedType = 'MATH_FORMULA' | 'CHEMICAL_REACTION' | 'ALGORITHM_WALKTHROUGH'
+  | 'DATA_CHART' | 'COMPARISON_SPLIT' | 'PROCESS_TIMELINE';
+
+type TemplateSuggestion = {
+  [Type in SuggestedType]: {
+    type: Type;
+    title: string;
+    keyword: string;
+    defaultProps: Omit<Extract<SceneData, { type: Type }>, keyof SceneBase>;
+  }
+}[SuggestedType];
+
+export const getContextualTemplateSuggestion = (narration: string, currentType: SceneData['type']): TemplateSuggestion | null => {
   if (!narration || narration.trim().length < 8) return null;
   const lower = narration.toLowerCase();
 
@@ -29,8 +41,8 @@ export const getContextualTemplateSuggestion = (narration: string, currentType: 
       keyword: 'phản ứng / hóa học',
       defaultProps: {
         equation: '2H_2 + O_2 -> 2H_2O',
-        reactants: ['H_2', 'O_2'],
-        products: ['H_2O'],
+        reactants: 'H_2 + O_2',
+        products: 'H_2O',
         condition: 't°',
         observation: 'Phản ứng tỏa nhiều nhiệt',
       },
@@ -48,7 +60,7 @@ export const getContextualTemplateSuggestion = (narration: string, currentType: 
       defaultProps: {
         language: 'python',
         codeSnippet: 'def binary_search(arr, target):\n    low, high = 0, len(arr) - 1',
-        steps: [{ line: 1, explanation: 'Khởi tạo con trỏ tìm kiếm' }],
+        steps: [{ lineHighlight: 2, variableState: 'low = 0, high = len(arr) - 1', note: 'Khởi tạo con trỏ tìm kiếm' }],
       },
     };
   }
@@ -79,8 +91,8 @@ export const getContextualTemplateSuggestion = (narration: string, currentType: 
       title: 'So Sánh Đối Chiếu Hai Khái Niệm',
       keyword: 'so sánh / đối chiếu',
       defaultProps: {
-        topicA: 'Khái niệm A',
-        topicB: 'Khái niệm B',
+        topicA: { title: 'Khái niệm A', badge: 'A', points: ['Đặc điểm của A'] },
+        topicB: { title: 'Khái niệm B', badge: 'B', points: ['Đặc điểm của B'] },
         conclusion: 'Kết luận so sánh',
       },
     };
@@ -96,7 +108,7 @@ export const getContextualTemplateSuggestion = (narration: string, currentType: 
       keyword: 'quy trình / chu trình',
       defaultProps: {
         processTitle: 'Chu trình khoa học',
-        stages: [{ name: 'Giai đoạn 1', desc: 'Bắt đầu' }, { name: 'Giai đoạn 2', desc: 'Phát triển' }],
+        stages: [{ stageNumber: 1, title: 'Giai đoạn 1', description: 'Bắt đầu' }, { stageNumber: 2, title: 'Giai đoạn 2', description: 'Phát triển' }],
       },
     };
   }

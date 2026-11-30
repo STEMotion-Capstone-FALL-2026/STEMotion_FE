@@ -1,5 +1,6 @@
 'use client';
 
+import { DiagramGraphic } from './DiagramGraphic';
 import { sceneReveal } from './sceneBeat';
 import { cardWidthClass } from './cardWidth';
 import React from 'react';
@@ -14,6 +15,7 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
   title = 'Sơ đồ cơ chế khoa học',
   diagramTitle = 'Mô hình trực quan',
   labels,
+  svgType,
   customFontSize,
   cardScale,
   cardTheme = 'dark',
@@ -78,34 +80,7 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
             style={{ transform: `scale(${diagramScale})` }}
             className={`w-full h-80 ${getThemeClass()} rounded-2xl relative flex items-center justify-center p-6 shadow-2xl overflow-hidden`}
           >
-            {/* Animated SVG Graphic (Simulating Physics Pendulum / Anatomy) */}
-            <svg className="w-full h-full" viewBox="0 0 400 300">
-              {/* Ceiling */}
-              <line x1="100" y1="30" x2="300" y2="30" stroke="#64748b" strokeWidth="4" strokeLinecap="round" />
-              
-              {/* Pivot */}
-              <circle cx="200" cy="30" r="6" fill="#38bdf8" />
-              
-              {/* Pendulum rod moving */}
-              {(() => {
-                const angle = Math.sin(frame / 15) * 28;
-                const rad = (angle * Math.PI) / 180;
-                const length = 180;
-                const bobX = 200 + length * Math.sin(rad);
-                const bobY = 30 + length * Math.cos(rad);
-                return (
-                  <g>
-                    <line x1="200" y1="30" x2={bobX} y2={bobY} stroke="#94a3b8" strokeWidth="3" strokeDasharray="4 2" />
-                    <circle cx={bobX} cy={bobY} r="22" fill="#a855f7" className="filter drop-shadow-[0_0_12px_rgba(168,85,247,0.8)]" />
-                    <text x={bobX} y={bobY + 5} fill="#ffffff" fontSize="11" textAnchor="middle" fontWeight="bold">m</text>
-                    <circle cx={bobX} cy={bobY} r="32" fill="none" stroke="#e879f9" strokeWidth="1.5" opacity="0.6" />
-                  </g>
-                );
-              })()}
-
-              {/* Reference dashed vertical line */}
-              <line x1="200" y1="30" x2="200" y2="250" stroke="#475569" strokeWidth="1.5" strokeDasharray="6 4" />
-            </svg>
+            <DiagramGraphic type={motionVersion === 1 ? svgType : 'pendulum'} frame={frame} fps={fps} />
           </div>
         </LegoBlock>
 

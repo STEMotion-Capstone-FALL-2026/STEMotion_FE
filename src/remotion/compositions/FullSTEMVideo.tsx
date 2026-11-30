@@ -62,15 +62,15 @@ export const renderSceneComponent = (scene: SceneData) => {
 };
 
 export const SafeAudio: React.FC<{ src?: string | null }> = ({ src }) => {
-  const [hasError, setHasError] = React.useState(false);
-  if (!src || hasError) return null;
+  const [failedSource, setFailedSource] = React.useState<string | null>(null);
+  if (!src || src === failedSource) return null;
 
   return (
     <Audio
       src={src}
       onError={(e) => {
         console.warn('[FullSTEMVideo] Narration audio failed to load:', src, e);
-        setHasError(true);
+        setFailedSource(src);
       }}
     />
   );
@@ -87,6 +87,12 @@ export class SceneErrorBoundary extends React.Component<
 
   static getDerivedStateFromError() {
     return { hasError: true };
+  }
+
+  componentDidUpdate(previous: Readonly<typeof this.props>, previousState: Readonly<typeof this.state>) {
+    if (previousState.hasError && this.state.hasError && previous.scene !== this.props.scene) {
+      this.setState({ hasError: false });
+    }
   }
 
   componentDidCatch(error: any) {

@@ -1,3 +1,4 @@
+import { quizOptions } from '../../lib/quizOptions';
 import type { ComposedBlock, SceneData } from '../../types/stem';
 import { layoutBlocks, timeBlocks } from '../composed/layout';
 
@@ -381,14 +382,7 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
           buildTextPatch: (question) => ({ question }),
         },
       );
-      const safeOptions = Array.isArray(scene.options) && scene.options.length > 0
-        ? scene.options
-        : [
-            'Phương án A: Khẳng định đúng',
-            'Phương án B: Chưa chính xác',
-            'Phương án C: Điều kiện chưa đủ',
-            'Phương án D: Cả A và B',
-          ];
+      const safeOptions = quizOptions(scene.options);
       safeOptions.forEach((optText, idx) => {
         const col = idx % 2;
         const row = Math.floor(idx / 2);

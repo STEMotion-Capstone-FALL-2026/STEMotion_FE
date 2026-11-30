@@ -36,3 +36,28 @@ it('Reviewer seat uses the target workspace, exact active status and the current
  expect(await hasActiveReviewerSeat('target-w','u')).toBe(true);
  expect(get).toHaveBeenCalledWith('/workspaces/target-w/members');
 });
+
+it('keeps scheduled Writer and Producer saves when navigation occurs during Retry-After', async () => {
+  vi.useFakeTimers();
+  const scenes = [{ id: 's', title: 'latest' }] as any;
+  const limited = new ApiError('limited', 'STEM_RATE_LIMIT', 429, undefined, 5);
+  const put = vi.spyOn(apiClient, 'put').mockRejectedValueOnce(limited).mockResolvedValue({ scenes });
+  const save = vi.fn().mockRejectedValueOnce(limited).mockResolvedValue({ revision: 2 });
+  const saver = createCompositionSaver('cooldown', 0, { onSaved: vi.fn(), onError: vi.fn() }, { save });
+  try {
+    saver.schedule(scenes);
+    await expect(saver.flush()).rejects.toBe(limited);
+    await expect(sceneSaveQueue.saveNow('cooldown', scenes)).rejects.toBe(limited);
+    saver.schedule(scenes);
+    sceneSaveQueue.schedule('cooldown', scenes);
+    await expect(saver.flush()).rejects.toMatchObject({ status: 429 });
+    await expect(sceneSaveQueue.flush('cooldown')).rejects.toMatchObject({ status: 429 });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(saver.isDirty?.()).toBe(false);
+    expect(sceneSaveQueue.isDirty('cooldown')).toBe(false);
+  } finally {
+    saver.dispose();
+  }
+});

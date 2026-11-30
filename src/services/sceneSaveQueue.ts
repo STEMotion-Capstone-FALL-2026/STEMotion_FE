@@ -120,10 +120,41 @@ export const sceneSaveQueue = {
     lastErrors.clear();
   },
   isDirty: (scriptId: string) => unsaved.has(scriptId) || pending.has(scriptId),
+  /** Reconcile an explicitly confirmed reload only if no newer edits arrived. */
+  async reloadDraft(scriptId: string, load: (id: string) => Promise<STEMScript>): Promise<STEMScript> {
+    const owner = session;
+    const saving = chains.get(scriptId);
+    const draft = pending.get(scriptId);
+    await saving?.catch(() => undefined);
+    const saved = await load(scriptId);
+    if (owner !== session || saving !== chains.get(scriptId) || draft !== pending.get(scriptId)) {
+      throw new Error('Bản nháp đã thay đổi trong lúc tải. Vui lòng đối chiếu lại.');
+    }
+    cancelPending(scriptId);
+    chains.delete(scriptId);
+    lastErrors.delete(scriptId);
+    unsaved.delete(scriptId);
+    identities.delete(scriptId);
+    sceneSaveQueue.setDraftRevision(scriptId, saved.draftRevision);
+    notify({ scriptId, saving: false, draftRevision: saved.draftRevision });
+    return saved;
+  },
   async flush(scriptId: string): Promise<void> {
-    const latest = pending.get(scriptId);
-    if (latest) { cancelPending(scriptId); await enqueue(scriptId, latest); }
-    else await chains.get(scriptId);
+    const owner = session;
+    let saving: Promise<unknown> | undefined;
+    do {
+      const latest = pending.get(scriptId);
+      if (latest) {
+        const paused = rateLimitError(scriptId);
+        if (paused) throw paused;
+        cancelPending(scriptId);
+        saving = enqueue(scriptId, latest);
+      } else {
+        saving = chains.get(scriptId);
+      }
+      await saving;
+      if (owner !== session) throw new Error('Phiên chỉnh sửa đã kết thúc.');
+    } while (pending.has(scriptId) || saving !== chains.get(scriptId));
     if (lastErrors.has(scriptId)) throw lastErrors.get(scriptId);
   },
   resolveId,

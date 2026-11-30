@@ -55,13 +55,9 @@ interface ReviewerStudioProps {
   setActiveSceneId: (id: string) => void;
   comments: FeedbackComment[];
   onCommentsChange?: React.Dispatch<React.SetStateAction<FeedbackComment[]>>;
-  currentSec: number;
-  setCurrentSec: (sec: number) => void;
-  seekTimestampSec: number | null;
-  setSeekTimestampSec: (sec: number | null) => void;
   newCommentInput: string;
   setNewCommentInput: (val: string) => void;
-  handleAddComment: (e: React.FormEvent) => void;
+  handleAddComment: (seconds: number) => void;
   isAddingComment?: boolean;
   onRoleChange: (role: AppView) => void;
   onOpenPublishModal: () => void;
@@ -80,10 +76,6 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   setActiveSceneId,
   comments,
   onCommentsChange,
-  currentSec,
-  setCurrentSec,
-  seekTimestampSec,
-  setSeekTimestampSec,
   newCommentInput,
   setNewCommentInput,
   handleAddComment,
@@ -111,19 +103,34 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   const [localComments, setLocalComments] = useState<FeedbackComment[]>(comments || []);
   const activeProject = useRef(script.id);
   activeProject.current = script.id;
+  React.useLayoutEffect(() => {
+    activeProject.current = script.id;
+    return () => { activeProject.current = ''; };
+  }, [script.id]);
 
   const [composition, setComposition] = useState<Composition | null>(null);
   const [loadingComposition, setLoadingComposition] = useState(false);
   const [compositionError, setCompositionError] = useState<string | null>(null);
   const compositionRequest = useRef(0);
-  const [videoPlayerSource, setVideoPlayerSource] = useState<'mp4' | 'web'>('web');
+  const [videoPlayerSource, setVideoPlayerSource] = useState<'mp4' | 'web'>(script.videoUrl ? 'mp4' : 'web');
+  const [currentSec, setCurrentSec] = useState(0);
+  const [seekTimestampSec, setSeekTimestampSec] = useState<number | null>(null);
+  const [mp4Ready, setMp4Ready] = useState(false);
+
+  function selectPlayer(source: 'mp4' | 'web') {
+    setVideoPlayerSource(source);
+    setCurrentSec(0);
+    setMp4Ready(false);
+    setSeekTimestampSec(null);
+  }
 
   useEffect(() => {
-    setVideoPlayerSource(script.videoUrl ? 'mp4' : 'web');
+    selectPlayer(script.videoUrl ? 'mp4' : 'web');
   }, [script.id, script.videoUrl]);
 
   const fetchComposition = useCallback(async () => {
     const request = ++compositionRequest.current;
+    setCurrentSec(0);
     setLoadingComposition(true);
     setComposition(null);
     setCompositionError(null);
@@ -150,6 +157,20 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     return () => { compositionRequest.current++; };
   }, [reviewerMode, fetchComposition]);
 
+  const mp4Ref = useRef<HTMLVideoElement>(null);
+  const clearSeek = useCallback(() => setSeekTimestampSec(null), [setSeekTimestampSec]);
+  const seekToComment = (seconds: number) => {
+    const video = mp4Ref.current;
+    if (video) {
+      video.pause();
+      video.currentTime = seconds;
+      setCurrentSec(seconds);
+      clearSeek();
+    } else {
+      setSeekTimestampSec(seconds);
+    }
+  };
+
   const reviewScript = useMemo<STEMScript | null>(() => {
     if (composition?.projectId === script.id && composition.scenes?.length > 0) {
       return {
@@ -164,6 +185,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     return null;
   }, [script, composition]);
   const videoApprovalBlocked = loadingComposition || !reviewScript;
+  const canPinComment = !loadingComposition && (script.videoUrl && videoPlayerSource === 'mp4' ? mp4Ready : Boolean(reviewScript));
 
   const { status: bgRenderStatus, error: bgRenderError, retry: retryRenderProgress } = useRenderProgress(
     script.id, script.videoStatus === 'APPROVED' && !script.videoUrl,
@@ -184,7 +206,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     return groupedComments.filter((c) => !c.sceneId);
   }, [groupedComments]);
 
-  const [sceneCommentInput, setSceneCommentInput] = useState('');
+  const [sceneDrafts, setSceneDrafts] = useState<Record<string, string>>({});
+  const sceneId = selectedScene?.id ?? '';
+  const sceneCommentInput = sceneDrafts[sceneId] ?? '';
   const [submittingSceneComment, setSubmittingSceneComment] = useState(false);
   const sceneCommentPending = useRef(false);
 
@@ -197,7 +221,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     try {
       const added = await reviewService.addComment(script.id, {
         content: sceneCommentInput.trim(),
-        sceneId: selectedScene.id,
+        sceneId,
         timestampSec: 0,
         status: 'OPEN',
         author: 'Reviewer',
@@ -208,7 +232,12 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
       if (activeProject.current !== projectId) return;
       setLocalComments((prev) => [...prev, added]);
       onCommentsChange?.((prev) => [...prev, added]);
-      setSceneCommentInput('');
+      setSceneDrafts(drafts => {
+        if (drafts[sceneId] !== sceneCommentInput) return drafts;
+        const next = { ...drafts };
+        delete next[sceneId];
+        return next;
+      });
       showToast('Đã thêm nhận xét cho phân cảnh.', 'success');
     } catch (err: any) {
       if (activeProject.current === projectId) showToast(err?.message || 'Không gửi được nhận xét phân cảnh.', 'warn');
@@ -1039,7 +1068,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   <textarea
                     rows={2}
                     value={sceneCommentInput}
-                    onChange={(e) => setSceneCommentInput(e.target.value)}
+                    onChange={(e) => {
+                      const text = e.target.value;
+                      setSceneDrafts(drafts => ({ ...drafts, [sceneId]: text }));
+                    }}
                     placeholder="Nhập nội dung cần tác giả sửa ở cảnh này..."
                     className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-400"
                   />
@@ -1193,7 +1225,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setVideoPlayerSource('mp4')}
+                      onClick={() => { if (videoPlayerSource !== 'mp4') selectPlayer('mp4'); }}
                       className={`px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                         videoPlayerSource === 'mp4'
                           ? 'bg-blue-600 text-white shadow-xs'
@@ -1205,7 +1237,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVideoPlayerSource('web')}
+                      onClick={() => { if (videoPlayerSource !== 'web') selectPlayer('web'); }}
                       className={`px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                         videoPlayerSource === 'web'
                           ? 'bg-purple-600 text-white shadow-xs'
@@ -1239,8 +1271,14 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               ) : script.videoUrl && videoPlayerSource === 'mp4' ? (
                 <div className="aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-slate-700">
                   <video
+                    ref={mp4Ref}
                     src={script.videoUrl}
                     controls
+                    onLoadedMetadata={(e) => {
+                      setCurrentSec(e.currentTarget.currentTime);
+                      setMp4Ready(true);
+                    }}
+                    onError={() => setMp4Ready(false)}
                     onTimeUpdate={(e) => setCurrentSec(e.currentTarget.currentTime)}
                     className="w-full h-full object-contain"
                   />
@@ -1249,6 +1287,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 <RemotionPlayerWrapper
                   script={reviewScript}
                   seekTimestampSec={seekTimestampSec}
+                  onSeekHandled={clearSeek}
                   onFrameUpdate={(_f, s) => setCurrentSec(s)}
                 />
               ) : !compositionError ? (
@@ -1289,7 +1328,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       onReopen={handleReopenComment}
                       onDelete={handleDeleteComment}
                       onReply={handleSendReply}
-                      onSeek={setSeekTimestampSec}
+                      onSeek={seekToComment}
                       replyingToId={replyingToId}
                       setReplyingToId={setReplyingToId}
                       replyInput={replyInput}
@@ -1302,7 +1341,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {/* Form thêm nhận xét ghim vào giây */}
               <form
-                onSubmit={handleAddComment}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (canPinComment) handleAddComment(mp4Ref.current?.currentTime ?? currentSec);
+                }}
                 className="p-3 bg-purple-50/50 border border-purple-200 rounded-xl space-y-2"
               >
                 <span className="font-bold text-purple-900 block text-[11px]">
@@ -1318,7 +1360,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 />
                 <button
                   type="submit"
-                  disabled={isAddingComment || !newCommentInput.trim()}
+                  disabled={isAddingComment || !canPinComment || !newCommentInput.trim()}
                   aria-busy={isAddingComment}
                   className="w-full py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg shadow-xs flex items-center justify-center space-x-1"
                 >

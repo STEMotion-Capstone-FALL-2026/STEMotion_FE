@@ -143,8 +143,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const [isFetchingProjects, setIsFetchingProjects] = useState<boolean>(false);
   const [activeSceneId, setActiveSceneId] = useState<string>('');
   const [comments, setComments] = useState<FeedbackComment[]>([]);
-  const [seekTimestampSec, setSeekTimestampSec] = useState<number | null>(null);
-  const [currentSec, setCurrentSec] = useState(0);
 
   // AI Assistant Output State in Writer Studio
   // Empty until the writer actually runs an analysis; the panel used to open
@@ -201,16 +199,15 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   const handleReloadScript = async (scriptId: string) => {
     try {
-      const reloaded = await projectService.getProjectById(scriptId);
+      const reloaded = await sceneSaveQueue.reloadDraft(scriptId, id => projectService.getProjectById(id));
+      if (activeProjectId.current !== scriptId) return;
       setScript(reloaded);
       setActiveSceneId(reloaded.scenes[0]?.id || '');
-      if (typeof reloaded.draftRevision === 'number') {
-        sceneSaveQueue.setDraftRevision(reloaded.id, reloaded.draftRevision);
-      }
       setSaveConflict(false);
       setSaveError('');
       showToast('Đã tải lại bản nháp mới nhất từ máy chủ.', 'info');
     } catch (err: any) {
+      if (activeProjectId.current !== scriptId) return;
       showToast('Không thể tải lại bản nháp: ' + (err?.message || 'lỗi máy chủ'), 'warn');
     }
   };
@@ -629,10 +626,12 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     if (!canEditScript()) return;
     try {
       const { updatedScript, newScene } = await scriptService.addScene(script, type);
+      if (activeProjectId.current !== script.id) return;
       setScript(updatedScript);
       setActiveSceneId(newScene.id);
       showToast(`Đã thêm Scene mới (${type}) vào kịch bản!`);
     } catch (err) {
+      if (activeProjectId.current !== script.id) return;
       showToast((err as any)?.message || 'Không thêm được phân cảnh.', 'warn');
     }
   };
@@ -646,10 +645,12 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     }
     try {
       const updatedScript = await scriptService.deleteScene(script, sceneId);
+      if (activeProjectId.current !== script.id) return;
       setScript(updatedScript);
       setActiveSceneId(updatedScript.scenes[0].id);
       showToast('Đã xóa phân cảnh khỏi video.');
     } catch (err) {
+      if (activeProjectId.current !== script.id) return;
       showToast((err as any)?.message || 'Không xóa được phân cảnh.', 'warn');
     }
   };
@@ -671,10 +672,14 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const persistSceneList = async (scenes: SceneData[], message: string, activeId?: string) => {
     try {
       const saved = await sceneSaveQueue.saveNow(script.id, scenes);
+      if (activeProjectId.current !== script.id) return;
       setScript(prev => prev.id === saved.id ? saved : prev);
       if (activeId) setActiveSceneId(sceneSaveQueue.resolveId(script.id, activeId));
       showToast(message);
-    } catch (error: any) { showToast(error?.message || 'Không lưu được thay đổi phân cảnh.', 'warn'); }
+    } catch (error: any) {
+      if (activeProjectId.current !== script.id) return;
+      showToast(error?.message || 'Không lưu được thay đổi phân cảnh.', 'warn');
+    }
   };
 
   const handleReorderScenes = (fromIndex: number, toIndex: number) => {
@@ -812,8 +817,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const commentPending = React.useRef(false);
   const [isAddingComment, setIsAddingComment] = useState(false);
 
-  const handleAddComment = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddComment = async (currentSec: number) => {
     if (!newCommentInput.trim() || commentPending.current) return;
     commentPending.current = true;
     setIsAddingComment(true);
@@ -905,6 +909,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       }
 
       setScript(full);
+      setNewCommentInput('');
       setActiveSceneId(full.scenes?.[0]?.id || '');
       setComments(loadedComments);
       setIsInStudio(true);
@@ -1310,6 +1315,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
       {isInStudio && !isLibraryView && script.scenes.length > 0 && currentRole === 'reviewer' && (
         <ReviewerStudio
+          key={script.id}
           script={script}
           setScript={setScript}
           reviewerMode={reviewerMode}
@@ -1318,10 +1324,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           setActiveSceneId={setActiveSceneId}
           comments={comments}
           onCommentsChange={setComments}
-          currentSec={currentSec}
-          setCurrentSec={setCurrentSec}
-          seekTimestampSec={seekTimestampSec}
-          setSeekTimestampSec={setSeekTimestampSec}
           newCommentInput={newCommentInput}
           setNewCommentInput={setNewCommentInput}
           handleAddComment={handleAddComment}

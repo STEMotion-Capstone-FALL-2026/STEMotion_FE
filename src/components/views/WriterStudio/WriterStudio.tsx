@@ -306,8 +306,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
   };
 
   const handleApplySuggestedTemplate = (suggestion: NonNullable<ReturnType<typeof getContextualTemplateSuggestion>>) => {
-    updateSceneProperty((s) => ({
-      ...s,
+    updateSceneProperty(({ visualPlan, ...scene }: SceneData) => ({
+      ...scene,
       type: suggestion.type,
       ...suggestion.defaultProps,
     }));

@@ -48,10 +48,12 @@ export const IllustratedExplainerInspector: React.FC<{
 }> = ({ scene, updateSceneProperty }) => {
   const icons: IllustratedIcon[] = Array.isArray(scene.icons) ? scene.icons : [];
 
-  const setIcons = (next: IllustratedIcon[]) => updateSceneProperty((s) => ({ ...s, icons: next }));
+  const changeIcons = (change: (current: IllustratedIcon[]) => IllustratedIcon[]) =>
+    updateSceneProperty((s) => s.type === 'ILLUSTRATED_EXPLAINER'
+      ? { ...s, icons: change(Array.isArray(s.icons) ? s.icons : []) } : s);
 
   const updateIcon = (index: number, patch: Partial<IllustratedIcon>) =>
-    setIcons(icons.map((ic, i) => (i === index ? { ...ic, ...patch } : ic)));
+    changeIcons(current => current.map((ic, i) => (i === index ? { ...ic, ...patch } : ic)));
 
   return (
     <div className="p-3 bg-fuchsia-50/70 border border-fuchsia-200 rounded-xl space-y-2.5">
@@ -134,7 +136,7 @@ export const IllustratedExplainerInspector: React.FC<{
           <button
             type="button"
             disabled={icons.length >= MAX_ICONS}
-            onClick={() => setIcons([...icons, { name: 'sparkle', label: '' }])}
+            onClick={() => changeIcons(current => current.length < MAX_ICONS ? [...current, { name: 'sparkle', label: '' }] : current)}
             className="px-2 py-0.5 rounded bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-40 text-white font-bold text-[10px] flex items-center gap-1"
           >
             <Plus className="w-3 h-3" />
@@ -168,7 +170,7 @@ export const IllustratedExplainerInspector: React.FC<{
                 {icons.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => setIcons(icons.filter((_, i) => i !== idx))}
+                    onClick={() => changeIcons(current => current.length > 1 ? current.filter((_, i) => i !== idx) : current)}
                     className="p-1 text-slate-400 hover:text-rose-600 rounded"
                     title="Xóa biểu tượng"
                   >
