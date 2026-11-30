@@ -22,6 +22,8 @@ export interface BlockContext {
   /** Mid tone of the backdrop, used for icon tiles. */
   tone: string;
   cardTheme?: string;
+  /** Scene-level font multiplier from customFontSize (default 30px -> 1.0). */
+  fontScale?: number;
 }
 
 const GOOD = '#5cf2a8';
@@ -185,7 +187,9 @@ const shadow = (ctx: BlockContext) => (ctx.palette.light ? '0 3px 0 rgba(42,27,9
 const Title: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, ctx }) => {
   const { themePalette, layout } = useCurrentLegoPiece();
   const text = t.block.text ?? '';
-  const size = t.block.fontSize || layout?.fontSize || fitFont(text, rect.w * 0.96, rect.h * 0.92, 92, 30, 1.1);
+  const fScale = ctx.fontScale ?? 1;
+  const baseSize = t.block.fontSize || layout?.fontSize || fitFont(text, rect.w * 0.96, rect.h * 0.92, 92, 30, 1.1);
+  const size = Math.round(baseSize * fScale);
   const color = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.solid) : toneColor(t.block.tone, ctx);
   return (
     <div style={{ fontSize: size, fontWeight: 800, lineHeight: 1.1, textAlign: 'center', color, textShadow: shadow(ctx) }}>
@@ -198,7 +202,9 @@ const Text: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
   const frame = useCurrentFrame();
   const { themePalette, layout } = useCurrentLegoPiece();
   const text = t.block.text ?? '';
-  const size = t.block.fontSize || layout?.fontSize || fitFont(text, rect.w * 0.9, rect.h * 0.85, 52, 22, 1.3);
+  const fScale = ctx.fontScale ?? 1;
+  const baseSize = t.block.fontSize || layout?.fontSize || fitFont(text, rect.w * 0.9, rect.h * 0.85, 52, 22, 1.3);
+  const size = Math.round(baseSize * fScale);
   const typed = t.block.motion === 'type' ? Math.floor(interpolate(frame, [t.enter, t.enter + text.length * 0.9], [0, text.length], clamp)) : text.length;
   const color = themePalette
     ? (ctx.palette.light ? themePalette.text : themePalette.secondary)
@@ -234,7 +240,9 @@ const List: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
   const items = (t.block.items ?? []).slice(0, 6);
   const span = Math.min(Number.isFinite(t.leave) ? t.leave - t.enter - 20 : 999, 34 * items.length);
   const longest = items.reduce((a, b) => (b.length > a.length ? b : a), '');
-  const size = t.block.fontSize || layout?.fontSize || Math.min(fitFont(longest, rect.w * 0.78, (rect.h * 0.82) / Math.max(1, items.length), 46, 20, 1.25), 46);
+  const fScale = ctx.fontScale ?? 1;
+  const baseSize = t.block.fontSize || layout?.fontSize || Math.min(fitFont(longest, rect.w * 0.78, (rect.h * 0.82) / Math.max(1, items.length), 46, 20, 1.25), 46);
+  const size = Math.round(baseSize * fScale);
   const itemTextColor = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.darkText) : ctx.palette.text;
   return (
     <div style={{ ...panel(ctx, themePalette), display: 'flex', flexDirection: 'column', gap: size * 0.45, maxWidth: rect.w }}>
@@ -264,8 +272,10 @@ const Formula: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rec
   const frame = useCurrentFrame();
   const { themePalette, layout } = useCurrentLegoPiece();
   const latex = t.block.latex ?? '';
+  const fScale = ctx.fontScale ?? 1;
   // Rendered TeX is far narrower per source character than prose.
-  const size = t.block.fontSize || layout?.fontSize || Math.min(fitFont(latex.replace(/\\[a-z]+/gi, 'x'), rect.w * 0.85, rect.h * 0.7, 80, 26, 1.6), 80);
+  const baseSize = t.block.fontSize || layout?.fontSize || Math.min(fitFont(latex.replace(/\\[a-z]+/gi, 'x'), rect.w * 0.85, rect.h * 0.7, 80, 26, 1.6), 80);
+  const size = Math.round(baseSize * fScale);
   const reveal = (t.block.motion ?? 'draw') === 'draw' ? interpolate(frame, [t.enter, t.enter + 26], [0, 100], clamp) : 100;
   const color = themePalette
     ? (ctx.palette.light ? themePalette.text : themePalette.solid)
@@ -281,6 +291,8 @@ const Icon: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
   const { themePalette, layout } = useCurrentLegoPiece();
   const icon = t.block.icon ?? { name: 'sparkle' };
   const size = Math.max(70, Math.min(rect.h * 0.52, rect.w * 0.5, 230));
+  const fScale = ctx.fontScale ?? 1;
+  const baseLabelSize = t.block.fontSize || layout?.fontSize || Math.max(20, size * 0.16);
   return (
     <StemIcon
       name={icon.name}
@@ -288,7 +300,7 @@ const Icon: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
       color={themePalette?.solid || (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.accent(0))}
       size={size}
       delay={t.enter}
-      labelSize={t.block.fontSize || layout?.fontSize || Math.max(20, size * 0.16)}
+      labelSize={Math.round(baseLabelSize * fScale)}
       tone={ctx.tone}
       hero={t.block.emphasis === 'pulse'}
     />
@@ -299,6 +311,8 @@ const Icons: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
   const icons = (t.block.icons ?? []).slice(0, 6);
   const n = Math.max(1, icons.length);
   const size = Math.max(60, Math.min(rect.h * 0.5, (rect.w / n) * 0.55, 170));
+  const fScale = ctx.fontScale ?? 1;
+  const baseLabelSize = t.block.fontSize || Math.max(18, size * 0.17);
   return (
     <div style={{ display: 'flex', justifyContent: 'space-evenly', alignItems: 'flex-end', width: '100%' }}>
       {icons.map((ic, i) => (
@@ -314,7 +328,7 @@ const Icons: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
             color={ctx.accent(i)}
             size={size}
             delay={t.enter + i * 7}
-            labelSize={t.block.fontSize || Math.max(18, size * 0.17)}
+            labelSize={Math.round(baseLabelSize * fScale)}
             tone={ctx.tone}
           />
         </LegoBlock>
@@ -332,8 +346,10 @@ const NumberBlock: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t,
   const decimals = Number.isInteger(value) ? 0 : Math.min(3, String(value).split('.')[1]?.length ?? 1);
   const shown = (value * k).toLocaleString('vi-VN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const label = t.block.text;
+  const fScale = ctx.fontScale ?? 1;
   const baseFont = t.block.fontSize || layout?.fontSize;
-  const size = baseFont ? baseFont * 1.8 : fitFont(`${shown} ${t.block.unit ?? ''}`, rect.w * 0.9, rect.h * (label ? 0.6 : 0.85), 150, 36, 1.05);
+  const rawSize = baseFont ? baseFont * 1.8 : fitFont(`${shown} ${t.block.unit ?? ''}`, rect.w * 0.9, rect.h * (label ? 0.6 : 0.85), 150, 36, 1.05);
+  const size = Math.round(rawSize * fScale);
   const color = themePalette
     ? (ctx.palette.light ? themePalette.text : themePalette.solid)
     : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.accent(0));
@@ -363,7 +379,9 @@ const Chart: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
   const plotH = h - labelH * 2.2;
   const slot = w / Math.max(1, points.length);
   const bar = slot * 0.58;
-  const font = t.block.fontSize || layout?.fontSize || Math.max(16, Math.min(30, slot * 0.2, labelH * 0.7));
+  const fScale = ctx.fontScale ?? 1;
+  const baseFont = t.block.fontSize || layout?.fontSize || Math.max(16, Math.min(30, slot * 0.2, labelH * 0.7));
+  const font = Math.round(baseFont * fScale);
   return (
     <svg width={w} height={h} style={{ overflow: 'visible' }}>
       <line x1={0} y1={labelH + plotH} x2={w} y2={labelH + plotH} stroke={themePalette?.border || ctx.palette.textSoft} strokeOpacity={0.5} strokeWidth={4} />
@@ -397,7 +415,9 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
   const revealed = t.reveal !== null ? interpolate(frame, [t.reveal, t.reveal + 10], [0, 1], clamp) : 0;
   const rows = options.length + (t.block.question ? 1.3 : 0);
   const longest = [t.block.question ?? '', ...options].reduce((a, b) => (b.length > a.length ? b : a), '');
-  const size = t.block.fontSize || layout?.fontSize || Math.min(44, fitFont(longest, rect.w * 0.8, (rect.h * 0.8) / Math.max(1, rows), 44, 20, 1.25));
+  const fScale = ctx.fontScale ?? 1;
+  const baseSize = t.block.fontSize || layout?.fontSize || Math.min(44, fitFont(longest, rect.w * 0.8, (rect.h * 0.8) / Math.max(1, rows), 44, 20, 1.25));
+  const size = Math.round(baseSize * fScale);
   return (
     <div style={{ ...panel(ctx, themePalette), display: 'flex', flexDirection: 'column', gap: size * 0.4, minWidth: rect.w * 0.6, maxWidth: rect.w }}>
       {t.block.question ? (
@@ -466,6 +486,11 @@ const Guide: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
   const scale = Math.min(rect.h / 420, (text ? rect.w * 0.42 : rect.w) / 380, 1.2);
   const bubble = interpolate(frame, [t.enter + 10, t.enter + 22], [0, 1], clamp);
   const bubbleW = rect.w - 400 * scale;
+  const fScale = ctx.fontScale ?? 1;
+  const baseSpeechSize = text
+    ? t.block.fontSize || layout?.fontSize || fitFont(text, Math.max(200, bubbleW) * 0.85, rect.h * 0.55, 42, 20, 1.25)
+    : 28;
+  const speechSize = Math.round(baseSpeechSize * fScale);
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', justifyContent: 'center' }}>
       <LegoBlock id={`${t.block.id}__mascot`} label="Nhân vật Trợ giảng" kind="diagram">
@@ -480,7 +505,7 @@ const Guide: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
               ...panel(ctx, themePalette),
               background: themePalette ? themePalette.bg : (ctx.palette.light ? '#ffffff' : '#fff8e8'),
               color: themePalette ? themePalette.text : '#2b0a5e',
-              fontSize: `var(--lego-font-size, ${t.block.fontSize || layout?.fontSize || fitFont(text, Math.max(200, bubbleW) * 0.85, rect.h * 0.55, 42, 20, 1.25)}px)`,
+              fontSize: `var(--lego-font-size, ${speechSize}px)`,
               fontWeight: 700,
               lineHeight: 1.25,
               maxWidth: Math.max(200, bubbleW),
@@ -588,7 +613,7 @@ export const Overlay: React.FC<{ t: Timed; rects: Map<string, Rect>; ctx: BlockC
       {t.block.text ? (
         <foreignObject x={mx - 200} y={my - 40} width={400} height={80} opacity={k}>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <LabelTag text={t.block.text} color={color} size={26} pointer={false} />
+            <LabelTag text={t.block.text} color={color} size={Math.round(26 * (ctx.fontScale ?? 1))} pointer={false} />
           </div>
         </foreignObject>
       ) : null}
