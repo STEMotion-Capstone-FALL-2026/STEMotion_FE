@@ -47,6 +47,54 @@ export interface AiUsageStats {
   monthlyBudgetUsd: number;
   modelName: string;
   ttsProvider: string;
+  /** First day of the budget month that the call/token/cost numbers above cover. */
+  budgetPeriodStart?: string | null;
+  failedAiCalls?: number | null;
+  allTimeAiCalls?: number | null;
+  allTimeTokensUsed?: number | null;
+  allTimeCostUsd?: number | null;
+  /** Models that really answered in the last 30 days, most expensive first. */
+  modelMix?: AiModelUsage[];
+}
+
+export interface AiModelUsage {
+  model: string;
+  shortName: string;
+  provider: string;
+  calls: number;
+  tokens?: number | null;
+  costUsd?: number | null;
+  costSharePercent?: number | null;
+}
+
+/** NO: failed before the paid provider (no charge); YES: reached it; MAYBE: unknown. */
+export type AiProviderReached = 'NO' | 'YES' | 'MAYBE';
+
+export interface AiUsageFailure {
+  code: string;
+  providerCode?: string | null;
+  label: string;
+  providerReached: AiProviderReached;
+  calls: number;
+  lastAt?: string | null;
+}
+
+/** GET /admin/ai-usage/summary: success rate, failures by reason and per-model cost. */
+export interface AiUsageSummary {
+  from: string;
+  to: string;
+  timezone: string;
+  totalRequests: number;
+  succeeded: number;
+  failed: number;
+  pending: number;
+  successRatePercent?: number | null;
+  tokensIn?: number | null;
+  tokensOut?: number | null;
+  knownCostUsd?: number | null;
+  succeededWithoutPrice: number;
+  models: AiModelUsage[];
+  failures: AiUsageFailure[];
 }
 
 export interface AiUsageGroup {
@@ -216,5 +264,13 @@ export const adminService = {
     if (params?.size !== undefined) query.set('size', String(params.size));
     const qs = query.toString();
     return apiClient.get<AiUsagePage>(`/admin/ai-usage${qs ? `?${qs}` : ''}`);
+  },
+
+  async getAiUsageSummary(params?: { from?: string; to?: string }): Promise<AiUsageSummary> {
+    const query = new URLSearchParams();
+    if (params?.from) query.set('from', params.from);
+    if (params?.to) query.set('to', params.to);
+    const qs = query.toString();
+    return apiClient.get<AiUsageSummary>(`/admin/ai-usage/summary${qs ? `?${qs}` : ''}`);
   },
 };

@@ -14,7 +14,9 @@ import {
   SystemUserStatus,
   AiUsagePage,
   AiUsageGroup,
+  AiUsageSummary,
 } from '../../../services/adminService';
+import { AiUsageSummaryPanel } from './AiUsageSummaryPanel';
 import { AccountProvisionForm } from './AccountProvisionForm';
 import { GoogleWhitelistPanel } from './GoogleWhitelistPanel';
 import { CreateWorkspaceForm } from './CreateWorkspaceForm';
@@ -308,6 +310,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     size: 10,
   });
 
+  // Success/failure report for the same date range (GET /api/v1/admin/ai-usage/summary)
+  const [aiUsageSummary, setAiUsageSummary] = useState<AiUsageSummary | null>(null);
+  const [loadingAiUsageSummary, setLoadingAiUsageSummary] = useState(false);
+
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
@@ -338,6 +344,25 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
       if (request === loadSequence.current.aiUsage) setLoadingAiUsage(false);
     }
   }, [aiUsageFilter]);
+
+  // Only the date range drives the report, so paging or model/user filters do not refetch it.
+  const loadAiUsageSummary = useCallback(async () => {
+    const request = (loadSequence.current.aiUsageSummary ?? 0) + 1;
+    loadSequence.current.aiUsageSummary = request;
+    setLoadingAiUsageSummary(true);
+    try {
+      const data = await adminService.getAiUsageSummary({
+        from: aiUsageFilter.from || undefined,
+        to: aiUsageFilter.to || undefined,
+      });
+      if (request !== loadSequence.current.aiUsageSummary) return;
+      setAiUsageSummary(data); reportLoad('aiUsageSummary');
+    } catch (err: any) {
+      if (request === loadSequence.current.aiUsageSummary) reportLoad('aiUsageSummary', err.message || 'Không tải được báo cáo thành công/lỗi AI.');
+    } finally {
+      if (request === loadSequence.current.aiUsageSummary) setLoadingAiUsageSummary(false);
+    }
+  }, [aiUsageFilter.from, aiUsageFilter.to]);
 
   const loadWorkspaceStats = useCallback(async (workspaces: WorkspaceSummary[]) => {
     if (!workspaces || workspaces.length === 0) {
@@ -424,6 +449,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     void loadAiUsage();
     return () => { loadSequence.current.aiUsage = (loadSequence.current.aiUsage ?? 0) + 1; };
   }, [loadAiUsage]);
+
+  useEffect(() => {
+    void loadAiUsageSummary();
+    return () => { loadSequence.current.aiUsageSummary = (loadSequence.current.aiUsageSummary ?? 0) + 1; };
+  }, [loadAiUsageSummary]);
 
   useEffect(() => {
     const onMembersUpdated = () => {
@@ -759,14 +789,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     }
     setJobPage(1);
   };
-  const budgetPercent = aiUsage
-    ? Math.min(100, Math.round((aiUsage.estimatedCostUsd / (aiUsage.monthlyBudgetUsd || 20)) * 100))
+  // Both numbers cover the current budget month (BE: estimatedCostUsd since budgetPeriodStart).
+  const budgetPercent = aiUsage?.monthlyBudgetUsd
+    ? Math.min(100, Math.round(((aiUsage.estimatedCostUsd ?? 0) / aiUsage.monthlyBudgetUsd) * 100))
     : 0;
 
   return (
     <main className="flex-1 bg-slate-50 p-6 overflow-y-auto">
       {actions.pending && <p role="status" className="sticky top-0 z-50 bg-indigo-50 p-3 text-sm text-indigo-900">Đang lưu thay đổi. Vui lòng chờ…</p>}
-      {Object.entries(loadErrors).filter(([, value]) => value).map(([key, value]) => <div key={key} role="alert" className="bg-amber-50 border border-amber-200 p-3 rounded text-sm"><p>{value}</p><button className="underline" onClick={() => { void loadOverview(); void loadUsersAndMembers(); void loadTemplates(); void loadAiUsage(); }}>Thử tải lại dữ liệu</button></div>)}
+      {Object.entries(loadErrors).filter(([, value]) => value).map(([key, value]) => <div key={key} role="alert" className="bg-amber-50 border border-amber-200 p-3 rounded text-sm"><p>{value}</p><button className="underline" onClick={() => { void loadOverview(); void loadUsersAndMembers(); void loadTemplates(); void loadAiUsage(); void loadAiUsageSummary(); }}>Thử tải lại dữ liệu</button></div>)}
       <fieldset disabled={actions.pending} aria-busy={actions.pending} className="min-w-0">
       <div className="max-w-7xl w-full mx-auto space-y-6 pb-10">
         {toastMsg && (
@@ -961,6 +992,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                     style={{ width: `${budgetPercent}%` }}
                   />
                 </div>
+                <p className="text-[11px] text-slate-400 mt-2">
+                  {aiUsage?.budgetPeriodStart ? `Từ ${aiUsage.budgetPeriodStart}` : 'Tháng này'}
+                  {aiUsage?.allTimeCostUsd != null ? ` • Từ trước tới nay: $${aiUsage.allTimeCostUsd.toFixed(3)}` : ''}
+                </p>
               </div>
             </div>
 
@@ -978,7 +1013,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                     </p>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-mono text-[11px] font-bold border border-indigo-200">
-                    {aiUsage?.modelName || 'gemini-2.5-flash'}
+                    {aiUsage?.modelName || '—'}
                   </span>
                 </div>
 
@@ -1012,8 +1047,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
 
                 <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                   <div>
-                    Tổng lượt gọi AI & TTS ước tính:{' '}
-                    <b className="text-slate-900">{aiUsage?.estimatedAiCalls ?? 0} requests</b> •{' '}
+                    Lượt gọi AI tháng này:{' '}
+                    <b className="text-slate-900">{aiUsage?.estimatedAiCalls ?? 0} requests</b>
+                    {aiUsage?.failedAiCalls ? <span className="text-rose-600"> ({aiUsage.failedAiCalls} lỗi)</span> : null} •{' '}
                     <b className="text-slate-900">
                       {(aiUsage?.estimatedTokensUsed ?? 0).toLocaleString()} tokens
                     </b>
@@ -1351,11 +1387,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => void loadAiUsage()}
-                    disabled={loadingAiUsage}
+                    onClick={() => { void loadAiUsage(); void loadAiUsageSummary(); }}
+                    disabled={loadingAiUsage || loadingAiUsageSummary}
                     className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loadingAiUsage ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 ${loadingAiUsage || loadingAiUsageSummary ? 'animate-spin' : ''}`} />
                     <span>Tải lại</span>
                   </button>
                 </div>
@@ -1410,6 +1446,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                   </button>
                 )}
               </div>
+
+              <AiUsageSummaryPanel summary={aiUsageSummary} loading={loadingAiUsageSummary} />
 
               {/* Table */}
               {loadingAiUsage ? (
