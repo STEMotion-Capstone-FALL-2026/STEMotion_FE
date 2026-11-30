@@ -1,7 +1,7 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { evolvePath } from '@remotion/paths';
-import type { ComposedBlock, ComposedMotion, ComposedTone } from '@/types/stem';
+import type { ComposedBlock, ComposedMotion, ComposedTone, SceneBase } from '@/types/stem';
 import { renderLatexToString } from '@/utils/latex';
 import { LabelTag, StemIcon } from '../flat/StemIcon';
 import { useDrift } from '../flat/motion';
@@ -26,7 +26,16 @@ export interface BlockContext {
   fontScale?: number;
   /** Scene-level card scale multiplier from cardScale (default 1.0). */
   cardScale?: number;
+  /** Scene-level horizontal coverage mode (standard | wide | full | compact). */
+  cardWidth?: SceneBase['cardWidth'];
 }
+
+/** Optional minimum width for card panels when wide/full coverage is selected. */
+const panelMinWidth = (rect: Rect, cardWidth?: SceneBase['cardWidth']): number | undefined => {
+  if (cardWidth === 'full') return Math.round(rect.w * 0.94);
+  if (cardWidth === 'wide') return Math.round(rect.w * 0.78);
+  return undefined;
+};
 
 const GOOD = '#5cf2a8';
 const BAD = '#ff5c7a';
@@ -215,6 +224,7 @@ const Text: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
     : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.textSoft);
   // Right and wrong statements (or themed text blocks) sit on a panel so they stay legible on any backdrop.
   const marked = Boolean(themePalette) || t.block.tone === 'good' || t.block.tone === 'bad';
+  const minW = panelMinWidth(rect, ctx.cardWidth);
   return (
     <div
       style={{
@@ -224,6 +234,7 @@ const Text: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
               ...(themePalette ? {} : { background: 'rgba(14,4,40,0.62)', border: `3px solid ${color}` }),
             }
           : {}),
+        ...(minW ? { minWidth: minW } : {}),
         fontSize: size,
         fontWeight: marked ? 700 : 600,
         lineHeight: 1.3,
@@ -248,8 +259,9 @@ const List: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
   const baseSize = t.block.fontSize || layout?.fontSize || Math.min(fitFont(longest, rect.w * 0.78, (rect.h * 0.82) / Math.max(1, items.length), 46, 20, 1.25), 46);
   const size = Math.round(baseSize * fScale);
   const itemTextColor = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.darkText) : ctx.palette.text;
+  const minW = panelMinWidth(rect, ctx.cardWidth);
   return (
-    <div style={{ ...panel(ctx, themePalette), display: 'flex', flexDirection: 'column', gap: size * 0.45, maxWidth: rect.w }}>
+    <div style={{ ...panel(ctx, themePalette), ...(minW ? { minWidth: minW } : {}), display: 'flex', flexDirection: 'column', gap: size * 0.45, maxWidth: rect.w }}>
       {items.map((item, i) => {
         const at = t.enter + (span * i) / Math.max(1, items.length);
         const k = interpolate(frame, [at, at + 12], [0, 1], clamp);
@@ -284,8 +296,9 @@ const Formula: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rec
   const color = themePalette
     ? (ctx.palette.light ? themePalette.text : themePalette.solid)
     : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.text);
+  const minW = panelMinWidth(rect, ctx.cardWidth);
   return (
-    <div style={{ ...panel(ctx, themePalette), clipPath: `inset(0 ${100 - reveal}% 0 0 round 28px)` }}>
+    <div style={{ ...panel(ctx, themePalette), ...(minW ? { minWidth: minW, textAlign: 'center' } : {}), clipPath: `inset(0 ${100 - reveal}% 0 0 round 28px)` }}>
       <div style={{ fontSize: size, color }} dangerouslySetInnerHTML={renderLatexToString(latex)} />
     </div>
   );
@@ -422,8 +435,9 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
   const fScale = ctx.fontScale ?? 1;
   const baseSize = t.block.fontSize || layout?.fontSize || Math.min(44, fitFont(longest, rect.w * 0.8, (rect.h * 0.8) / Math.max(1, rows), 44, 20, 1.25));
   const size = Math.round(baseSize * fScale);
+  const minW = panelMinWidth(rect, ctx.cardWidth) ?? Math.round(rect.w * 0.6);
   return (
-    <div style={{ ...panel(ctx, themePalette), display: 'flex', flexDirection: 'column', gap: size * 0.4, minWidth: rect.w * 0.6, maxWidth: rect.w }}>
+    <div style={{ ...panel(ctx, themePalette), display: 'flex', flexDirection: 'column', gap: size * 0.4, minWidth: minW, maxWidth: rect.w }}>
       {t.block.question ? (
         <LegoBlock id={`${t.block.id}__question`} label="Câu hỏi trắc nghiệm" kind="quiz">
           <div style={{ fontSize: `var(--lego-font-size, ${Math.round(size * 1.08)}px)`, fontWeight: 800, color: `var(--lego-accent-solid, ${themePalette ? (ctx.palette.light ? themePalette.text : themePalette.solid) : ctx.palette.text})`, marginBottom: size * 0.2 }}>

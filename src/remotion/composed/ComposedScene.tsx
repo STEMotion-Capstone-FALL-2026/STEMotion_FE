@@ -28,6 +28,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
   customFontSize,
   cardScale,
   cardTheme = 'dark',
+  cardWidth = 'standard',
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -38,7 +39,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
 
   const list = useMemo(() => (Array.isArray(blocks) ? blocks.slice(0, MAX_COMPOSED_BLOCKS) : []), [blocks]);
   const timed = useMemo(() => timeBlocks(list, narration, durationInFrames), [list, narration, durationInFrames]);
-  const rects = useMemo(() => layoutBlocks(screenFrame, timed), [screenFrame, timed]);
+  const rects = useMemo(() => layoutBlocks(screenFrame, timed, cardWidth), [screenFrame, timed, cardWidth]);
 
   const ctx: BlockContext = {
     palette,
@@ -47,6 +48,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
     cardTheme,
     fontScale: customFontSize ? customFontSize / 30 : 1,
     cardScale: cardScale || 1,
+    cardWidth,
   };
 
   return (

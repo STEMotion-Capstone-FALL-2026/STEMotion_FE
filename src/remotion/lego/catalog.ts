@@ -831,7 +831,7 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
     case 'COMPOSED': {
       const totalFrames = Math.max(1, scene.durationInFrames || 180);
       const timed = timeBlocks(scene.blocks || [], scene.narration || '', totalFrames);
-      const rectMap = layoutBlocks(scene.frame || 'center', timed);
+      const rectMap = layoutBlocks(scene.frame || 'center', timed, scene.cardWidth);
 
       (scene.blocks || []).forEach((block, idx) => {
         const rect = rectMap.get(block.id) || {
