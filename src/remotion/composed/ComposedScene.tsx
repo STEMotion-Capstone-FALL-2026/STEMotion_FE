@@ -26,6 +26,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
   narration = '',
   durationInFrames = 240,
   customFontSize,
+  cardScale,
   cardTheme = 'dark',
 }) => {
   const frame = useCurrentFrame();
@@ -45,6 +46,7 @@ export const ComposedScene: React.FC<ComposedProps> = ({
     tone: palette.light ? palette.sky[2] : palette.sky[1],
     cardTheme,
     fontScale: customFontSize ? customFontSize / 30 : 1,
+    cardScale: cardScale || 1,
   };
 
   return (

@@ -24,6 +24,8 @@ export interface BlockContext {
   cardTheme?: string;
   /** Scene-level font multiplier from customFontSize (default 30px -> 1.0). */
   fontScale?: number;
+  /** Scene-level card scale multiplier from cardScale (default 1.0). */
+  cardScale?: number;
 }
 
 const GOOD = '#5cf2a8';
@@ -61,7 +63,7 @@ const useEnter = (enter: number) => {
 };
 
 /** Positions a block, runs its entrance, exit, emphasis and strike-through. */
-const Shell: React.FC<{ t: Timed; rect: Rect; children: React.ReactNode }> = ({ t, rect, children }) => {
+const Shell: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext; children: React.ReactNode }> = ({ t, rect, ctx, children }) => {
   const frame = useCurrentFrame();
   const layout = useLegoLayout(t.block.id);
   const p = useEnter(t.enter);
@@ -83,6 +85,8 @@ const Shell: React.FC<{ t: Timed; rect: Rect; children: React.ReactNode }> = ({ 
   if (t.block.emphasis === 'float') transform += ` translate(${drift.x}px, ${drift.y}px)`;
   if (t.block.emphasis === 'shake' && since > 14 && since < 34) transform += ` translateX(${Math.sin(since * 1.9) * 9}px)`;
   const userScale = typeof t.block.scale === 'number' && Number.isFinite(t.block.scale) ? t.block.scale : (layout?.scale ?? 1);
+  const sceneCardScale = ctx.cardScale ?? 1;
+  const effectiveScale = userScale * sceneCardScale;
   const themePalette = layout?.theme ? THEME_ACCENTS[layout.theme] : undefined;
 
   const struck = t.strike !== null ? interpolate(frame, [t.strike, t.strike + 12], [0, 1], clamp) : 0;
@@ -101,7 +105,7 @@ const Shell: React.FC<{ t: Timed; rect: Rect; children: React.ReactNode }> = ({ 
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transform: `${transform} scale(${(1 - 0.08 * out) * userScale})`,
+          transform: `${transform} scale(${(1 - 0.08 * out) * effectiveScale})`,
           opacity: opacity * (1 - out) * (1 - 0.45 * struck),
           fontFamily: FLAT_FONT,
           zIndex: layout?.zIndex,
@@ -542,7 +546,7 @@ export const SlottedBlock: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }>
   const Component = SLOTTED_BLOCKS[t.block.kind as keyof typeof SLOTTED_BLOCKS];
   if (!Component) return null;
   return (
-    <Shell t={t} rect={rect}>
+    <Shell t={t} rect={rect} ctx={ctx}>
       <Component t={t} rect={rect} ctx={ctx} />
     </Shell>
   );
@@ -573,9 +577,10 @@ export const Overlay: React.FC<{ t: Timed; rects: Map<string, Rect>; ctx: BlockC
     const target = t.block.to ? rects.get(t.block.to) : undefined;
     if (!target) return null;
     // Slots are often much larger than what is drawn in them; ring the centre of the slot instead of its edges.
+    const cScale = ctx.cardScale ?? 1;
     const c = centre(target);
-    const w = Math.min(target.w + 36, Math.max(target.h * 1.3, 420));
-    const h = Math.min(target.h + 36, Math.max(w * 0.62, 200));
+    const w = Math.min(target.w + 36, Math.max(target.h * 1.3, 420)) * cScale;
+    const h = Math.min(target.h + 36, Math.max(w * 0.62, 200)) * cScale;
     const x = c.x - w / 2;
     const y = c.y - h / 2;
     const rx = Math.min(48, h / 3);

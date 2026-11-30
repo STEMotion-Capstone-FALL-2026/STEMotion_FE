@@ -260,6 +260,7 @@ export const ExtraLegoBlocksLayer: React.FC<{ scene?: SceneData }> = ({ scene })
     tone: palette.light ? palette.sky[2] : palette.sky[1],
     cardTheme: (scene as any)?.cardTheme || 'dark',
     fontScale: scene.customFontSize ? scene.customFontSize / 30 : 1,
+    cardScale: scene.cardScale || 1,
   };
 
   return (
