@@ -19,14 +19,14 @@ import {
   Trash2,
   Layers,
   Puzzle,
-  ArrowUp,
-  ArrowDown,
   Palette,
   Lock,
 } from 'lucide-react';
 
 interface CanvaInteractiveOverlayProps {
   scene: SceneData;
+  /** Original scene from the approved script so Reset restores the exact script-rendered state. */
+  originalScene?: SceneData;
   updateSceneProperty?: (updater: (s: any) => any) => void;
   isPlaying: boolean;
   onPauseVideo: () => void;
@@ -66,6 +66,7 @@ const LEGO_THEMES: { id: LegoTheme; label: string; colorClass: string }[] = [
 
 export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = ({
   scene,
+  originalScene,
   updateSceneProperty,
   isPlaying,
   onPauseVideo,
@@ -422,6 +423,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
   // count when playback starts and crash React (error #300, blank page).
   const canDeleteSelectedPiece = useMemo(() => {
     if (!selectedPiece) return false;
+    if (selectedPiece.buildDeletePatch) return true;
     if (selectedPiece.isExtraBlock) return true;
     if (selectedPiece.isComposedBlock && scene.type === 'COMPOSED' && scene.blocks.length > 1) {
       return true;
@@ -435,6 +437,27 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     }
     return false;
   }, [selectedPiece, scene]);
+
+  const differsFromOriginalScript = useMemo(() => {
+    if (!originalScene || originalScene.id !== scene.id || originalScene.type !== scene.type) {
+      return false;
+    }
+    const stripTiming = (s: SceneData): Record<string, unknown> => {
+      const { durationInFrames: _d, captionWords: _c, narrationAudioUrl: _a, ...rest } = s as any;
+      if (rest.componentLayouts && Object.keys(rest.componentLayouts).length === 0) {
+        delete rest.componentLayouts;
+      }
+      if (Array.isArray(rest.extraBlocks) && rest.extraBlocks.length === 0) {
+        delete rest.extraBlocks;
+      }
+      return rest;
+    };
+    try {
+      return JSON.stringify(stripTiming(scene)) !== JSON.stringify(stripTiming(originalScene));
+    } catch {
+      return false;
+    }
+  }, [scene, originalScene]);
 
   if (isPlaying || !updateSceneProperty) {
     return null;
@@ -624,6 +647,16 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
 
   const deleteExtraOrComposedPiece = () => {
     if (!selectedPiece) return;
+    if (selectedPiece.buildDeletePatch) {
+      const patch = selectedPiece.buildDeletePatch();
+      updateSceneProperty((s: SceneData) => ({
+        ...s,
+        ...patch,
+        componentLayouts: clearPieceLayouts(s.componentLayouts, selectedPiece.id),
+      }));
+      setSelectedId(null);
+      return;
+    }
     if (
       scene.type === 'ILLUSTRATED_EXPLAINER' &&
       selectedPiece.id.startsWith('icon-') &&
@@ -709,12 +742,66 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     setSelectedId(newBlock.id);
   };
 
+  const hasComposedChanges =
+    scene.type === 'COMPOSED' &&
+    (scene.blocks || []).some(
+      (b) =>
+        b.id.startsWith('lego_') ||
+        b.x !== undefined ||
+        b.y !== undefined ||
+        b.w !== undefined ||
+        b.h !== undefined ||
+        b.scale !== undefined ||
+        b.fontSize !== undefined ||
+        b.hidden
+    );
+
+  const canResetAll =
+    Object.keys(scene.componentLayouts || {}).length > 0 ||
+    (scene.extraBlocks && scene.extraBlocks.length > 0) ||
+    hasComposedChanges ||
+    differsFromOriginalScript;
+
   const handleResetAllLayouts = () => {
-    updateSceneProperty((s: SceneData) => ({
-      ...s,
-      componentLayouts: {},
-      extraBlocks: [],
-    }));
+    updateSceneProperty((s: SceneData) => {
+      if (originalScene && originalScene.id === s.id && originalScene.type === s.type) {
+        const cloned: SceneData = JSON.parse(JSON.stringify(originalScene));
+        const restored: any = {
+          ...cloned,
+          durationInFrames: s.durationInFrames,
+          ...(s.captionWords !== undefined ? { captionWords: s.captionWords } : {}),
+          ...(s.narrationAudioUrl !== undefined ? { narrationAudioUrl: s.narrationAudioUrl } : {}),
+          componentLayouts: {},
+          extraBlocks: [],
+        };
+        if (restored.type === 'COMPOSED' && Array.isArray(restored.blocks)) {
+          restored.blocks = restored.blocks.map((b: ComposedBlock) => {
+            const { x, y, w, h, scale, fontSize, hidden, ...rest } = b;
+            return rest as ComposedBlock;
+          });
+        }
+        return restored as SceneData;
+      }
+      if (s.type === 'COMPOSED') {
+        const originalBlocks = (s.blocks || []).filter((b) => !b.id.startsWith('lego_'));
+        const keptBlocks = originalBlocks.length > 0 ? originalBlocks : (s.blocks || []).slice(0, 1);
+        const resetBlocks = keptBlocks.map((b) => {
+          const { x, y, w, h, scale, fontSize, hidden, ...rest } = b;
+          return rest as ComposedBlock;
+        });
+        return {
+          ...s,
+          blocks: resetBlocks,
+          componentLayouts: {},
+          extraBlocks: [],
+        };
+      }
+      return {
+        ...s,
+        componentLayouts: {},
+        extraBlocks: [],
+      };
+    });
     setSelectedId(null);
   };
 
@@ -851,13 +938,12 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
             </div>
 
             {/* Reset All Layouts */}
-            {(Object.keys(scene.componentLayouts || {}).length > 0 ||
-              (scene.extraBlocks && scene.extraBlocks.length > 0)) && (
+            {canResetAll && (
               <button
                 type="button"
                 onClick={handleResetAllLayouts}
                 className="px-2 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 text-[11px] font-medium flex items-center gap-1 border border-slate-700 cursor-pointer"
-                title="Đặt lại toàn bộ vị trí các khối về mặc định"
+                title="Đặt lại toàn bộ cảnh về đúng trạng thái gốc từ kịch bản"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span className="hidden lg:inline">Reset</span>
@@ -1089,36 +1175,6 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
               />
             ))}
           </div>
-
-          {/* Layer Z-Index Controls */}
-          {!selectedPiece.isComposedBlock && !selectedPiece.isExtraBlock && (
-            <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-              <button
-                type="button"
-                onClick={() =>
-                  updateSelectedPieceLayout({
-                    zIndex: (selectedLayout.zIndex ?? 10) + 5,
-                  })
-                }
-                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
-                title="Đưa khối lên lớp trên"
-              >
-                <ArrowUp className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  updateSelectedPieceLayout({
-                    zIndex: Math.max(1, (selectedLayout.zIndex ?? 10) - 5),
-                  })
-                }
-                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
-                title="Đưa khối xuống lớp dưới"
-              >
-                <ArrowDown className="w-3 h-3" />
-              </button>
-            </div>
-          )}
 
           {/* Reset / Hide / Delete */}
           <div className="flex items-center gap-1">

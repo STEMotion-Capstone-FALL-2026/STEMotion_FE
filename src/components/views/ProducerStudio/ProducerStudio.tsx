@@ -65,6 +65,8 @@ export interface ProductionDraftInfo {
 interface ProducerStudioProps {
   loadingComposition?: boolean;
   script: STEMScript;
+  /** Unmodified scenes from the approved script, used by Reset to restore original render state. */
+  originalScenes?: SceneData[];
   production?: ProductionDraftInfo;
   selectedScene: SceneData;
   activeSceneId: string;
@@ -96,6 +98,7 @@ interface ProducerStudioProps {
 
 export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   script,
+  originalScenes,
   production,
   selectedScene,
   activeSceneId,
@@ -462,6 +465,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           <div className="w-full max-w-3xl mx-auto space-y-4 pb-8">
             <RemotionPlayerWrapper
               script={script}
+              originalScenes={originalScenes}
               activeSceneId={selectedScene.id}
               onSceneChange={(id) => setActiveSceneId(id)}
               updateSceneProperty={updatePresentation}

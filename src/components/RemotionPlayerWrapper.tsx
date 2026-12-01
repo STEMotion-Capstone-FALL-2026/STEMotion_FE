@@ -25,6 +25,7 @@ const SingleSceneRenderer: React.FC<{ scene: SceneData; workspaceId?: string }> 
 
 interface RemotionPlayerWrapperProps {
   script: STEMScript;
+  originalScenes?: SceneData[];
   activeSceneId?: string;
   onSceneChange?: (sceneId: string) => void;
   seekTimestampSec?: number | null;
@@ -38,6 +39,7 @@ interface RemotionPlayerWrapperProps {
 
 export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   script,
+  originalScenes,
   activeSceneId,
   onSceneChange,
   seekTimestampSec,
@@ -400,6 +402,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
           <CanvaInteractiveOverlay
             key={selectedScene.id}
             scene={selectedScene}
+            originalScene={originalScenes?.find((s) => s.id === selectedScene.id)}
             updateSceneProperty={updateSceneProperty}
             isPlaying={isPlaying}
             currentFrame={localFrame}

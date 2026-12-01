@@ -225,6 +225,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
   const isComposedFull = selectedScene.type === 'COMPOSED' && composedBlockCount >= MAX_COMPOSED_BLOCKS;
 
   const canDeletePiece = (piece: LegoPieceDescriptor) => {
+    if (piece.buildDeletePatch) return true;
     if (piece.isExtraBlock) return true;
     if (piece.isComposedBlock && selectedScene.type === 'COMPOSED' && selectedScene.blocks.length > 1) {
       return true;
@@ -240,6 +241,16 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
   };
 
   const deletePiece = (piece: LegoPieceDescriptor) => {
+    if (piece.buildDeletePatch) {
+      const patch = piece.buildDeletePatch();
+      updateSceneProperty((s: SceneData) => ({
+        ...s,
+        ...patch,
+        componentLayouts: clearPieceLayouts(s.componentLayouts, piece.id),
+      }));
+      if (activeLegoPieceId === piece.id) onSelectLegoPiece?.(null);
+      return;
+    }
     if (
       selectedScene.type === 'ILLUSTRATED_EXPLAINER' &&
       piece.id.startsWith('icon-') &&

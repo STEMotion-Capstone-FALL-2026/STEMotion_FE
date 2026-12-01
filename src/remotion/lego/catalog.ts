@@ -23,6 +23,8 @@ export interface LegoPieceDescriptor {
   subTextValue?: string;
   /** Callback to produce partial SceneData patch when primary text is edited */
   buildTextPatch?: (newText: string, newSubText?: string) => Partial<SceneData>;
+  /** Callback to produce partial SceneData patch when this piece/item is deleted */
+  buildDeletePatch?: () => Partial<SceneData>;
 }
 
 /**
@@ -111,6 +113,13 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             };
             return { steps: nextSteps };
           },
+          ...(safeSteps.length > 1
+            ? {
+                buildDeletePatch: () => ({
+                  steps: safeSteps.filter((_, i) => i !== idx),
+                }),
+              }
+            : {}),
         });
       });
       break;
@@ -250,6 +259,16 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
               },
             };
           },
+          ...(safePointsA.length > 1
+            ? {
+                buildDeletePatch: () => ({
+                  topicA: {
+                    ...topA,
+                    points: safePointsA.filter((_, i) => i !== idx),
+                  },
+                }),
+              }
+            : {}),
         });
       });
 
@@ -297,6 +316,16 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
               },
             };
           },
+          ...(safePointsB.length > 1
+            ? {
+                buildDeletePatch: () => ({
+                  topicB: {
+                    ...topB,
+                    points: safePointsB.filter((_, i) => i !== idx),
+                  },
+                }),
+              }
+            : {}),
         });
       });
 
@@ -358,6 +387,15 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             };
             return { stages: nextStages };
           },
+          ...(safeStages.length > 1
+            ? {
+                buildDeletePatch: () => ({
+                  stages: safeStages
+                    .filter((_, i) => i !== idx)
+                    .map((s, i) => ({ ...s, stageNumber: i + 1 })),
+                }),
+              }
+            : {}),
         });
       });
       break;
@@ -403,6 +441,21 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             nextOptions[idx] = newText;
             return { options: nextOptions };
           },
+          ...(safeOptions.length > 2
+            ? {
+                buildDeletePatch: () => {
+                  const nextOptions = safeOptions.filter((_, i) => i !== idx);
+                  const curCorrect = scene.correctIndex ?? 0;
+                  const nextCorrect =
+                    curCorrect === idx
+                      ? 0
+                      : curCorrect > idx
+                      ? curCorrect - 1
+                      : Math.min(curCorrect, nextOptions.length - 1);
+                  return { options: nextOptions, correctIndex: nextCorrect };
+                },
+              }
+            : {}),
         });
       });
       pieces.push({
@@ -434,6 +487,12 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
           label: 'Mô hình Hình học trực quan (SVG)',
           kind: 'diagram',
           defaultRect: { x: 140, y: 180, w: 660, h: 780 },
+          textValue: scene.theoremName,
+          subTextValue: scene.formulaLatex,
+          buildTextPatch: (theoremName, formulaLatex) => ({
+            theoremName,
+            ...(formulaLatex !== undefined ? { formulaLatex } : {}),
+          }),
         },
         {
           id: 'formulas-panel',
@@ -582,6 +641,13 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             };
             return { dataPoints: nextData };
           },
+          ...(safeData.length > 1
+            ? {
+                buildDeletePatch: () => ({
+                  dataPoints: safeData.filter((_, i) => i !== idx),
+                }),
+              }
+            : {}),
         });
       });
       break;
@@ -638,6 +704,13 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             };
             return { labels: nextLabels };
           },
+          ...(safeLabels.length > 1
+            ? {
+                buildDeletePatch: () => ({
+                  labels: safeLabels.filter((_, i) => i !== idx),
+                }),
+              }
+            : {}),
         });
       });
       break;
@@ -680,6 +753,21 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
               ...nextSteps[0],
               note,
               ...(variableState !== undefined ? { variableState } : {}),
+            };
+            return { steps: nextSteps };
+          },
+        },
+        {
+          id: 'visual-array',
+          label: 'Mô phỏng Mảng bóng (Visual Array)',
+          kind: 'diagram',
+          defaultRect: { x: 1004, y: 260, w: 652, h: 150 },
+          textValue: safeSteps[0]?.variableState || '',
+          buildTextPatch: (variableState) => {
+            const nextSteps = [...safeSteps];
+            nextSteps[0] = {
+              ...nextSteps[0],
+              variableState,
             };
             return { steps: nextSteps };
           },
@@ -761,6 +849,13 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             nextPts[idx] = newPt;
             return { summaryPoints: nextPts };
           },
+          ...(safePoints.length > 1
+            ? {
+                buildDeletePatch: () => ({
+                  summaryPoints: safePoints.filter((_, i) => i !== idx),
+                }),
+              }
+            : {}),
         });
       });
 
@@ -801,10 +896,12 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
           defaultRect: { x: 320, y: 152, w: 1280, h: 64 },
           textValue: scene.caption,
           buildTextPatch: (caption) => ({ caption }),
+          buildDeletePatch: () => ({ caption: '' }),
         });
       }
 
       const layoutMode = scene.layout || 'focus';
+      const minStageIcons = layoutMode === 'exchange' || layoutMode === 'zoom' ? 2 : 1;
       safeIcons.forEach((ic, idx) => {
         const iconRect = computeIllustratedIconDefaultRect(layoutMode, idx, safeIcons.length);
         pieces.push({
@@ -823,6 +920,13 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             };
             return { icons: nextIcons };
           },
+          ...(safeIcons.length > minStageIcons
+            ? {
+                buildDeletePatch: () => ({
+                  icons: safeIcons.filter((_, i) => i !== idx),
+                }),
+              }
+            : {}),
         });
       });
       break;
@@ -841,6 +945,10 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
           h: block.h ?? 220,
         };
         const { textValue, subTextValue } = extractBlockEditableText(block);
+        const canDeleteBlock = (scene.blocks || []).length > 1;
+        const buildDeleteBlockPatch = canDeleteBlock
+          ? () => ({ blocks: scene.blocks.filter((_, i) => i !== idx) })
+          : undefined;
         pieces.push({
           id: block.id,
           label: `Khối [${block.kind.toUpperCase()}] #${idx + 1} (${block.id})`,
@@ -855,13 +963,20 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             nextBlocks[idx] = applyBlockEditableText(nextBlocks[idx], newText, newSub);
             return { blocks: nextBlocks };
           },
+          ...(buildDeleteBlockPatch ? { buildDeletePatch: buildDeleteBlockPatch } : {}),
         });
 
-        appendComposedSubPieces(pieces, block, rect, (patcher) => {
-          const nextBlocks = [...scene.blocks];
-          nextBlocks[idx] = patcher(nextBlocks[idx]);
-          return { blocks: nextBlocks };
-        });
+        appendComposedSubPieces(
+          pieces,
+          block,
+          rect,
+          (patcher) => {
+            const nextBlocks = [...scene.blocks];
+            nextBlocks[idx] = patcher(nextBlocks[idx]);
+            return { blocks: nextBlocks };
+          },
+          buildDeleteBlockPatch,
+        );
       });
       break;
     }
@@ -879,6 +994,9 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
         h: block.h ?? 220,
       };
       const { textValue, subTextValue } = extractBlockEditableText(block);
+      const buildDeleteExtraPatch = () => ({
+        extraBlocks: (scene.extraBlocks || []).filter((_, i) => i !== idx),
+      });
       pieces.push({
         id: block.id,
         label: `Lego Thêm [${block.kind.toUpperCase()}]: ${block.id}`,
@@ -893,13 +1011,20 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
           nextExtra[idx] = applyBlockEditableText(nextExtra[idx], newText, newSub);
           return { extraBlocks: nextExtra };
         },
+        buildDeletePatch: buildDeleteExtraPatch,
       });
 
-      appendComposedSubPieces(pieces, block, rect, (patcher) => {
-        const nextExtra = [...(scene.extraBlocks || [])];
-        nextExtra[idx] = patcher(nextExtra[idx]);
-        return { extraBlocks: nextExtra };
-      });
+      appendComposedSubPieces(
+        pieces,
+        block,
+        rect,
+        (patcher) => {
+          const nextExtra = [...(scene.extraBlocks || [])];
+          nextExtra[idx] = patcher(nextExtra[idx]);
+          return { extraBlocks: nextExtra };
+        },
+        buildDeleteExtraPatch,
+      );
     });
   }
 
@@ -993,6 +1118,7 @@ function appendComposedSubPieces(
   block: ComposedBlock,
   parentRect: { x: number; y: number; w: number; h: number },
   buildBlockPatch: (patcher: (b: ComposedBlock) => ComposedBlock) => Partial<SceneData>,
+  buildDeleteBlockPatch?: () => Partial<SceneData>,
 ) {
   if (block.kind === 'icons' && Array.isArray(block.icons) && block.icons.length > 0) {
     const icons = block.icons.slice(0, 6);
@@ -1025,10 +1151,21 @@ function appendComposedSubPieces(
             };
             return { ...b, icons: nextIcons };
           }),
+        ...(icons.length > 1
+          ? {
+              buildDeletePatch: () =>
+                buildBlockPatch((b) => ({
+                  ...b,
+                  icons: (b.icons || []).filter((_, idx) => idx !== i),
+                })),
+            }
+          : buildDeleteBlockPatch
+          ? { buildDeletePatch: buildDeleteBlockPatch }
+          : {}),
       });
     });
   } else if (block.kind === 'list' && Array.isArray(block.items) && block.items.length > 0) {
-    const items = block.items.slice(0, 5);
+    const items = block.items.slice(0, 6);
     const itemH = Math.round((parentRect.h - 48) / Math.max(1, items.length));
     items.forEach((it, i) => {
       pieces.push({
@@ -1048,6 +1185,17 @@ function appendComposedSubPieces(
             nextItems[i] = newItemText;
             return { ...b, items: nextItems };
           }),
+        ...(items.length > 1
+          ? {
+              buildDeletePatch: () =>
+                buildBlockPatch((b) => ({
+                  ...b,
+                  items: (b.items || []).filter((_, idx) => idx !== i),
+                })),
+            }
+          : buildDeleteBlockPatch
+          ? { buildDeletePatch: buildDeleteBlockPatch }
+          : {}),
       });
     });
   } else if (block.kind === 'choice') {
@@ -1068,6 +1216,7 @@ function appendComposedSubPieces(
           ...b,
           question: newQ,
         })),
+      ...(buildDeleteBlockPatch ? { buildDeletePatch: buildDeleteBlockPatch } : {}),
     });
     const cellW = Math.round((parentRect.w - 64) / 2);
     const cellH = Math.round((parentRect.h * 0.65) / 2);
@@ -1092,6 +1241,24 @@ function appendComposedSubPieces(
             nextOpts[i] = newOpt;
             return { ...b, options: nextOpts };
           }),
+        ...(opts.length > 2
+          ? {
+              buildDeletePatch: () =>
+                buildBlockPatch((b) => {
+                  const nextOpts = (b.options || []).filter((_, idx) => idx !== i);
+                  const curAns = typeof b.answer === 'number' ? b.answer : 0;
+                  const nextAns =
+                    curAns === i
+                      ? 0
+                      : curAns > i
+                      ? curAns - 1
+                      : Math.min(curAns, nextOpts.length - 1);
+                  return { ...b, options: nextOpts, answer: nextAns };
+                }),
+            }
+          : buildDeleteBlockPatch
+          ? { buildDeletePatch: buildDeleteBlockPatch }
+          : {}),
       });
     });
   } else if (block.kind === 'guide') {
@@ -1106,6 +1273,13 @@ function appendComposedSubPieces(
           w: Math.min(220, Math.round(parentRect.w * 0.3)),
           h: Math.max(120, parentRect.h - 32),
         },
+        textValue: block.text || '',
+        buildTextPatch: (newSpeech) =>
+          buildBlockPatch((b) => ({
+            ...b,
+            text: newSpeech,
+          })),
+        ...(buildDeleteBlockPatch ? { buildDeletePatch: buildDeleteBlockPatch } : {}),
       },
       {
         id: `${block.id}__speech`,
@@ -1123,6 +1297,9 @@ function appendComposedSubPieces(
             ...b,
             text: newSpeech,
           })),
+        buildDeletePatch: buildDeleteBlockPatch
+          ? () => (block.text ? buildBlockPatch((b) => ({ ...b, text: '' })) : buildDeleteBlockPatch())
+          : () => buildBlockPatch((b) => ({ ...b, text: '' })),
       },
     );
   }

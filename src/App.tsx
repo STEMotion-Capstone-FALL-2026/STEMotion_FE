@@ -1277,6 +1277,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           key={script.id}
           loadingComposition={inProduction && !composition}
           script={viewScript}
+          originalScenes={script.scenes}
           production={inProduction && composition ? {
             revision: composition.revision,
             scriptVersionNo: composition.scriptVersionNo,
