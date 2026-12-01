@@ -243,51 +243,6 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
           </div>
         )}
 
-        {/* Sửa biểu đồ nếu là DATA_CHART */}
-        {selectedScene.type === 'DATA_CHART' && (
-          <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2">
-            <span className="font-bold text-emerald-900 block text-[11px]">
-              Số liệu các cột biểu đồ (Data Points):
-            </span>
-            {(selectedScene as any).dataPoints?.map((dp: any, i: number) => (
-              <div key={i} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={dp.label}
-                  onChange={(e) => {
-                    updateChartPoint(i, { label: e.target.value });
-                  }}
-                  className="flex-1 p-1.5 border border-slate-200 rounded text-xs bg-white"
-                />
-                <input
-                  type="number"
-                  step="0.1"
-                  value={dp.value}
-                  onChange={(e) => {
-                    updateChartPoint(i, { value: parseFloat(e.target.value) || 0 });
-                  }}
-                  className="w-16 p-1.5 border border-slate-200 rounded text-xs font-mono text-right bg-white"
-                />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Sửa Code nếu là ALGORITHM */}
-        {selectedScene.type === 'ALGORITHM_WALKTHROUGH' && (
-          <div className="p-3 bg-slate-900 text-white rounded-xl space-y-2">
-            <span className="font-bold text-emerald-400 block text-[11px] font-mono">
-              Mã nguồn thuật toán:
-            </span>
-            <textarea
-              rows={4}
-              value={(selectedScene as any).codeSnippet}
-              onChange={(e) => updateSceneProperty((s) => ({ ...s, codeSnippet: e.target.value }))}
-              className="w-full p-2 bg-slate-950 border border-slate-800 rounded font-mono text-[11px] text-emerald-300"
-            />
-          </div>
-        )}
-
         {/* Sửa Phản ứng nếu là CHEMICAL_REACTION */}
         {selectedScene.type === 'CHEMICAL_REACTION' && (
           <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-2">
