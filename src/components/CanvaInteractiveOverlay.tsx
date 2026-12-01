@@ -52,6 +52,9 @@ interface DragInteractionState {
   hasMoved: boolean;
 }
 
+const MAX_STAGE_ICONS = 6;
+const MAX_COMPOSED_BLOCKS = 12;
+
 const LEGO_THEMES: { id: LegoTheme; label: string; colorClass: string }[] = [
   { id: 'cyan', label: 'Cyan', colorClass: 'bg-cyan-500' },
   { id: 'purple', label: 'Tím', colorClass: 'bg-purple-500' },
@@ -426,7 +429,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     if (
       scene.type === 'ILLUSTRATED_EXPLAINER' &&
       selectedPiece.id.startsWith('icon-') &&
-      (scene.icons?.length || 0) > 1
+      (scene.icons?.length || 0) > (scene.layout === 'exchange' || scene.layout === 'zoom' ? 2 : 1)
     ) {
       return true;
     }
@@ -609,17 +612,28 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     }));
   };
 
+  const stageIconCount = scene.type === 'ILLUSTRATED_EXPLAINER' ? (scene.icons?.length || 0) : 0;
+  const isStageIconsFull = scene.type === 'ILLUSTRATED_EXPLAINER' && stageIconCount >= MAX_STAGE_ICONS;
+  const minStageIcons =
+    scene.type === 'ILLUSTRATED_EXPLAINER' &&
+    (scene.layout === 'exchange' || scene.layout === 'zoom')
+      ? 2
+      : 1;
+  const composedBlockCount = scene.type === 'COMPOSED' ? (scene.blocks?.length || 0) : 0;
+  const isComposedFull = scene.type === 'COMPOSED' && composedBlockCount >= MAX_COMPOSED_BLOCKS;
+
   const deleteExtraOrComposedPiece = () => {
     if (!selectedPiece) return;
     if (
       scene.type === 'ILLUSTRATED_EXPLAINER' &&
       selectedPiece.id.startsWith('icon-') &&
-      (scene.icons?.length || 0) > 1
+      (scene.icons?.length || 0) > minStageIcons
     ) {
       const iconIdx = Number(selectedPiece.id.replace('icon-', ''));
       if (Number.isFinite(iconIdx)) {
         updateSceneProperty((s: SceneData) => {
           if (s.type !== 'ILLUSTRATED_EXPLAINER') return s;
+          if ((s.icons?.length || 0) <= minStageIcons) return s;
           const nextIcons = (s.icons || []).filter((_, i) => i !== iconIdx);
           return { ...s, icons: nextIcons };
         });
@@ -651,7 +665,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
   };
 
   const handleAddStageIcon = () => {
-    if (scene.type !== 'ILLUSTRATED_EXPLAINER') return;
+    if (scene.type !== 'ILLUSTRATED_EXPLAINER' || isStageIconsFull) return;
     const nextIdx = scene.icons?.length || 0;
     const defaultIcons = ['atom', 'lightning', 'dna', 'flask', 'rocket', 'magnet'];
     const newIcon = {
@@ -660,6 +674,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     };
     updateSceneProperty((s: SceneData) => {
       if (s.type !== 'ILLUSTRATED_EXPLAINER') return s;
+      if ((s.icons?.length || 0) >= MAX_STAGE_ICONS) return s;
       return {
         ...s,
         icons: [...(s.icons || []), newIcon],
@@ -672,12 +687,14 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
   const handleAddLegoBlock = (
     preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide'
   ) => {
+    if (isComposedFull) return;
     const seed =
       (scene.type === 'COMPOSED' ? scene.blocks.length : scene.extraBlocks?.length || 0) + 1;
     const newBlock = createLegoBlockPreset(preset, seed);
 
     updateSceneProperty((s: SceneData) => {
       if (s.type === 'COMPOSED') {
+        if ((s.blocks?.length || 0) >= MAX_COMPOSED_BLOCKS) return s;
         return {
           ...s,
           blocks: [...(s.blocks || []), newBlock],
@@ -773,17 +790,39 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
 
               {showAddMenu && (
                 <div className="absolute right-0 mt-1.5 w-60 max-h-[min(16rem,55vh)] overflow-y-auto bg-slate-950/95 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50 backdrop-blur-md space-y-1">
-                  <div className="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800">
-                    Chọn loại khối Lego mới
+                  <div className="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800 flex items-center justify-between">
+                    <span>Chọn loại khối Lego mới</span>
+                    {scene.type === 'COMPOSED' && (
+                      <span className={isComposedFull ? 'text-amber-400 font-bold' : 'text-slate-400'}>
+                        {composedBlockCount}/{MAX_COMPOSED_BLOCKS}
+                      </span>
+                    )}
                   </div>
                   {scene.type === 'ILLUSTRATED_EXPLAINER' && (
                     <button
                       type="button"
+                      disabled={isStageIconsFull}
+                      title={
+                        isStageIconsFull
+                          ? `Mỗi cảnh Minh họa hỗ trợ tối đa ${MAX_STAGE_ICONS} Icon Vệ tinh trên sân khấu`
+                          : `Thêm Icon Vệ tinh vào sân khấu (${stageIconCount}/${MAX_STAGE_ICONS})`
+                      }
                       onClick={handleAddStageIcon}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-300 bg-emerald-950/50 hover:bg-emerald-600/40 hover:text-white border border-emerald-500/30 transition-colors cursor-pointer"
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                        isStageIconsFull
+                          ? 'text-slate-500 bg-slate-900/60 border-slate-800 cursor-not-allowed'
+                          : 'text-emerald-300 bg-emerald-950/50 hover:bg-emerald-600/40 hover:text-white border-emerald-500/30 cursor-pointer'
+                      }`}
                     >
-                      ✨ Thêm Icon Vệ tinh vào Sân khấu
+                      {isStageIconsFull
+                        ? `✨ Icon Vệ tinh đã tối đa (${stageIconCount}/${MAX_STAGE_ICONS})`
+                        : `✨ Thêm Icon Vệ tinh (${stageIconCount}/${MAX_STAGE_ICONS})`}
                     </button>
+                  )}
+                  {isComposedFull && (
+                    <div className="px-2 py-1 rounded bg-amber-950/70 border border-amber-500/40 text-amber-300 text-[10px]">
+                      Đã đạt tối đa {MAX_COMPOSED_BLOCKS}/{MAX_COMPOSED_BLOCKS} khối trong cảnh COMPOSED.
+                    </div>
                   )}
                   {[
                     { id: 'text', label: '📝 Thẻ Ghi chú / Giải thích' },
@@ -796,8 +835,13 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
                     <button
                       key={item.id}
                       type="button"
+                      disabled={isComposedFull}
                       onClick={() => handleAddLegoBlock(item.id as any)}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-blue-600/30 hover:text-white transition-colors cursor-pointer"
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                        isComposedFull
+                          ? 'text-slate-500 cursor-not-allowed'
+                          : 'text-slate-200 hover:bg-blue-600/30 hover:text-white cursor-pointer'
+                      }`}
                     >
                       {item.label}
                     </button>

@@ -27,6 +27,9 @@ interface LegoInspectorSectionProps {
   onSelectLegoPiece?: (pieceId: string | null) => void;
 }
 
+const MAX_STAGE_ICONS = 6;
+const MAX_COMPOSED_BLOCKS = 12;
+
 const THEME_OPTIONS: { id: LegoTheme; label: string; dot: string }[] = [
   { id: 'cyan', label: 'Cyan', dot: 'bg-cyan-500' },
   { id: 'purple', label: 'Tím', dot: 'bg-purple-500' },
@@ -211,6 +214,16 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     }));
   };
 
+  const stageIconCount = selectedScene.type === 'ILLUSTRATED_EXPLAINER' ? (selectedScene.icons?.length || 0) : 0;
+  const isStageIconsFull = selectedScene.type === 'ILLUSTRATED_EXPLAINER' && stageIconCount >= MAX_STAGE_ICONS;
+  const minStageIcons =
+    selectedScene.type === 'ILLUSTRATED_EXPLAINER' &&
+    (selectedScene.layout === 'exchange' || selectedScene.layout === 'zoom')
+      ? 2
+      : 1;
+  const composedBlockCount = selectedScene.type === 'COMPOSED' ? (selectedScene.blocks?.length || 0) : 0;
+  const isComposedFull = selectedScene.type === 'COMPOSED' && composedBlockCount >= MAX_COMPOSED_BLOCKS;
+
   const canDeletePiece = (piece: LegoPieceDescriptor) => {
     if (piece.isExtraBlock) return true;
     if (piece.isComposedBlock && selectedScene.type === 'COMPOSED' && selectedScene.blocks.length > 1) {
@@ -219,7 +232,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     if (
       selectedScene.type === 'ILLUSTRATED_EXPLAINER' &&
       piece.id.startsWith('icon-') &&
-      (selectedScene.icons?.length || 0) > 1
+      (selectedScene.icons?.length || 0) > minStageIcons
     ) {
       return true;
     }
@@ -230,12 +243,13 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     if (
       selectedScene.type === 'ILLUSTRATED_EXPLAINER' &&
       piece.id.startsWith('icon-') &&
-      (selectedScene.icons?.length || 0) > 1
+      (selectedScene.icons?.length || 0) > minStageIcons
     ) {
       const iconIdx = Number(piece.id.replace('icon-', ''));
       if (Number.isFinite(iconIdx)) {
         updateSceneProperty((s: SceneData) => {
           if (s.type !== 'ILLUSTRATED_EXPLAINER') return s;
+          if ((s.icons?.length || 0) <= minStageIcons) return s;
           return {
             ...s,
             icons: (s.icons || []).filter((_, i) => i !== iconIdx),
@@ -271,6 +285,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
   const handleAddPreset = (
     preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide'
   ) => {
+    if (isComposedFull) return;
     const seed =
       (selectedScene.type === 'COMPOSED'
         ? selectedScene.blocks.length
@@ -278,6 +293,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     const block = createLegoBlockPreset(preset, seed);
     updateSceneProperty((s: SceneData) => {
       if (s.type === 'COMPOSED') {
+        if ((s.blocks?.length || 0) >= MAX_COMPOSED_BLOCKS) return s;
         return { ...s, blocks: [...(s.blocks || []), block] };
       }
       return { ...s, extraBlocks: [...(s.extraBlocks || []), block] };
@@ -310,17 +326,30 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
       {/* Add Block Preset Drawer */}
       {isAddingBlock && (
         <div className="p-2 bg-white border border-emerald-200 rounded-lg space-y-1.5 shadow-xs">
-          <div className="text-[10px] font-bold text-slate-600">
-            Chọn khối Lego muốn gắn thêm vào video:
+          <div className="flex items-center justify-between text-[10px] font-bold text-slate-600">
+            <span>Chọn khối Lego muốn gắn thêm vào video:</span>
+            {selectedScene.type === 'COMPOSED' && (
+              <span className={isComposedFull ? 'text-amber-600' : 'text-slate-400'}>
+                {composedBlockCount}/{MAX_COMPOSED_BLOCKS}
+              </span>
+            )}
           </div>
           {selectedScene.type === 'ILLUSTRATED_EXPLAINER' && (
             <button
               type="button"
+              disabled={isStageIconsFull}
+              title={
+                isStageIconsFull
+                  ? `Mỗi cảnh Minh họa hỗ trợ tối đa ${MAX_STAGE_ICONS} Icon Vệ tinh trên sân khấu`
+                  : `Thêm Icon Vệ tinh vào sân khấu (${stageIconCount}/${MAX_STAGE_ICONS})`
+              }
               onClick={() => {
+                if (isStageIconsFull) return;
                 const nextIdx = selectedScene.icons?.length || 0;
                 const defaultIcons = ['atom', 'lightning', 'dna', 'flask', 'rocket', 'magnet'];
                 updateSceneProperty((s: SceneData) => {
                   if (s.type !== 'ILLUSTRATED_EXPLAINER') return s;
+                  if ((s.icons?.length || 0) >= MAX_STAGE_ICONS) return s;
                   return {
                     ...s,
                     icons: [
@@ -335,10 +364,21 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                 setIsAddingBlock(false);
                 onSelectLegoPiece?.(`icon-${nextIdx}`);
               }}
-              className="w-full px-2 py-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-left text-[10px] font-bold cursor-pointer transition-colors"
+              className={`w-full px-2 py-1.5 rounded border text-left text-[10px] font-bold transition-colors ${
+                isStageIconsFull
+                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 cursor-pointer'
+              }`}
             >
-              ✨ Thêm Icon Vệ tinh vào Sân khấu
+              {isStageIconsFull
+                ? `✨ Icon Vệ tinh đã đạt tối đa (${stageIconCount}/${MAX_STAGE_ICONS})`
+                : `✨ Thêm Icon Vệ tinh vào Sân khấu (${stageIconCount}/${MAX_STAGE_ICONS})`}
             </button>
+          )}
+          {isComposedFull && (
+            <div className="px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-medium">
+              Cảnh COMPOSED đã đạt tối đa {MAX_COMPOSED_BLOCKS}/{MAX_COMPOSED_BLOCKS} khối theo quy định máy chủ.
+            </div>
           )}
           <div className="grid grid-cols-2 gap-1">
             {[
@@ -352,8 +392,13 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
               <button
                 key={item.id}
                 type="button"
+                disabled={isComposedFull}
                 onClick={() => handleAddPreset(item.id as any)}
-                className="px-2 py-1 rounded bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 text-left text-[10px] font-semibold cursor-pointer transition-colors"
+                className={`px-2 py-1 rounded border text-left text-[10px] font-semibold transition-colors ${
+                  isComposedFull
+                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                    : 'bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 border-slate-200 cursor-pointer'
+                }`}
               >
                 {item.label}
               </button>
