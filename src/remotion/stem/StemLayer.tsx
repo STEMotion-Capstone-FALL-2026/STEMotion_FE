@@ -19,8 +19,9 @@ import { STEM_LOOK, STEM_ORDER, contextLabel, gradeLabel, sceneParts, stemWindow
 const PANEL: React.CSSProperties = {
   background: 'linear-gradient(160deg, rgba(15,23,52,0.86), rgba(8,12,30,0.9))',
   border: '1.5px solid rgba(255,255,255,0.16)',
-  boxShadow: '0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08)',
-  backdropFilter: 'blur(14px)',
+  // No backdrop blur and only a small soft shadow: the worker renders on the CPU with several
+  // tabs in parallel, where blurring what lies under the card made each frame far slower.
+  boxShadow: '0 10px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)',
   borderRadius: 30,
   color: '#f8fafc',
   fontFamily: FLAT_FONT,
@@ -238,11 +239,11 @@ export const StemStage: React.FC<{
       <AbsoluteFill
         style={p > 0 ? {
           transform: `translateX(${shift * p}px) scale(${1 - (1 - STAGE_SCALE) * p})`,
-          borderRadius: 44 * p,
-          overflow: 'hidden',
+          // No clip: a rounded clip made the CPU renderer mask the whole scene every frame, and the
+          // scaled scene stays inside its own frame anyway.
           boxShadow: notebook
             ? `0 0 0 ${5 * p}px ${INK}, ${12 * p}px ${12 * p}px 0 ${5 * p}px ${INK}`
-            : `0 30px 80px rgba(0,0,0,${0.5 * p}), 0 0 0 ${3 * p}px rgba(255,255,255,0.14)`,
+            : `0 0 0 ${3 * p}px rgba(255,255,255,0.14), 0 14px 28px rgba(0,0,0,${0.45 * p})`,
         } : undefined}
       >
         {children}
