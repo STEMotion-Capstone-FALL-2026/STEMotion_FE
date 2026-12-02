@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Volume2 } from 'lucide-react';
+import { Loader2, Lock, Volume2 } from 'lucide-react';
 import { SceneData } from '../../../types/stem';
 import { IllustratedExplainerInspector } from './IllustratedExplainerInspector';
 import { LegoInspectorSection } from './LegoInspectorSection';
@@ -28,6 +28,10 @@ interface SceneInspectorProps {
   activeLegoPieceId?: string | null;
   onSelectLegoPiece?: (pieceId: string | null) => void;
   disabled?: boolean;
+  onSpeakScene?: (scene: SceneData) => void | Promise<void>;
+  isSpeakingScene?: boolean;
+  isLoadingTts?: boolean;
+  hasServerTtsAudio?: boolean;
 }
 
 export const SceneInspector: React.FC<SceneInspectorProps> = ({
@@ -36,15 +40,24 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
   activeLegoPieceId,
   onSelectLegoPiece,
   disabled = false,
+  onSpeakScene,
+  isSpeakingScene,
+  isLoadingTts = false,
+  hasServerTtsAudio = false,
 }) => {
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [localIsSpeaking, setLocalIsSpeaking] = useState(false);
+  const isSpeaking = isSpeakingScene !== undefined ? isSpeakingScene : localIsSpeaking;
 
   const handleSpeak = (e: React.MouseEvent) => {
     e.preventDefault();
+    if (onSpeakScene) {
+      void onSpeakScene(selectedScene);
+      return;
+    }
     if (!('speechSynthesis' in window)) return;
-    if (isSpeaking) {
+    if (localIsSpeaking) {
       window.speechSynthesis.cancel();
-      setIsSpeaking(false);
+      setLocalIsSpeaking(false);
       return;
     }
     const text = selectedScene?.narration?.trim();
@@ -53,9 +66,9 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'vi-VN';
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
+    utterance.onend = () => setLocalIsSpeaking(false);
+    utterance.onerror = () => setLocalIsSpeaking(false);
+    setLocalIsSpeaking(true);
     window.speechSynthesis.speak(utterance);
   };
 
@@ -141,16 +154,35 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
             <span>Lời thoại đọc (TTS Voiceover):</span>
             <button
               type="button"
+              disabled={isLoadingTts}
               onClick={handleSpeak}
-              className={`text-[11px] font-semibold flex items-center gap-1 px-2 py-0.5 rounded transition-colors cursor-pointer ${
+              className={`text-[11px] font-semibold flex items-center gap-1 px-2 py-0.5 rounded transition-colors cursor-pointer disabled:opacity-60 ${
                 isSpeaking
                   ? 'bg-rose-100 text-rose-700 hover:bg-rose-200'
-                  : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
+                  : hasServerTtsAudio
+                    ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
               }`}
-              title="Bấm để nghe thử giọng đọc AI tiếng Việt của phân cảnh này"
+              title={
+                hasServerTtsAudio
+                  ? 'Nghe giọng đọc TTS thật (đã gắn vào trình phát, đồng bộ với bản render)'
+                  : 'Tải & nghe thử giọng đọc TTS thật từ máy chủ Render (tự động dùng giọng trình duyệt nếu máy chủ tắt)'
+              }
             >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>{isSpeaking ? 'Dừng đọc' : 'Nghe thử giọng'}</span>
+              {isLoadingTts ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {isLoadingTts
+                  ? 'Đang tải TTS…'
+                  : isSpeaking
+                    ? 'Dừng đọc'
+                    : hasServerTtsAudio
+                      ? 'Nghe giọng TTS'
+                      : 'Nghe thử giọng'}
+              </span>
             </button>
           </label>
           <textarea

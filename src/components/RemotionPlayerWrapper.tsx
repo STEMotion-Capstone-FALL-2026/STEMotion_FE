@@ -73,9 +73,13 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   const editingCanvas = Boolean(updateSceneProperty && !disabled && isCanvaModeEnabled);
   const hasScenes = Boolean(script.scenes?.length);
 
-  // Calculate total frames
+  // Calculate total frames & voiceover audio readiness
   const scenes = script.scenes || [];
   const totalFrames = Math.max(1, scenes.reduce((sum, sc) => sum + (sc.durationInFrames || 150), 0));
+  const narrationSceneCount = scenes.filter((sc) => Boolean(sc.narration?.trim())).length;
+  const audioReadyCount = scenes.filter(
+    (sc) => Boolean(sc.narration?.trim()) && Boolean((sc as SceneData & { narrationAudioUrl?: string }).narrationAudioUrl)
+  ).length;
   const [localSceneId, setLocalSceneId] = useState<string>();
   const selectedSceneIndex = Math.max(
     0,
@@ -440,16 +444,34 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             className={`hidden 2xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border shrink-0 whitespace-nowrap cursor-pointer transition-colors ${
               isMuted
                 ? 'bg-rose-950/60 text-rose-400 border-rose-800/60 hover:bg-rose-900/60'
-                : 'bg-emerald-950/60 text-emerald-400 border-emerald-800/60 hover:bg-emerald-900/60'
+                : audioReadyCount > 0 && audioReadyCount >= narrationSceneCount
+                  ? 'bg-emerald-950/60 text-emerald-400 border-emerald-800/60 hover:bg-emerald-900/60'
+                  : audioReadyCount > 0
+                    ? 'bg-sky-950/60 text-sky-300 border-sky-800/60 hover:bg-sky-900/60'
+                    : 'bg-slate-900 text-slate-400 border-slate-700 hover:bg-slate-800'
             }`}
-            title={isMuted ? 'Bật âm thanh thuyết minh' : 'Tắt âm thanh thuyết minh'}
+            title={
+              isMuted
+                ? 'Bật âm thanh thuyết minh'
+                : audioReadyCount > 0
+                  ? 'Tắt âm thanh thuyết minh (đã có giọng TTS thật đồng bộ với bản render)'
+                  : 'Chưa tải audio TTS từ máy chủ. Bấm "Tải giọng đọc thật" hoặc "Nghe thử giọng" ở cột phải.'
+            }
           >
-            {isMuted ? (
-              <VolumeX className="w-3 h-3 text-rose-400 shrink-0" />
+            {isMuted || audioReadyCount === 0 ? (
+              <VolumeX className="w-3 h-3 shrink-0" />
             ) : (
-              <Volume2 className="w-3 h-3 text-emerald-400 shrink-0" />
+              <Volume2 className="w-3 h-3 shrink-0" />
             )}
-            <span>Voiceover: {isMuted ? 'TẮT' : 'BẬT'}</span>
+            <span>
+              {isMuted
+                ? 'Voiceover: TẮT'
+                : audioReadyCount > 0 && audioReadyCount >= narrationSceneCount
+                  ? 'Voiceover: TTS sẵn sàng'
+                  : audioReadyCount > 0
+                    ? `Voiceover: ${audioReadyCount}/${narrationSceneCount} cảnh`
+                    : 'Voiceover: Chưa tải audio'}
+            </span>
           </button>
         </div>
 

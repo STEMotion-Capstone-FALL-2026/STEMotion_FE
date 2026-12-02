@@ -1,5 +1,5 @@
 import { countNarrationWords } from '../../../utils/narration';
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
@@ -21,6 +21,7 @@ import {
   Download,
   Palette,
   Clock,
+  Volume2,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
 import { renderService, RenderHistoryEntry, reviewService } from '../../../services';
@@ -31,6 +32,7 @@ import { useStemTarget } from '../../stem/useStemTarget';
 import { useStemOverlay } from '../../stem/useStemOverlay';
 import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../../services/stemClient';
 import { SceneInspector } from './SceneInspector';
+import { useTtsPreview } from './useTtsPreview';
 
 export type VisualTheme =
   | 'default'
@@ -206,6 +208,21 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
 
   const selectedTheme = script.visualTheme ?? 'default';
 
+  const ttsPreview = useTtsPreview(script.id, script.scenes, showToast);
+
+  const previewScript = useMemo<STEMScript>(() => {
+    const hasAnyPreview = Object.keys(ttsPreview.previewAudioBySceneId).length > 0;
+    if (!hasAnyPreview) return script;
+    return {
+      ...script,
+      scenes: script.scenes.map((sc) => {
+        const previewUrl = ttsPreview.previewAudioBySceneId[sc.id];
+        if (!previewUrl || sc.narrationAudioUrl) return sc;
+        return { ...sc, narrationAudioUrl: previewUrl };
+      }),
+    };
+  }, [script, ttsPreview.previewAudioBySceneId]);
+
   const handleSelectTheme = (themeId: VisualTheme) => {
     if (isLocked) {
       showToast?.(lockReason, 'warn');
@@ -358,6 +375,36 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               : <Sparkles className={`w-3.5 h-3.5 ${isLocked ? 'text-slate-400' : 'text-amber-600'}`} />}
             <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Khớp giọng đọc'}</span>
           </button>
+
+          <button
+            type="button"
+            disabled={ttsPreview.isPreloadingAll || ttsPreview.narrationSceneCount === 0}
+            aria-busy={ttsPreview.isPreloadingAll}
+            onClick={() => void ttsPreview.preloadAllScenes()}
+            className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 shadow-xs transition-colors ${
+              ttsPreview.isPreloadingAll || ttsPreview.narrationSceneCount === 0
+                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                : ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount && ttsPreview.narrationSceneCount > 0
+                  ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200 cursor-pointer'
+                  : 'bg-sky-50 text-sky-800 hover:bg-sky-100 border-sky-200 cursor-pointer'
+            }`}
+            title="Tải giọng đọc TTS thật từ máy chủ Render vào trình phát xem trước (đồng bộ với video kết xuất)"
+          >
+            {ttsPreview.isPreloadingAll ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {ttsPreview.isPreloadingAll
+                ? 'Đang tải giọng đọc…'
+                : ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount && ttsPreview.narrationSceneCount > 0
+                  ? `Giọng TTS (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
+                  : ttsPreview.readyAudioCount > 0
+                    ? `Tải giọng TTS (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
+                    : 'Tải giọng đọc thật'}
+            </span>
+          </button>
           {onSubmitForReview && (
             <button
               onClick={onSubmitForReview}
@@ -471,7 +518,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         <main className="order-first lg:order-none flex-1 min-h-0 bg-slate-900 p-3 md:p-5 overflow-y-auto custom-scrollbar-dark flex flex-col justify-start">
           <div className="w-full max-w-5xl mx-auto space-y-4 pb-6">
             <RemotionPlayerWrapper
-              script={script}
+              script={previewScript}
               originalScenes={originalScenes}
               activeSceneId={selectedScene.id}
               onSceneChange={(id) => setActiveSceneId(id)}
@@ -511,6 +558,12 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           activeLegoPieceId={activeLegoPieceId}
           onSelectLegoPiece={setActiveLegoPieceId}
           disabled={isLocked}
+          onSpeakScene={ttsPreview.speakScene}
+          isSpeakingScene={ttsPreview.speakingSceneId === selectedScene.id}
+          isLoadingTts={ttsPreview.loadingSceneId === selectedScene.id}
+          hasServerTtsAudio={Boolean(
+            selectedScene.narrationAudioUrl || ttsPreview.previewAudioBySceneId[selectedScene.id]
+          )}
         />
       </div>
 
