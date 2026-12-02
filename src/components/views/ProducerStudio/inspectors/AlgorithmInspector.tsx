@@ -7,8 +7,22 @@ interface Props {
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
 }
 
+const ALGORITHM_LANGUAGES: { value: string; label: string }[] = [
+  { value: 'python', label: 'Python' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'c', label: 'C' },
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'java', label: 'Java' },
+];
+
 export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty }) => {
   const steps = scene.steps || [];
+  const maxCodeLines = Math.max(1, (scene.codeSnippet || '').split('\n').length);
+  const currentLanguage = (scene.language || 'python').trim() || 'python';
+  const languageOptions = ALGORITHM_LANGUAGES.some((l) => l.value === currentLanguage)
+    ? ALGORITHM_LANGUAGES
+    : [...ALGORITHM_LANGUAGES, { value: currentLanguage, label: currentLanguage.toUpperCase() }];
 
   const updateAlgorithmStep = (
     index: number,
@@ -89,9 +103,24 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
       </div>
 
       <div className="p-2.5 bg-white border border-amber-200 rounded-lg space-y-1.5 shadow-2xs">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-[10px] font-bold text-amber-800 uppercase">Khung Trái: Mã Nguồn (Code Box)</span>
-          <span className="text-[9px] font-mono text-slate-400 uppercase">{scene.language || 'python'}</span>
+          <select
+            aria-label="Ngôn ngữ lập trình"
+            value={currentLanguage}
+            onChange={(e) =>
+              updateSceneProperty((s) =>
+                s.type === 'ALGORITHM_WALKTHROUGH' ? { ...s, language: e.target.value } : s
+              )
+            }
+            className="px-1.5 py-0.5 border border-amber-200 rounded bg-amber-50 text-[10px] font-mono font-bold text-amber-900 cursor-pointer"
+          >
+            {languageOptions.map((lang) => (
+              <option key={lang.value} value={lang.value}>
+                {lang.label}
+              </option>
+            ))}
+          </select>
         </div>
         <textarea
           rows={5}
@@ -125,20 +154,40 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
           <div className="space-y-2">
             {steps.map((step, idx) => (
               <div key={idx} className="p-2 rounded-lg border border-amber-200/80 bg-amber-50/30 space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-mono font-bold text-amber-800">
                     BƯỚC {idx + 1} / {steps.length}
                   </span>
-                  {steps.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteStep(idx)}
-                      className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
-                      title="Xóa bước này"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    <label className="flex items-center gap-1 text-[9px] font-bold text-slate-500">
+                      <span>Dòng:</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={maxCodeLines}
+                        value={step.lineHighlight || 1}
+                        onChange={(e) => {
+                          const parsed = parseInt(e.target.value, 10);
+                          if (!Number.isFinite(parsed)) return;
+                          updateAlgorithmStep(idx, {
+                            lineHighlight: Math.max(1, Math.min(maxCodeLines, parsed)),
+                          });
+                        }}
+                        className="w-12 px-1 py-0.5 border border-slate-200 rounded bg-white text-[10px] font-mono font-bold text-center text-amber-800"
+                        title={`Số dòng code được tô sáng (1 – ${maxCodeLines})`}
+                      />
+                    </label>
+                    {steps.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteStep(idx)}
+                        className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                        title="Xóa bước này"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div>

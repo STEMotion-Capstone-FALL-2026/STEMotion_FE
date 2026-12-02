@@ -100,7 +100,10 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
   >({});
   const [dragState, setDragState] = useState<DragInteractionState | null>(null);
 
-  const catalogPieces = useMemo(() => getSceneLegoPieces(scene), [scene]);
+  const catalogPieces = useMemo(
+    () => getSceneLegoPieces(scene, { currentFrame }),
+    [scene, currentFrame]
+  );
 
   // Merge catalog pieces with any dynamically rendered [data-lego-id] DOM nodes
   const pieces = useMemo(() => {

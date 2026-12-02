@@ -32,7 +32,10 @@ export interface LegoPieceDescriptor {
  * 1. Modular sub-components of the template (or blocks of a COMPOSED scene)
  * 2. Any user-added freeform `extraBlocks`
  */
-export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
+export function getSceneLegoPieces(
+  scene: SceneData,
+  options?: { currentFrame?: number; fps?: number }
+): LegoPieceDescriptor[] {
   const pieces: LegoPieceDescriptor[] = [];
 
   switch (scene.type) {
@@ -729,6 +732,18 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
             { lineHighlight: 1, variableState: 'n = 5', note: 'Khởi tạo tham số thuật toán' },
             { lineHighlight: 3, variableState: 'result = 10', note: 'Tính toán giá trị trả về' },
           ];
+      const fps = options?.fps && options.fps > 0 ? options.fps : 30;
+      const stepDuration = Math.max(
+        1,
+        scene.motionVersion === 1 ? (scene.durationInFrames || 180) / safeSteps.length : fps * 2.5
+      );
+      const activeStepIdx = Math.min(
+        Math.max(0, Math.floor((options?.currentFrame ?? 0) / stepDuration)),
+        safeSteps.length - 1
+      );
+      const stepSuffix = safeSteps.length > 1 ? ` (Bước ${activeStepIdx + 1}/${safeSteps.length})` : '';
+      const activeStep = safeSteps[activeStepIdx] || safeSteps[0];
+
       pieces.push(
         {
           id: 'header',
@@ -748,15 +763,15 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
         },
         {
           id: 'memory-panel',
-          label: 'Khung Trạng thái Bộ nhớ (Memory Heap)',
+          label: `Khung Trạng thái Bộ nhớ${stepSuffix}`,
           kind: 'card',
           defaultRect: { x: 980, y: 240, w: 700, h: 620 },
-          textValue: safeSteps[0]?.note || '',
-          subTextValue: safeSteps[0]?.variableState || '',
+          textValue: activeStep?.note || '',
+          subTextValue: activeStep?.variableState || '',
           buildTextPatch: (note, variableState) => {
             const nextSteps = [...safeSteps];
-            nextSteps[0] = {
-              ...nextSteps[0],
+            nextSteps[activeStepIdx] = {
+              ...nextSteps[activeStepIdx],
               note,
               ...(variableState !== undefined ? { variableState } : {}),
             };
@@ -765,14 +780,14 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
         },
         {
           id: 'visual-array',
-          label: 'Mô phỏng Mảng bóng (Visual Array)',
+          label: `Mô phỏng Mảng bóng${stepSuffix}`,
           kind: 'diagram',
           defaultRect: { x: 1004, y: 260, w: 652, h: 150 },
-          textValue: safeSteps[0]?.variableState || '',
+          textValue: activeStep?.variableState || '',
           buildTextPatch: (variableState) => {
             const nextSteps = [...safeSteps];
-            nextSteps[0] = {
-              ...nextSteps[0],
+            nextSteps[activeStepIdx] = {
+              ...nextSteps[activeStepIdx],
               variableState,
             };
             return { steps: nextSteps };
@@ -780,14 +795,14 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
         },
         {
           id: 'variables-box',
-          label: 'Khối Trạng thái Biến số (Variables)',
+          label: `Khối Trạng thái Biến số${stepSuffix}`,
           kind: 'step',
           defaultRect: { x: 1004, y: 320, w: 652, h: 120 },
-          textValue: safeSteps[0]?.variableState || '',
+          textValue: activeStep?.variableState || '',
           buildTextPatch: (variableState) => {
             const nextSteps = [...safeSteps];
-            nextSteps[0] = {
-              ...nextSteps[0],
+            nextSteps[activeStepIdx] = {
+              ...nextSteps[activeStepIdx],
               variableState,
             };
             return { steps: nextSteps };
@@ -795,14 +810,14 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
         },
         {
           id: 'explanation-note',
-          label: 'Khối Giải thích Thao tác',
+          label: `Khối Giải thích Thao tác${stepSuffix}`,
           kind: 'subtitle',
           defaultRect: { x: 1004, y: 460, w: 652, h: 180 },
-          textValue: safeSteps[0]?.note || '',
+          textValue: activeStep?.note || '',
           buildTextPatch: (note) => {
             const nextSteps = [...safeSteps];
-            nextSteps[0] = {
-              ...nextSteps[0],
+            nextSteps[activeStepIdx] = {
+              ...nextSteps[activeStepIdx],
               note,
             };
             return { steps: nextSteps };
