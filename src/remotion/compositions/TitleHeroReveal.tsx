@@ -38,6 +38,19 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
     }
   };
 
+  const getHeroPanelClass = () => {
+    switch (cardTheme) {
+      case 'contrast':
+        return 'bg-slate-950/92 border-2 border-blue-400 shadow-[0_0_50px_rgba(59,130,246,0.3)] backdrop-blur-md';
+      case 'glass':
+        return 'bg-slate-900/30 backdrop-blur-xl border border-white/25 shadow-2xl';
+      case 'light':
+        return 'bg-slate-800/85 border border-slate-500/70 shadow-xl backdrop-blur-md';
+      default:
+        return 'bg-slate-900/45 border border-slate-700/50 shadow-2xl backdrop-blur-md';
+    }
+  };
+
   const badgeScale = spring({
     frame,
     fps,
@@ -83,7 +96,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
           transformOrigin: 'center center',
           transition: 'transform 0.2s ease',
         }}
-        className={`flex flex-col items-center justify-center relative z-10 w-full ${cardWidthClass('narrow', cardWidth)}`}
+        className={`flex flex-col items-center justify-center relative z-10 w-full ${cardWidthClass('narrow', cardWidth)} ${getHeroPanelClass()} rounded-3xl px-12 py-10`}
       >
         {/* Top Badge: Subject & Grade */}
         <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge">
@@ -119,14 +132,14 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
         </LegoBlock>
 
         {/* Subtitle / Key Concept Hook */}
-        <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle">
+        <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
           <p
             style={{
               opacity: subtitleOpacity,
               fontSize: `var(--lego-font-size, ${subtitleFontSize}px)`,
               lineHeight: 1.5,
             }}
-            className="text-slate-300 text-center max-w-3xl font-light transition-all"
+            className="text-slate-300 text-center w-full max-w-[92%] mx-auto font-light transition-all"
           >
             {subtitle}
           </p>

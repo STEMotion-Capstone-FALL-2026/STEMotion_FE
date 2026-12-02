@@ -1,11 +1,13 @@
 import React from 'react';
 import { Award, HelpCircle, Plus, Trash2 } from 'lucide-react';
 import { quizOptions } from '../../../../lib/quizOptions';
+import { SUBJECT_OPTIONS } from '../../../../lib/stemCurriculum';
 import type {
   ComparisonSplitProps,
   OutroProps,
   ProcessTimelineProps,
   STEMQuizProps,
+  STEMSubject,
   SceneData,
   TitleHeroProps,
 } from '../../../../types/stem';
@@ -18,6 +20,24 @@ export const TitleHeroInspector: React.FC<{
     <span className="font-bold text-blue-950 block text-[11px] uppercase">
       Thông Số Tiêu Đề Hero & Huy Hiệu:
     </span>
+    <div>
+      <label className="text-[10px] text-slate-600 font-bold block mb-0.5">Môn học (Màu tiêu đề):</label>
+      <select
+        value={scene.subject || 'Physics'}
+        onChange={(e) =>
+          updateSceneProperty((s) =>
+            s.type === 'TITLE_HERO' ? { ...s, subject: e.target.value as STEMSubject } : s
+          )
+        }
+        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium cursor-pointer"
+      >
+        {SUBJECT_OPTIONS.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
     <div>
       <label className="text-[10px] text-slate-600 font-bold block mb-0.5">Mô tả phụ (Subtitle):</label>
       <textarea
