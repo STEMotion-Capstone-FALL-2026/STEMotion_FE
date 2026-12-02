@@ -36,6 +36,19 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
     }
   };
 
+  const getSubCardThemeClass = (defaultClass: string, contrastBorder: string) => {
+    switch (cardTheme) {
+      case 'contrast':
+        return `bg-slate-950/95 border-2 ${contrastBorder} shadow-[0_0_24px_rgba(6,182,212,0.2)]`;
+      case 'glass':
+        return 'bg-slate-900/35 backdrop-blur-xl border border-white/20 shadow-xl';
+      case 'light':
+        return 'bg-slate-800/90 border border-slate-600/70 shadow-lg';
+      default:
+        return defaultClass;
+    }
+  };
+
   const baseSize = customFontSize || 30;
   const frame = useCurrentFrame();
   const areaReveal = (index: number) => motionVersion === 1 ? sceneBeat(frame, durationInFrames, index, 3) : 1;
@@ -166,7 +179,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
         {/* Right Column: Theorem Name, KaTeX, Proof & Dimensions */}
         <div className="col-span-7 flex flex-col justify-between h-full space-y-4">
           <LegoBlock id="formulas-panel" label="Khung Định lý & Công thức (KaTeX)" kind="formula">
-            <div className="bg-gradient-to-r from-slate-900 to-cyan-950/60 border border-cyan-500/30 rounded-2xl p-6 shadow-xl text-center">
+            <div className={`${getSubCardThemeClass('bg-gradient-to-r from-slate-900 to-cyan-950/60 border border-cyan-500/30 shadow-xl', 'border-cyan-400')} rounded-2xl p-6 text-center`}>
               <span className="text-sm font-mono text-cyan-300 uppercase tracking-widest block mb-1" style={{ fontSize: `${Math.max(12, Math.round(baseSize * 0.5))}px` }}>
                 {theoremName}
               </span>
@@ -181,19 +194,19 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
           <LegoBlock id="dimensions-row" label="Hàng Thông số Kích thước (a, b, c)" kind="card">
             <div className="grid grid-cols-3 gap-3">
               <LegoBlock id="dim-a" label={`Cạnh a = ${safeDims.a}`} kind="badge">
-                <div className="bg-slate-900/80 border border-blue-500/30 rounded-xl p-3 text-center">
+                <div className={`${getSubCardThemeClass('bg-slate-900/80 border border-blue-500/30', 'border-blue-400')} rounded-xl p-3 text-center`}>
                   <span className="text-[10px] font-mono text-blue-400 block">Cạnh góc vuông a</span>
                   <div className="text-xl font-bold text-blue-200 mt-1" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.8)}px)` }}>{safeDims.a}</div>
                 </div>
               </LegoBlock>
               <LegoBlock id="dim-b" label={`Cạnh b = ${safeDims.b}`} kind="badge">
-                <div className="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-3 text-center">
+                <div className={`${getSubCardThemeClass('bg-slate-900/80 border border-emerald-500/30', 'border-emerald-400')} rounded-xl p-3 text-center`}>
                   <span className="text-[10px] font-mono text-emerald-400 block">Cạnh góc vuông b</span>
                   <div className="text-xl font-bold text-emerald-200 mt-1" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.8)}px)` }}>{safeDims.b}</div>
                 </div>
               </LegoBlock>
               <LegoBlock id="dim-c" label={`Cạnh c = ${safeDims.c}`} kind="badge">
-                <div className="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3 text-center">
+                <div className={`${getSubCardThemeClass('bg-slate-900/80 border border-amber-500/30', 'border-amber-400')} rounded-xl p-3 text-center`}>
                   <span className="text-[10px] font-mono text-amber-400 block">Cạnh huyền c</span>
                   <div className="text-xl font-bold text-amber-200 mt-1" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.8)}px)` }}>{safeDims.c}</div>
                 </div>
@@ -202,7 +215,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
           </LegoBlock>
 
           <LegoBlock id="properties-panel" label="Khung Ý nghĩa Hình học trực quan" kind="subtitle">
-            <div className="bg-cyan-950/30 border border-cyan-500/30 rounded-xl p-4 flex items-start gap-3">
+            <div className={`${getSubCardThemeClass('bg-cyan-950/30 border border-cyan-500/30', 'border-cyan-400')} rounded-xl p-4 flex items-start gap-3`}>
               <div className="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold shrink-0">
                 📐
               </div>
