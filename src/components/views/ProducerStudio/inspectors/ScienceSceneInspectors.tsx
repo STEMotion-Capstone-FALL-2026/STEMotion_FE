@@ -208,7 +208,7 @@ export const DiagramExplainerInspector: React.FC<{
         {labels.map((lbl, lIdx) => (
           <div key={lIdx} className="p-2 border border-purple-200 rounded-lg bg-white space-y-1">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[10px] font-mono font-bold text-purple-700 shrink-0">0{lIdx + 1}</span>
+              <span className="text-[10px] font-mono font-bold text-purple-700 shrink-0">{String(lIdx + 1).padStart(2, '0')}</span>
               <input
                 type="text"
                 value={lbl.name}
