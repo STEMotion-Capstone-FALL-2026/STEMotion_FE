@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Player, PlayerRef } from '@remotion/player';
 import { CaptionTrack } from '../remotion/captions/CaptionTrack';
-import { STEMScript, SceneData } from '../types/stem';
+import { STEMScript, SceneData, StemVideoOverlay } from '../types/stem';
 import { FullSTEMVideo, SceneErrorBoundary, renderSceneComponent, SafeAudio } from '../remotion/compositions/FullSTEMVideo';
 import { SceneSeedContext, VideoSeedContext } from '../remotion/flat/variation';
 import { Play, Pause, RotateCcw, Sparkles, Maximize, Minimize, Volume2, VolumeX, AlertTriangle } from 'lucide-react';
@@ -35,6 +35,8 @@ interface RemotionPlayerWrapperProps {
   activeLegoPieceId?: string | null;
   onSelectLegoPiece?: (pieceId: string | null) => void;
   disabled?: boolean;
+  /** STEM brief text drawn over the full-video preview, as the render draws it (remotion/stem). */
+  stem?: StemVideoOverlay | null;
 }
 
 export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
@@ -49,6 +51,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   activeLegoPieceId,
   onSelectLegoPiece,
   disabled = false,
+  stem,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<PlayerRef>(null);
@@ -243,7 +246,10 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   const previewWorkspaceId = effectiveVisualTheme && effectiveVisualTheme !== 'default'
     ? (script.workspaceId ? `${script.workspaceId}::${effectiveVisualTheme}` : `::${effectiveVisualTheme}`)
     : script.workspaceId;
-  const fullInputProps = useMemo(() => ({ script: { ...script, workspaceId: previewWorkspaceId } }), [script, previewWorkspaceId]);
+  const fullInputProps = useMemo(
+    () => ({ script: { ...script, workspaceId: previewWorkspaceId, ...(stem !== undefined ? { stem } : {}) } }),
+    [script, previewWorkspaceId, stem]
+  );
   const singleInputProps = useMemo(
     () => ({ scene: selectedScene, workspaceId: previewWorkspaceId }),
     [selectedScene, previewWorkspaceId]

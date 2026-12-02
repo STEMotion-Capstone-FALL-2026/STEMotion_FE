@@ -27,6 +27,8 @@ import { renderService, RenderHistoryEntry, reviewService } from '../../../servi
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
 import { SceneListColumn } from './SceneListColumn';
 import { StemReadOnlySummary } from '../../stem/StemReadOnlySummary';
+import { useStemTarget } from '../../stem/useStemTarget';
+import { useStemOverlay } from '../../stem/useStemOverlay';
 import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../../services/stemClient';
 import { SceneInspector } from './SceneInspector';
 
@@ -39,7 +41,8 @@ export type VisualTheme =
   | 'chalkboard'
   | 'daylight'
   | 'blueprint'
-  | 'solar';
+  | 'solar'
+  | 'notebook';
 
 export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previewClass: string }[] = [
   { id: 'default', name: 'Hiện đại (Indigo)', icon: '✨', previewClass: 'from-indigo-600 to-purple-700' },
@@ -51,6 +54,7 @@ export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previ
   { id: 'daylight', name: 'Canva Pastel Sáng (Bài giảng)', icon: '☀️', previewClass: 'from-amber-100 via-sky-100 to-indigo-100' },
   { id: 'blueprint', name: 'Kỹ thuật & Robotics (Blueprint)', icon: '📐', previewClass: 'from-blue-800 to-indigo-950' },
   { id: 'solar', name: 'Quang học & Thực nghiệm (Vids Lab)', icon: '🧪', previewClass: 'from-teal-800 to-amber-700' },
+  { id: 'notebook', name: 'Sổ tay STEM (Nền giấy, viền mực)', icon: '📒', previewClass: 'from-amber-50 via-orange-50 to-yellow-100' },
 ];
 
 /** The producer's draft of the approved script (Production Workspace). */
@@ -135,6 +139,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const rendering = isRendering || status === 'RENDERING';
   const statusEditable = !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED');
   const lease = useEditLease(script.id, 'composition', statusEditable && Boolean(script.id));
+  // The preview draws the STEM layer the render will draw (chip, opening, summary).
+  const { target: stemTarget } = useStemTarget(script.id, script.currentVersionNo ?? script.version);
+  const stemOverlay = useStemOverlay(script.id, stemTarget?.versionId, script.draftRevision);
   const isLocked = Boolean(
     rendering || loadingComposition || isSyncingDurations || isSubmittingForReview ||
     (statusEditable && !lease.canEdit) ||
@@ -472,6 +479,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               activeLegoPieceId={activeLegoPieceId}
               onSelectLegoPiece={setActiveLegoPieceId}
               disabled={isLocked}
+              stem={stemOverlay ?? null}
             />
 
             {/* BullMQ Render Progress Simulator (Khi bấm Kết Xuất MP4) */}

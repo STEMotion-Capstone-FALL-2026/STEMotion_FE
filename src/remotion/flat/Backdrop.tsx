@@ -393,6 +393,10 @@ const ThemeMotifLayer: React.FC<{ theme: VisualThemeId; palette: AmbiencePalette
     );
   }
 
+  if (theme === 'notebook') {
+    return <NotebookPaper frame={frame} />;
+  }
+
   if (theme === 'solar') {
     return (
       <svg width={W} height={H} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
@@ -421,6 +425,36 @@ const ThemeMotifLayer: React.FC<{ theme: VisualThemeId; palette: AmbiencePalette
   return null;
 };
 
+/**
+ * "Sổ tay STEM": a sheet of warm notebook paper with an ink dot grid and four pastel stickers
+ * outlined in ink at the corners, as in hand-made explainer notebooks. Kept clean on purpose
+ * (no specks, glows or blobs), so diagrams and formulas read clearly when projected in class.
+ */
+export const NotebookPaper: React.FC<{ frame: number }> = ({ frame }) => {
+  const bob = (i: number) => Math.sin(frame * 0.035 + i * 1.7) * 6;
+  // Small at the top, where templates put their header row; larger at the bottom corners,
+  // which captions (bottom centre) and content (64 px margin) leave free.
+  const stickers = [
+    { cx: -4, cy: -8, r: 56, fill: '#ff9f8c' },
+    { cx: W + 2, cy: 4, r: 50, fill: '#b9b4ff' },
+    { cx: 30, cy: H + 16, r: 104, fill: '#ffd84d' },
+    { cx: W - 24, cy: H + 24, r: 124, fill: '#8fe3c8' },
+  ];
+  return (
+    <svg width={W} height={H} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+      <defs>
+        <pattern id="notebook-dots" width="36" height="36" patternUnits="userSpaceOnUse">
+          <circle cx="18" cy="18" r="1.7" fill="#1c1917" fillOpacity="0.13" />
+        </pattern>
+      </defs>
+      <rect width={W} height={H} fill="url(#notebook-dots)" />
+      {stickers.map((s, i) => (
+        <circle key={i} cx={s.cx} cy={s.cy + bob(i)} r={s.r} fill={s.fill} stroke="#1c1917" strokeWidth={4} />
+      ))}
+    </svg>
+  );
+};
+
 export const Backdrop: React.FC<{
   ambience: FlatAmbience;
   detail?: FlatDetail;
@@ -435,6 +469,18 @@ export const Backdrop: React.FC<{
   const theme = propTheme ?? contextTheme;
   const palette = paletteFor(ambience, hueShift, theme);
   const rich = detail === 'rich' || theme !== 'default';
+  if (theme === 'notebook') {
+    return (
+      <AbsoluteFill
+        style={{
+          background: `radial-gradient(ellipse at 50% 40%, ${palette.sky[0]} 0%, ${palette.sky[1]} 65%, ${palette.sky[2]} 100%)`,
+          overflow: 'hidden',
+        }}
+      >
+        <ThemeMotifLayer theme={theme} palette={palette} />
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill
       style={{

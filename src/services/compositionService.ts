@@ -22,11 +22,17 @@ export interface Composition {
   visualTheme?: string | null;
 }
 
+/**
+ * Themes a backend from before V29 does not accept, with the theme it stores instead. Saves send
+ * the real theme; only when the backend refuses it (INVALID_VISUAL_THEME) does the draft fall back
+ * to this map and remember the real choice in the browser, so the preview keeps it.
+ */
 const EXT_THEME_FALLBACK: Record<string, string> = {
   chalkboard: 'academic',
   daylight: 'sunset',
   blueprint: 'cyber',
   solar: 'emerald',
+  notebook: 'sunset',
 };
 
 const extThemeStorageKey = (projectId: string) => `stemotion_ext_theme_${projectId}`;
@@ -65,15 +71,20 @@ export const compositionService = {
 
   /** Fails with 409 when someone saved a newer revision first. */
   async save(projectId: string, baseRevision: number, scenes: SceneData[], visualTheme?: string | null): Promise<Composition> {
-    rememberExtendedTheme(projectId, visualTheme);
-    const isExtended = Boolean(visualTheme && EXT_THEME_FALLBACK[visualTheme]);
-    const wireTheme = isExtended && visualTheme ? EXT_THEME_FALLBACK[visualTheme] : (visualTheme ?? undefined);
-    const saved = await apiClient.put<Composition>(`/scripts/${projectId}/composition`, {
-      baseRevision,
-      scenes,
-      visualTheme: wireTheme,
-    });
-    return isExtended && visualTheme ? { ...saved, visualTheme } : saved;
+    const put = (theme?: string | null) =>
+      apiClient.put<Composition>(`/scripts/${projectId}/composition`, { baseRevision, scenes, visualTheme: theme ?? undefined });
+    try {
+      const saved = await put(visualTheme);
+      // The backend keeps the real theme now, so no browser-side override is needed any more.
+      rememberExtendedTheme(projectId, 'default');
+      return saved;
+    } catch (error) {
+      const fallback = visualTheme ? EXT_THEME_FALLBACK[visualTheme] : undefined;
+      if (!(error instanceof ApiError) || error.code !== 'INVALID_VISUAL_THEME' || !fallback) throw error;
+      rememberExtendedTheme(projectId, visualTheme);
+      const saved = await put(fallback);
+      return { ...saved, visualTheme };
+    }
   },
 };
 
