@@ -468,8 +468,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         />
 
         {/* Cột 2: LIVE REMOTION PLAYER (Chạy Animation, KaTeX thật) */}
-        <main className="order-first lg:order-none flex-1 min-h-0 bg-slate-900 p-4 md:p-6 overflow-y-auto custom-scrollbar flex flex-col justify-start">
-          <div className="w-full max-w-3xl mx-auto space-y-4 pb-8">
+        <main className="order-first lg:order-none flex-1 min-h-0 bg-slate-900 p-3 md:p-5 overflow-y-auto custom-scrollbar-dark flex flex-col justify-start">
+          <div className="w-full max-w-5xl mx-auto space-y-4 pb-6">
             <RemotionPlayerWrapper
               script={script}
               originalScenes={originalScenes}

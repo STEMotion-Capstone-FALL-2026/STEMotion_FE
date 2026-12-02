@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Plus,
   ChevronUp,
@@ -47,6 +47,19 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
   const [inlineTitleValue, setInlineTitleValue] = useState<string>('');
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const didMountRef = useRef(false);
+
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    const listEl = listRef.current;
+    if (!listEl || !activeSceneId) return;
+    const activeCard = listEl.querySelector<HTMLElement>(`[data-scene-card-id="${activeSceneId.replace(/"/g, '\\"')}"]`);
+    activeCard?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [activeSceneId]);
 
   const handleStartEditTitle = (e: React.MouseEvent, sceneId: string, currentTitle: string) => {
     e.stopPropagation();
@@ -84,7 +97,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
         )}
       </div>
 
-      <div className="space-y-2 flex-1 overflow-y-auto custom-scrollbar pr-1">
+      <div ref={listRef} className="space-y-2 flex-1 overflow-y-auto custom-scrollbar pr-1">
         {scenes.map((sc, idx) => {
           const isActive = sc.id === activeSceneId;
           const isEditingTitle = editingSceneTitleId === sc.id;
@@ -94,6 +107,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
           return (
             <div
               key={sc.id}
+              data-scene-card-id={sc.id}
               draggable={!disabled && !isEditingTitle}
               onDragStart={(e) => {
                 if (disabled) return;
@@ -131,8 +145,8 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
               }`}
             >
               {/* Top Header of Card: Index, Reorder arrows, Duration select, Duplicate & Delete */}
-              <div className="flex items-center justify-between mb-1.5 text-xs">
-                <div className="flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-1 mb-1.5 text-xs">
+                <div className="flex items-center gap-1 shrink-0">
                   {!disabled && (
                     <span
                       className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5"
@@ -146,7 +160,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                       isActive ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
                     }`}
                   >
-                    0{idx + 1}
+                    {String(idx + 1).padStart(2, '0')}
                   </span>
 
                   {/* Reorder Up / Down */}
@@ -180,7 +194,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5 shrink-0">
                   {/* Sửa Thời Lượng Nhanh (Duration) */}
                   {(() => {
                     const currentSec = Math.round((sc.durationInFrames || 150) / 30);
@@ -194,13 +208,13 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                           onChangeDuration(sc.id, parseInt(e.target.value));
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        className={`text-[10px] font-mono font-bold text-slate-600 bg-white border border-slate-200 rounded px-1.5 py-0.5 shadow-2xs ${
+                        className={`text-[10px] font-mono font-bold text-slate-600 bg-white border border-slate-200 rounded px-1 py-0.5 shadow-2xs ${
                           disabled ? 'cursor-not-allowed opacity-75' : 'hover:border-indigo-400 cursor-pointer focus:outline-none'
                         }`}
                         title={disabled ? 'Bản dựng đang khóa' : 'Thời lượng phân cảnh'}
                       >
                         {!standardOptions.includes(currentSec) && (
-                          <option value={currentSec}>{currentSec}s (Hiện tại)</option>
+                          <option value={currentSec}>{currentSec}s</option>
                         )}
                         {standardOptions.map((opt) => (
                           <option key={opt} value={opt}>
@@ -290,13 +304,13 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
               )}
 
               {/* Loại template và chỉ dẫn */}
-              <div className="flex items-center justify-between mt-1.5 pt-1 border-t border-slate-100/80">
-                <span className="text-[10px] font-mono text-indigo-600 font-bold">
+              <div className="flex items-center justify-between gap-2 mt-1.5 pt-1 border-t border-slate-100/80 min-w-0">
+                <span className="text-[10px] font-mono text-indigo-600 font-bold truncate min-w-0" title={sc.type}>
                   {sc.type}
                 </span>
                 {isActive && (
-                  <span className="text-[9px] text-indigo-500 font-semibold animate-pulse">
-                    Sửa chi tiết ở cột phải ➔
+                  <span className="text-[9px] text-indigo-600 bg-indigo-100/80 px-1.5 py-0.5 rounded font-semibold shrink-0 whitespace-nowrap">
+                    Đang sửa ➔
                   </span>
                 )}
               </div>

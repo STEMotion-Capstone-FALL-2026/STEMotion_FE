@@ -94,11 +94,14 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
 
   return (
     <aside className="w-80 bg-white border-l border-slate-200 p-4 overflow-y-auto custom-scrollbar text-xs h-full min-h-0 shrink-0">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-        <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
-          Live Props Inspector
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4">
+        <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] whitespace-nowrap shrink-0">
+          Props Inspector
         </span>
-        <span className="px-2 py-0.5 rounded bg-blue-100 text-brand-700 font-mono text-[10px] font-bold">
+        <span
+          className="px-2 py-0.5 rounded bg-blue-100 text-brand-700 font-mono text-[10px] font-bold truncate min-w-0"
+          title={selectedScene.type}
+        >
           {selectedScene.type}
         </span>
       </div>
