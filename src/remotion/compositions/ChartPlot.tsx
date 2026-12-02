@@ -3,10 +3,15 @@ import type { DataChartProps } from '../../types/stem';
 import { LegoBlock, useLegoScene } from '../lego/LegoBlock';
 import { sceneBeat } from './sceneBeat';
 
-type PlotProps = Pick<DataChartProps, 'chartType' | 'dataPoints' | 'durationInFrames'> & { frame: number };
+type PlotProps = Pick<DataChartProps, 'chartType' | 'dataPoints' | 'durationInFrames'> & {
+  frame: number;
+  baseSize?: number;
+};
 
-export function ChartPlot({ chartType, dataPoints, frame, durationInFrames }: PlotProps) {
+export function ChartPlot({ chartType, dataPoints, frame, durationInFrames, baseSize = 30 }: PlotProps) {
   const { componentLayouts } = useLegoScene();
+  const labelFontSize = Math.max(12, Math.round(baseSize * 0.45));
+  const valueOffset = Math.max(19, labelFontSize + 6);
   const width = 800;
   const height = 240;
   if (dataPoints.length === 0) return null;
@@ -55,9 +60,9 @@ export function ChartPlot({ chartType, dataPoints, frame, durationInFrames }: Pl
                 opacity: point.progress, background: point.color || '#34d399',
               }} />
               <div className="absolute w-full text-emerald-300" style={{
-                top: mark - 19, opacity: point.progress, fontSize: 'var(--lego-font-size, 13px)',
+                top: mark - valueOffset, opacity: point.progress, fontSize: `var(--lego-font-size, ${labelFontSize}px)`,
               }}>{point.value}</div>
-              <div className="absolute bottom-0 w-full truncate text-slate-300" style={{ fontSize: 'var(--lego-font-size, 13px)' }}>{point.label}</div>
+              <div className="absolute bottom-0 w-full truncate text-slate-300" style={{ fontSize: `var(--lego-font-size, ${labelFontSize}px)` }}>{point.label}</div>
             </LegoBlock>
           </foreignObject>
         );

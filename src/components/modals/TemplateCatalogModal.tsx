@@ -1,8 +1,51 @@
 import { useDialog } from '../../hooks/useDialog';
-import React, { useState } from 'react';
-import { Library, X, Plus } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Library, X, Plus, Loader2, Sparkles } from 'lucide-react';
 import { SceneData } from '../../types/stem';
 import { STEM_TEMPLATES_CATALOG } from '../../constants/templatesCatalog';
+import { adminService, type AdminTemplateDto } from '../../services/adminService';
+
+const VALID_SCENE_TYPES = new Set<string>(STEM_TEMPLATES_CATALOG.map((t) => t.type));
+
+interface CatalogCardItem {
+  key: string;
+  type: SceneData['type'];
+  title: string;
+  description: string;
+  category: string;
+  subject: string;
+  badge: string;
+  bgBadge: string;
+  duration: string;
+  isCustom?: boolean;
+}
+
+const CATEGORY_LABELS: Record<string, string> = {
+  Math: 'Toán Học',
+  Physics: 'Vật Lý',
+  Chemistry: 'Hóa Học',
+  Biology: 'Sinh Học',
+  ComputerScience: 'Tin Học',
+  ALL: 'Đa môn STEM',
+};
+
+function mapAdminTemplateToCard(dto: AdminTemplateDto): CatalogCardItem | null {
+  const rawType = (dto.previewUrl || '').trim();
+  if (!rawType || !VALID_SCENE_TYPES.has(rawType)) return null;
+  const fallback = STEM_TEMPLATES_CATALOG.find((t) => t.type === rawType);
+  return {
+    key: `custom-${dto.id}`,
+    type: rawType as SceneData['type'],
+    title: dto.name,
+    description: fallback?.description || `Mẫu phân cảnh ${rawType} do Admin cấu hình cho tổ chức.`,
+    category: dto.category || fallback?.category || 'ALL',
+    subject: CATEGORY_LABELS[dto.category] || dto.category || fallback?.subject || 'STEM',
+    badge: `Mẫu Admin · ${rawType}`,
+    bgBadge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    duration: fallback?.duration || '15s',
+    isCustom: true,
+  };
+}
 
 interface TemplateCatalogModalProps {
   isOpen: boolean;
@@ -18,8 +61,51 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
   const [templateCatalogFilter, setTemplateCatalogFilter] = useState<
     'ALL' | 'Math' | 'Physics' | 'Chemistry' | 'Biology' | 'ComputerScience'
   >('ALL');
+  const [customTemplates, setCustomTemplates] = useState<CatalogCardItem[]>([]);
+  const [loadingCustom, setLoadingCustom] = useState(false);
 
   const dialog = useDialog(isOpen, 'Kho mẫu phân cảnh', onClose, false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setLoadingCustom(true);
+    adminService
+      .getAdminTemplates(true)
+      .then((rows) => {
+        if (!active || !Array.isArray(rows)) return;
+        const mapped = rows
+          .filter((r) => r.isActive !== false)
+          .map(mapAdminTemplateToCard)
+          .filter((item): item is CatalogCardItem => item !== null);
+        setCustomTemplates(mapped);
+      })
+      .catch(() => {
+        if (active) setCustomTemplates([]);
+      })
+      .finally(() => {
+        if (active) setLoadingCustom(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+  const allTemplates = useMemo<CatalogCardItem[]>(() => {
+    const builtIn: CatalogCardItem[] = STEM_TEMPLATES_CATALOG.map((t) => ({
+      key: `builtin-${t.type}`,
+      type: t.type,
+      title: t.title,
+      description: t.description,
+      category: t.category,
+      subject: t.subject,
+      badge: t.badge,
+      bgBadge: t.bgBadge,
+      duration: t.duration,
+      isCustom: false,
+    }));
+    return [...customTemplates, ...builtIn];
+  }, [customTemplates]);
 
   if (!isOpen) return null;
 
@@ -33,11 +119,21 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
               <Library className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 flex-wrap">
                 <span>Kho Template Phân Cảnh STEMotion 4.0</span>
                 <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-mono font-bold">
-                  10 Mẫu Phân Cảnh STEM
+                  {allTemplates.length} Mẫu Phân Cảnh STEM
                 </span>
+                {customTemplates.length > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                    <Sparkles className="w-3 h-3" /> +{customTemplates.length} mẫu tổ chức
+                  </span>
+                )}
+                {loadingCustom && (
+                  <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
+                    <Loader2 className="w-3 h-3 animate-spin" /> Đang đồng bộ kho mẫu…
+                  </span>
+                )}
               </h3>
               <p className="text-[11px] text-slate-500">
                 Kho mẫu hoạt họa video Remotion trực quan hóa kiến thức chuyên sâu cho 5 môn học STEM
@@ -55,7 +151,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
         {/* Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 border-b border-slate-100">
           {[
-            { id: 'ALL', label: 'Tất Cả (10)' },
+            { id: 'ALL', label: `Tất Cả (${allTemplates.length})` },
             { id: 'Math', label: 'Toán Học' },
             { id: 'Physics', label: 'Vật Lý' },
             { id: 'Chemistry', label: 'Hóa Học' },
@@ -78,7 +174,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
 
         {/* Template Grid List */}
         <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {STEM_TEMPLATES_CATALOG
+          {allTemplates
             .filter(
               (tpl) =>
                 templateCatalogFilter === 'ALL' ||
@@ -87,7 +183,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
             )
             .map((tpl) => (
               <div
-                key={tpl.type}
+                key={tpl.key}
                 className="border border-slate-200 rounded-xl p-3.5 hover:border-brand-500 hover:shadow-md transition-all flex flex-col justify-between group bg-white"
               >
                 <div>

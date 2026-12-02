@@ -83,6 +83,31 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
 
   const filteredClips = clips; // Server filters before paging and counts the same predicate.
   const changeFilter = (key: keyof LibraryQuery,value: string) => {setPage(0);setQuery(old=>({...old,[key]:value}));};
+  const hasActiveFilters = Boolean(
+    searchQuery || selectedSubject || Object.values(query).some((v) => v !== '' && v != null)
+  );
+  const resetAllFilters = () => {
+    setPage(0);
+    setSearchQuery('');
+    setSelectedSubject('');
+    setQuery({});
+  };
+  const EDUCATION_LEVEL_LABELS: Record<string, string> = {
+    PRIMARY: 'Tiểu học (Lớp 1–5)',
+    LOWER_SECONDARY: 'THCS (Lớp 6–9)',
+    UPPER_SECONDARY: 'THPT (Lớp 10–12)',
+  };
+  const GRADE_SUGGESTIONS = Array.from(
+    new Set([
+      ...(facets?.gradeLevels ?? []),
+      'GRADE_1', 'GRADE_2', 'GRADE_3', 'GRADE_4', 'GRADE_5',
+      'GRADE_6', 'GRADE_7', 'GRADE_8', 'GRADE_9',
+      'GRADE_10', 'GRADE_11', 'GRADE_12',
+    ])
+  );
+  const SUBJECT_SUGGESTIONS = Array.from(
+    new Set([...(facets?.subjectIds ?? []), 'Physics', 'Math', 'Chemistry', 'Biology', 'ComputerScience', 'Science', 'Technology'])
+  );
   const openFilters = async () => {
     setAdvanced(v=>!v);const request=++facetRequest.current;
     try {const value=await libraryService.getFilters({...query,q:searchQuery});if(request===facetRequest.current)setFacets(value);} catch(err:any){if(request===facetRequest.current && err?.status !== 404)setLoadError(err.message || 'Không tải được bộ lọc.');}
@@ -175,14 +200,47 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
           </button>
           </div>
         {advanced && <div id="library-stem-filters" className="library-stem-filters mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label>Cấp học<select aria-label="Cấp học" value={query.educationLevel || ''} onChange={e=>changeFilter('educationLevel',e.target.value)}><option value="">Tất cả</option>{(facets?.educationLevels || ['PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY']).map(x=><option key={x}>{x}</option>)}</select></label>
-          <label>Lớp<input aria-label="Lọc theo lớp" value={query.grade || ''} maxLength={128} onChange={e=>changeFilter('grade',e.target.value)}/></label>
-          <label>Môn trong hồ sơ<input aria-label="Môn trong hồ sơ" value={query.subjectId || ''} maxLength={128} onChange={e=>changeFilter('subjectId',e.target.value)}/></label>
-          <label>Yêu cầu cần đạt<input aria-label="Yêu cầu cần đạt" value={query.outcomeId || ''} maxLength={128} onChange={e=>changeFilter('outcomeId',e.target.value)}/></label>
+          <label>Cấp học
+            <select aria-label="Cấp học" value={query.educationLevel || ''} onChange={e=>changeFilter('educationLevel',e.target.value)}>
+              <option value="">Tất cả</option>
+              {(facets?.educationLevels || ['PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY']).map(x=>(
+                <option key={x} value={x}>{EDUCATION_LEVEL_LABELS[x] ?? x}</option>
+              ))}
+            </select>
+          </label>
+          <label>Lớp
+            <input aria-label="Lọc theo lớp" list="library-grade-options" placeholder="Chọn hoặc nhập (VD: GRADE_8)" value={query.grade || ''} maxLength={128} onChange={e=>changeFilter('grade',e.target.value)}/>
+            <datalist id="library-grade-options">
+              {GRADE_SUGGESTIONS.map((g) => <option key={g} value={g} />)}
+            </datalist>
+          </label>
+          <label>Môn trong hồ sơ
+            <input aria-label="Môn trong hồ sơ" list="library-subject-options" placeholder="Chọn hoặc nhập (VD: Physics)" value={query.subjectId || ''} maxLength={128} onChange={e=>changeFilter('subjectId',e.target.value)}/>
+            <datalist id="library-subject-options">
+              {SUBJECT_SUGGESTIONS.map((s) => <option key={s} value={s} />)}
+            </datalist>
+          </label>
+          <label>Yêu cầu cần đạt
+            <input aria-label="Yêu cầu cần đạt" list="library-outcome-options" placeholder="Chọn hoặc nhập mã YCCĐ..." value={query.outcomeId || ''} maxLength={128} onChange={e=>changeFilter('outcomeId',e.target.value)}/>
+            <datalist id="library-outcome-options">
+              {(facets?.outcomeIds ?? []).map((o) => <option key={o} value={o} />)}
+            </datalist>
+          </label>
           <label>Bối cảnh<select aria-label="Bối cảnh học" value={query.usageContext || ''} onChange={e=>changeFilter('usageContext',e.target.value)}><option value="">Tất cả</option><option value="IN_CLASS_SCREEN">Chiếu trong lớp</option><option value="GROUP_PRACTICE">Thực hành nhóm</option></select></label>
           <label>Vai trò bối cảnh<select aria-label="Vai trò bối cảnh" value={query.contextRole || 'PRIMARY'} onChange={e=>changeFilter('contextRole',e.target.value)}><option value="PRIMARY">Chính</option><option value="SECONDARY">Phụ</option><option value="ANY">Bất kỳ</option></select></label>
           <label>Kênh<select aria-label="Kênh sử dụng" value={query.channel || ''} onChange={e=>changeFilter('channel',e.target.value)}><option value="">Tất cả</option><option value="DEPARTMENT_LIBRARY">Kho tổ chuyên môn</option></select></label>
           <label>Hồ sơ<select aria-label="Trạng thái hồ sơ" value={query.verificationStatus || ''} onChange={e=>changeFilter('verificationStatus',e.target.value)}><option value="">Tất cả</option><option value="LEGACY_UNMAPPED">Chưa đối chiếu</option><option value="UNVERIFIED">Chưa thẩm định</option></select></label>
+          {hasActiveFilters && (
+            <div className="sm:col-span-2 lg:col-span-4 flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+            </div>
+          )}
         </div>}
         </section>
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">

@@ -32,7 +32,8 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
     { label: 'Mẫu C', value: 38, color: 'linear-gradient(to top, #10b981, #34d399)' },
   ];
 
-  const maxValue = Math.max(...safeDataPoints.map((d) => d.value || 0), 10);
+  const rawMax = Math.max(...safeDataPoints.map((d) => (Number.isFinite(d.value) ? d.value : 0)), 0);
+  const maxValue = rawMax > 0 ? rawMax : 1;
 
   // Dynamic theme styling for the inner card
   const getThemeClass = () => {
@@ -90,7 +91,7 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
           </div>
 
           {motionVersion === 1 && (chartType === 'line' || safeDataPoints.some(point => point.value < 0)) ? (
-            <ChartPlot chartType={chartType} dataPoints={safeDataPoints} frame={frame} durationInFrames={durationInFrames} />
+            <ChartPlot chartType={chartType} dataPoints={safeDataPoints} frame={frame} durationInFrames={durationInFrames} baseSize={baseSize} />
           ) : (
           <div className="h-72 flex items-end justify-around gap-6 border-b border-l border-slate-700 p-4">
             {safeDataPoints.map((point, idx) => {

@@ -1,14 +1,23 @@
 import React, { useState } from 'react';
 import { Lightbulb, X } from 'lucide-react';
 import { collabService, Proposal } from '../../services/collabService';
+import { EDUCATION_LEVELS } from '../../lib/stemCurriculum';
 
 const SUBJECTS: { value: string; label: string }[] = [
-  { value: 'Physics', label: 'Vật lí' },
+  { value: 'Physics', label: 'Vật lí / KHTN' },
   { value: 'Chemistry', label: 'Hoá học' },
   { value: 'Biology', label: 'Sinh học' },
   { value: 'Math', label: 'Toán' },
-  { value: 'ComputerScience', label: 'Tin học' },
+  { value: 'ComputerScience', label: 'Tin học & Công nghệ' },
 ];
+
+const GRADE_GROUPS = EDUCATION_LEVELS.map((level) => ({
+  label: `${level.label} — ${level.referenceNote.split('·')[1]?.trim() || level.referenceNote}`,
+  options: level.grades.map((gradeLabel) => {
+    const num = gradeLabel.replace(/\D+/g, '');
+    return { value: `GRADE_${num}`, label: `${gradeLabel} (GRADE_${num})` };
+  }),
+}));
 
 interface Props {
   isOpen: boolean;
@@ -72,9 +81,24 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
             </select>
           </label>
           <label className="block space-y-1">
-            <span className="font-bold text-slate-700">Khối lớp (không bắt buộc)</span>
-            <input value={gradeLevel} onChange={e => setGradeLevel(e.target.value)} maxLength={32}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="Ví dụ: GRADE_8" />
+            <span className="font-bold text-slate-700">Khối lớp CT GDPT 2018 (không bắt buộc)</span>
+            <select
+              aria-label="Khối lớp"
+              value={gradeLevel}
+              onChange={(e) => setGradeLevel(e.target.value)}
+              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
+            >
+              <option value="">-- Chưa chọn khối lớp --</option>
+              {GRADE_GROUPS.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
           </label>
         </fieldset>
         {error && <p role="alert" className="text-rose-700 bg-rose-50 p-2 rounded">{error}</p>}

@@ -1,5 +1,5 @@
 import { countNarrationWords } from '../../../utils/narration';
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
@@ -21,14 +21,18 @@ import {
   Download,
   Palette,
   Clock,
+  Volume2,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
 import { renderService, RenderHistoryEntry, reviewService } from '../../../services';
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
 import { SceneListColumn } from './SceneListColumn';
 import { StemReadOnlySummary } from '../../stem/StemReadOnlySummary';
+import { useStemTarget } from '../../stem/useStemTarget';
+import { useStemOverlay } from '../../stem/useStemOverlay';
 import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../../services/stemClient';
 import { SceneInspector } from './SceneInspector';
+import { useTtsPreview } from './useTtsPreview';
 
 export type VisualTheme =
   | 'default'
@@ -39,7 +43,8 @@ export type VisualTheme =
   | 'chalkboard'
   | 'daylight'
   | 'blueprint'
-  | 'solar';
+  | 'solar'
+  | 'notebook';
 
 export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previewClass: string }[] = [
   { id: 'default', name: 'Hiện đại (Indigo)', icon: '✨', previewClass: 'from-indigo-600 to-purple-700' },
@@ -51,6 +56,7 @@ export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previ
   { id: 'daylight', name: 'Canva Pastel Sáng (Bài giảng)', icon: '☀️', previewClass: 'from-amber-100 via-sky-100 to-indigo-100' },
   { id: 'blueprint', name: 'Kỹ thuật & Robotics (Blueprint)', icon: '📐', previewClass: 'from-blue-800 to-indigo-950' },
   { id: 'solar', name: 'Quang học & Thực nghiệm (Vids Lab)', icon: '🧪', previewClass: 'from-teal-800 to-amber-700' },
+  { id: 'notebook', name: 'Sổ tay STEM (Nền giấy, viền mực)', icon: '📒', previewClass: 'from-amber-50 via-orange-50 to-yellow-100' },
 ];
 
 /** The producer's draft of the approved script (Production Workspace). */
@@ -135,6 +141,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const rendering = isRendering || status === 'RENDERING';
   const statusEditable = !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED');
   const lease = useEditLease(script.id, 'composition', statusEditable && Boolean(script.id));
+  // The preview draws the STEM layer the render will draw (chip, opening, summary).
+  const { target: stemTarget } = useStemTarget(script.id, script.currentVersionNo ?? script.version);
+  const stemOverlay = useStemOverlay(script.id, stemTarget?.versionId, script.draftRevision);
   const isLocked = Boolean(
     rendering || loadingComposition || isSyncingDurations || isSubmittingForReview ||
     (statusEditable && !lease.canEdit) ||
@@ -172,6 +181,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const activeProject = React.useRef(script.id);
   activeProject.current = script.id;
   const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
+  const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
   const [historyRejectNote, setHistoryRejectNote] = useState<string | null>(null);
 
   useEffect(() => {
@@ -198,6 +208,21 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   }, [script.id, script.videoStatus]);
 
   const selectedTheme = script.visualTheme ?? 'default';
+
+  const ttsPreview = useTtsPreview(script.id, script.scenes, showToast);
+
+  const previewScript = useMemo<STEMScript>(() => {
+    const hasAnyPreview = Object.keys(ttsPreview.previewAudioBySceneId).length > 0;
+    if (!hasAnyPreview) return script;
+    return {
+      ...script,
+      scenes: script.scenes.map((sc) => {
+        const previewUrl = ttsPreview.previewAudioBySceneId[sc.id];
+        if (!previewUrl || sc.narrationAudioUrl) return sc;
+        return { ...sc, narrationAudioUrl: previewUrl };
+      }),
+    };
+  }, [script, ttsPreview.previewAudioBySceneId]);
 
   const handleSelectTheme = (themeId: VisualTheme) => {
     if (isLocked) {
@@ -243,6 +268,24 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       showToast?.(err.message || 'Không thể thử lại job render.', 'warn');
     } finally {
       setRetryingJobId(null);
+    }
+  });
+
+  const handleCancelJob = retryActions.wrap(async (jobId: string) => {
+    const projectId = script.id;
+    setCancellingJobId(jobId);
+    try {
+      await renderService.cancelRender(jobId);
+      if (activeProject.current !== projectId) return;
+      showToast?.('Đã hủy tiến trình kết xuất video.', 'info');
+      try {
+        const jobs = await renderService.getHistory(projectId);
+        if (activeProject.current === projectId) setHistoryJobs(jobs);
+      } catch { setHistoryError('Đã gửi lệnh hủy nhưng chưa tải lại được danh sách. Hãy tải lại lịch sử.'); }
+    } catch (err: any) {
+      showToast?.(err.message || 'Không thể hủy job render này.', 'warn');
+    } finally {
+      setCancellingJobId(null);
     }
   });
 
@@ -350,6 +393,36 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             {isSyncingDurations ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
               : <Sparkles className={`w-3.5 h-3.5 ${isLocked ? 'text-slate-400' : 'text-amber-600'}`} />}
             <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Khớp giọng đọc'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={ttsPreview.isPreloadingAll || ttsPreview.narrationSceneCount === 0}
+            aria-busy={ttsPreview.isPreloadingAll}
+            onClick={() => void ttsPreview.preloadAllScenes()}
+            className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 shadow-xs transition-colors ${
+              ttsPreview.isPreloadingAll || ttsPreview.narrationSceneCount === 0
+                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                : ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount && ttsPreview.narrationSceneCount > 0
+                  ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200 cursor-pointer'
+                  : 'bg-sky-50 text-sky-800 hover:bg-sky-100 border-sky-200 cursor-pointer'
+            }`}
+            title="Tải giọng đọc TTS thật từ máy chủ Render vào trình phát xem trước (đồng bộ với video kết xuất)"
+          >
+            {ttsPreview.isPreloadingAll ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {ttsPreview.isPreloadingAll
+                ? 'Đang tải giọng đọc…'
+                : ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount && ttsPreview.narrationSceneCount > 0
+                  ? `Giọng TTS (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
+                  : ttsPreview.readyAudioCount > 0
+                    ? `Tải giọng TTS (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
+                    : 'Tải giọng đọc thật'}
+            </span>
           </button>
           {onSubmitForReview && (
             <button
@@ -461,10 +534,10 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         />
 
         {/* Cột 2: LIVE REMOTION PLAYER (Chạy Animation, KaTeX thật) */}
-        <main className="order-first lg:order-none flex-1 min-h-0 bg-slate-900 p-4 md:p-6 overflow-y-auto custom-scrollbar flex flex-col justify-start">
-          <div className="w-full max-w-3xl mx-auto space-y-4 pb-8">
+        <main className="order-first lg:order-none flex-1 min-h-0 bg-slate-900 p-3 md:p-5 overflow-y-auto custom-scrollbar-dark flex flex-col justify-start">
+          <div className="w-full max-w-5xl mx-auto space-y-4 pb-6">
             <RemotionPlayerWrapper
-              script={script}
+              script={previewScript}
               originalScenes={originalScenes}
               activeSceneId={selectedScene.id}
               onSceneChange={(id) => setActiveSceneId(id)}
@@ -472,6 +545,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               activeLegoPieceId={activeLegoPieceId}
               onSelectLegoPiece={setActiveLegoPieceId}
               disabled={isLocked}
+              stem={stemOverlay ?? null}
             />
 
             {/* BullMQ Render Progress Simulator (Khi bấm Kết Xuất MP4) */}
@@ -503,6 +577,12 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           activeLegoPieceId={activeLegoPieceId}
           onSelectLegoPiece={setActiveLegoPieceId}
           disabled={isLocked}
+          onSpeakScene={ttsPreview.speakScene}
+          isSpeakingScene={ttsPreview.speakingSceneId === selectedScene.id}
+          isLoadingTts={ttsPreview.loadingSceneId === selectedScene.id}
+          hasServerTtsAudio={Boolean(
+            selectedScene.narrationAudioUrl || ttsPreview.previewAudioBySceneId[selectedScene.id]
+          )}
         />
       </div>
 
@@ -540,6 +620,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                     const isFailed = job.status === 'FAILED';
                     const isCompleted = job.status === 'COMPLETED';
                     const isProcessing = job.status === 'PROCESSING' || job.status === 'RENDERING';
+                    const isCancellable = isProcessing || job.status === 'QUEUED' || job.status === 'PENDING';
                     return (
                       <div
                         key={job.jobId || idx}
@@ -592,6 +673,22 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                               <Download className="w-3.5 h-3.5" />
                               <span>Tải MP4</span>
                             </a>
+                          )}
+                          {isCancellable && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCancelJob(job.jobId)}
+                              disabled={cancellingJobId === job.jobId}
+                              className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs cursor-pointer"
+                              title="Hủy tiến trình kết xuất đang chờ hoặc đang chạy"
+                            >
+                              {cancellingJobId === job.jobId ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <X className="w-3.5 h-3.5" />
+                              )}
+                              <span>{cancellingJobId === job.jobId ? 'Đang hủy…' : 'Hủy'}</span>
+                            </button>
                           )}
                           {isFailed && (
                             <button

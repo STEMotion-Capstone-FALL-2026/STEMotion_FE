@@ -20,6 +20,8 @@ import { CinematicScene } from '../director/CinematicScene';
 import { SceneSeedContext, VideoSeedContext } from '../flat/variation';
 import { LegoSceneProvider } from '../lego/LegoBlock';
 import { CaptionTrack } from '../captions/CaptionTrack';
+import { StemLayer, StemStage } from '../stem/StemLayer';
+import { readStemOverlay } from '../stem/stemOverlay';
 
 const renderRawSceneComponent = (scene: SceneData) => {
   if (scene.visualPlan) return <CinematicScene plan={scene.visualPlan} />;
@@ -119,6 +121,7 @@ export class SceneErrorBoundary extends React.Component<
 
 export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
   const scenes = script?.scenes || [];
+  const stem = React.useMemo(() => readStemOverlay(script?.stem), [script?.stem]);
   const rawWorkspaceId = script?.workspaceId || '';
   const presetTheme = (scenes[0] as any)?.visualThemePreset as string | undefined;
   const effectiveTheme = presetTheme || script?.visualTheme;
@@ -133,7 +136,7 @@ export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
     // vary their camera move and composition side (flat/variation.ts).
     <VideoSeedContext.Provider value={videoSeed}>
     <Series>
-      {scenes.map((scene) => {
+      {scenes.map((scene, index) => {
         const narrationUrl = (scene as SceneData & { narrationAudioUrl?: string }).narrationAudioUrl;
 
         return (
@@ -142,8 +145,25 @@ export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
             durationInFrames={scene.durationInFrames || 150}
           >
             <SceneErrorBoundary scene={scene}>
-              <SceneSeedContext.Provider value={scene.id}>{renderSceneComponent(scene)}</SceneSeedContext.Provider>
+              <StemStage
+                overlay={stem}
+                durationInFrames={scene.durationInFrames || 150}
+                isFirst={index === 0}
+                isLast={index === scenes.length - 1}
+              >
+                <SceneSeedContext.Provider value={scene.id}>{renderSceneComponent(scene)}</SceneSeedContext.Provider>
+              </StemStage>
               {narrationUrl && <SafeAudio src={narrationUrl} />}
+              {/* STEM chip on every scene, STEM opening on the first, STEM summary on the last. */}
+              <StemLayer
+                overlay={stem}
+                sceneId={scene.id}
+                durationInFrames={scene.durationInFrames || 150}
+                isFirst={index === 0}
+                isLast={index === scenes.length - 1}
+                gradeLevel={script?.gradeLevel}
+                subject={script?.subject}
+              />
               {/* Word-timed captions, present when the worker aligned this scene with Whisper. */}
               <CaptionTrack words={scene.captionWords} />
             </SceneErrorBoundary>
