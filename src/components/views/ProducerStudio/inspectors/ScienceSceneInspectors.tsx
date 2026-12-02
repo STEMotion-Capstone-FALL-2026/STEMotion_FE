@@ -120,11 +120,20 @@ export const GeometrySpaceInspector: React.FC<{
   );
 };
 
+const DIAGRAM_SVG_OPTIONS: { value: NonNullable<DiagramExplainerProps['svgType']>; label: string }[] = [
+  { value: 'pendulum', label: 'Con lắc đơn (Pendulum)' },
+  { value: 'circuit', label: 'Mạch điện kín (Circuit)' },
+  { value: 'atom', label: 'Mô hình nguyên tử (Atom)' },
+  { value: 'cell', label: 'Mô hình tế bào (Cell)' },
+];
+
 export const DiagramExplainerInspector: React.FC<{
   scene: DiagramExplainerProps;
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
 }> = ({ scene, updateSceneProperty }) => {
   const labels = scene.labels || [];
+  const activeSvgType: NonNullable<DiagramExplainerProps['svgType']> =
+    scene.motionVersion === 1 ? (scene.svgType || 'pendulum') : 'pendulum';
   const updateDiagramLabel = (index: number, patch: Partial<DiagramExplainerProps['labels'][number]>) =>
     updateSceneProperty((s) =>
       s.type === 'DIAGRAM_EXPLAINER'
@@ -138,6 +147,26 @@ export const DiagramExplainerInspector: React.FC<{
         <Layers className="w-3.5 h-3.5 text-purple-600" />
         <span>Thông Số Sơ Đồ & Các Nhãn Chú Thích:</span>
       </span>
+
+      <div>
+        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Loại Mô Hình Sơ Đồ (SVG):</span>
+        <select
+          value={activeSvgType}
+          onChange={(e) => {
+            const svgType = e.target.value as NonNullable<DiagramExplainerProps['svgType']>;
+            updateSceneProperty((s) =>
+              s.type === 'DIAGRAM_EXPLAINER' ? { ...s, svgType, motionVersion: 1 } : s
+            );
+          }}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium cursor-pointer"
+        >
+          {DIAGRAM_SVG_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <div>
         <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Tiêu Đề Sơ Đồ:</span>
