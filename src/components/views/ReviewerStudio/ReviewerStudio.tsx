@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { STEMScript, SceneData, FeedbackComment, StemAssessment, StemChangeTarget } from '../../../types/stem';
 import { useStemTarget } from '../../stem/useStemTarget';
+import { useStemOverlay } from '../../stem/useStemOverlay';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
 import { stemMutationKey, hasActiveReviewerSeat } from '../../../services/stemClient';
 import { StemRubricPanel } from '../../stem/StemRubricPanel';
@@ -381,6 +382,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   const [isReviewerActive,setIsReviewerActive]=useState(false);
   const [isStrictMode, setIsStrictMode] = useState(false);
   const {target:stemTarget,error:stemTargetError}=useStemTarget(script.id,script.currentVersionNo??script.version);
+  const stemOverlay=useStemOverlay(script.id,stemTarget?.versionId,script.draftRevision);
   const isStemUnavailable = Boolean((stemTargetError as any)?.status === 404);
   const [stemDecisionError,setStemDecisionError]=useState<unknown>(null);
   const [attachAssessment,setAttachAssessment]=useState(false);
@@ -1289,6 +1291,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   seekTimestampSec={seekTimestampSec}
                   onSeekHandled={clearSeek}
                   onFrameUpdate={(_f, s) => setCurrentSec(s)}
+                  stem={stemOverlay ?? null}
                 />
               ) : !compositionError ? (
                 <p role="status" className="text-sm text-slate-400">Đang chuẩn bị bản dựng Producer…</p>

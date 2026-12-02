@@ -336,6 +336,33 @@ export interface STEMScript {
   targetAudience?: string;
   sceneCount?: number;
   ownerName?: string;
+  /** STEM brief text drawn over the video (remotion/stem/StemLayer); absent for clips without a brief. */
+  stem?: StemVideoOverlay | null;
+}
+
+export type StemComponent = 'S' | 'T' | 'E' | 'M';
+
+export interface StemVideoPart {
+  component: StemComponent;
+  explanation: string | null;
+}
+
+/**
+ * The learner-facing part of a STEM brief that a clip shows on screen. The BE builds it for
+ * renders (StemVideoOverlay.java) and remotion/stem/stemOverlay.ts builds the same shape for
+ * the studio preview.
+ */
+export interface StemVideoOverlay {
+  v: 1;
+  context: string | null;
+  scope: string | null;
+  objectives: string[];
+  /** One entry per component the brief claims, in S-T-E-M order. */
+  contributions: StemVideoPart[];
+  task: { action: string | null; materials: string | null; safety: string | null } | null;
+  safety: string | null;
+  /** Scene id to the components the brief's evidence ties to that scene. */
+  scenes: Record<string, StemVideoPart[]>;
 }
 
 export interface FeedbackComment {
