@@ -1,5 +1,5 @@
-import React from 'react';
-import { Layers, Plus, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Calculator, Layers, Plus, Trash2 } from 'lucide-react';
 import type {
   ChemicalReactionProps,
   DiagramExplainerProps,
@@ -54,21 +54,109 @@ export const ChemicalReactionInspector: React.FC<{
   </div>
 );
 
+const GEOMETRY_SHAPE_OPTIONS: {
+  value: GeometrySpaceProps['shapeType'];
+  label: string;
+  dimLabels: { a: string; b: string; c: string; autoBtn: string; autoTitle: string };
+}[] = [
+  {
+    value: 'pythagoras_triangle',
+    label: 'Tam giác vuông Pytago',
+    dimLabels: { a: 'Cạnh a:', b: 'Cạnh b:', c: 'Cạnh huyền c:', autoBtn: 'Tính c', autoTitle: 'Tự tính cạnh huyền c = √(a² + b²)' },
+  },
+  {
+    value: 'cone_3d',
+    label: 'Hình nón tròn xoay 3D',
+    dimLabels: { a: 'Bán kính r:', b: 'Chiều cao h:', c: 'Đường sinh l:', autoBtn: 'Tính l', autoTitle: 'Tự tính đường sinh l = √(r² + h²)' },
+  },
+  {
+    value: 'circle_trig',
+    label: 'Đường tròn lượng giác',
+    dimLabels: { a: 'Trục cos (a):', b: 'Trục sin (b):', c: 'Bán kính R:', autoBtn: 'Tính R', autoTitle: 'Tự tính bán kính R = √(a² + b²)' },
+  },
+];
+
 export const GeometrySpaceInspector: React.FC<{
   scene: GeometrySpaceProps;
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
 }> = ({ scene, updateSceneProperty }) => {
   const dims = scene.dimensions || { a: 3, b: 4, c: 5 };
+  const activeShape = scene.shapeType || 'pythagoras_triangle';
+  const shapeOption =
+    GEOMETRY_SHAPE_OPTIONS.find((opt) => opt.value === activeShape) || GEOMETRY_SHAPE_OPTIONS[0];
+  const [draftDims, setDraftDims] = useState<Partial<Record<'a' | 'b' | 'c', string>>>({});
+
+  useEffect(() => {
+    setDraftDims({});
+  }, [scene.id]);
+
   const updateDimension = (key: 'a' | 'b' | 'c', value: number) =>
     updateSceneProperty((s) =>
-      s.type === 'GEOMETRY_SPACE' ? { ...s, dimensions: { ...s.dimensions, [key]: value } } : s
+      s.type === 'GEOMETRY_SPACE'
+        ? {
+            ...s,
+            dimensions: {
+              a: s.dimensions?.a ?? 3,
+              b: s.dimensions?.b ?? 4,
+              c: s.dimensions?.c ?? 5,
+              [key]: value,
+            },
+          }
+        : s
     );
+
+  const handleDimChange = (key: 'a' | 'b' | 'c', raw: string) => {
+    if (!/^\d*\.?\d*$/.test(raw)) return;
+    setDraftDims((prev) => ({ ...prev, [key]: raw }));
+    if (raw === '' || raw === '.') return;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      updateDimension(key, parsed);
+    }
+  };
+
+  const handleDimBlur = (key: 'a' | 'b' | 'c') => {
+    setDraftDims((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const handleAutoComputeC = () => {
+    const a = dims.a > 0 ? dims.a : 3;
+    const b = dims.b > 0 ? dims.b : 4;
+    const computedC = Math.round(Math.hypot(a, b) * 100) / 100;
+    updateDimension('c', computedC);
+    setDraftDims((prev) => {
+      const next = { ...prev };
+      delete next.c;
+      return next;
+    });
+  };
 
   return (
     <div className="p-3 bg-cyan-50/70 border border-cyan-200 rounded-xl space-y-2">
       <span className="font-bold text-cyan-950 block text-[11px]">
         Thông Số Hình Học & Định Lý:
       </span>
+      <div>
+        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Loại Mô Hình Hình Học:</span>
+        <select
+          value={activeShape}
+          onChange={(e) => {
+            const shapeType = e.target.value as GeometrySpaceProps['shapeType'];
+            updateSceneProperty((s) => (s.type === 'GEOMETRY_SPACE' ? { ...s, shapeType } : s));
+          }}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium cursor-pointer"
+        >
+          {GEOMETRY_SHAPE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
       <div>
         <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Tên Định Lý:</span>
         <input
@@ -78,33 +166,49 @@ export const GeometrySpaceInspector: React.FC<{
           className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
         />
       </div>
-      <div className="grid grid-cols-3 gap-1.5">
-        <div>
-          <span className="text-[10px] text-slate-600 block">Cạnh a:</span>
-          <input
-            type="number"
-            value={dims.a ?? 3}
-            onChange={(e) => updateDimension('a', Number(e.target.value))}
-            className="w-full p-1 border border-slate-200 rounded text-xs bg-white text-center font-bold"
-          />
+      <div>
+        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Công Thức LaTeX:</span>
+        <input
+          type="text"
+          value={scene.formulaLatex || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, formulaLatex: e.target.value } as SceneData))}
+          placeholder="VD: a^2 + b^2 = c^2"
+          className="w-full p-1.5 border border-cyan-300 rounded text-xs font-mono bg-white text-cyan-900"
+        />
+      </div>
+      <div className="space-y-1">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] text-slate-600 font-bold">Kích thước cạnh (&gt; 0):</span>
+          <button
+            type="button"
+            onClick={handleAutoComputeC}
+            className="px-1.5 py-0.5 rounded bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs cursor-pointer"
+            title={shapeOption.dimLabels.autoTitle}
+          >
+            <Calculator className="w-2.5 h-2.5" />
+            <span>{shapeOption.dimLabels.autoBtn}</span>
+          </button>
         </div>
-        <div>
-          <span className="text-[10px] text-slate-600 block">Cạnh b:</span>
-          <input
-            type="number"
-            value={dims.b ?? 4}
-            onChange={(e) => updateDimension('b', Number(e.target.value))}
-            className="w-full p-1 border border-slate-200 rounded text-xs bg-white text-center font-bold"
-          />
-        </div>
-        <div>
-          <span className="text-[10px] text-slate-600 block">Cạnh huyền c:</span>
-          <input
-            type="number"
-            value={dims.c ?? 5}
-            onChange={(e) => updateDimension('c', Number(e.target.value))}
-            className="w-full p-1 border border-slate-200 rounded text-xs bg-white text-center font-bold"
-          />
+        <div className="grid grid-cols-3 gap-1.5">
+          {(
+            [
+              { key: 'a', label: shapeOption.dimLabels.a, fallback: 3 },
+              { key: 'b', label: shapeOption.dimLabels.b, fallback: 4 },
+              { key: 'c', label: shapeOption.dimLabels.c, fallback: 5 },
+            ] as const
+          ).map(({ key, label, fallback }) => (
+            <div key={key}>
+              <span className="text-[10px] text-slate-600 block">{label}</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={draftDims[key] !== undefined ? draftDims[key] : String(dims[key] ?? fallback)}
+                onChange={(e) => handleDimChange(key, e.target.value)}
+                onBlur={() => handleDimBlur(key)}
+                className="w-full p-1 border border-slate-200 rounded text-xs bg-white text-center font-bold font-mono"
+              />
+            </div>
+          ))}
         </div>
       </div>
       <div>
