@@ -28,6 +28,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
+import { STEM_TEMPLATES_CATALOG } from '../../../constants/templatesCatalog';
 import { AppView, projectService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
 import { renderLatexToString } from '../../../utils/latex';
@@ -432,7 +433,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               className="w-full py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[11px]"
             >
               <Library className="w-3.5 h-3.5 text-brand-600" />
-              <span>+ Kho Template STEM (11)</span>
+              <span>+ Kho Template STEM ({STEM_TEMPLATES_CATALOG.length})</span>
             </button>
             <div className="flex gap-1">
               <button

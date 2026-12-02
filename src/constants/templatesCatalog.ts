@@ -36,6 +36,17 @@ export const STEM_TEMPLATES_CATALOG: STEMTemplateCatalogItem[] = [
     bgBadge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
   },
   {
+    type: 'COMPOSED',
+    title: 'Cảnh Lắp Ghép Tự Do (Composed)',
+    subject: 'Đa Môn STEM',
+    category: 'ALL',
+    badge: 'Lắp Ghép Tự Do',
+    duration: '8 giây (240 frames)',
+    description: 'Tự do ghép tối đa 12 khối (chữ, công thức, con số, icon, danh sách, trợ giảng) theo 5 kiểu khung chia vùng linh hoạt.',
+    color: 'text-violet-600',
+    bgBadge: 'bg-violet-50 text-violet-700 border-violet-200',
+  },
+  {
     type: 'MATH_FORMULA',
     title: 'Khai Triển Công Thức KaTeX',
     subject: 'Toán Học',

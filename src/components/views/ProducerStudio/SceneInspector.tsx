@@ -7,6 +7,7 @@ import { SceneAppearanceControls } from './SceneAppearanceControls';
 import { MathFormulaInspector } from './inspectors/MathFormulaInspector';
 import { DataChartInspector } from './inspectors/DataChartInspector';
 import { AlgorithmInspector } from './inspectors/AlgorithmInspector';
+import { ComposedInspector } from './inspectors/ComposedInspector';
 import {
   ChemicalReactionInspector,
   DiagramExplainerInspector,
@@ -84,6 +85,8 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
         return <StemQuizInspector scene={selectedScene} updateSceneProperty={updateSceneProperty} />;
       case 'OUTRO':
         return <OutroInspector scene={selectedScene} updateSceneProperty={updateSceneProperty} />;
+      case 'COMPOSED':
+        return <ComposedInspector scene={selectedScene} updateSceneProperty={updateSceneProperty} />;
       default:
         return null;
     }
