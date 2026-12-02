@@ -190,55 +190,127 @@ export const ComparisonSplitInspector: React.FC<{
 export const ProcessTimelineInspector: React.FC<{
   scene: ProcessTimelineProps;
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
-}> = ({ scene, updateSceneProperty }) => (
-  <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
-    <span className="font-bold text-emerald-950 block text-[11px]">
-      Thông Số Chu Trình & Tiến Trình:
-    </span>
-    <div>
-      <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Tên Chu Trình:</span>
-      <input
-        type="text"
-        value={scene.processTitle || ''}
-        onChange={(e) => updateSceneProperty((s) => ({ ...s, processTitle: e.target.value } as SceneData))}
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
-      />
-    </div>
-    <div className="space-y-1.5">
-      {(scene.stages || []).map((stg, sIdx) => (
-        <div key={sIdx} className="p-2 border border-emerald-200 rounded-lg bg-white">
-          <span className="text-[9px] font-bold text-emerald-700 block">Pha {sIdx + 1}:</span>
-          <input
-            type="text"
-            value={stg.title}
-            onChange={(e) => {
-              const value = e.target.value;
-              updateSceneProperty((s) =>
-                s.type === 'PROCESS_TIMELINE'
-                  ? { ...s, stages: s.stages.map((stage, i) => (i === sIdx ? { ...stage, title: value } : stage)) }
-                  : s
-              );
-            }}
-            className="w-full p-1 border border-slate-100 rounded text-xs font-bold mb-1"
-          />
-          <input
-            type="text"
-            value={stg.description}
-            onChange={(e) => {
-              const value = e.target.value;
-              updateSceneProperty((s) =>
-                s.type === 'PROCESS_TIMELINE'
-                  ? { ...s, stages: s.stages.map((stage, i) => (i === sIdx ? { ...stage, description: value } : stage)) }
-                  : s
-              );
-            }}
-            className="w-full p-1 border border-slate-100 rounded text-[11px]"
-          />
+}> = ({ scene, updateSceneProperty }) => {
+  const stages = scene.stages || [];
+
+  const updateStage = (
+    index: number,
+    patch: Partial<ProcessTimelineProps['stages'][number]>
+  ) =>
+    updateSceneProperty((s) =>
+      s.type === 'PROCESS_TIMELINE'
+        ? {
+            ...s,
+            stages: (s.stages || []).map((stage, i) =>
+              i === index ? { ...stage, ...patch } : stage
+            ),
+          }
+        : s
+    );
+
+  const handleAddStage = () =>
+    updateSceneProperty((s) => {
+      if (s.type !== 'PROCESS_TIMELINE') return s;
+      const curStages = s.stages || [];
+      const nextNum = curStages.length + 1;
+      return {
+        ...s,
+        stages: [
+          ...curStages,
+          {
+            stageNumber: nextNum,
+            title: `Giai Đoạn ${nextNum}`,
+            description: 'Mô tả nội dung của giai đoạn này...',
+            badge: `Pha ${nextNum}`,
+          },
+        ],
+      };
+    });
+
+  const handleDeleteStage = (index: number) =>
+    updateSceneProperty((s) => {
+      if (s.type !== 'PROCESS_TIMELINE' || (s.stages?.length ?? 0) <= 1) return s;
+      return {
+        ...s,
+        stages: s.stages
+          .filter((_, i) => i !== index)
+          .map((stage, i) => ({ ...stage, stageNumber: i + 1 })),
+      };
+    });
+
+  return (
+    <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5">
+      <span className="font-bold text-emerald-950 block text-[11px]">
+        Thông Số Chu Trình & Tiến Trình:
+      </span>
+      <div>
+        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Tên Chu Trình:</span>
+        <input
+          type="text"
+          value={scene.processTitle || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, processTitle: e.target.value } as SceneData))}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+        />
+      </div>
+      <div className="space-y-1.5 pt-1">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold text-slate-700">
+            Các Giai Đoạn / Pha ({stages.length}):
+          </span>
+          <button
+            type="button"
+            onClick={handleAddStage}
+            className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs cursor-pointer"
+          >
+            <Plus className="w-3 h-3" />
+            <span>Thêm Pha</span>
+          </button>
         </div>
-      ))}
+
+        {stages.map((stg, sIdx) => (
+          <div key={sIdx} className="p-2 border border-emerald-200 rounded-lg bg-white space-y-1.5">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[10px] font-mono font-bold text-emerald-700 shrink-0">
+                {String(stg.stageNumber || sIdx + 1).padStart(2, '0')}
+              </span>
+              <input
+                type="text"
+                value={stg.badge || ''}
+                placeholder={`Nhãn (VD: Pha ${sIdx + 1})`}
+                onChange={(e) => updateStage(sIdx, { badge: e.target.value })}
+                className="flex-1 px-1.5 py-0.5 border border-slate-200 rounded text-[10px] font-mono bg-slate-50 text-slate-700"
+              />
+              {stages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteStage(sIdx)}
+                  className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                  title="Xóa pha này"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+            <input
+              type="text"
+              value={stg.title}
+              placeholder="Tiêu đề giai đoạn..."
+              onChange={(e) => updateStage(sIdx, { title: e.target.value })}
+              className="w-full p-1 border border-slate-100 rounded text-xs font-bold"
+            />
+            <input
+              type="text"
+              value={stg.description}
+              placeholder="Mô tả chi tiết giai đoạn..."
+              onChange={(e) => updateStage(sIdx, { description: e.target.value })}
+              className="w-full p-1 border border-slate-100 rounded text-[11px]"
+            />
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const StemQuizInspector: React.FC<{
   scene: STEMQuizProps;
