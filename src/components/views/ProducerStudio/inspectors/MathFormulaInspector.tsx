@@ -69,20 +69,22 @@ export const MathFormulaInspector: React.FC<Props> = ({ scene, updateSceneProper
           <div key={idx} className="p-2 bg-white border border-blue-200 rounded-lg space-y-1.5 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-blue-700 font-mono">BƯỚC {idx + 1}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  updateSceneProperty((s) =>
-                    s.type === 'MATH_FORMULA'
-                      ? { ...s, steps: (s.steps || []).filter((_, i) => i !== idx) }
-                      : s
-                  );
-                }}
-                className="text-slate-400 hover:text-rose-600 text-[10px]"
-                title="Xóa bước này"
-              >
-                <X className="w-3 h-3" />
-              </button>
+              {steps.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateSceneProperty((s) =>
+                      s.type === 'MATH_FORMULA' && (s.steps?.length ?? 0) > 1
+                        ? { ...s, steps: (s.steps || []).filter((_, i) => i !== idx) }
+                        : s
+                    );
+                  }}
+                  className="text-slate-400 hover:text-rose-600 text-[10px] cursor-pointer"
+                  title="Xóa bước này"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               <input

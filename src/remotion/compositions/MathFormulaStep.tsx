@@ -44,7 +44,17 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = ({
 
   const baseSize = customFontSize || 30;
   const formulaFontSize = Math.round(baseSize * 1.4);
+  const stepFormulaFontSize = Math.max(16, Math.round(baseSize * 0.72));
   const stepTextFontSize = Math.max(12, Math.round(baseSize * 0.45));
+
+  const stepGridColsClass =
+    safeSteps.length <= 1
+      ? 'grid-cols-1 max-w-2xl mx-auto w-full'
+      : safeSteps.length === 2
+      ? 'grid-cols-2'
+      : safeSteps.length === 4
+      ? 'grid-cols-4'
+      : 'grid-cols-3';
 
   // Render LaTeX safely
   const renderLatex = renderLatexToString;
@@ -78,7 +88,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = ({
             <span className="px-3 py-1 rounded bg-blue-600/20 text-blue-400 font-mono text-xs font-bold uppercase tracking-wider border border-blue-500/30">
               MATH FORMULA STEP
             </span>
-            <h2 className="text-3xl font-bold text-slate-100" style={{ fontSize: 'var(--lego-font-size, 30px)' }}>{title}</h2>
+            <h2 className="text-3xl font-bold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
           </div>
           <span className="text-sm text-slate-400 font-mono">KaTeX Realtime Engine</span>
         </div>
@@ -102,39 +112,49 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = ({
       </LegoBlock>
 
       {/* Progressive Step Breakdown */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
-        {safeSteps.map((step, idx) => {
-          const stepDelay = 25 + idx * 25;
-          const stepOpacity = sceneReveal(frame, durationInFrames, motionVersion, idx, safeSteps.length, [stepDelay, stepDelay + 15]);
-          const stepTranslateY = 20 * (1 - stepOpacity);
+      <div
+        style={{
+          transform: `scale(${cardScale || 1.0})`,
+          transformOrigin: 'center bottom',
+          transition: 'transform 0.2s ease',
+        }}
+        className={`w-full mx-auto ${cardWidthClass('broad', cardWidth)} relative z-10`}
+      >
+        <div className={`grid ${stepGridColsClass} gap-6`}>
+          {safeSteps.map((step, idx) => {
+            const stepDelay = 25 + idx * 25;
+            const stepOpacity = sceneReveal(frame, durationInFrames, motionVersion, idx, safeSteps.length, [stepDelay, stepDelay + 15]);
+            const stepTranslateY = 20 * (1 - stepOpacity);
 
-          return (
-            <LegoBlock key={idx} id={`step-${idx}`} label={`Thẻ Bước #${idx + 1}`} kind="step">
-              <div
-                style={{
-                  opacity: stepOpacity,
-                  transform: `translateY(${stepTranslateY}px)`,
-                }}
-                className={`${getStepThemeClass()} rounded-xl p-5 relative transition-colors h-full`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-amber-400 font-mono">BƯỚC {idx + 1}</span>
-                  <span className="text-xs text-slate-400">{step.label}</span>
-                </div>
-                <div 
-                  className="text-lg text-slate-100 font-mono py-1.5"
-                  dangerouslySetInnerHTML={renderLatex(step.latexSnippet)}
-                />
-                <p 
-                  style={{ fontSize: `var(--lego-font-size, ${stepTextFontSize}px)` }}
-                  className="text-slate-400 mt-2 line-clamp-2"
+            return (
+              <LegoBlock key={idx} id={`step-${idx}`} label={`Thẻ Bước #${idx + 1}`} kind="step">
+                <div
+                  style={{
+                    opacity: stepOpacity,
+                    transform: `translateY(${stepTranslateY}px)`,
+                  }}
+                  className={`${getStepThemeClass()} rounded-xl p-5 relative transition-colors h-full`}
                 >
-                  {step.explanation}
-                </p>
-              </div>
-            </LegoBlock>
-          );
-        })}
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-amber-400 font-mono">BƯỚC {idx + 1}</span>
+                    <span className="text-xs text-slate-400">{step.label}</span>
+                  </div>
+                  <div
+                    style={{ fontSize: `var(--lego-font-size, ${stepFormulaFontSize}px)` }}
+                    className="text-slate-100 font-mono py-1.5 overflow-x-auto max-w-full transition-all"
+                    dangerouslySetInnerHTML={renderLatex(step.latexSnippet)}
+                  />
+                  <p
+                    style={{ fontSize: `var(--lego-font-size, ${stepTextFontSize}px)` }}
+                    className="text-slate-400 mt-2 leading-relaxed break-words"
+                  >
+                    {step.explanation}
+                  </p>
+                </div>
+              </LegoBlock>
+            );
+          })}
+        </div>
       </div>
 
     </FlatStage>
