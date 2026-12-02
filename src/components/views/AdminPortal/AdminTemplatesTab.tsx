@@ -1,0 +1,483 @@
+import React from 'react';
+import {
+  Plus,
+  Trash2,
+  ToggleLeft,
+  ToggleRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Edit3,
+  Sparkles,
+  CheckCircle2,
+} from 'lucide-react';
+import { TablePagination } from './TablePagination';
+import { SUBJECT_LABELS, SCENE_TYPE_OPTIONS } from './adminConstants';
+import type { AdminPortalState } from './useAdminPortal';
+import { EditTemplateModal } from './EditTemplateModal';
+
+export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ portal }) => {
+  const {
+    templates,
+    loadingTemplates,
+    templateSubjectFilter,
+    setTemplateSubjectFilter,
+    showNewTemplateForm,
+    setShowNewTemplateForm,
+    newTemplate,
+    setNewTemplate,
+    setEditingTemplate,
+    templateSortField,
+    templateSortOrder,
+    templatePage,
+    setTemplatePage,
+    templatePageSize,
+    setTemplatePageSize,
+    filteredTemplates,
+    sortedTemplates,
+    totalTemplatePages,
+    paginatedTemplates,
+    handleTemplateSort,
+    handleToggleTemplateActive,
+    handleCreateTemplate,
+    handleDeleteTemplate,
+  } = portal;
+
+  return (
+    <div className="space-y-6">
+      {/* Subject Balance Overview Cards (Review 1 requirement) */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {(['Physics', 'Chemistry', 'Biology', 'ComputerScience', 'Math'] as const).map(
+          (subj) => {
+            const meta = SUBJECT_LABELS[subj];
+            const count = templates.filter((t) => t.category === subj).length;
+            const activeCount = templates.filter(
+              (t) => t.category === subj && t.isActive
+            ).length;
+            return (
+              <button
+                key={subj}
+                onClick={() =>
+                  setTemplateSubjectFilter((prev) => (prev === subj ? 'ALL' : subj))
+                }
+                className={`text-left p-4 rounded-2xl border transition ${
+                  templateSubjectFilter === subj
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div
+                  className={`text-[10px] font-mono font-bold ${
+                    templateSubjectFilter === subj ? 'text-slate-300' : 'text-slate-400'
+                  }`}
+                >
+                  {meta.pillar}
+                </div>
+                <div className="text-sm font-extrabold mt-0.5">{meta.label}</div>
+                <div
+                  className={`text-xs mt-2 font-semibold ${
+                    templateSubjectFilter === subj ? 'text-emerald-300' : 'text-slate-600'
+                  }`}
+                >
+                  {activeCount}/{count} mẫu đang bật
+                </div>
+              </button>
+            );
+          }
+        )}
+      </div>
+
+      {/* Template Registry Header & Add Button */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">
+              Danh Mục Mẫu Hoạt Họa Remotion STEM (Template Registry — FE-16)
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Quản lý metadata, cấu hình schema JSON và trạng thái kích hoạt của các mẫu phân cảnh đồ họa Remotion STEM.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {templateSubjectFilter !== 'ALL' && (
+              <button
+                onClick={() => { setTemplateSubjectFilter('ALL'); setTemplatePage(1); }}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+              >
+                Hiển thị tất cả môn ({templates.length})
+              </button>
+            )}
+            <button
+              onClick={() => setShowNewTemplateForm((v) => !v)}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Đăng ký Mẫu Template mới</span>
+            </button>
+          </div>
+        </div>
+
+        {showNewTemplateForm && (
+          <form
+            onSubmit={handleCreateTemplate}
+            className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs"
+          >
+            {/* Preset Buttons for Non-Technical Users */}
+            <div className="md:col-span-4 p-3 bg-indigo-50/80 border border-indigo-100 rounded-xl space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <div className="flex items-center gap-1.5 font-bold text-indigo-900 text-[11px]">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <span>Mẫu Cấu Hình Nhanh (Dành cho người không biết lập trình):</span>
+                </div>
+                <span className="text-[10px] text-indigo-600 font-medium">
+                  Bấm 1 chạm để tự động điền JSON chuẩn
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: '📐 Toán học (Công thức)', opt: SCENE_TYPE_OPTIONS[1], name: 'Công thức & Định lý Toán học' },
+                  { label: '⚛️ Vật Lý (Minh họa)', opt: SCENE_TYPE_OPTIONS[0], name: 'Mô phỏng Hiện tượng Vật Lý' },
+                  { label: '🧪 Hóa Học (Phản ứng)', opt: SCENE_TYPE_OPTIONS[2], name: 'Phản ứng & Phương trình Hóa học' },
+                  { label: '💻 Tin Học (Mã nguồn)', opt: SCENE_TYPE_OPTIONS[3], name: 'Minh họa Thuật toán Tin học' },
+                  { label: '🧬 Sinh Học (Quy trình)', opt: SCENE_TYPE_OPTIONS[4], name: 'Sơ đồ Sinh học & Cơ chế tế bào' },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setNewTemplate({
+                        ...newTemplate,
+                        name: preset.name,
+                        category: preset.opt.category,
+                        previewUrl: preset.opt.value,
+                        propsSchema: preset.opt.defaultSchema,
+                        defaultVisualTheme: preset.opt.theme,
+                        recommendedSubjects: preset.opt.recommended,
+                      });
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold shadow-2xs transition cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="font-bold text-slate-700 block mb-1">
+                Tên Mẫu Hoạt Họa (Template Name)
+              </label>
+              <input
+                required
+                placeholder="VD: Mô phỏng Quang hợp tế bào thực vật..."
+                value={newTemplate.name}
+                onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Môn STEM Chính</label>
+              <select
+                value={newTemplate.category}
+                onChange={(e) =>
+                  setNewTemplate({ ...newTemplate, category: e.target.value })
+                }
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
+              >
+                <option value="Physics">Vật Lý (Science)</option>
+                <option value="Chemistry">Hóa Học (Science)</option>
+                <option value="Biology">Sinh Học (Science)</option>
+                <option value="ComputerScience">Tin Học (Technology)</option>
+                <option value="Math">Toán Học (Mathematics)</option>
+              </select>
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">
+                Loại Phân Cảnh (SceneType)
+              </label>
+              <select
+                value={newTemplate.previewUrl}
+                onChange={(e) => {
+                  const selectedVal = e.target.value;
+                  const matched = SCENE_TYPE_OPTIONS.find((opt) => opt.value === selectedVal);
+                  setNewTemplate({
+                    ...newTemplate,
+                    previewUrl: selectedVal,
+                    propsSchema: matched ? matched.defaultSchema : newTemplate.propsSchema,
+                    category: matched ? matched.category : newTemplate.category,
+                    defaultVisualTheme: matched?.theme || newTemplate.defaultVisualTheme,
+                    recommendedSubjects: matched?.recommended || newTemplate.recommendedSubjects,
+                  });
+                }}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
+              >
+                {SCENE_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="md:col-span-3">
+              <div className="flex items-center justify-between mb-1">
+                <label className="font-bold text-slate-700">
+                  Cấu trúc Dữ liệu AI (Props Schema JSON)
+                </label>
+                <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" />
+                  Tự động sinh theo phân cảnh
+                </span>
+              </div>
+              <input
+                value={newTemplate.propsSchema}
+                onChange={(e) =>
+                  setNewTemplate({ ...newTemplate, propsSchema: e.target.value })
+                }
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono text-[11px]"
+                title="Nếu không rành lập trình, bạn chỉ cần giữ nguyên giá trị tự sinh này."
+              />
+              <p className="text-[10px] text-slate-400 mt-1">
+                💡 <b>Dành cho người không biết code:</b> Hệ thống đã tự động điền cấu trúc chuẩn. Bạn không cần chỉnh sửa gì thêm!
+              </p>
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Theme Mặc Định</label>
+              <select
+                value={newTemplate.defaultVisualTheme}
+                onChange={(e) =>
+                  setNewTemplate({ ...newTemplate, defaultVisualTheme: e.target.value })
+                }
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
+              >
+                <option value="">(Không gán theme)</option>
+                <option value="default">Hiện đại (Indigo)</option>
+                <option value="cyber">Dark Cyber (Tin / Lý)</option>
+                <option value="emerald">Nature Lab (Sinh / Hóa)</option>
+                <option value="sunset">Sáng tạo (Sunset)</option>
+                <option value="academic">Học thuật (Toán)</option>
+              </select>
+            </div>
+            <div className="md:col-span-4">
+              <label className="font-bold text-slate-700 block mb-1">
+                Môn Khuyến Nghị (recommendedSubjects)
+              </label>
+              <div className="flex flex-wrap gap-4 pt-1">
+                {['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'].map((subj) => {
+                  const checked = newTemplate.recommendedSubjects.includes(subj);
+                  return (
+                    <label key={subj} className="flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          const next = e.target.checked
+                            ? [...newTemplate.recommendedSubjects, subj]
+                            : newTemplate.recommendedSubjects.filter((s) => s !== subj);
+                          setNewTemplate({ ...newTemplate, recommendedSubjects: next });
+                        }}
+                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span>{subj}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex items-end justify-end gap-2 md:col-span-4">
+              <button
+                type="button"
+                onClick={() => setShowNewTemplateForm(false)}
+                className="px-3 py-2 rounded-lg border border-slate-300 text-slate-600 font-bold"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold"
+              >
+                Lưu Template
+              </button>
+            </div>
+          </form>
+        )}
+        <EditTemplateModal portal={portal} />
+              {loadingTemplates ? (
+                <p className="text-xs text-slate-400 py-6">Đang tải danh mục Remotion Templates...</p>
+              ) : filteredTemplates.length === 0 ? (
+                <p className="text-xs text-slate-400 py-6">Chưa có mẫu hoạt họa nào trong danh mục này.</p>
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500 font-semibold">
+                          <th className="py-2.5 pr-4">
+                            <button
+                              type="button"
+                              onClick={() => handleTemplateSort('name')}
+                              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
+                            >
+                              <span>Tên Mẫu Remotion Template</span>
+                              {templateSortField === 'name' ? (
+                                templateSortOrder === 'asc' ? (
+                                  <ArrowUp className="w-3 h-3 text-indigo-600" />
+                                ) : (
+                                  <ArrowDown className="w-3 h-3 text-indigo-600" />
+                                )
+                              ) : (
+                                <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
+                              )}
+                            </button>
+                          </th>
+                          <th className="py-2.5 px-3">
+                            <button
+                              type="button"
+                              onClick={() => handleTemplateSort('category')}
+                              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
+                            >
+                              <span>Môn & Trụ Cột STEM</span>
+                              {templateSortField === 'category' ? (
+                                templateSortOrder === 'asc' ? (
+                                  <ArrowUp className="w-3 h-3 text-indigo-600" />
+                                ) : (
+                                  <ArrowDown className="w-3 h-3 text-indigo-600" />
+                                )
+                              ) : (
+                                <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
+                              )}
+                            </button>
+                          </th>
+                          <th className="py-2.5 px-3">
+                            <button
+                              type="button"
+                              onClick={() => handleTemplateSort('previewUrl')}
+                              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
+                            >
+                              <span>Composition Binding</span>
+                              {templateSortField === 'previewUrl' ? (
+                                templateSortOrder === 'asc' ? (
+                                  <ArrowUp className="w-3 h-3 text-indigo-600" />
+                                ) : (
+                                  <ArrowDown className="w-3 h-3 text-indigo-600" />
+                                )
+                              ) : (
+                                <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
+                              )}
+                            </button>
+                          </th>
+                          <th className="py-2.5 px-3">Props Schema</th>
+                          <th className="py-2.5 px-3">
+                            <button
+                              type="button"
+                              onClick={() => handleTemplateSort('isActive')}
+                              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
+                            >
+                              <span>Trạng thái</span>
+                              {templateSortField === 'isActive' ? (
+                                templateSortOrder === 'asc' ? (
+                                  <ArrowUp className="w-3 h-3 text-indigo-600" />
+                                ) : (
+                                  <ArrowDown className="w-3 h-3 text-indigo-600" />
+                                )
+                              ) : (
+                                <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
+                              )}
+                            </button>
+                          </th>
+                          <th className="py-2.5 pl-3 text-right">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                      {paginatedTemplates.map((tpl) => {
+                        const subjMeta =
+                          SUBJECT_LABELS[tpl.category] || SUBJECT_LABELS.Physics;
+                        return (
+                          <tr key={tpl.id} className="hover:bg-slate-50/80">
+                            <td className="py-3.5 pr-4 font-bold text-slate-900">
+                              <div>{tpl.name}</div>
+                              <div className="flex flex-wrap gap-1 mt-1 font-normal">
+                                {tpl.defaultVisualTheme && (
+                                  <span className="px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 text-[10px] font-mono border border-purple-200">
+                                    Theme: {tpl.defaultVisualTheme}
+                                  </span>
+                                )}
+                                {tpl.recommendedSubjects && tpl.recommendedSubjects.length > 0 && (
+                                  <span className="px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 text-[10px] font-mono border border-blue-200">
+                                    Môn: {tpl.recommendedSubjects.join(', ')}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-3">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${subjMeta.badgeClass}`}
+                              >
+                                {subjMeta.label} • {subjMeta.pillar}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-3 font-mono text-[11px] text-indigo-700 font-bold">
+                              {tpl.previewUrl || 'ILLUSTRATED_EXPLAINER'}
+                            </td>
+                            <td className="py-3.5 px-3 font-mono text-[10px] text-slate-500 max-w-xs truncate">
+                              {tpl.propsSchema || '{}'}
+                            </td>
+                            <td className="py-3.5 px-3">
+                              <button
+                                onClick={() => void handleToggleTemplateActive(tpl)}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border transition ${
+                                  tpl.isActive
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-slate-100 text-slate-500 border-slate-300'
+                                }`}
+                              >
+                                {tpl.isActive ? (
+                                  <>
+                                    <ToggleRight className="w-3.5 h-3.5 text-emerald-600" />
+                                    <span>ACTIVE</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ToggleLeft className="w-3.5 h-3.5 text-slate-400" />
+                                    <span>INACTIVE</span>
+                                  </>
+                                )}
+                              </button>
+                            </td>
+                            <td className="py-3.5 pl-3 text-right">
+                              <button
+                                onClick={() => setEditingTemplate(tpl)}
+                                className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 transition mr-1"
+                                title="Sửa mẫu hoạt họa"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => void handleDeleteTemplate(tpl)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
+                                title="Xóa mẫu hoạt họa"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <TablePagination
+                  currentPage={templatePage}
+                  totalPages={totalTemplatePages}
+                  totalItems={sortedTemplates.length}
+                  pageSize={templatePageSize}
+                  onPageChange={setTemplatePage}
+                  onPageSizeChange={setTemplatePageSize}
+                  pageSizeOptions={[5, 8, 15, 30]}
+                />
+              </>
+            )}
+          </div>
+        </div>
+  );
+};

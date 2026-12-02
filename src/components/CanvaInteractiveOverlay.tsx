@@ -1,28 +1,25 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import type { ComposedBlock, LegoComponentLayout, LegoTheme, SceneData } from '../types/stem';
+import type { LegoComponentLayout, SceneData } from '../types/stem';
 import {
   getSceneLegoPieces,
   createLegoBlockPreset,
   type LegoPieceDescriptor,
 } from '../remotion/lego/catalog';
+import { Move, Lock } from 'lucide-react';
 import {
-  Edit3,
-  Plus,
-  Check,
-  X,
-  Sparkles,
-  Type,
-  Maximize2,
-  Move,
-  RotateCcw,
-  EyeOff,
-  Trash2,
-  Layers,
-  Puzzle,
-  Palette,
-  Lock,
-} from 'lucide-react';
+  MAX_STAGE_ICONS,
+  MAX_COMPOSED_BLOCKS,
+  clearPieceLayouts,
+  patchPieceLayoutInScene,
+  resetPieceInScene,
+  resetAllLayoutsInScene,
+  getSelectedPieceLayout,
+  hasComposedLayoutChanges,
+} from './canva/legoPatchHelpers';
+import { LegoTopBar } from './canva/LegoTopBar';
+import { LegoFloatingToolbar } from './canva/LegoFloatingToolbar';
+import { LegoTextEditModal } from './canva/LegoTextEditModal';
 
 interface CanvaInteractiveOverlayProps {
   scene: SceneData;
@@ -54,18 +51,6 @@ interface DragInteractionState {
   initialRect: { x: number; y: number; w: number; h: number };
   hasMoved: boolean;
 }
-
-const MAX_STAGE_ICONS = 6;
-const MAX_COMPOSED_BLOCKS = 12;
-
-const LEGO_THEMES: { id: LegoTheme; label: string; colorClass: string }[] = [
-  { id: 'cyan', label: 'Cyan', colorClass: 'bg-cyan-500' },
-  { id: 'purple', label: 'Tím', colorClass: 'bg-purple-500' },
-  { id: 'emerald', label: 'Xanh lá', colorClass: 'bg-emerald-500' },
-  { id: 'amber', label: 'Vàng cam', colorClass: 'bg-amber-500' },
-  { id: 'rose', label: 'Hồng đỏ', colorClass: 'bg-rose-500' },
-  { id: 'slate', label: 'Xám', colorClass: 'bg-slate-500' },
-];
 
 export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = ({
   scene,
@@ -523,123 +508,14 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     setIsEditingText(false);
   };
 
-  const applyLayoutPatch = (
-    layouts: Record<string, LegoComponentLayout> | undefined,
-    pieceId: string,
-    patch: Partial<LegoComponentLayout>
-  ): Record<string, LegoComponentLayout> => {
-    const current = { ...(layouts?.[pieceId] || {}), ...patch };
-    if ('theme' in patch && !patch.theme) {
-      delete current.theme;
-    }
-    return {
-      ...(layouts || {}),
-      [pieceId]: current,
-    };
-  };
-
   const updateSelectedPieceLayout = (patch: Partial<LegoComponentLayout>) => {
     if (!selectedPiece) return;
-
-    if (selectedPiece.isComposedBlock && scene.type === 'COMPOSED') {
-      const idx = selectedPiece.blockIndex!;
-      updateSceneProperty((s: SceneData) => {
-        if (s.type !== 'COMPOSED') return s;
-        const nextBlocks = [...s.blocks];
-        if (nextBlocks[idx]) {
-          nextBlocks[idx] = {
-            ...nextBlocks[idx],
-            ...(patch.scale !== undefined ? { scale: patch.scale } : {}),
-            ...(patch.fontSize !== undefined ? { fontSize: patch.fontSize } : {}),
-            ...(patch.hidden !== undefined ? { hidden: patch.hidden } : {}),
-          };
-        }
-        const nextLayouts =
-          'theme' in patch || patch.zIndex !== undefined
-            ? applyLayoutPatch(s.componentLayouts, selectedPiece.id, {
-                ...('theme' in patch ? { theme: patch.theme } : {}),
-                ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
-              })
-            : s.componentLayouts;
-        return { ...s, blocks: nextBlocks, ...(nextLayouts ? { componentLayouts: nextLayouts } : {}) };
-      });
-      return;
-    }
-
-    if (selectedPiece.isExtraBlock) {
-      const idx = selectedPiece.blockIndex!;
-      updateSceneProperty((s: SceneData) => {
-        const nextExtra = [...(s.extraBlocks || [])];
-        if (nextExtra[idx]) {
-          nextExtra[idx] = {
-            ...nextExtra[idx],
-            ...(patch.scale !== undefined ? { scale: patch.scale } : {}),
-            ...(patch.fontSize !== undefined ? { fontSize: patch.fontSize } : {}),
-            ...(patch.hidden !== undefined ? { hidden: patch.hidden } : {}),
-          };
-        }
-        const nextLayouts =
-          'theme' in patch || patch.zIndex !== undefined
-            ? applyLayoutPatch(s.componentLayouts, selectedPiece.id, {
-                ...('theme' in patch ? { theme: patch.theme } : {}),
-                ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
-              })
-            : s.componentLayouts;
-        return { ...s, extraBlocks: nextExtra, ...(nextLayouts ? { componentLayouts: nextLayouts } : {}) };
-      });
-      return;
-    }
-
-    updateSceneProperty((s: SceneData) => ({
-      ...s,
-      componentLayouts: applyLayoutPatch(s.componentLayouts, selectedPiece.id, patch),
-    }));
-  };
-
-  const clearPieceLayouts = (
-    layouts: Record<string, LegoComponentLayout> | undefined,
-    pieceId: string
-  ): Record<string, LegoComponentLayout> => {
-    const next = { ...(layouts || {}) };
-    delete next[pieceId];
-    const prefix = `${pieceId}__`;
-    Object.keys(next).forEach((k) => {
-      if (k.startsWith(prefix)) delete next[k];
-    });
-    return next;
+    updateSceneProperty((s: SceneData) => patchPieceLayoutInScene(s, selectedPiece, patch));
   };
 
   const resetSelectedPiece = () => {
     if (!selectedPiece) return;
-    if (selectedPiece.isComposedBlock && scene.type === 'COMPOSED') {
-      const idx = selectedPiece.blockIndex!;
-      updateSceneProperty((s: SceneData) => {
-        if (s.type !== 'COMPOSED') return s;
-        const nextBlocks = [...s.blocks];
-        if (nextBlocks[idx]) {
-          const { x, y, w, h, scale, fontSize, hidden, ...rest } = nextBlocks[idx];
-          nextBlocks[idx] = rest as ComposedBlock;
-        }
-        return { ...s, blocks: nextBlocks, componentLayouts: clearPieceLayouts(s.componentLayouts, selectedPiece.id) };
-      });
-      return;
-    }
-    if (selectedPiece.isExtraBlock) {
-      const idx = selectedPiece.blockIndex!;
-      updateSceneProperty((s: SceneData) => {
-        const nextExtra = [...(s.extraBlocks || [])];
-        if (nextExtra[idx]) {
-          const { x, y, w, h, scale, fontSize, hidden, ...rest } = nextExtra[idx];
-          nextExtra[idx] = rest as ComposedBlock;
-        }
-        return { ...s, extraBlocks: nextExtra, componentLayouts: clearPieceLayouts(s.componentLayouts, selectedPiece.id) };
-      });
-      return;
-    }
-    updateSceneProperty((s: SceneData) => ({
-      ...s,
-      componentLayouts: clearPieceLayouts(s.componentLayouts, selectedPiece.id),
-    }));
+    updateSceneProperty((s: SceneData) => resetPieceInScene(s, selectedPiece));
   };
 
   const stageIconCount = scene.type === 'ILLUSTRATED_EXPLAINER' ? (scene.icons?.length || 0) : 0;
@@ -724,12 +600,9 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     setSelectedId(`icon-${nextIdx}`);
   };
 
-  const handleAddLegoBlock = (
-    preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide'
-  ) => {
+  const handleAddLegoBlock = (preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide') => {
     if (isComposedFull) return;
-    const seed =
-      (scene.type === 'COMPOSED' ? scene.blocks.length : scene.extraBlocks?.length || 0) + 1;
+    const seed = (scene.type === 'COMPOSED' ? scene.blocks.length : scene.extraBlocks?.length || 0) + 1;
     const newBlock = createLegoBlockPreset(preset, seed);
 
     updateSceneProperty((s: SceneData) => {
@@ -749,85 +622,18 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     setSelectedId(newBlock.id);
   };
 
-  const hasComposedChanges =
-    scene.type === 'COMPOSED' &&
-    (scene.blocks || []).some(
-      (b) =>
-        b.id.startsWith('lego_') ||
-        b.x !== undefined ||
-        b.y !== undefined ||
-        b.w !== undefined ||
-        b.h !== undefined ||
-        b.scale !== undefined ||
-        b.fontSize !== undefined ||
-        b.hidden
-    );
-
   const canResetAll =
     Object.keys(scene.componentLayouts || {}).length > 0 ||
     (scene.extraBlocks && scene.extraBlocks.length > 0) ||
-    hasComposedChanges ||
+    hasComposedLayoutChanges(scene) ||
     differsFromOriginalScript;
 
   const handleResetAllLayouts = () => {
-    updateSceneProperty((s: SceneData) => {
-      if (originalScene && originalScene.id === s.id && originalScene.type === s.type) {
-        const cloned: SceneData = JSON.parse(JSON.stringify(originalScene));
-        const restored: any = {
-          ...cloned,
-          durationInFrames: s.durationInFrames,
-          ...(s.captionWords !== undefined ? { captionWords: s.captionWords } : {}),
-          ...(s.narrationAudioUrl !== undefined ? { narrationAudioUrl: s.narrationAudioUrl } : {}),
-          componentLayouts: {},
-          extraBlocks: [],
-        };
-        if (restored.type === 'COMPOSED' && Array.isArray(restored.blocks)) {
-          restored.blocks = restored.blocks.map((b: ComposedBlock) => {
-            const { x, y, w, h, scale, fontSize, hidden, ...rest } = b;
-            return rest as ComposedBlock;
-          });
-        }
-        return restored as SceneData;
-      }
-      if (s.type === 'COMPOSED') {
-        const originalBlocks = (s.blocks || []).filter((b) => !b.id.startsWith('lego_'));
-        const keptBlocks = originalBlocks.length > 0 ? originalBlocks : (s.blocks || []).slice(0, 1);
-        const resetBlocks = keptBlocks.map((b) => {
-          const { x, y, w, h, scale, fontSize, hidden, ...rest } = b;
-          return rest as ComposedBlock;
-        });
-        return {
-          ...s,
-          blocks: resetBlocks,
-          componentLayouts: {},
-          extraBlocks: [],
-        };
-      }
-      return {
-        ...s,
-        componentLayouts: {},
-        extraBlocks: [],
-      };
-    });
+    updateSceneProperty((s: SceneData) => resetAllLayoutsInScene(s, originalScene));
     setSelectedId(null);
   };
 
-  const selectedLayout: LegoComponentLayout = selectedPiece
-    ? selectedPiece.isComposedBlock && scene.type === 'COMPOSED'
-      ? {
-          ...(scene.componentLayouts?.[selectedPiece.id] || {}),
-          scale: scene.blocks[selectedPiece.blockIndex!]?.scale ?? scene.componentLayouts?.[selectedPiece.id]?.scale ?? 1,
-          fontSize: scene.blocks[selectedPiece.blockIndex!]?.fontSize ?? scene.componentLayouts?.[selectedPiece.id]?.fontSize,
-        }
-      : selectedPiece.isExtraBlock
-      ? {
-          ...(scene.componentLayouts?.[selectedPiece.id] || {}),
-          scale: scene.extraBlocks?.[selectedPiece.blockIndex!]?.scale ?? scene.componentLayouts?.[selectedPiece.id]?.scale ?? 1,
-          fontSize: scene.extraBlocks?.[selectedPiece.blockIndex!]?.fontSize ?? scene.componentLayouts?.[selectedPiece.id]?.fontSize,
-        }
-      : scene.componentLayouts?.[selectedPiece.id] || {}
-    : {};
-
+  const selectedLayout = getSelectedPieceLayout(scene, selectedPiece);
   const curScale = selectedLayout.scale ?? 1;
   const curFontSize = selectedLayout.fontSize ?? ((scene as any).customFontSize || 30);
 
@@ -839,126 +645,22 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
   );
 
   const topLegoBar = (
-    <div
-      onPointerDown={(e) => e.stopPropagation()}
-      className={
-        toolbarHost
-          ? 'flex flex-nowrap items-center justify-between gap-2 w-full min-w-0'
-          : 'absolute top-2.5 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none z-40'
-      }
-    >
-      <div
-        className={`flex items-center gap-1.5 min-w-0 overflow-hidden pointer-events-auto rounded-lg px-2 py-0.5 ${
-          toolbarHost
-            ? disabled
-              ? 'bg-amber-950/50 border border-amber-500/40 text-amber-200'
-              : 'bg-slate-900/90 border border-blue-500/35'
-            : disabled
-            ? 'bg-slate-950/90 border border-amber-500/40 text-amber-200 px-2.5 py-1 rounded-xl backdrop-blur-md shadow-xl'
-            : 'bg-slate-950/90 border border-blue-500/40 px-2.5 py-1 rounded-xl backdrop-blur-md shadow-xl'
-        }`}
-      >
-        {disabled ? <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" /> : <Puzzle className="w-3.5 h-3.5 text-blue-400 shrink-0" />}
-        <span className="text-[11px] font-bold text-slate-200 whitespace-nowrap shrink-0">
-          {disabled ? `Chỉ đọc (${visiblePieces.length} khối)` : `Lego Mode (${visiblePieces.length} khối độc lập)`}
-        </span>
-        <span className="text-[10px] text-slate-400 hidden lg:inline truncate min-w-0">
-          {disabled
-            ? ''
-            : '• Kéo từng khối để di chuyển, kéo góc co giãn, đúp chuột sửa nội dung'}
-        </span>
-      </div>
-
-      {!disabled && (
-        <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
-          {/* Add Freeform Lego Block Button */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowAddMenu((v) => !v)}
-              className="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-md border border-emerald-400/40 cursor-pointer transition-all whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Thêm Khối Lego</span>
-            </button>
-
-            {showAddMenu && (
-              <div className="absolute right-0 mt-1.5 w-60 max-h-[min(16rem,55vh)] overflow-y-auto bg-slate-950/95 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50 backdrop-blur-md space-y-1">
-                <div className="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800 flex items-center justify-between">
-                  <span>Chọn loại khối Lego mới</span>
-                  {scene.type === 'COMPOSED' && (
-                    <span className={isComposedFull ? 'text-amber-400 font-bold' : 'text-slate-400'}>
-                      {composedBlockCount}/{MAX_COMPOSED_BLOCKS}
-                    </span>
-                  )}
-                </div>
-                {scene.type === 'ILLUSTRATED_EXPLAINER' && (
-                  <button
-                    type="button"
-                    disabled={isStageIconsFull}
-                    title={
-                      isStageIconsFull
-                        ? `Mỗi cảnh Minh họa hỗ trợ tối đa ${MAX_STAGE_ICONS} Icon Vệ tinh trên sân khấu`
-                        : `Thêm Icon Vệ tinh vào sân khấu (${stageIconCount}/${MAX_STAGE_ICONS})`
-                    }
-                    onClick={handleAddStageIcon}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                      isStageIconsFull
-                        ? 'text-slate-500 bg-slate-900/60 border-slate-800 cursor-not-allowed'
-                        : 'text-emerald-300 bg-emerald-950/50 hover:bg-emerald-600/40 hover:text-white border-emerald-500/30 cursor-pointer'
-                    }`}
-                  >
-                    {isStageIconsFull
-                      ? `✨ Icon Vệ tinh đã tối đa (${stageIconCount}/${MAX_STAGE_ICONS})`
-                      : `✨ Thêm Icon Vệ tinh (${stageIconCount}/${MAX_STAGE_ICONS})`}
-                  </button>
-                )}
-                {isComposedFull && (
-                  <div className="px-2 py-1 rounded bg-amber-950/70 border border-amber-500/40 text-amber-300 text-[10px]">
-                    Đã đạt tối đa {MAX_COMPOSED_BLOCKS}/{MAX_COMPOSED_BLOCKS} khối trong cảnh COMPOSED.
-                  </div>
-                )}
-                {[
-                  { id: 'text', label: '📝 Thẻ Ghi chú / Giải thích' },
-                  { id: 'formula', label: '∑ Công thức Toán / KaTeX' },
-                  { id: 'number', label: '🔢 Chỉ số Khoa học Nổi bật' },
-                  { id: 'icon', label: '⚛️ Biểu tượng STEM Tự do' },
-                  { id: 'list', label: '📋 Danh sách Ý chính' },
-                  { id: 'guide', label: '🦉 Trợ giảng Cú Mèo (Guide)' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={isComposedFull}
-                    onClick={() => handleAddLegoBlock(item.id as any)}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
-                      isComposedFull
-                        ? 'text-slate-500 cursor-not-allowed'
-                        : 'text-slate-200 hover:bg-blue-600/30 hover:text-white cursor-pointer'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Reset All Layouts */}
-          {canResetAll && (
-            <button
-              type="button"
-              onClick={handleResetAllLayouts}
-              className="px-2 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-300 text-[11px] font-medium flex items-center gap-1 border border-slate-700 cursor-pointer whitespace-nowrap"
-              title="Đặt lại toàn bộ cảnh về đúng trạng thái gốc từ kịch bản"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span className="hidden sm:inline">Reset</span>
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+    <LegoTopBar
+      scene={scene}
+      visibleCount={visiblePieces.length}
+      disabled={disabled}
+      hasToolbarHost={Boolean(toolbarHost)}
+      showAddMenu={showAddMenu}
+      setShowAddMenu={setShowAddMenu}
+      stageIconCount={stageIconCount}
+      isStageIconsFull={isStageIconsFull}
+      composedBlockCount={composedBlockCount}
+      isComposedFull={isComposedFull}
+      canResetAll={canResetAll}
+      onAddStageIcon={handleAddStageIcon}
+      onAddLegoBlock={handleAddLegoBlock}
+      onResetAllLayouts={handleResetAllLayouts}
+    />
   );
 
   return (
@@ -1074,316 +776,37 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
 
       {/* Floating Inspector Toolbar for the Selected Lego Piece */}
       {selectedPiece && !dragState?.hasMoved && (
-        <div
-          onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[96%] bg-slate-950/95 border border-blue-500/60 rounded-2xl shadow-2xl px-3 py-2 flex flex-wrap items-center gap-2 text-xs text-white z-40 backdrop-blur-md"
-        >
-          {/* Piece Name */}
-          <div className="flex items-center gap-1.5 pr-2 border-r border-slate-800">
-            <Layers className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-            <span className="font-bold text-blue-300 text-[11px] max-w-[180px] truncate">
-              {selectedPiece.label}
-            </span>
-          </div>
-
-          {disabled ? (
-            <div className="flex items-center gap-1.5 text-[11px] text-amber-300 px-2 py-0.5">
-              <Lock className="w-3.5 h-3.5 text-amber-400" />
-              <span>Chỉ đọc (Bản dựng đang khóa)</span>
-            </div>
-          ) : (
-            <>
-              {/* Edit Text Button */}
-              {selectedPiece.buildTextPatch && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenTextEdit(selectedPiece)}
-                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold flex items-center gap-1 text-[11px] cursor-pointer"
-                >
-                  <Edit3 className="w-3 h-3" />
-                  <span>Sửa Nội Dung</span>
-                </button>
-              )}
-
-          {/* Font Size Controls */}
-          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-            <Type className="w-3.5 h-3.5 text-slate-400" />
-            <button
-              type="button"
-              onClick={() =>
-                updateSelectedPieceLayout({ fontSize: Math.max(12, curFontSize - 2) })
-              }
-              className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              title="Giảm cỡ chữ khối này (-2px)"
-            >
-              -
-            </button>
-            <span className="font-mono text-[11px] text-blue-300 px-1 min-w-[38px] text-center">
-              {curFontSize}px
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                updateSelectedPieceLayout({ fontSize: Math.min(96, curFontSize + 2) })
-              }
-              className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              title="Tăng cỡ chữ khối này (+2px)"
-            >
-              +
-            </button>
-          </div>
-
-          {/* Scale Controls */}
-          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-            <Maximize2 className="w-3.5 h-3.5 text-indigo-400" />
-            <button
-              type="button"
-              onClick={() =>
-                updateSelectedPieceLayout({
-                  scale: Number(Math.max(0.4, curScale - 0.08).toFixed(2)),
-                })
-              }
-              className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              title="Thu nhỏ khối (-8%)"
-            >
-              -
-            </button>
-            <span className="font-mono text-[11px] text-indigo-300 px-1 min-w-[42px] text-center">
-              {Math.round(curScale * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                updateSelectedPieceLayout({
-                  scale: Number(Math.min(2.2, curScale + 0.08).toFixed(2)),
-                })
-              }
-              className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              title="Phóng to khối (+8%)"
-            >
-              +
-            </button>
-          </div>
-
-          {/* Theme Color Dots (for All Lego Pieces: Frame + Content) */}
-          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-            <Palette className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
-            <button
-              type="button"
-              onClick={() => updateSelectedPieceLayout({ theme: undefined })}
-              title="Màu mặc định theo Style chung"
-              className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border cursor-pointer transition-colors ${
-                !selectedLayout.theme
-                  ? 'bg-indigo-600 text-white border-indigo-400'
-                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-              }`}
-            >
-              Mặc định
-            </button>
-            {LEGO_THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() =>
-                  updateSelectedPieceLayout({
-                    theme: selectedLayout.theme === t.id ? undefined : t.id,
-                  })
-                }
-                title={`Đổi màu khung & nội dung: ${t.label} (bấm lần nữa để về Mặc định)`}
-                className={`w-4 h-4 rounded-full ${t.colorClass} cursor-pointer transition-transform ${
-                  selectedLayout.theme === t.id
-                    ? 'ring-2 ring-white scale-125'
-                    : 'opacity-70 hover:opacity-100'
-                }`}
-              />
-            ))}
-          </div>
-
-          {/* Reset / Hide / Delete */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={resetSelectedPiece}
-              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] flex items-center gap-1 cursor-pointer"
-              title="Đặt lại vị trí & kích thước mặc định cho khối này"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Đặt lại</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                updateSelectedPieceLayout({ hidden: true });
-                setSelectedId(null);
-              }}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-amber-600/30 text-slate-300 hover:text-amber-300 cursor-pointer"
-              title="Ẩn khối Lego này khỏi video"
-            >
-              <EyeOff className="w-3.5 h-3.5" />
-            </button>
-
-            {canDeleteSelectedPiece && (
-              <button
-                type="button"
-                onClick={deleteExtraOrComposedPiece}
-                className="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white cursor-pointer"
-                title="Xóa khối Lego này"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setSelectedId(null)}
-            className="p-1 text-slate-400 hover:text-white cursor-pointer ml-1"
-            title="Đóng thanh công cụ"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <LegoFloatingToolbar
+          selectedPiece={selectedPiece}
+          selectedLayout={selectedLayout}
+          curFontSize={curFontSize}
+          curScale={curScale}
+          disabled={disabled}
+          canDelete={canDeleteSelectedPiece}
+          onOpenTextEdit={handleOpenTextEdit}
+          onUpdateLayout={updateSelectedPieceLayout}
+          onResetPiece={resetSelectedPiece}
+          onHidePiece={() => {
+            updateSelectedPieceLayout({ hidden: true });
+            setSelectedId(null);
+          }}
+          onDeletePiece={deleteExtraOrComposedPiece}
+          onClose={() => setSelectedId(null)}
+        />
       )}
 
       {/* Modal Sửa Nội Dung Trực Tiếp Trên Canvas */}
       {isEditingText && selectedPiece && (
-        <div
-          onPointerDown={(e) => e.stopPropagation()}
-          className="absolute inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
-        >
-          <div className="w-full max-w-lg bg-slate-900 border-2 border-blue-500 rounded-2xl shadow-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <div className="flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-blue-400" />
-                <span className="font-bold text-sm text-white">
-                  Chỉnh sửa: {selectedPiece.label}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditingText(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-[11px] font-mono uppercase text-slate-400 block mb-1">
-                  {isIconPiece ? 'Tên Nhãn Hiển Thị (VD: Electron, Nguyên tử, Năng lượng)' : 'Nội dung chính'}
-                </label>
-                {editPrimary.includes('\n') || editPrimary.length > 80 ? (
-                  <textarea
-                    rows={4}
-                    value={editPrimary}
-                    onChange={(e) => setEditPrimary(e.target.value)}
-                    autoFocus
-                    className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-2.5 text-sm text-white outline-hidden"
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    value={editPrimary}
-                    onChange={(e) => setEditPrimary(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSaveTextEdit();
-                      if (e.key === 'Escape') setIsEditingText(false);
-                    }}
-                    autoFocus
-                    className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-2.5 text-sm text-white outline-hidden"
-                  />
-                )}
-              </div>
-
-              {selectedPiece.subTextValue !== undefined && (
-                <div>
-                  <label className="text-[11px] font-mono uppercase text-slate-400 block mb-1">
-                    {isIconPiece
-                      ? 'Mã Biểu Tượng 3D (Icon Name)'
-                      : 'Nội dung phụ / Công thức / Ghi chú (mỗi dòng 1 ý nếu là danh sách)'}
-                  </label>
-                  {isIconPiece ? (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        value={editSecondary}
-                        onChange={(e) => setEditSecondary(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-2 text-xs text-white outline-hidden font-mono"
-                      />
-                      <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto p-1.5 bg-slate-950/80 rounded-xl border border-slate-800">
-                        {[
-                          { id: 'atom', label: '⚛️ Nguyên tử (atom)' },
-                          { id: 'lightning', label: '⚡ Điện / Năng lượng (lightning)' },
-                          { id: 'dna', label: '🧬 ADN (dna)' },
-                          { id: 'cell', label: '🦠 Tế bào (cell)' },
-                          { id: 'flask', label: '🧪 Bình thí nghiệm (flask)' },
-                          { id: 'microscope', label: '🔬 Kính hiển vi (microscope)' },
-                          { id: 'telescope', label: '🔭 Kính thiên văn (telescope)' },
-                          { id: 'rocket', label: '🚀 Tên lửa (rocket)' },
-                          { id: 'planet', label: '🪐 Hành tinh (planet)' },
-                          { id: 'sun', label: '☀️ Mặt trời (sun)' },
-                          { id: 'magnet', label: '🧲 Nam châm (magnet)' },
-                          { id: 'battery', label: '🔋 Pin (battery)' },
-                          { id: 'wave', label: '🌊 Sóng (wave)' },
-                          { id: 'lightbulb', label: '💡 Ý tưởng (lightbulb)' },
-                          { id: 'gear', label: '⚙️ Cơ khí (gear)' },
-                          { id: 'cpu', label: '💻 Vi xử lý (cpu)' },
-                          { id: 'function', label: 'ƒ Hàm số (function)' },
-                          { id: 'graph', label: '📈 Đồ thị (graph)' },
-                          { id: 'prism', label: '🔺 Lăng kính (prism)' },
-                          { id: 'fire', label: '🔥 Nhiệt / Lửa (fire)' },
-                          { id: 'water', label: '💧 Nước (water)' },
-                        ].map((ic) => (
-                          <button
-                            key={ic.id}
-                            type="button"
-                            onClick={() => setEditSecondary(ic.id)}
-                            className={`px-2 py-1 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
-                              editSecondary === ic.id
-                                ? 'bg-blue-600 text-white font-bold'
-                                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                            }`}
-                          >
-                            {ic.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <textarea
-                      rows={3}
-                      value={editSecondary}
-                      onChange={(e) => setEditSecondary(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-2.5 text-sm text-white outline-hidden font-mono"
-                    />
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsEditingText(false)}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveTextEdit}
-                className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-lg shadow-blue-500/30"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>Lưu Thay Đổi</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <LegoTextEditModal
+          selectedPiece={selectedPiece}
+          isIconPiece={isIconPiece}
+          editPrimary={editPrimary}
+          setEditPrimary={setEditPrimary}
+          editSecondary={editSecondary}
+          setEditSecondary={setEditSecondary}
+          onSave={handleSaveTextEdit}
+          onClose={() => setIsEditingText(false)}
+        />
       )}
     </div>
   );

@@ -760,3 +760,5 @@ export function useAdminPortal() {
     handleDeleteTemplate,
   };
 }
+
+export type AdminPortalState = ReturnType<typeof useAdminPortal>;
