@@ -180,38 +180,44 @@ export function getSceneLegoPieces(scene: SceneData): LegoPieceDescriptor[] {
     }
 
     case 'COMPARISON_SPLIT': {
-      const topA = scene.topicA || {
-        title: 'Khái Niệm A',
-        badge: 'Đặc tính A',
-        points: [
-          'Đặc trưng cốt lõi của hiện tượng A',
-          'Mô hình định lượng và điều kiện áp dụng',
-          'Ý nghĩa ứng dụng trong thực tế',
-        ],
+      const legacy = scene as typeof scene & {
+        leftTitle?: string;
+        rightTitle?: string;
+        leftPoints?: string[];
+        rightPoints?: string[];
       };
-      const topB = scene.topicB || {
-        title: 'Khái Niệm B',
-        badge: 'Đặc tính B',
-        points: [
-          'Đặc trưng tương phản của hiện tượng B',
-          'Mô hình biến thiên theo chu kỳ',
-          'Ứng dụng tối ưu trong kỹ thuật',
-        ],
+      const topA = {
+        title: scene.topicA?.title || legacy.leftTitle || 'Khái Niệm A',
+        badge: scene.topicA?.badge || 'Đặc tính A',
+        points:
+          Array.isArray(scene.topicA?.points) && scene.topicA.points.length > 0
+            ? scene.topicA.points
+            : Array.isArray(legacy.leftPoints) && legacy.leftPoints.length > 0
+              ? legacy.leftPoints
+              : [
+                  'Đặc trưng cốt lõi của hiện tượng A',
+                  'Mô hình định lượng và điều kiện áp dụng',
+                  'Ý nghĩa ứng dụng trong thực tế',
+                ],
+        ...(scene.topicA?.color ? { color: scene.topicA.color } : {}),
       };
-      const safePointsA = Array.isArray(topA.points) && topA.points.length > 0
-        ? topA.points
-        : [
-            'Đặc trưng cốt lõi của hiện tượng A',
-            'Mô hình định lượng và điều kiện áp dụng',
-            'Ý nghĩa ứng dụng trong thực tế',
-          ];
-      const safePointsB = Array.isArray(topB.points) && topB.points.length > 0
-        ? topB.points
-        : [
-            'Đặc trưng tương phản của hiện tượng B',
-            'Mô hình biến thiên theo chu kỳ',
-            'Ứng dụng tối ưu trong kỹ thuật',
-          ];
+      const topB = {
+        title: scene.topicB?.title || legacy.rightTitle || 'Khái Niệm B',
+        badge: scene.topicB?.badge || 'Đặc tính B',
+        points:
+          Array.isArray(scene.topicB?.points) && scene.topicB.points.length > 0
+            ? scene.topicB.points
+            : Array.isArray(legacy.rightPoints) && legacy.rightPoints.length > 0
+              ? legacy.rightPoints
+              : [
+                  'Đặc trưng tương phản của hiện tượng B',
+                  'Mô hình biến thiên theo chu kỳ',
+                  'Ứng dụng tối ưu trong kỹ thuật',
+                ],
+        ...(scene.topicB?.color ? { color: scene.topicB.color } : {}),
+      };
+      const safePointsA = topA.points;
+      const safePointsB = topB.points;
 
       pieces.push(
         {

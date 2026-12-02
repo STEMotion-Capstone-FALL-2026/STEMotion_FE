@@ -56,81 +56,136 @@ export const TitleHeroInspector: React.FC<{
 export const ComparisonSplitInspector: React.FC<{
   scene: ComparisonSplitProps;
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
-}> = ({ scene, updateSceneProperty }) => (
-  <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
-    <div className="flex items-center justify-between">
-      <span className="font-bold text-amber-950 block text-[11px]">
-        Thông Số So Sánh Đối Chiếu:
-      </span>
-    </div>
+}> = ({ scene, updateSceneProperty }) => {
+  const legacy = scene as ComparisonSplitProps & {
+    leftTitle?: string;
+    rightTitle?: string;
+    leftPoints?: string[];
+    rightPoints?: string[];
+  };
+  const titleA = scene.topicA?.title ?? legacy.leftTitle ?? '';
+  const badgeA = scene.topicA?.badge ?? '';
+  const pointsA = scene.topicA?.points ?? legacy.leftPoints ?? [];
+  const titleB = scene.topicB?.title ?? legacy.rightTitle ?? '';
+  const badgeB = scene.topicB?.badge ?? '';
+  const pointsB = scene.topicB?.points ?? legacy.rightPoints ?? [];
 
-    <div className="p-2 bg-blue-50/60 border border-blue-200 rounded-lg space-y-1.5">
-      <span className="text-[10px] text-blue-800 font-bold block">Chủ Đề A (Cột Trái):</span>
-      <input
-        type="text"
-        placeholder="Tiêu đề Cột A"
-        value={scene.topicA?.title || ''}
-        onChange={(e) =>
-          updateSceneProperty((s) =>
-            s.type === 'COMPARISON_SPLIT' ? { ...s, topicA: { ...s.topicA, title: e.target.value } } : s
-          )
-        }
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium"
-      />
-      <span className="text-[9px] text-slate-500 font-semibold block">Gạch đầu dòng (Mỗi dòng 1 ý):</span>
-      <textarea
-        rows={3}
-        placeholder="Nhập các đặc trưng, mỗi dòng 1 ý..."
-        value={(scene.topicA?.points || []).join('\n')}
-        onChange={(e) => {
-          const points = e.target.value.split('\n');
-          updateSceneProperty((s) =>
-            s.type === 'COMPARISON_SPLIT' ? { ...s, topicA: { ...s.topicA, points } } : s
-          );
-        }}
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white leading-relaxed"
-      />
-    </div>
+  const updateTopicA = (patch: Partial<ComparisonSplitProps['topicA']>) =>
+    updateSceneProperty((s) => {
+      if (s.type !== 'COMPARISON_SPLIT') return s;
+      const { leftTitle: _lt, leftPoints: _lp, ...rest } = s as any;
+      return {
+        ...rest,
+        topicA: {
+          ...s.topicA,
+          title: s.topicA?.title ?? _lt ?? '',
+          badge: s.topicA?.badge ?? '',
+          points: s.topicA?.points ?? _lp ?? [],
+          ...patch,
+        },
+      };
+    });
 
-    <div className="p-2 bg-amber-50/60 border border-amber-200 rounded-lg space-y-1.5">
-      <span className="text-[10px] text-amber-800 font-bold block">Chủ Đề B (Cột Phải):</span>
-      <input
-        type="text"
-        placeholder="Tiêu đề Cột B"
-        value={scene.topicB?.title || ''}
-        onChange={(e) =>
-          updateSceneProperty((s) =>
-            s.type === 'COMPARISON_SPLIT' ? { ...s, topicB: { ...s.topicB, title: e.target.value } } : s
-          )
-        }
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium"
-      />
-      <span className="text-[9px] text-slate-500 font-semibold block">Gạch đầu dòng (Mỗi dòng 1 ý):</span>
-      <textarea
-        rows={3}
-        placeholder="Nhập các đặc trưng, mỗi dòng 1 ý..."
-        value={(scene.topicB?.points || []).join('\n')}
-        onChange={(e) => {
-          const points = e.target.value.split('\n');
-          updateSceneProperty((s) =>
-            s.type === 'COMPARISON_SPLIT' ? { ...s, topicB: { ...s.topicB, points } } : s
-          );
-        }}
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white leading-relaxed"
-      />
-    </div>
+  const updateTopicB = (patch: Partial<ComparisonSplitProps['topicB']>) =>
+    updateSceneProperty((s) => {
+      if (s.type !== 'COMPARISON_SPLIT') return s;
+      const { rightTitle: _rt, rightPoints: _rp, ...rest } = s as any;
+      return {
+        ...rest,
+        topicB: {
+          ...s.topicB,
+          title: s.topicB?.title ?? _rt ?? '',
+          badge: s.topicB?.badge ?? '',
+          points: s.topicB?.points ?? _rp ?? [],
+          ...patch,
+        },
+      };
+    });
 
-    <div>
-      <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Kết Luận Sư Phạm:</span>
-      <textarea
-        rows={2}
-        value={scene.conclusion || ''}
-        onChange={(e) => updateSceneProperty((s) => ({ ...s, conclusion: e.target.value } as SceneData))}
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
-      />
+  return (
+    <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="font-bold text-amber-950 block text-[11px]">
+          Thông Số So Sánh Đối Chiếu:
+        </span>
+      </div>
+
+      <div className="p-2 bg-blue-50/60 border border-blue-200 rounded-lg space-y-1.5">
+        <span className="text-[10px] text-blue-800 font-bold block">Chủ Đề A (Cột Trái):</span>
+        <div>
+          <span className="text-[9px] text-slate-500 font-semibold block mb-0.5">Nhãn huy hiệu (Badge):</span>
+          <input
+            type="text"
+            placeholder="VD: Mô Hình 1"
+            value={badgeA}
+            onChange={(e) => updateTopicA({ badge: e.target.value })}
+            className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+          />
+        </div>
+        <div>
+          <span className="text-[9px] text-slate-500 font-semibold block mb-0.5">Tiêu đề Cột A:</span>
+          <input
+            type="text"
+            placeholder="Tiêu đề Cột A"
+            value={titleA}
+            onChange={(e) => updateTopicA({ title: e.target.value })}
+            className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium"
+          />
+        </div>
+        <span className="text-[9px] text-slate-500 font-semibold block">Gạch đầu dòng (Mỗi dòng 1 ý):</span>
+        <textarea
+          rows={3}
+          placeholder="Nhập các đặc trưng, mỗi dòng 1 ý..."
+          value={pointsA.join('\n')}
+          onChange={(e) => updateTopicA({ points: e.target.value.split('\n') })}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white leading-relaxed"
+        />
+      </div>
+
+      <div className="p-2 bg-amber-50/60 border border-amber-200 rounded-lg space-y-1.5">
+        <span className="text-[10px] text-amber-800 font-bold block">Chủ Đề B (Cột Phải):</span>
+        <div>
+          <span className="text-[9px] text-slate-500 font-semibold block mb-0.5">Nhãn huy hiệu (Badge):</span>
+          <input
+            type="text"
+            placeholder="VD: Mô Hình 2"
+            value={badgeB}
+            onChange={(e) => updateTopicB({ badge: e.target.value })}
+            className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+          />
+        </div>
+        <div>
+          <span className="text-[9px] text-slate-500 font-semibold block mb-0.5">Tiêu đề Cột B:</span>
+          <input
+            type="text"
+            placeholder="Tiêu đề Cột B"
+            value={titleB}
+            onChange={(e) => updateTopicB({ title: e.target.value })}
+            className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium"
+          />
+        </div>
+        <span className="text-[9px] text-slate-500 font-semibold block">Gạch đầu dòng (Mỗi dòng 1 ý):</span>
+        <textarea
+          rows={3}
+          placeholder="Nhập các đặc trưng, mỗi dòng 1 ý..."
+          value={pointsB.join('\n')}
+          onChange={(e) => updateTopicB({ points: e.target.value.split('\n') })}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white leading-relaxed"
+        />
+      </div>
+
+      <div>
+        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Kết Luận Sư Phạm:</span>
+        <textarea
+          rows={2}
+          value={scene.conclusion || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, conclusion: e.target.value } as SceneData))}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+        />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const ProcessTimelineInspector: React.FC<{
   scene: ProcessTimelineProps;
