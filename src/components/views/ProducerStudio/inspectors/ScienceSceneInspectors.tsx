@@ -7,52 +7,105 @@ import type {
   SceneData,
 } from '../../../../types/stem';
 
+const FLASK_COLOR_PRESETS: { value: string; label: string }[] = [
+  { value: '#38bdf8', label: 'Xanh lam (CuSO₄ / Nước)' },
+  { value: '#10b981', label: 'Xanh lục (FeCl₂ / Ni²⁺)' },
+  { value: '#f59e0b', label: 'Vàng cam (FeCl₃ / Cr₂O₇²⁻)' },
+  { value: '#f43f5e', label: 'Hồng đỏ (Phenolphtalein)' },
+  { value: '#a855f7', label: 'Tím (KMnO₄)' },
+  { value: '#cbd5e1', label: 'Không màu / Trắng sữa' },
+];
+
 export const ChemicalReactionInspector: React.FC<{
   scene: ChemicalReactionProps;
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
-}> = ({ scene, updateSceneProperty }) => (
-  <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-2">
-    <span className="font-bold text-rose-950 block text-[11px]">
-      Phương Trình Hóa Học & Phản Ứng:
-    </span>
-    <div>
-      <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Mã LaTeX Phương Trình:</span>
-      <input
-        type="text"
-        value={scene.equation || ''}
-        onChange={(e) => updateSceneProperty((s) => ({ ...s, equation: e.target.value } as SceneData))}
-        className="w-full p-1.5 border border-rose-300 rounded text-xs font-mono bg-white text-rose-900"
-      />
+}> = ({ scene, updateSceneProperty }) => {
+  const currentFlaskColor = scene.flaskColor || '#38bdf8';
+  return (
+    <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-2">
+      <span className="font-bold text-rose-950 block text-[11px]">
+        Phương Trình Hóa Học & Phản Ứng:
+      </span>
+      <div>
+        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Mã LaTeX Phương Trình:</span>
+        <input
+          type="text"
+          value={scene.equation || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, equation: e.target.value } as SceneData))}
+          className="w-full p-1.5 border border-rose-300 rounded text-xs font-mono bg-white text-rose-900"
+        />
+      </div>
+      <div>
+        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Chất tham gia:</span>
+        <input
+          type="text"
+          value={scene.reactants || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, reactants: e.target.value } as SceneData))}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+        />
+      </div>
+      <div>
+        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Sản phẩm thu được:</span>
+        <input
+          type="text"
+          value={scene.products || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, products: e.target.value } as SceneData))}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+        />
+      </div>
+      <div>
+        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Điều kiện phản ứng:</span>
+        <input
+          type="text"
+          value={scene.condition || ''}
+          placeholder="VD: Đốt nóng (t° > 500°C), xúc tác..."
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, condition: e.target.value } as SceneData))}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+        />
+      </div>
+      <div>
+        <span className="text-[10px] text-slate-500 font-bold block mb-1">Màu dung dịch trong bình:</span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {FLASK_COLOR_PRESETS.map((preset) => (
+            <button
+              key={preset.value}
+              type="button"
+              onClick={() => updateSceneProperty((s) => ({ ...s, flaskColor: preset.value } as SceneData))}
+              title={preset.label}
+              style={{ backgroundColor: preset.value }}
+              className={`w-5 h-5 rounded-full border cursor-pointer transition-transform ${
+                currentFlaskColor.toLowerCase() === preset.value.toLowerCase()
+                  ? 'ring-2 ring-rose-600 scale-110 border-white'
+                  : 'border-slate-300 opacity-85 hover:opacity-100'
+              }`}
+            />
+          ))}
+          <label
+            className="flex items-center gap-1 px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[10px] font-mono text-slate-600 cursor-pointer hover:border-rose-400"
+            title="Chọn màu tùy ý"
+          >
+            <input
+              type="color"
+              value={/^#[0-9a-f]{6}$/i.test(currentFlaskColor) ? currentFlaskColor : '#38bdf8'}
+              onChange={(e) => updateSceneProperty((s) => ({ ...s, flaskColor: e.target.value } as SceneData))}
+              className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
+            />
+            <span>{currentFlaskColor}</span>
+          </label>
+        </div>
+      </div>
+      <div>
+        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Hiện tượng quan sát:</span>
+        <textarea
+          rows={2}
+          value={scene.observation || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, observation: e.target.value } as SceneData))}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+        />
+      </div>
     </div>
-    <div>
-      <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Chất tham gia:</span>
-      <input
-        type="text"
-        value={scene.reactants || ''}
-        onChange={(e) => updateSceneProperty((s) => ({ ...s, reactants: e.target.value } as SceneData))}
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
-      />
-    </div>
-    <div>
-      <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Sản phẩm thu được:</span>
-      <input
-        type="text"
-        value={scene.products || ''}
-        onChange={(e) => updateSceneProperty((s) => ({ ...s, products: e.target.value } as SceneData))}
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
-      />
-    </div>
-    <div>
-      <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Hiện tượng quan sát:</span>
-      <textarea
-        rows={2}
-        value={scene.observation || ''}
-        onChange={(e) => updateSceneProperty((s) => ({ ...s, observation: e.target.value } as SceneData))}
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
-      />
-    </div>
-  </div>
-);
+  );
+};
 
 const GEOMETRY_SHAPE_OPTIONS: {
   value: GeometrySpaceProps['shapeType'];
