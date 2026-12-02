@@ -120,12 +120,15 @@ export const VideoCreationStudio: React.FC = () => {
     setActiveSceneId(newScene.id);
   };
 
+  const [studioWarning, setStudioWarning] = useState<string | null>(null);
+
   // Delete scene
   const handleDeleteScene = (sceneId: string) => {
     if (script.scenes.length <= 1) {
-      alert('Video cần có ít nhất 1 phân cảnh!');
+      setStudioWarning('Video cần có ít nhất 1 phân cảnh!');
       return;
     }
+    setStudioWarning(null);
     const filtered = script.scenes.filter((s) => s.id !== sceneId);
     setScript((prev) => ({ ...prev, scenes: filtered }));
     setActiveSceneId(filtered[0].id);
@@ -269,6 +272,21 @@ export const VideoCreationStudio: React.FC = () => {
       {/* ========================================================================= */}
       {/* STEP 1: IDEA & AI SCRIPT GENERATION */}
       {/* ========================================================================= */}
+      {studioWarning && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium"
+        >
+          <span>{studioWarning}</span>
+          <button
+            type="button"
+            onClick={() => setStudioWarning(null)}
+            className="text-amber-700 hover:text-amber-900 font-bold underline cursor-pointer"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
       {activeStep === 1 && (
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
           <div>

@@ -269,16 +269,16 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
     currentWsObj?.name ||
     (activeWorkspaceId === workspaceId && workspaceName !== 'Chưa có nhóm' ? workspaceName : 'Không gian làm việc');
 
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+
   const handleRemoveMember = actions.wrap(async (member: WorkspaceMemberDto) => {
     if (!activeWorkspaceId || !canAdmin) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa "${member.name}" khỏi nhóm ${currentWsDisplayName}?`)) {
-      return;
-    }
     setActionBusy(true);
     setError(null);
     setSuccessMsg(null);
     try {
       await workspaceService.removeMember(activeWorkspaceId, member.id);
+      setConfirmRemoveId(null);
       setSuccessMsg(`Đã xóa ${member.name} khỏi nhóm.`);
       await loadData(activeWorkspaceId);
       onMembersUpdated?.();
@@ -542,17 +542,38 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                             {m.status === 'ACTIVE' ? 'Tắt' : 'Bật'}
                           </button>
 
-                          {/* Remove Member */}
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleRemoveMember(m)}
-                            title="Xóa thành viên khỏi tổ"
-                            aria-label={`Xóa thành viên ${m.name}`}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {/* Remove Member (inline confirmation — no native window.confirm) */}
+                          {confirmRemoveId === m.id ? (
+                            <div className="inline-flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-lg px-1.5 py-0.5">
+                              <button
+                                type="button"
+                                disabled={actionBusy}
+                                onClick={() => void handleRemoveMember(m)}
+                                className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                Xác nhận xóa
+                              </button>
+                              <button
+                                type="button"
+                                disabled={actionBusy}
+                                onClick={() => setConfirmRemoveId(null)}
+                                className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-white text-[11px] font-medium cursor-pointer"
+                              >
+                                Hủy
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={actionBusy}
+                              onClick={() => setConfirmRemoveId(m.id)}
+                              title={`Xóa ${m.name} khỏi ${currentWsDisplayName}`}
+                              aria-label={`Xóa thành viên ${m.name}`}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </>
                       )}
                     </>
