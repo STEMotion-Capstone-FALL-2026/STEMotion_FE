@@ -18,7 +18,20 @@ describe('creating a project', () => {
     expect(close).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
     await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
-    expect(create).toHaveBeenLastCalledWith('Định luật Ôm', 'Physics', 'Đại chúng', false, 0, undefined);
+    expect(create).toHaveBeenLastCalledWith('Định luật Ôm', 'Physics', 'Lớp 8', false, 0, undefined);
+  });
+
+  it('updates available grades when switching education level', async () => {
+    const create = vi.fn().mockResolvedValueOnce(undefined);
+    const close = vi.fn();
+    render(<CreateProjectModal isOpen onClose={close} onCreate={create} />);
+    fireEvent.change(screen.getByLabelText('Chủ đề bài học STEM:'), { target: { value: 'Năng lượng mặt trời' } });
+    fireEvent.change(screen.getByLabelText('Cấp học (GDPT 2018):'), { target: { value: 'PRIMARY' } });
+    expect((screen.getByLabelText('Khối lớp:') as HTMLSelectElement).value).toBe('Lớp 4');
+    fireEvent.change(screen.getByLabelText('Khối lớp:'), { target: { value: 'Lớp 5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    expect(create).toHaveBeenLastCalledWith('Năng lượng mặt trời', 'Physics', 'Lớp 5', false, 0, undefined);
   });
 
   it('ignores repeated form submissions and prevents closing or editing while waiting', async () => {

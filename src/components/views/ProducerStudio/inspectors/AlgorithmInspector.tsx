@@ -1,0 +1,94 @@
+import React from 'react';
+import { Code2 } from 'lucide-react';
+import type { AlgorithmWalkthroughProps, SceneData } from '../../../../types/stem';
+
+interface Props {
+  scene: AlgorithmWalkthroughProps;
+  updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
+}
+
+export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty }) => {
+  const updateFirstAlgorithmStep = (patch: Partial<{ variableState: string; note: string }>) =>
+    updateSceneProperty((s) => {
+      if (s.type !== 'ALGORITHM_WALKTHROUGH') return s;
+      const [first = { lineHighlight: 1, variableState: '', note: '' }, ...rest] = s.steps || [];
+      return { ...s, steps: [{ ...first, ...patch }, ...rest] };
+    });
+
+  return (
+    <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
+      <span className="font-bold text-amber-950 block text-[11px] flex items-center gap-1">
+        <Code2 className="w-3.5 h-3.5 text-amber-600" />
+        <span>Tùy Chỉnh Từng Khung Con (Sub-Components):</span>
+      </span>
+
+      <div>
+        <span className="text-[10px] text-slate-600 font-bold block mb-1">Tỷ Lệ Chia Khung (Code vs Bộ Nhớ):</span>
+        <div className="grid grid-cols-3 gap-1 text-[10px]">
+          {[
+            { label: '50 - 50', split: 'equal' },
+            { label: 'Code 60%', split: 'code-heavy' },
+            { label: 'Bộ Nhớ 60%', split: 'memory-heavy' },
+          ].map((item) => (
+            <button
+              key={item.split}
+              type="button"
+              onClick={() =>
+                updateSceneProperty((s) => ({
+                  ...s,
+                  layoutSplit: item.split as AlgorithmWalkthroughProps['layoutSplit'],
+                } as SceneData))
+              }
+              className={`py-1 rounded font-bold transition-all text-center ${
+                (scene.layoutSplit || 'equal') === item.split
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="p-2.5 bg-white border border-amber-200 rounded-lg space-y-1.5 shadow-2xs">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold text-amber-800 uppercase">Khung Trái: Mã Nguồn (Code Box)</span>
+          <span className="text-[9px] font-mono text-slate-400 uppercase">{scene.language || 'python'}</span>
+        </div>
+        <textarea
+          rows={5}
+          value={scene.codeSnippet || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, codeSnippet: e.target.value } as SceneData))}
+          className="w-full p-2 border border-slate-200 rounded text-[11px] font-mono bg-slate-950 text-emerald-300 leading-relaxed"
+          placeholder="Nhập code từng dòng..."
+        />
+      </div>
+
+      <div className="p-2.5 bg-white border border-amber-200 rounded-lg space-y-2 shadow-2xs">
+        <span className="text-[10px] font-bold text-amber-800 uppercase block">Khung Phải: Trạng Thái Bộ Nhớ & Lời Bình</span>
+        <div>
+          <span className="text-[9px] text-slate-500 font-bold block mb-0.5">Biến Nhớ (Variables Snapshot):</span>
+          <input
+            type="text"
+            value={scene.steps?.[0]?.variableState || ''}
+            onChange={(e) => updateFirstAlgorithmStep({ variableState: e.target.value })}
+            className="w-full p-1.5 border border-slate-200 rounded text-xs font-mono bg-slate-900 text-emerald-400"
+            placeholder="{ i: 0, arr: [2, 5, 8] }"
+          />
+        </div>
+
+        <div>
+          <span className="text-[9px] text-slate-500 font-bold block mb-0.5">Giải Thích Thao Tác Bước:</span>
+          <textarea
+            rows={2}
+            value={scene.steps?.[0]?.note || ''}
+            onChange={(e) => updateFirstAlgorithmStep({ note: e.target.value })}
+            className="w-full p-1.5 border border-slate-200 rounded text-xs leading-relaxed"
+            placeholder="Mô tả thuật toán đang thực thi..."
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
