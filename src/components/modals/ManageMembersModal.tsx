@@ -166,6 +166,9 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
     return () => { loadRequest.current++; };
   }, [isOpen, activeWorkspaceId, loadData]);
 
+  // Every hook runs before this return: a hook after it breaks the modal when it opens.
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+
   if (!isOpen) return null;
 
   const handleSwitchWorkspace = (newWsId: string) => {
@@ -268,8 +271,6 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   const currentWsDisplayName =
     currentWsObj?.name ||
     (activeWorkspaceId === workspaceId && workspaceName !== 'Chưa có nhóm' ? workspaceName : 'Không gian làm việc');
-
-  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const handleRemoveMember = actions.wrap(async (member: WorkspaceMemberDto) => {
     if (!activeWorkspaceId || !canAdmin) return;
