@@ -64,7 +64,10 @@ test.describe.serial('WF-03 production and rendering', () => {
 
     // A completed render of the composition moves the clip to video review (RENDERING -> IN_QA).
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, projectId)).videoStatus).toBe('IN_QA');
-    await expect(page.getByText('Đang Chờ Reviewer Duyệt Clip')).toBeVisible();
+    // The Producer sees that the clip waits for the Reviewer: the submit button turns into a
+    // disabled "Đang chờ duyệt" and the read-only bar says why the composition is locked.
+    await expect(page.getByRole('button', { name: 'Đang chờ duyệt' })).toBeDisabled();
+    await expect(page.getByRole('status').filter({ hasText: 'Clip đang chờ thẩm định.' })).toBeVisible();
   });
 
   test('DS-03b: a failed render shows as failed and can be retried', async ({ page, request }) => {
