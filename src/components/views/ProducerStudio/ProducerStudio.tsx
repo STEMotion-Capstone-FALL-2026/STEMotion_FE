@@ -181,6 +181,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const activeProject = React.useRef(script.id);
   activeProject.current = script.id;
   const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
+  const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
   const [historyRejectNote, setHistoryRejectNote] = useState<string | null>(null);
 
   useEffect(() => {
@@ -267,6 +268,24 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       showToast?.(err.message || 'Không thể thử lại job render.', 'warn');
     } finally {
       setRetryingJobId(null);
+    }
+  });
+
+  const handleCancelJob = retryActions.wrap(async (jobId: string) => {
+    const projectId = script.id;
+    setCancellingJobId(jobId);
+    try {
+      await renderService.cancelRender(jobId);
+      if (activeProject.current !== projectId) return;
+      showToast?.('Đã hủy tiến trình kết xuất video.', 'info');
+      try {
+        const jobs = await renderService.getHistory(projectId);
+        if (activeProject.current === projectId) setHistoryJobs(jobs);
+      } catch { setHistoryError('Đã gửi lệnh hủy nhưng chưa tải lại được danh sách. Hãy tải lại lịch sử.'); }
+    } catch (err: any) {
+      showToast?.(err.message || 'Không thể hủy job render này.', 'warn');
+    } finally {
+      setCancellingJobId(null);
     }
   });
 
@@ -601,6 +620,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                     const isFailed = job.status === 'FAILED';
                     const isCompleted = job.status === 'COMPLETED';
                     const isProcessing = job.status === 'PROCESSING' || job.status === 'RENDERING';
+                    const isCancellable = isProcessing || job.status === 'QUEUED' || job.status === 'PENDING';
                     return (
                       <div
                         key={job.jobId || idx}
@@ -653,6 +673,22 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                               <Download className="w-3.5 h-3.5" />
                               <span>Tải MP4</span>
                             </a>
+                          )}
+                          {isCancellable && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCancelJob(job.jobId)}
+                              disabled={cancellingJobId === job.jobId}
+                              className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs cursor-pointer"
+                              title="Hủy tiến trình kết xuất đang chờ hoặc đang chạy"
+                            >
+                              {cancellingJobId === job.jobId ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <X className="w-3.5 h-3.5" />
+                              )}
+                              <span>{cancellingJobId === job.jobId ? 'Đang hủy…' : 'Hủy'}</span>
+                            </button>
                           )}
                           {isFailed && (
                             <button

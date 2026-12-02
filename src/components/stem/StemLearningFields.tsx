@@ -5,6 +5,11 @@ import { StemErrorNotice } from './StemErrorNotice';
 
 type Props = {brief:StemBrief;onChange:(brief:StemBrief)=>void};
 const split=(value:string)=>value.split(',').map(s=>s.trim()).filter(Boolean);
+const OBJECTIVE_FIELD_LABELS: Record<'key' | 'learnerAction' | 'observableEvidence', string> = {
+  key: 'Mã mục tiêu',
+  learnerAction: 'Hành động học sinh',
+  observableEvidence: 'Minh chứng quan sát được',
+};
 const taskFields: Array<[keyof Omit<StudentTask,'key'>,string]> = [
   ['learnerAction','Hành động học sinh'],['teacherSupport','Hỗ trợ của giáo viên'],['materials','Vật liệu'],
   ['safety','An toàn nhiệm vụ'],['assessmentEvidence','Minh chứng đánh giá'],['executionContextKey','Bối cảnh thực hiện'],
@@ -13,7 +18,7 @@ export function StemLearningFields({brief:b,onChange}:Props) {
   return <div className="space-y-4">
     <h3>Mục tiêu ({b.objectives.length}/20)</h3>
     {b.objectives.map((o,i)=><fieldset key={i} className="border p-2 space-y-2">
-      {(['key','learnerAction','observableEvidence'] as const).map(field=><label key={field} className="block">{field}<input name={`brief.objectives.${field}`} aria-label={`Mục tiêu ${i+1} ${field}`} maxLength={field==='key'?128:4000} value={o[field]??''} onChange={e=>onChange({...b,objectives:b.objectives.map((x,n)=>n===i?{...x,[field]:e.target.value}:x)})}/></label>)}
+      {(['key','learnerAction','observableEvidence'] as const).map(field=><label key={field} className="block">{OBJECTIVE_FIELD_LABELS[field]}<input name={`brief.objectives.${field}`} aria-label={`Mục tiêu ${i+1} ${field}`} maxLength={field==='key'?128:4000} value={o[field]??''} onChange={e=>onChange({...b,objectives:b.objectives.map((x,n)=>n===i?{...x,[field]:e.target.value}:x)})}/></label>)}
       <label>Outcome mục tiêu<select name="brief.objectives.outcomeId" value={o.outcomeId??''} onChange={e=>onChange({...b,objectives:b.objectives.map((x,n)=>n===i?{...x,outcomeId:e.target.value||null}:x)})}><option value="">Chưa gắn</option>{b.outcomeIds.map(id=><option key={id}>{id}</option>)}</select></label>
       <button onClick={()=>onChange({...b,objectives:b.objectives.filter((_,n)=>n!==i)})}>Xóa mục tiêu {i+1}</button>
     </fieldset>)}
@@ -21,7 +26,7 @@ export function StemLearningFields({brief:b,onChange}:Props) {
     <h3>Nhiệm vụ ({b.studentTasks.length}/20)</h3>
     {b.studentTasks.map((t,i)=><fieldset key={i} className="border p-2 space-y-2">
       <label>Mã nhiệm vụ<input name="brief.studentTasks.key" aria-label={`Task ${i+1} key`} maxLength={128} value={t.key} onChange={e=>onChange({...b,studentTasks:b.studentTasks.map((x,n)=>n===i?{...x,key:e.target.value}:x)})}/></label>
-      {taskFields.map(([field,label])=><label key={field} className="block">{label}{field==='executionContextKey'?<select name={`brief.studentTasks.${field}`} value={t[field]??''} onChange={e=>onChange({...b,studentTasks:b.studentTasks.map((x,n)=>n===i?{...x,[field]:e.target.value||null}:x)})}><option value="">Chưa chọn</option><option>IN_CLASS_SCREEN</option><option>GROUP_PRACTICE</option></select>:<textarea maxLength={4000} name={`brief.studentTasks.${field}`} aria-label={`Task ${i+1} ${field}`} value={t[field]??''} onChange={e=>onChange({...b,studentTasks:b.studentTasks.map((x,n)=>n===i?{...x,[field]:e.target.value}:x)})}/>}</label>)}
+      {taskFields.map(([field,label])=><label key={field} className="block">{label}{field==='executionContextKey'?<select name={`brief.studentTasks.${field}`} value={t[field]??''} onChange={e=>onChange({...b,studentTasks:b.studentTasks.map((x,n)=>n===i?{...x,[field]:e.target.value||null}:x)})}><option value="">Chưa chọn</option><option value="IN_CLASS_SCREEN">Chiếu chung trong lớp (IN_CLASS_SCREEN)</option><option value="GROUP_PRACTICE">Thực hành nhóm (GROUP_PRACTICE)</option></select>:<textarea maxLength={4000} name={`brief.studentTasks.${field}`} aria-label={`Task ${i+1} ${field}`} value={t[field]??''} onChange={e=>onChange({...b,studentTasks:b.studentTasks.map((x,n)=>n===i?{...x,[field]:e.target.value}:x)})}/>}</label>)}
       <button onClick={()=>onChange({...b,studentTasks:b.studentTasks.filter((_,n)=>n!==i)})}>Xóa nhiệm vụ {i+1}</button>
     </fieldset>)}
     <button disabled={b.studentTasks.length>=20} onClick={()=>onChange({...b,studentTasks:[...b.studentTasks,{key:`task_${Date.now()}`,learnerAction:''}]})}>Thêm nhiệm vụ</button>
@@ -72,7 +77,7 @@ export function StemCatalogFields({brief:b,onChange,workspaceId}:{workspaceId:st
     <label className="block">Cấp/lớp từ catalog<select name="brief.gradeKey" value={b.gradeKey??''} onChange={e=>onChange({...b,gradeKey:e.target.value||null})}><option value="">Chưa chọn</option>{b.gradeKey&&!grades.includes(b.gradeKey)&&<option>{b.gradeKey}</option>}{grades.map(g=><option key={g}>{g}</option>)}</select></label>
     <label className="block">Môn chính<select name="brief.subjectKeys" value={b.subjectKeys[0]??''} onChange={e=>onChange({...b,subjectKeys:e.target.value?[e.target.value,...b.subjectKeys.slice(1).filter(s=>s!==e.target.value)]:[]})}><option value="">Chưa chọn</option>{Array.from(new Set([...subjects,...b.subjectKeys])).map(s=><option key={s}>{s}</option>)}</select></label>
     <fieldset><legend>Môn phối hợp</legend>{subjects.filter(s=>s!==b.subjectKeys[0]).map(s=><label key={s} className="block"><input type="checkbox" name="brief.subjectKeys" checked={b.subjectKeys.slice(1).includes(s)} disabled={!b.subjectKeys.length} onChange={e=>onChange({...b,subjectKeys:e.target.checked?[...b.subjectKeys,s]:b.subjectKeys.filter(x=>x!==s)})}/>{s}</label>)}</fieldset>
-    <fieldset><legend>Yêu cầu cần đạt — DRAFT/UNVERIFIED</legend>{options('OUTCOME').filter(c=>(!text(c,'gradeKey')||text(c,'gradeKey')===b.gradeKey)&&(!text(c,'subjectKey')||b.subjectKeys.includes(text(c,'subjectKey')!))).map(c=><label key={c.id} className="block"><input type="checkbox" name="brief.outcomeIds" checked={b.outcomeIds.includes(c.id)} onChange={e=>onChange({...b,outcomeIds:e.target.checked?[...b.outcomeIds,c.id]:b.outcomeIds.filter(id=>id!==c.id)})}/>{c.logicalKey} v{c.version} · nguồn: {catalog.find(source=>source.id===c.sourceId)?.logicalKey??c.sourceId??'Chưa có nguồn'}</label>)}{b.outcomeIds.filter(id=>!catalog.some(c=>c.id===id)).map(id=><p key={id}>Outcome đã pin, không khả dụng: {id}</p>)}</fieldset>
+    <fieldset><legend>Yêu cầu cần đạt — DRAFT/UNVERIFIED</legend>{options('OUTCOME').filter(c=>(!text(c,'gradeKey')||text(c,'gradeKey')===b.gradeKey)&&(!text(c,'subjectKey')||b.subjectKeys.includes(text(c,'subjectKey')!))).map(c=>{const statement=text(c,'statement')||text(c,'title')||text(c,'summary');return <label key={c.id} className="block py-1"><input type="checkbox" name="brief.outcomeIds" checked={b.outcomeIds.includes(c.id)} onChange={e=>onChange({...b,outcomeIds:e.target.checked?[...b.outcomeIds,c.id]:b.outcomeIds.filter(id=>id!==c.id)})}/>{c.logicalKey} v{c.version} · nguồn: {catalog.find(source=>source.id===c.sourceId)?.logicalKey??c.sourceId??'Chưa có nguồn'}{statement&&<span className="block pl-5 text-slate-700">{statement}</span>}</label>;})}{b.outcomeIds.filter(id=>!catalog.some(c=>c.id===id)).map(id=><p key={id}>Outcome đã pin, không khả dụng: {id}</p>)}</fieldset>
     {!catalog.length&&!error&&<p>Catalog chưa có dữ liệu; giữ nháp, không tạo lựa chọn chính thức giả.</p>}
   </div>;
 }
