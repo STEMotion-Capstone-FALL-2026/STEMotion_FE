@@ -38,6 +38,45 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
   const answerRevealFrame = motionVersion === 1 ? Math.round((durationInFrames - 1) * 0.65) : 100;
   const isAnswerRevealed = frame >= answerRevealFrame;
 
+  const getQuestionThemeClass = () => {
+    switch (cardTheme) {
+      case 'contrast':
+        return 'bg-slate-950/95 border-2 border-rose-400 shadow-[0_0_35px_rgba(244,63,94,0.25)]';
+      case 'glass':
+        return 'bg-slate-900/35 backdrop-blur-xl border border-white/25 shadow-2xl';
+      case 'light':
+        return 'bg-slate-800/90 border border-slate-600/70 shadow-xl';
+      default:
+        return 'bg-slate-900/90 border border-slate-700 shadow-2xl';
+    }
+  };
+
+  const getOptionBaseThemeClass = () => {
+    switch (cardTheme) {
+      case 'contrast':
+        return 'bg-slate-950/92 border-slate-600 text-slate-100 shadow-lg';
+      case 'glass':
+        return 'bg-slate-900/35 backdrop-blur-xl border-white/20 text-slate-100 shadow-lg';
+      case 'light':
+        return 'bg-slate-800/85 border-slate-600/70 text-slate-100 shadow-md';
+      default:
+        return 'bg-slate-900/60 border-slate-800 text-slate-300';
+    }
+  };
+
+  const getExplanationThemeClass = () => {
+    switch (cardTheme) {
+      case 'contrast':
+        return 'bg-slate-950/95 border-2 border-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.25)]';
+      case 'glass':
+        return 'bg-emerald-950/35 backdrop-blur-xl border border-emerald-300/35 shadow-xl';
+      case 'light':
+        return 'bg-slate-800/90 border border-emerald-500/60 shadow-lg';
+      default:
+        return 'bg-emerald-900/30 border border-emerald-500/40';
+    }
+  };
+
   return (
     <FlatStage ambience="cell" cardTheme={cardTheme} className="flex flex-col justify-between p-16">
 
@@ -62,7 +101,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
         className={`my-auto ${cardWidthClass('narrow', cardWidth)} w-full mx-auto relative z-10 flex flex-col gap-6`}
       >
         <LegoBlock id="question-box" label="Khung Câu hỏi chính" kind="quiz">
-          <div className="bg-slate-900/90 border border-slate-700 rounded-2xl p-6 shadow-2xl">
+          <div className={`${getQuestionThemeClass()} rounded-2xl p-6`}>
             <span className="text-xs uppercase font-mono text-rose-400 font-bold tracking-wider mb-2 block">
               Câu hỏi kiểm tra nhận thức
             </span>
@@ -76,7 +115,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {safeOptions.map((option, idx) => {
             const isCorrect = idx === correctIndex;
-            let optionStyle = 'bg-slate-900/60 border-slate-800 text-slate-300';
+            let optionStyle = getOptionBaseThemeClass();
 
             if (isAnswerRevealed) {
               if (isCorrect) {
@@ -106,7 +145,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = ({
         {/* Explanation Alert when revealed */}
         {isAnswerRevealed && (
           <LegoBlock id="explanation-box" label="Khung Giải thích Đáp án" kind="subtitle">
-            <div className="p-4 rounded-xl bg-emerald-900/30 border border-emerald-500/40 text-emerald-200 text-sm animate-fade-in flex items-start gap-3">
+            <div className={`p-4 rounded-xl ${getExplanationThemeClass()} text-emerald-200 text-sm animate-fade-in flex items-start gap-3`}>
               <span className="text-emerald-400 font-bold font-mono uppercase text-xs px-2 py-0.5 bg-emerald-950 rounded border border-emerald-500/50">
                 Giải thích
               </span>

@@ -335,83 +335,136 @@ export const ProcessTimelineInspector: React.FC<{
 export const StemQuizInspector: React.FC<{
   scene: STEMQuizProps;
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
-}> = ({ scene, updateSceneProperty }) => (
-  <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-3">
-    <span className="font-bold text-rose-950 block text-[11px] flex items-center gap-1">
-      <HelpCircle className="w-3.5 h-3.5 text-rose-600" />
-      <span>Thông Số Câu Hỏi & 4 Lựa Chọn (Quiz):</span>
-    </span>
+}> = ({ scene, updateSceneProperty }) => {
+  const options = quizOptions(scene.options);
+  const canAddOption = options.length < 6;
+  const canDeleteOption = options.length > 2;
 
-    <div>
-      <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Câu Hỏi Nhận Thức:</span>
-      <textarea
-        rows={3}
-        value={scene.question || ''}
-        onChange={(e) => updateSceneProperty((s) => ({ ...s, question: e.target.value } as SceneData))}
-        className="w-full p-2 border border-slate-200 rounded text-xs bg-white font-medium leading-relaxed"
-        placeholder="Nhập nội dung câu hỏi kiểm tra..."
-      />
-    </div>
+  const handleAddOption = () =>
+    updateSceneProperty((s) => {
+      if (s.type !== 'STEM_QUIZ') return s;
+      const cur = [...quizOptions(s.options)];
+      if (cur.length >= 6) return s;
+      const letter = String.fromCharCode(65 + cur.length);
+      return { ...s, options: [...cur, `Phương án ${letter}`] };
+    });
 
-    <div className="space-y-1.5">
-      <span className="text-[10px] text-slate-600 font-bold block">Các phương án (chọn đáp án đúng):</span>
-      {quizOptions(scene.options).map((option, idx) => {
-        const letter = String.fromCharCode(65 + idx);
-        const isCorrect = scene.correctIndex === idx;
+  const handleDeleteOption = (idx: number) =>
+    updateSceneProperty((s) => {
+      if (s.type !== 'STEM_QUIZ') return s;
+      const cur = [...quizOptions(s.options)];
+      if (cur.length <= 2) return s;
+      const nextOptions = cur.filter((_, i) => i !== idx);
+      const curCorrect = s.correctIndex ?? 0;
+      const nextCorrect =
+        idx < curCorrect
+          ? Math.max(0, curCorrect - 1)
+          : Math.min(curCorrect, nextOptions.length - 1);
+      return { ...s, options: nextOptions, correctIndex: nextCorrect };
+    });
 
-        return (
-          <div
-            key={idx}
-            className={`p-1.5 rounded-lg border flex items-center gap-2 bg-white transition-all ${
-              isCorrect ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500/40' : 'border-slate-200'
-            }`}
-          >
+  return (
+    <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-3">
+      <span className="font-bold text-rose-950 block text-[11px] flex items-center gap-1">
+        <HelpCircle className="w-3.5 h-3.5 text-rose-600" />
+        <span>Thông Số Câu Hỏi &amp; {options.length} Lựa Chọn (Quiz):</span>
+      </span>
+
+      <div>
+        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Câu Hỏi Nhận Thức:</span>
+        <textarea
+          rows={3}
+          value={scene.question || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, question: e.target.value } as SceneData))}
+          className="w-full p-2 border border-slate-200 rounded text-xs bg-white font-medium leading-relaxed"
+          placeholder="Nhập nội dung câu hỏi kiểm tra..."
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] text-slate-600 font-bold block">
+            Các phương án (chọn đáp án đúng):
+          </span>
+          {canAddOption && (
             <button
               type="button"
-              onClick={() =>
-                updateSceneProperty((s) =>
-                  s.type === 'STEM_QUIZ' && idx < quizOptions(s.options).length ? { ...s, correctIndex: idx } : s
-                )
-              }
-              className={`w-6 h-6 rounded-md flex items-center justify-center font-mono font-bold text-xs shrink-0 transition-colors ${
-                isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-              title={isCorrect ? 'Đáp án chính xác' : 'Bấm để chọn làm đáp án đúng'}
+              onClick={handleAddOption}
+              className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs cursor-pointer"
             >
-              {letter}
+              <Plus className="w-3 h-3" />
+              <span>Thêm Đáp Án</span>
             </button>
-            <input
-              type="text"
-              value={option}
-              onChange={(e) => {
-                const value = e.target.value;
-                updateSceneProperty((s) =>
-                  s.type === 'STEM_QUIZ'
-                    ? { ...s, options: quizOptions(s.options).map((text, i) => (i === idx ? value : text)) }
-                    : s
-                );
-              }}
-              className="flex-1 p-1 border border-slate-100 rounded text-xs"
-              placeholder={`Nội dung phương án ${letter}...`}
-            />
-            {isCorrect && <span className="text-[9px] font-bold text-emerald-600 font-mono shrink-0">ĐÚNG ✓</span>}
-          </div>
-        );
-      })}
-    </div>
+          )}
+        </div>
+        {options.map((option, idx) => {
+          const letter = String.fromCharCode(65 + idx);
+          const isCorrect = scene.correctIndex === idx;
 
-    <div>
-      <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Lời Giải Thích Chi Tiết:</span>
-      <textarea
-        rows={2}
-        value={scene.explanation || ''}
-        onChange={(e) => updateSceneProperty((s) => ({ ...s, explanation: e.target.value } as SceneData))}
-        className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white leading-relaxed"
-        placeholder="Giải thích vì sao đáp án đó là đúng..."
-      />
+          return (
+            <div
+              key={idx}
+              className={`p-1.5 rounded-lg border flex items-center gap-1.5 bg-white transition-all ${
+                isCorrect ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500/40' : 'border-slate-200'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  updateSceneProperty((s) =>
+                    s.type === 'STEM_QUIZ' && idx < quizOptions(s.options).length ? { ...s, correctIndex: idx } : s
+                  )
+                }
+                className={`w-6 h-6 rounded-md flex items-center justify-center font-mono font-bold text-xs shrink-0 transition-colors cursor-pointer ${
+                  isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+                title={isCorrect ? 'Đáp án chính xác' : 'Bấm để chọn làm đáp án đúng'}
+              >
+                {letter}
+              </button>
+              <input
+                type="text"
+                value={option}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  updateSceneProperty((s) =>
+                    s.type === 'STEM_QUIZ'
+                      ? { ...s, options: quizOptions(s.options).map((text, i) => (i === idx ? value : text)) }
+                      : s
+                  );
+                }}
+                className="flex-1 min-w-0 p-1 border border-slate-100 rounded text-xs"
+                placeholder={`Nội dung phương án ${letter}...`}
+              />
+              {isCorrect && <span className="text-[9px] font-bold text-emerald-600 font-mono shrink-0">ĐÚNG ✓</span>}
+              {canDeleteOption && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteOption(idx)}
+                  className="p-1 text-slate-400 hover:text-rose-600 rounded shrink-0 cursor-pointer"
+                  title="Xóa phương án này"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div>
+        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Lời Giải Thích Chi Tiết:</span>
+        <textarea
+          rows={2}
+          value={scene.explanation || ''}
+          onChange={(e) => updateSceneProperty((s) => ({ ...s, explanation: e.target.value } as SceneData))}
+          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white leading-relaxed"
+          placeholder="Giải thích vì sao đáp án đó là đúng..."
+        />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const OutroInspector: React.FC<{
   scene: OutroProps;
