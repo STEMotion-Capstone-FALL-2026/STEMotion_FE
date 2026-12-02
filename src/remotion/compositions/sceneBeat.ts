@@ -1,11 +1,14 @@
 import { interpolate } from 'remotion';
 import type { SceneBase } from '../../types/stem';
 
-/** Reveal each item in reading order and hold the complete visual at the end. */
+/** Reveal each item in reading order with a crisp ~1s transition and hold the complete visual at the end. */
 export function sceneBeat(frame: number, duration: number, index: number, count: number) {
-  const time = duration <= 1 ? 1 : frame / (duration - 1);
-  const phase = ((time - 0.04) / 0.8) * Math.max(1, count) - index;
-  const progress = Math.max(0, Math.min(1, phase / 0.75));
+  if (duration <= 1) return 1;
+  const safeCount = Math.max(1, count);
+  const slotFrames = (duration * 0.8) / safeCount;
+  const startFrame = duration * 0.04 + index * slotFrames;
+  const revealFrames = Math.max(6, Math.min(32, slotFrames * 0.75));
+  const progress = Math.max(0, Math.min(1, (frame - startFrame) / revealFrames));
   return progress * progress * (3 - 2 * progress);
 }
 
