@@ -67,7 +67,7 @@ it('real BE flow: incomplete draft → reference400 → corrected UI save → Su
   await screen.findAllByText(/Policy is not assigned/);
   expect(screen.getByDisplayValue('TEST_ONLY corrected scope; not expert-reviewed')).toBeTruthy();
   fireEvent.change(policy,{target:{value:''}});
-  fireEvent.click(screen.getByRole('button',{name:'Đã sửa dữ liệu / thử lại thủ công'}));
+  fireEvent.click(screen.getByRole('button',{name:'Đã hiểu, ẩn thông báo'}));
   fireEvent.click(screen.getByRole('button',{name:/Lưu hồ sơ/}));
   await waitFor(async()=>expect((await scriptService.getStemBrief(project.id,target.versionId)).brief?.scopeOfClip).toBe('TEST_ONLY corrected scope; not expert-reviewed'),{timeout:10000});
   cleanup();

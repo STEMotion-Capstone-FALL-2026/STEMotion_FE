@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { STEMScript, SceneData, FeedbackComment, StemAssessment, StemChangeTarget } from '../../../types/stem';
 import { useStemTarget } from '../../stem/useStemTarget';
-import { stemMutationKey, hasActiveReviewerSeat } from '../../../services/stemClient';
+import { stemMutationKey, hasActiveReviewerSeat, stemError } from '../../../services/stemClient';
 import { scriptService } from '../../../services/scriptService';
 import { authService } from '../../../services';
 import {
@@ -471,9 +471,10 @@ export function useReviewerStudio({
       setStemDecisionError(error);
       if (error?.code === 'STEM_RUBRIC_REQUIRED') {
         setIsStemRubricOpen(true);
-        showToast('Chế độ STRICT yêu cầu thẩm định Rubric STEM trước khi phê duyệt.', 'warn');
+        showToast('Chế độ Bắt buộc yêu cầu thẩm định Rubric STEM trước khi phê duyệt.', 'warn');
       } else if (error?.code === 'STEM_VALIDATION_FAILED') {
-        showToast('Kịch bản chưa thỏa mãn quy tắc kiểm định STEM: ' + (error.message || ''), 'warn');
+        const missing = stemError(error).findings.filter((f) => f.severity === 'ERROR').length;
+        showToast(`Kịch bản chưa thỏa mãn quy tắc kiểm định STEM${missing ? ` (${missing} mục cần bổ sung)` : ''}.`, 'warn');
       } else {
         showToast(error.message || 'Chưa xác nhận được quyết định. Hãy tải lại trạng thái trước khi thử lại.', 'warn');
       }

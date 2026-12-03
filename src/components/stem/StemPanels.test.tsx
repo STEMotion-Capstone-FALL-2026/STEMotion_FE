@@ -48,7 +48,7 @@ describe('P4 Writer panel',()=>{
    await waitFor(()=>expect(screen.getByDisplayValue('Giữ nguyên nội dung đang nhập')).toBeTruthy());
    if(status===409)expect(await screen.findByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();
    if(status===400)expect(input.getAttribute('aria-invalid')).toBe('true');
-   if(status===429)expect(screen.getByText(/Autosave tạm dừng/)).toBeTruthy();
+   if(status===429)expect(screen.getByText(/Tự động lưu tạm dừng/)).toBeTruthy();
    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1100));});
    expect(scriptService.saveStemBrief).toHaveBeenCalledTimes(1);
  });
@@ -111,7 +111,7 @@ describe('P4 conflict/settings UX',()=>{
  it('409 reload requires an explicit user action',()=>{
    const reload=vi.fn();render(<StemErrorNotice error={new ApiError('stale','STEM_STALE_TARGET',409)} onReload={reload}/>);
    expect(screen.getByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();expect(reload).not.toHaveBeenCalled();
-   fireEvent.click(screen.getByRole('button',{name:'Reload dữ liệu mới nhất'}));expect(reload).toHaveBeenCalledOnce();
+   fireEvent.click(screen.getByRole('button',{name:'Tải lại dữ liệu mới nhất'}));expect(reload).toHaveBeenCalledOnce();
  });
  it('Admin can enable STRICT mode with baseRevision and idempotencyKey',async()=>{
    vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_admin',systemRole:'ADMIN'} as any);
