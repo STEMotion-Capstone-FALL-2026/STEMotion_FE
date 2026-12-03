@@ -252,13 +252,16 @@ export const ExtraLegoBlocksLayer: React.FC<{ scene?: SceneData }> = ({ scene })
   });
 
   const timed = timeBlocks(blocksWithDefaultRects, scene.narration || '', totalFrames);
-  const rects = layoutBlocks('center', timed);
+  const rects = layoutBlocks('center', timed, scene.cardWidth);
   const palette = paletteFor('space', 0, visualTheme);
   const ctx: BlockContext = {
     palette,
     accent: (i) => accentAt(i, visualTheme),
     tone: palette.light ? palette.sky[2] : palette.sky[1],
     cardTheme: (scene as any)?.cardTheme || 'dark',
+    fontScale: scene.customFontSize ? scene.customFontSize / 30 : 1,
+    cardScale: scene.cardScale || 1,
+    cardWidth: scene.cardWidth,
   };
 
   return (

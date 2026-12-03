@@ -24,7 +24,8 @@ export type VisualThemeId =
   | 'chalkboard'
   | 'daylight'
   | 'blueprint'
-  | 'solar';
+  | 'solar'
+  | 'notebook';
 
 export const VISUAL_THEME_IDS: readonly VisualThemeId[] = [
   'default',
@@ -36,6 +37,7 @@ export const VISUAL_THEME_IDS: readonly VisualThemeId[] = [
   'daylight',
   'blueprint',
   'solar',
+  'notebook',
 ] as const;
 
 export const extractVisualTheme = (videoSeed: string): VisualThemeId => {

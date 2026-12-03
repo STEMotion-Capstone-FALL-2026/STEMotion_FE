@@ -1,14 +1,28 @@
 import React, { useState } from 'react';
 import { Lightbulb, X } from 'lucide-react';
 import { collabService, Proposal } from '../../services/collabService';
+import {
+  EDUCATION_LEVELS,
+  getSubjectsForLevelAndGrade,
+  inferEducationLevelFromGrade,
+  type CurriculumSubjectOption,
+} from '../../lib/stemCurriculum';
 
-const SUBJECTS: { value: string; label: string }[] = [
-  { value: 'Physics', label: 'Vật lí' },
-  { value: 'Chemistry', label: 'Hoá học' },
-  { value: 'Biology', label: 'Sinh học' },
-  { value: 'Math', label: 'Toán' },
-  { value: 'ComputerScience', label: 'Tin học' },
+const UNSPECIFIED_GRADE_SUBJECTS: CurriculumSubjectOption[] = [
+  { key: 'GENERAL_SCIENCE', value: 'Physics', label: 'Khoa học Tự nhiên / Khoa học / Vật lí' },
+  { key: 'GENERAL_MATH', value: 'Math', label: 'Toán học' },
+  { key: 'GENERAL_IT_TECH', value: 'ComputerScience', label: 'Tin học & Công nghệ' },
+  { key: 'THPT_CHEM', value: 'Chemistry', label: 'Hóa học (cấp THPT)' },
+  { key: 'THPT_BIO', value: 'Biology', label: 'Sinh học (cấp THPT)' },
 ];
+
+const GRADE_GROUPS = EDUCATION_LEVELS.map((level) => ({
+  label: `${level.label} — ${level.referenceNote.split('·')[1]?.trim() || level.referenceNote}`,
+  options: level.grades.map((gradeLabel) => {
+    const num = gradeLabel.replace(/\D+/g, '');
+    return { value: `GRADE_${num}`, label: `${gradeLabel} (GRADE_${num})` };
+  }),
+}));
 
 interface Props {
   isOpen: boolean;
@@ -20,12 +34,31 @@ interface Props {
 /** UC-29: a Writer proposes a project; a Leader of the workspace approves it in the dashboard. */
 export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onClose, onProposed }) => {
   const [title, setTitle] = useState('');
-  const [subject, setSubject] = useState('Physics');
   const [gradeLevel, setGradeLevel] = useState('');
+  const [subjectKey, setSubjectKey] = useState('GENERAL_SCIENCE');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const inferredLevel = inferEducationLevelFromGrade(gradeLevel);
+  const subjectOptions = inferredLevel
+    ? getSubjectsForLevelAndGrade(inferredLevel, gradeLevel)
+    : UNSPECIFIED_GRADE_SUBJECTS;
+  const activeSubject = subjectOptions.find((s) => s.key === subjectKey) ?? subjectOptions[0];
+
+  const handleGradeChange = (nextGrade: string) => {
+    const prevValue = activeSubject.value;
+    setGradeLevel(nextGrade);
+    const nextLevel = inferEducationLevelFromGrade(nextGrade);
+    const nextOptions = nextLevel
+      ? getSubjectsForLevelAndGrade(nextLevel, nextGrade)
+      : UNSPECIFIED_GRADE_SUBJECTS;
+    if (!nextOptions.some((o) => o.key === subjectKey)) {
+      const sameBackend = nextOptions.find((o) => o.value === prevValue);
+      setSubjectKey((sameBackend ?? nextOptions[0]).key);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,10 +66,15 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
     setBusy(true);
     setError(null);
     try {
-      const proposal = await collabService.propose(workspaceId, { title: title.trim(), subject, gradeLevel: gradeLevel.trim() || null });
+      const proposal = await collabService.propose(workspaceId, {
+        title: title.trim(),
+        subject: activeSubject.value,
+        gradeLevel: gradeLevel.trim() || null,
+      });
       onProposed?.(proposal);
       setTitle('');
       setGradeLevel('');
+      setSubjectKey('GENERAL_SCIENCE');
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không gửi được đề xuất');
@@ -66,15 +104,35 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
               className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="Ví dụ: Đòn bẩy trong đời sống" />
           </label>
           <label className="block space-y-1">
-            <span className="font-bold text-slate-700">Môn học</span>
-            <select value={subject} onChange={e => setSubject(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2">
-              {SUBJECTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+            <span className="font-bold text-slate-700">Khối lớp CT GDPT 2018 (không bắt buộc)</span>
+            <select
+              aria-label="Khối lớp"
+              value={gradeLevel}
+              onChange={(e) => handleGradeChange(e.target.value)}
+              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
+            >
+              <option value="">-- Chưa chọn khối lớp --</option>
+              {GRADE_GROUPS.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </label>
           <label className="block space-y-1">
-            <span className="font-bold text-slate-700">Khối lớp (không bắt buộc)</span>
-            <input value={gradeLevel} onChange={e => setGradeLevel(e.target.value)} maxLength={32}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="Ví dụ: GRADE_8" />
+            <span className="font-bold text-slate-700">Môn học</span>
+            <select
+              aria-label="Môn học"
+              value={activeSubject.key}
+              onChange={e => setSubjectKey(e.target.value)}
+              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
+            >
+              {subjectOptions.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+            </select>
           </label>
         </fieldset>
         {error && <p role="alert" className="text-rose-700 bg-rose-50 p-2 rounded">{error}</p>}

@@ -65,7 +65,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   const visibleGroups = groups.filter((g) => showArchived || g.status !== 'ARCHIVED' || isActiveGroup(g.id));
   const hasArchived = groups.some((g) => g.status === 'ARCHIVED');
 
-  const canManageMembers = accountRole === 'ADMIN' || isLeader;
+  const canManageMembers = accountRole === 'ADMIN';
   const showBoardButton = isInStudio || isLibraryView || currentRole === 'admin';
 
   return (

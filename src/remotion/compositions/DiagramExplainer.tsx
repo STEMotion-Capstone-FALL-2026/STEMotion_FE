@@ -16,6 +16,7 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
   diagramTitle = 'Mô hình trực quan',
   labels,
   svgType,
+  circuits,
   customFontSize,
   cardScale,
   cardTheme = 'dark',
@@ -36,6 +37,19 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
         return 'bg-slate-800/90 border border-slate-600/70 shadow-xl';
       default:
         return 'bg-slate-900/80 border border-purple-500/30 shadow-2xl';
+    }
+  };
+
+  const getLabelCardThemeClass = () => {
+    switch (cardTheme) {
+      case 'contrast':
+        return 'bg-slate-950/95 border-2 border-purple-400/80 shadow-[0_0_24px_rgba(168,85,247,0.2)]';
+      case 'glass':
+        return 'bg-slate-900/35 backdrop-blur-xl border border-white/20 shadow-xl';
+      case 'light':
+        return 'bg-slate-800/90 border border-slate-600/70 shadow-lg';
+      default:
+        return 'bg-slate-900/60 border border-slate-800 backdrop-blur-sm';
     }
   };
 
@@ -80,7 +94,12 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
             style={{ transform: `scale(${diagramScale})` }}
             className={`w-full h-80 ${getThemeClass()} rounded-2xl relative flex items-center justify-center p-6 shadow-2xl overflow-hidden`}
           >
-            <DiagramGraphic type={motionVersion === 1 ? svgType : 'pendulum'} frame={frame} fps={fps} />
+            <DiagramGraphic
+              type={motionVersion === 1 ? svgType : 'pendulum'}
+              circuits={motionVersion === 1 ? circuits : undefined}
+              frame={frame}
+              fps={fps}
+            />
           </div>
         </LegoBlock>
 
@@ -98,10 +117,10 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
                     opacity: labelOpacity,
                     transform: `translateX(${labelX}px)`,
                   }}
-                  className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 backdrop-blur-sm flex items-start gap-4 hover:border-purple-500/50 transition-colors"
+                  className={`p-4 rounded-xl ${getLabelCardThemeClass()} flex items-start gap-4 hover:border-purple-500/50 transition-colors`}
                 >
                   <div className="w-8 h-8 rounded-lg bg-purple-600/30 border border-purple-500/40 text-purple-300 font-bold flex items-center justify-center shrink-0 text-sm">
-                    0{idx + 1}
+                    {String(idx + 1).padStart(2, '0')}
                   </div>
                   <div>
                     <h4 className="font-semibold text-slate-100 text-base" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.65)}px)` }}>{item.name}</h4>

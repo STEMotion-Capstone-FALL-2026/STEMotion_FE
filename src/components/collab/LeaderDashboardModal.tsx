@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { LayoutDashboard, X } from 'lucide-react';
 import { blockerLabel, collabService, LeaderDashboard, ROLE_LABELS } from '../../services/collabService';
+import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 
 const STAGES: { key: string; label: string }[] = [
   { key: 'DRAFT', label: 'Bản nháp' },
@@ -61,7 +62,7 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, onClose, onChang
                 {data.pendingProposals.map(p => (
                   <div key={p.id} className="bg-slate-50 rounded p-2 space-y-1">
                     <p className="font-bold text-slate-900">{p.title}</p>
-                    <p className="text-slate-600">{p.proposerName ?? p.proposerId} · {p.subject}{p.gradeLevel ? ` · ${p.gradeLevel}` : ''}</p>
+                    <p className="text-slate-600">{p.proposerName ?? p.proposerId} · {formatSubjectByGrade(p.subject, p.gradeLevel)}{p.gradeLevel ? ` · ${p.gradeLevel}` : ''}</p>
                     {rejecting?.id === p.id ? (
                       <div className="flex gap-2">
                         <input aria-label="Lý do từ chối" value={rejecting.reason} onChange={e => setRejecting({ id: p.id, reason: e.target.value })}

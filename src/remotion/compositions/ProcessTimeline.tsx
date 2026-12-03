@@ -64,6 +64,15 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
     }
   };
 
+  const stageGridColsClass =
+    safeStages.length <= 1
+      ? 'grid-cols-1 max-w-2xl mx-auto w-full'
+      : safeStages.length === 2
+      ? 'grid-cols-2'
+      : safeStages.length === 3 || safeStages.length === 5 || safeStages.length === 6
+      ? 'grid-cols-3'
+      : 'grid-cols-4';
+
   const baseSize = customFontSize || 30;
   const stageTitleSize = Math.round(baseSize * 0.65);
   const stageDescSize = Math.max(12, Math.round(baseSize * 0.48));
@@ -86,7 +95,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
             <span className="px-3 py-1 rounded bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold uppercase tracking-wider border border-emerald-500/30">
               TIẾN TRÌNH & CHU TRÌNH SINH HỌC
             </span>
-            <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: 'var(--lego-font-size, 24px)' }}>{title}</h2>
+            <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
           </div>
           <span className="text-xs text-emerald-300/80 font-mono">Process Dynamic Flow</span>
         </div>
@@ -98,7 +107,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
           <span className="text-xs font-mono text-emerald-400 uppercase tracking-widest block">
             Chủ Đề Chu Trình
           </span>
-          <h3 className="text-xl font-bold text-slate-200 mt-0.5" style={{ fontSize: 'var(--lego-font-size, 20px)' }}>{processTitle}</h3>
+          <h3 className="text-xl font-bold text-slate-200 mt-0.5" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.75)}px)` }}>{processTitle}</h3>
         </div>
       </LegoBlock>
 
@@ -122,7 +131,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
         </div>
 
         {/* Stages Grid */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className={`grid ${stageGridColsClass} gap-4`}>
           {safeStages.map((stg, idx) => {
             const delay = idx * 10;
             const cardSpring = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeStages.length) : spring({
@@ -148,7 +157,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <span className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 font-mono text-sm font-black flex items-center justify-center border border-emerald-500/30">
-                        0{stg.stageNumber || idx + 1}
+                        {String(stg.stageNumber || idx + 1).padStart(2, '0')}
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono text-slate-300 font-semibold">
                         {stg.badge || `Pha ${idx + 1}`}
@@ -169,8 +178,8 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = ({
                   </div>
 
                   <div className="mt-4 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-mono text-emerald-400">
-                    <span>Tiếp diễn</span>
-                    <span>➔</span>
+                    <span>{idx === safeStages.length - 1 ? 'Hoàn tất' : 'Tiếp diễn'}</span>
+                    <span>{idx === safeStages.length - 1 ? '✓' : '➔'}</span>
                   </div>
                 </div>
               </LegoBlock>

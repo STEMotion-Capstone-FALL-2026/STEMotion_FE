@@ -30,3 +30,27 @@ it('ignores a late version history for the previous project', async () => {
   await act(async () => finish([{ id: 'old-version', versionNo: 1, title: 'Stale' }]));
   expect(screen.queryByText(/Stale/)).toBeNull();
 });
+
+it('highlights added, modified, removed and unchanged scenes in summary and badges', async () => {
+  vi.spyOn(projectService, 'getVersions').mockResolvedValue([
+    { id: 'v2', versionNo: 2, title: 'V2' },
+    { id: 'v1', versionNo: 1, title: 'V1' },
+  ] as any);
+  vi.spyOn(projectService, 'diffVersions').mockResolvedValue({
+    leftScenes: [
+      { id: 's1', title: 'Giữ nguyên', narration: 'Same' },
+      { id: 's2', title: 'Cảnh cũ', narration: 'Old text' },
+      { id: 's3', title: 'Bị xóa', narration: 'Gone' },
+    ],
+    rightScenes: [
+      { id: 's1', title: 'Giữ nguyên', narration: 'Same' },
+      { id: 's2', title: 'Cảnh cũ', narration: 'New text' },
+      { id: 's4', title: 'Mới thêm', narration: 'Added' },
+    ],
+  } as any);
+  render(<VersionDiffModal isOpen projectId="p2" onClose={vi.fn()} />);
+  expect(await screen.findByText('+1 mới thêm')).toBeTruthy();
+  expect(screen.getByText('~1 đã sửa')).toBeTruthy();
+  expect(screen.getByText('-1 đã xóa')).toBeTruthy();
+  expect(screen.getByText('=1 giữ nguyên')).toBeTruthy();
+});

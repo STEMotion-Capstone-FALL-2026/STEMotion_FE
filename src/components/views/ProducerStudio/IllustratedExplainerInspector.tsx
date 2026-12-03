@@ -47,6 +47,7 @@ export const IllustratedExplainerInspector: React.FC<{
   updateSceneProperty: (updater: (s: any) => any) => void;
 }> = ({ scene, updateSceneProperty }) => {
   const icons: IllustratedIcon[] = Array.isArray(scene.icons) ? scene.icons : [];
+  const minIcons = scene.layout === 'exchange' || scene.layout === 'zoom' ? 2 : 1;
 
   const changeIcons = (change: (current: IllustratedIcon[]) => IllustratedIcon[]) =>
     updateSceneProperty((s) => s.type === 'ILLUSTRATED_EXPLAINER'
@@ -167,10 +168,10 @@ export const IllustratedExplainerInspector: React.FC<{
                     </optgroup>
                   ))}
                 </select>
-                {icons.length > 1 && (
+                {icons.length > minIcons && (
                   <button
                     type="button"
-                    onClick={() => changeIcons(current => current.length > 1 ? current.filter((_, i) => i !== idx) : current)}
+                    onClick={() => changeIcons(current => current.length > minIcons ? current.filter((_, i) => i !== idx) : current)}
                     className="p-1 text-slate-400 hover:text-rose-600 rounded"
                     title="Xóa biểu tượng"
                   >

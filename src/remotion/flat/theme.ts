@@ -120,6 +120,14 @@ export const THEME_AMBIENCES: Record<Exclude<VisualThemeId, 'default'>, Record<F
     lilac: { sky: ['#0f766e', '#094644', '#032020'], blobs: ['#ff6b4a', '#ffd166', '#a78bfa'], speck: '#ccfbf1', light: false, text: '#f0fdfa', textSoft: '#99f6e4' },
     sky: { sky: ['#128076', '#0a4d49', '#042423'], blobs: ['#ffd166', '#2dd4bf', '#ff6b4a'], speck: '#ccfbf1', light: false, text: '#f0fdfa', textSoft: '#99f6e4' },
   },
+  notebook: {
+    space: { sky: ['#fffaf0', '#fbf3e4', '#f3e7d1'], blobs: ['#b9b4ff', '#ff9f8c', '#ffd84d'], speck: '#1c1917', light: true, text: '#1c1917', textSoft: '#44403c' },
+    cell: { sky: ['#fffaf0', '#fbf3e4', '#f3e7d1'], blobs: ['#8fe3c8', '#ff9f8c', '#ffd84d'], speck: '#1c1917', light: true, text: '#1c1917', textSoft: '#44403c' },
+    lab: { sky: ['#fffaf0', '#fbf3e4', '#f3e7d1'], blobs: ['#a5d8ff', '#ffd84d', '#b9b4ff'], speck: '#1c1917', light: true, text: '#1c1917', textSoft: '#44403c' },
+    ocean: { sky: ['#fffaf0', '#fbf3e4', '#f3e7d1'], blobs: ['#8fe3c8', '#a5d8ff', '#ffd84d'], speck: '#1c1917', light: true, text: '#1c1917', textSoft: '#44403c' },
+    lilac: { sky: ['#fffaf0', '#fbf3e4', '#f3e7d1'], blobs: ['#ffb3d9', '#b9b4ff', '#ffd84d'], speck: '#1c1917', light: true, text: '#1c1917', textSoft: '#44403c' },
+    sky: { sky: ['#fffaf0', '#fbf3e4', '#f3e7d1'], blobs: ['#ffd84d', '#ff9f8c', '#a5d8ff'], speck: '#1c1917', light: true, text: '#1c1917', textSoft: '#44403c' },
+  },
 };
 
 export const THEME_ACCENTS: Record<VisualThemeId, string[]> = {
@@ -132,6 +140,8 @@ export const THEME_ACCENTS: Record<VisualThemeId, string[]> = {
   daylight: ['#4f46e5', '#e11d48', '#059669', '#d97706', '#0284c7', '#7c3aed'],
   blueprint: ['#38bdf8', '#fb923c', '#facc15', '#4ade80', '#f43f5e', '#a78bfa'],
   solar: ['#ffd166', '#ff6b4a', '#2dd4bf', '#38bdf8', '#a3e635', '#f472b6'],
+  // Ink-friendly marker colours: they stay readable on paper and next to black outlines.
+  notebook: ['#7048e8', '#e8590c', '#0ca678', '#d6336c', '#1c7ed6', '#f59f00'],
 };
 
 /** Rotates a colour's hue by `degrees`, keeping its saturation and lightness. */

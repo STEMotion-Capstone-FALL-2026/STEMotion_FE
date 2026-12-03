@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL, CHANGED_PASSWORD, approvedProject, getProject, post, runId, setupWorkspace } from './support/api';
 import { openProject, signInReady } from './support/ui';
 
@@ -17,6 +17,15 @@ async function clipInReview(request: APIRequestContext, ws: Awaited<ReturnType<t
   await post(request, ws.tokens.PRODUCER, `/render/projects/${id}/start`);
   await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus, { timeout: 30_000 }).toBe('IN_QA');
   return id;
+}
+
+/**
+ * Opens video review on the Web Player. The E2E render stand-in returns an MP4 URL that never
+ * loads, and a note is pinned only once the chosen player is ready (it pins at the player's time).
+ */
+async function openVideoReview(page: Page) {
+  await page.getByRole('button', { name: /2\. Duyệt Video Thành Phẩm/ }).click();
+  await page.getByRole('button', { name: /Web Player Trực Tiếp/ }).click();
 }
 
 async function openNotes(request: APIRequestContext, token: string, projectId: string) {
@@ -39,7 +48,7 @@ test.describe.serial('WF-04 clip review and publishing', () => {
   test('DS-04a: Reviewer pins two notes and sends the clip back with a reason', async ({ page, request }) => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: /2\. Duyệt Video Thành Phẩm/ }).click();
+    await openVideoReview(page);
 
     const note = page.getByPlaceholder('Nhập góp ý sư phạm hoặc đồ họa...');
     for (const text of ['Chữ công thức hơi nhỏ.', 'Cảnh 2 cần nhấn mạnh đơn vị Ôm.']) {
@@ -98,7 +107,7 @@ test.describe.serial('WF-04 clip review and publishing', () => {
     const id = await clipInReview(request, ws, blockedTitle);
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, blockedTitle);
-    await page.getByRole('button', { name: /2\. Duyệt Video Thành Phẩm/ }).click();
+    await openVideoReview(page);
     await page.getByPlaceholder('Nhập góp ý sư phạm hoặc đồ họa...').fill('Thiếu đơn vị đo.');
     await page.getByRole('button', { name: 'Ghim Vào Clip' }).click();
     await expect(page.getByText('Thiếu đơn vị đo.').first()).toBeVisible();

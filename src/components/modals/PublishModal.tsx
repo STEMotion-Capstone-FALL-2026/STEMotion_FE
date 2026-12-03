@@ -5,6 +5,7 @@ import { AlertTriangle, Download, X, Youtube, Code } from 'lucide-react';
 import { STEMScript } from '../../types/stem';
 import { projectService } from '../../services/projectService';
 import { publicationService } from '../../services/publicationService';
+import { reviewService, type QaReport } from '../../services/reviewService';
 import { getArtifactStatus, artifactExpectation, stemMutationKey } from '../../services/stemClient';
 import type { StemArtifactStatus } from '../../types/stem';
 import { ApiError } from '../../services/apiClient';
@@ -48,9 +49,10 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
   // it is read again, and an UNVERIFIED clip asks for the acknowledgement again.
   const [retryArtifact,setRetryArtifact]=useState<StemArtifactStatus|null>(null);
   const [retryAck,setRetryAck]=useState(false);
+  const [qaReport, setQaReport] = useState<QaReport | null>(null);
   useEffect(()=>{
     let current=true;let timer:ReturnType<typeof setTimeout>|null=null;
-    setArtifact(null);setAcknowledged(false);setPublicationError(null);publishRetry.current=null;
+    setArtifact(null);setAcknowledged(false);setPublicationError(null);setQaReport(null);publishRetry.current=null;
     const poll=()=>{
       void getArtifactStatus(script.id).then(value=>{
         if(!current)return;
@@ -62,7 +64,10 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
         }
       }).catch(()=>{});
     };
-    if(isOpen&&canPublish&&script.videoStatus==='APPROVED')poll();
+    if(isOpen&&canPublish&&script.videoStatus==='APPROVED'){
+      poll();
+      void reviewService.getQaReport(script.id).then(rep=>{if(current)setQaReport(rep);}).catch(()=>{});
+    }
     return()=>{current=false;if(timer)clearTimeout(timer);};
   },[isOpen,canPublish,script.id,script.videoUrl,script.videoStatus]);
   const activeProject = useRef(script.id);
@@ -145,6 +150,11 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
       }
       const msg = error.message || 'Không xuất bản được video.';
       if (activeProject.current === projectId) {
+        if (msg.includes('qa-report') || msg.includes('Kiểm tra tự động chưa đạt')) {
+          void reviewService.getQaReport(projectId).then((rep) => {
+            if (activeProject.current === projectId) setQaReport(rep);
+          }).catch(() => {});
+        }
         if(error instanceof ApiError)setPublicationError(error);else setInlineError(msg);
       }
       onNotify(msg, 'warn');
@@ -213,6 +223,28 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           {artifact.reasons.map(reason=><p key={reason}>{reasonLabel(reason)}</p>)}
           {artifact.publishEligibility.requiresLegacyAcknowledgement&&artifact.integrity!=='MISMATCH'&&<label><input type="checkbox" checked={acknowledged} onChange={event=>setAcknowledged(event.target.checked)}/>Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM.</label>}
         </div>}
+
+        {/* Automated Pre-publish QA Failures — show concrete findings directly inside PublishModal */}
+        {qaReport && !qaReport.passed && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 space-y-2 text-xs text-rose-900">
+            <div className="font-bold flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>Kiểm định kỹ thuật tự động chưa đạt ({qaReport.failCount} lỗi)</span>
+            </div>
+            <ul className="space-y-1.5 list-disc pl-4">
+              {(qaReport.findings || [])
+                .filter((f) => f.severity === 'FAIL')
+                .map((f, idx) => (
+                  <li key={idx} className="leading-snug">
+                    <span>{f.message}</span>
+                  </li>
+                ))}
+            </ul>
+            <p className="text-[11px] text-rose-700">
+              Cần xử lý các lỗi kỹ thuật trên (hoặc render lại bản mới đạt chuẩn) trước khi xuất bản vào Thư viện Media.
+            </p>
+          </div>
+        )}
 
         {/* Inline error banner — shown directly inside the modal on failure */}
         <StemErrorNotice error={publicationError} onReload={()=>{

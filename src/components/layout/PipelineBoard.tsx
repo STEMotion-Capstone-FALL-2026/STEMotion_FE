@@ -3,6 +3,7 @@ import { Check, KanbanSquare, Loader2, X } from 'lucide-react';
 import type { STEMScript, AppView } from '../../types/stem';
 import { projectService } from '../../services/projectService';
 import { PIPELINE_STAGES, pipelineStage, stageIndex, PipelineStage } from '../../lib/pipeline';
+import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 
 /**
  * The state-driven pipeline of the proposal for the open project: the six
@@ -159,7 +160,7 @@ const PipelineBoardModal: React.FC<{
                     >
                       <div className="font-semibold text-slate-900 line-clamp-2">{p.title}</div>
                       <div className="text-[10px] text-slate-500 mt-0.5">
-                        {p.subject} · {p.gradeLevel}
+                        {formatSubjectByGrade(p.subject, p.gradeLevel)} · {p.gradeLevel}
                         {p.ownerName ? ` · ${p.ownerName}` : ''}
                       </div>
                       {!accessible && (

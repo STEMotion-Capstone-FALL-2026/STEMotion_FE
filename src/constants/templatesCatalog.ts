@@ -36,6 +36,17 @@ export const STEM_TEMPLATES_CATALOG: STEMTemplateCatalogItem[] = [
     bgBadge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
   },
   {
+    type: 'COMPOSED',
+    title: 'Cảnh Lắp Ghép Tự Do (Composed)',
+    subject: 'Đa Môn STEM',
+    category: 'ALL',
+    badge: 'Lắp Ghép Tự Do',
+    duration: '8 giây (240 frames)',
+    description: 'Tự do ghép tối đa 12 khối (chữ, công thức, con số, icon, danh sách, trợ giảng) theo 5 kiểu khung chia vùng linh hoạt.',
+    color: 'text-violet-600',
+    bgBadge: 'bg-violet-50 text-violet-700 border-violet-200',
+  },
+  {
     type: 'MATH_FORMULA',
     title: 'Khai Triển Công Thức KaTeX',
     subject: 'Toán Học',
@@ -124,6 +135,17 @@ export const STEM_TEMPLATES_CATALOG: STEMTemplateCatalogItem[] = [
     bgBadge: 'bg-slate-100 text-slate-700 border-slate-300',
   },
   {
+    type: 'STEM_QUIZ',
+    title: 'Câu Hỏi Trắc Nghiệm Kiểm Tra Nhanh',
+    subject: 'Đa Môn STEM',
+    category: 'ALL',
+    badge: 'Checkpoint Quiz',
+    duration: '6 giây (180 frames)',
+    description: 'Hiển thị câu hỏi trắc nghiệm nhiều lựa chọn, đếm ngược thời gian, bật sáng đáp án đúng kèm lời giải thích.',
+    color: 'text-rose-600',
+    bgBadge: 'bg-rose-50 text-rose-700 border-rose-200',
+  },
+  {
     type: 'OUTRO',
     title: 'Tổng Kết Bài Học & Bài Tập LMS',
     subject: 'Đa Môn STEM',
@@ -136,10 +158,6 @@ export const STEM_TEMPLATES_CATALOG: STEMTemplateCatalogItem[] = [
   },
 ];
 
-/** Display name of a scene type; composed scenes are parameterised templates assembled from blocks. */
+/** Display name of a scene type from the catalog. */
 export const getTemplateLabel = (type: SceneData['type']): string =>
-  type === 'COMPOSED'
-    ? 'Cảnh lắp ghép'
-    : type === 'STEM_QUIZ'
-      ? 'Trắc Nghiệm Tương Tác (Legacy)'
-      : STEM_TEMPLATES_CATALOG.find((t) => t.type === type)?.title ?? type;
+  STEM_TEMPLATES_CATALOG.find((t) => t.type === type)?.title ?? type;

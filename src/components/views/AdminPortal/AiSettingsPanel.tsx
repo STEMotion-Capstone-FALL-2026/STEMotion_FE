@@ -4,6 +4,22 @@ import { collabService, AiSettings } from '../../../services/collabService';
 const csv = (values: string[]) => values.join(', ');
 const list = (text: string) => text.split(',').map(v => v.trim()).filter(Boolean);
 
+const PROVIDER_PRESETS = ['openai', 'gemini', 'anthropic'];
+const MODEL_PRESETS = ['gpt-4o-mini', 'gpt-4o', 'gemini-2.5-flash', 'gemini-2.5-pro'];
+const VOICE_PRESETS = ['vi-VN-HoaiMyNeural', 'vi-VN-NamMinhNeural', 'banmai', 'leminh'];
+
+const toggleToken = (currentCsv: string, token: string): string => {
+  const items = list(currentCsv);
+  const exists = items.some((v) => v.toLowerCase() === token.toLowerCase());
+  const next = exists
+    ? items.filter((v) => v.toLowerCase() !== token.toLowerCase())
+    : [...items, token];
+  return csv(next);
+};
+
+const hasToken = (currentCsv: string, token: string): boolean =>
+  list(currentCsv).some((v) => v.toLowerCase() === token.toLowerCase());
+
 /**
  * UC-34: the Admin sets the allowed AI/TTS providers, models and voices with a monthly budget and a
  * per-clip cap (defaults USD 20.00 and USD 0.50). Provider secrets stay on the server.
@@ -71,12 +87,83 @@ export const AiSettingsPanel: React.FC = () => {
       )}
       <form onSubmit={save} className="grid md:grid-cols-2 gap-4">
         <fieldset disabled={busy || !settings} className="contents">
-          <label className="space-y-1"><span className="font-bold text-slate-700">Nhà cung cấp AI được phép</span>
-            <input value={form.providers} onChange={e => setForm({ ...form, providers: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="openai, gemini" /></label>
-          <label className="space-y-1"><span className="font-bold text-slate-700">Model được phép (để trống: mọi model)</span>
-            <input value={form.models} onChange={e => setForm({ ...form, models: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="gpt-4o-mini" /></label>
-          <label className="space-y-1 md:col-span-2"><span className="font-bold text-slate-700">Giọng đọc được phép (để trống: mọi giọng)</span>
-            <input value={form.voices} onChange={e => setForm({ ...form, voices: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="banmai, leminh" /></label>
+          <div className="space-y-1.5">
+            <label className="block space-y-1">
+              <span className="font-bold text-slate-700">Nhà cung cấp AI được phép</span>
+              <input value={form.providers} onChange={e => setForm({ ...form, providers: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="openai, gemini" />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {PROVIDER_PRESETS.map((preset) => {
+                const active = hasToken(form.providers, preset);
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, providers: toggleToken(f.providers, preset) }))}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {active ? '✓ ' : '+ '}{preset}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block space-y-1">
+              <span className="font-bold text-slate-700">Model được phép (để trống: mọi model)</span>
+              <input value={form.models} onChange={e => setForm({ ...form, models: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="gpt-4o-mini" />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {MODEL_PRESETS.map((preset) => {
+                const active = hasToken(form.models, preset);
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, models: toggleToken(f.models, preset) }))}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {active ? '✓ ' : '+ '}{preset}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5 md:col-span-2">
+            <label className="block space-y-1">
+              <span className="font-bold text-slate-700">Giọng đọc được phép (để trống: mọi giọng)</span>
+              <input value={form.voices} onChange={e => setForm({ ...form, voices: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="vi-VN-HoaiMyNeural, vi-VN-NamMinhNeural" />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {VOICE_PRESETS.map((preset) => {
+                const active = hasToken(form.voices, preset);
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, voices: toggleToken(f.voices, preset) }))}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {active ? '✓ ' : '+ '}{preset}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <label className="space-y-1"><span className="font-bold text-slate-700">Ngân sách mỗi tháng (USD)</span>
             <input type="number" min="0" step="0.01" value={form.monthly} onChange={e => setForm({ ...form, monthly: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" required /></label>
           <label className="space-y-1"><span className="font-bold text-slate-700">Trần mỗi clip (USD)</span>

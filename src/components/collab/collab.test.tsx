@@ -20,6 +20,17 @@ describe('proposing a project (UC-29)', () => {
     expect(propose).toHaveBeenCalledWith('ws1', { title: 'Đòn bẩy', subject: 'Physics', gradeLevel: null });
   });
 
+  it('sends the selected GDPT 2018 grade level from the dropdown', async () => {
+    const propose = vi.spyOn(collabService, 'propose').mockResolvedValue({ id: 'p2', status: 'PENDING' } as any);
+    const close = vi.fn();
+    render(<ProposeProjectModal isOpen workspaceId="ws1" onClose={close} />);
+    fireEvent.change(screen.getByPlaceholderText('Ví dụ: Đòn bẩy trong đời sống'), { target: { value: 'Định luật Ôm' } });
+    fireEvent.change(screen.getByLabelText('Khối lớp'), { target: { value: 'GRADE_8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi đề xuất' }));
+    await waitFor(() => expect(close).toHaveBeenCalled());
+    expect(propose).toHaveBeenCalledWith('ws1', { title: 'Định luật Ôm', subject: 'Physics', gradeLevel: 'GRADE_8' });
+  });
+
   it('keeps the form and shows the error when sending fails', async () => {
     vi.spyOn(collabService, 'propose').mockRejectedValue(new Error('Offline'));
     const close = vi.fn();

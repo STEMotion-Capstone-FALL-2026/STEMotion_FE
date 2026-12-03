@@ -38,6 +38,19 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
     }
   };
 
+  const getSubCardThemeClass = (defaultClass: string, contrastBorder: string) => {
+    switch (cardTheme) {
+      case 'contrast':
+        return `bg-slate-950/95 border-2 ${contrastBorder} shadow-[0_0_24px_rgba(244,63,94,0.2)]`;
+      case 'glass':
+        return 'bg-slate-900/35 backdrop-blur-xl border border-white/20 shadow-xl';
+      case 'light':
+        return 'bg-slate-800/90 border border-slate-600/70 shadow-lg';
+      default:
+        return defaultClass;
+    }
+  };
+
   const baseSize = customFontSize || 30;
   const equationFontSize = Math.round(baseSize * 1.3);
   const textFontSize = Math.max(13, Math.round(baseSize * 0.52));
@@ -72,7 +85,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
             <span className="px-3 py-1 rounded bg-rose-500/20 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider border border-rose-500/30">
               HÓA HỌC • PHẢN ỨNG THỰC NGHIỆM
             </span>
-            <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: 'var(--lego-font-size, 24px)' }}>{title}</h2>
+            <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
           </div>
           <span className="text-xs text-rose-300/80 font-mono">STEM Chemistry Lab 4.0</span>
         </div>
@@ -135,7 +148,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
         <div className="col-span-7 flex flex-col justify-between h-full space-y-4">
           {/* Reaction Equation Box with KaTeX */}
           <LegoBlock id="equation-card" label="Khung Phương trình Hóa học" kind="formula">
-            <div className="bg-gradient-to-r from-slate-900 to-indigo-950/60 border border-indigo-500/30 rounded-2xl p-6 shadow-xl text-center">
+            <div className={`${getSubCardThemeClass('bg-gradient-to-r from-slate-900 to-indigo-950/60 border border-indigo-500/30 shadow-xl', 'border-indigo-400')} rounded-2xl p-6 text-center`}>
               <span className="text-[11px] font-mono text-indigo-300 uppercase tracking-widest block mb-1">
                 Phương Trình Hóa Học
               </span>
@@ -150,7 +163,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
           {/* Reactants vs Products */}
           <div className="grid grid-cols-2 gap-4">
             <LegoBlock id="reactants-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 0, 2) } : undefined} label="Thẻ Chất tham gia" kind="card">
-              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 h-full">
+              <div className={`${getSubCardThemeClass('bg-slate-900/80 border border-slate-800', 'border-amber-400')} rounded-xl p-4 h-full`}>
                 <span className="text-[11px] font-bold text-amber-400 block mb-1 font-mono uppercase">
                   Chất Tham Gia (Reactants)
                 </span>
@@ -163,7 +176,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
               </div>
             </LegoBlock>
             <LegoBlock id="products-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 1, 2) } : undefined} label="Thẻ Sản phẩm" kind="card">
-              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 h-full">
+              <div className={`${getSubCardThemeClass('bg-slate-900/80 border border-slate-800', 'border-emerald-400')} rounded-xl p-4 h-full`}>
                 <span className="text-[11px] font-bold text-emerald-400 block mb-1 font-mono uppercase">
                   Sản Phẩm Thu Được (Products)
                 </span>
@@ -179,7 +192,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
 
           {/* Observation Callout */}
           <LegoBlock id="observation-banner" label="Khung Hiện tượng Quan sát" kind="subtitle">
-            <div className="bg-rose-950/30 border border-rose-500/30 rounded-xl p-4 flex items-start gap-3">
+            <div className={`${getSubCardThemeClass('bg-rose-950/30 border border-rose-500/30', 'border-rose-400')} rounded-xl p-4 flex items-start gap-3`}>
               <div className="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm font-bold shrink-0">
                 🧪
               </div>

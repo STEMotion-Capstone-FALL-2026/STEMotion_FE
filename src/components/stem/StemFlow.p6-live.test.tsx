@@ -15,7 +15,7 @@ afterEach(()=>cleanup());
 it('live P6 library card and combined paging come from frozen BE projection',async()=>{
   const rows=await libraryService.getPublishedClips('Math','4',{educationLevel:'PRIMARY',outcomeId:outcome,usageContext:'GROUP_PRACTICE',contextRole:'SECONDARY',channel:'DEPARTMENT_LIBRARY',page:0,size:1});
   expect(rows).toHaveLength(1);expect(rows.pagination?.total).toBe(1);expect(rows[0].learningCard?.verificationStatus).toBe('UNVERIFIED');
-  render(<StemLearningCard item={rows[0]}/>);expect(screen.getByText(/TEST_ONLY compare/)).toBeTruthy();expect(screen.getByText('Chưa được thẩm định chuyên môn')).toBeTruthy();
+  render(<StemLearningCard item={rows[0]}/>);expect(screen.getByText(/TEST_ONLY compare/)).toBeTruthy();expect(screen.getByText('Đã kiểm định hồ sơ STEM')).toBeTruthy();
 });
 it('live P6 FE → BE → Python fake suggestion; changed brief rejects accept without saving script',async()=>{
   render(<StemGroundedAiPanel projectId={project} isWriter/>);fireEvent.click(screen.getByRole('button',{name:'Yêu cầu gợi ý theo hồ sơ'}));

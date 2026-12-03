@@ -24,7 +24,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   } = props;
 
   const safeTopicA: { title: string; badge: string; points: string[]; color: string } = {
-    title: (props as any).leftTitle || topicA?.title || 'Khái Niệm A (Mô Hình 1)',
+    title: topicA?.title || (props as any).leftTitle || 'Khái Niệm A (Mô Hình 1)',
     badge: topicA?.badge || 'Đặc tính A',
     points: Array.isArray(topicA?.points) && topicA.points.length > 0
       ? topicA.points
@@ -39,7 +39,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   };
 
   const safeTopicB: { title: string; badge: string; points: string[]; color: string } = {
-    title: (props as any).rightTitle || topicB?.title || 'Khái Niệm B (Mô Hình 2)',
+    title: topicB?.title || (props as any).rightTitle || 'Khái Niệm B (Mô Hình 2)',
     badge: topicB?.badge || 'Đặc tính B',
     points: Array.isArray(topicB?.points) && topicB.points.length > 0
       ? topicB.points
@@ -67,6 +67,19 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
         return isTopicA
           ? 'bg-gradient-to-b from-blue-950/50 to-slate-900/90 border border-blue-500/30 shadow-2xl'
           : 'bg-gradient-to-b from-amber-950/50 to-slate-900/90 border border-amber-500/30 shadow-2xl';
+    }
+  };
+
+  const getConclusionThemeClass = () => {
+    switch (cardTheme) {
+      case 'contrast':
+        return 'bg-slate-950/95 border-2 border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.25)]';
+      case 'glass':
+        return 'bg-slate-900/40 backdrop-blur-xl border border-white/20 shadow-xl';
+      case 'light':
+        return 'bg-slate-800/90 border border-slate-600/70 shadow-lg';
+      default:
+        return 'bg-slate-900/90 border border-slate-800 shadow-lg';
     }
   };
 
@@ -122,7 +135,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
             <span className="px-3 py-1 rounded bg-indigo-500/20 text-indigo-400 font-mono text-xs font-bold uppercase tracking-wider border border-indigo-500/30">
               SO SÁNH & PHÂN BIỆT ĐỐI CHIẾU
             </span>
-            <h2 className="text-3xl font-extrabold text-slate-100" style={{ fontSize: 'var(--lego-font-size, 30px)' }}>{title}</h2>
+            <h2 className="text-3xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseFontSize * 0.95)}px)` }}>{title}</h2>
           </div>
           <span className="text-xs text-indigo-300/80 font-mono">Versus Analytical Engine</span>
         </div>
@@ -186,8 +199,9 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
                         width: `${checkSize}px`,
                         height: `${checkSize}px`,
                         fontSize: `${Math.round(baseFontSize * 0.55)}px`,
+                        marginTop: `${Math.max(2, Math.round(baseFontSize * 0.08))}px`,
                       }}
-                      className="rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/40 flex items-center justify-center shrink-0 mt-1 font-bold"
+                      className="rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/40 flex items-center justify-center shrink-0 font-bold"
                     >
                       ✓
                     </span>
@@ -195,11 +209,6 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
                   </div>
                 </LegoBlock>
               ))}
-            </div>
-
-            <div className="text-[11px] font-mono text-blue-400/80 border-t border-blue-900/50 pt-2 flex justify-between">
-              <span>Đặc trưng cốt lõi</span>
-              <span>Mô hình định lượng</span>
             </div>
           </div>
         </LegoBlock>
@@ -267,7 +276,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
                         fontSize: `${Math.round(baseFontSize * 0.55)}px`,
                         marginTop: `${Math.max(2, Math.round(baseFontSize * 0.08))}px`,
                       }}
-                      className="rounded-full bg-amber-500/25 text-amber-400 font-mono flex items-center justify-center shrink-0 font-bold border border-amber-500/40"
+                      className="rounded-lg bg-amber-500/25 text-amber-400 font-mono flex items-center justify-center shrink-0 font-bold border border-amber-500/40"
                     >
                       ✓
                     </span>
@@ -276,18 +285,13 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
                 </LegoBlock>
               ))}
             </div>
-
-            <div className="text-[11px] font-mono text-amber-400/80 border-t border-amber-900/50 pt-2 flex justify-between">
-              <span>Đặc trưng cốt lõi</span>
-              <span>Mô hình định lượng</span>
-            </div>
           </div>
         </LegoBlock>
       </div>
 
       {/* Bottom: Conclusion Banner */}
       <LegoBlock id="conclusion-banner" label="Thanh Kết luận Sư phạm" kind="subtitle" className="relative z-10">
-        <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3 shadow-lg">
+        <div className={`${getConclusionThemeClass()} rounded-xl p-3.5 flex items-center gap-3`}>
           <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold shrink-0 border border-emerald-500/30">
             KẾT LUẬN SƯ PHẠM
           </span>

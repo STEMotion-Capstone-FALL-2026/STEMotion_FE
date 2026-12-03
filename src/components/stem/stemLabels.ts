@@ -56,7 +56,13 @@ const FIELD: [string, string][] = [
   ['brief.objectives', 'Mục tiêu học tập'],
   ['brief.studentTasks', 'Nhiệm vụ của học sinh'],
   ['brief.steps', 'Các bước bài học'],
+  ['brief.outcomeIds', 'Yêu cầu cần đạt'],
+  ['brief.subjectKeys', 'Môn học'],
+  ['brief.gradeKey', 'Lớp'],
   ['brief', 'Hồ sơ STEM'],
+  ['evidence', 'Minh chứng'],
+  ['criteria', 'Tiêu chí Rubric'],
+  ['rubricVersionId', 'Rubric'],
 ];
 const RULE: Record<string, string> = {
   'TECH-BRIEF': 'Chế độ Bắt buộc cần có hồ sơ STEM.',
@@ -72,6 +78,7 @@ const RULE: Record<string, string> = {
   'TECH-LESSON-CLOSING': 'Thiếu bước kết thúc hoặc chưa gắn với phân cảnh/hoạt động.',
   'TECH-LESSON-OPENING': 'Thiếu bước mở đầu hoặc chưa gắn với phân cảnh/hoạt động.',
   'TECH-TASK': 'Nhiệm vụ của học sinh chưa đủ.',
+  'TECH-EVIDENCE': 'Minh chứng trỏ tới phân cảnh không còn trong kịch bản.',
 };
 
 export const freshnessLabel = (v?: string | null) => pick(FRESHNESS, v);
@@ -96,4 +103,88 @@ export function fieldLabel(field?: string | null): string {
 /** The finding as a sentence: the rule's Vietnamese text, or the server message when the rule is new. */
 export function findingMessage(finding: Pick<StemValidationFinding, 'ruleId' | 'message'>): string {
   return RULE[finding.ruleId] ?? finding.message;
+}
+
+export type StemBriefTab = 'OVERVIEW' | 'CONTEXT' | 'OBJECTIVES' | 'STEPS' | 'EVIDENCE';
+
+export interface StemFindingTarget {
+  tab: StemBriefTab;
+  fieldName?: string;
+  testId?: string;
+}
+
+/** Map a STEM validation finding to the exact sub-tab and field/section in StemBriefPanel. */
+export function resolveFindingTarget(
+  finding: Pick<StemValidationFinding, 'ruleId' | 'field'>
+): StemFindingTarget {
+  const rule = finding.ruleId || '';
+  const field = finding.field || '';
+
+  if (rule === 'TECH-LESSON-OPENING' || field.includes('OPENING_PROBLEM')) {
+    return { tab: 'STEPS', testId: 'lesson-step-OPENING_PROBLEM' };
+  }
+  if (rule === 'TECH-LESSON-CLOSING' || field.includes('CLOSING_SHARE_REFLECT')) {
+    return { tab: 'STEPS', testId: 'lesson-step-CLOSING_SHARE_REFLECT' };
+  }
+  if (rule === 'TECH-LESSON-ORDER' || rule === 'TECH-LESSON-STEPS' || field.startsWith('brief.steps')) {
+    return { tab: 'STEPS', testId: 'lesson-step-OPENING_PROBLEM' };
+  }
+  if (rule === 'TECH-CONTEXT' || field.startsWith('brief.context')) {
+    return {
+      tab: 'CONTEXT',
+      fieldName: field.includes('secondary') ? 'brief.context.secondary' : 'brief.context.primary',
+    };
+  }
+  if (rule === 'TECH-OBJECTIVE' || field.startsWith('brief.objectives')) {
+    return { tab: 'OBJECTIVES', fieldName: 'brief.objectives.learnerAction', testId: 'stem-objectives-section' };
+  }
+  if (rule === 'TECH-TASK' || field.startsWith('brief.studentTasks')) {
+    return { tab: 'OBJECTIVES', fieldName: 'brief.studentTasks.learnerAction', testId: 'stem-tasks-section' };
+  }
+  if (rule === 'TECH-CONTRIBUTION' || field.startsWith('brief.contributions')) {
+    return { tab: 'OBJECTIVES', fieldName: 'brief.contributions.explanation', testId: 'stem-contributions-section' };
+  }
+  if (rule === 'TECH-EVIDENCE' || field.startsWith('evidence')) {
+    return { tab: 'EVIDENCE', fieldName: 'evidence.sceneId' };
+  }
+  if (rule === 'TECH-SCOPE' || field.includes('scopeOfClip') || field.includes('safetyNotes')) {
+    return { tab: 'OVERVIEW', fieldName: field.includes('safetyNotes') ? 'brief.safetyNotes' : 'brief.scopeOfClip' };
+  }
+  if (rule === 'TECH-POLICY' || field.includes('policyVersionId')) {
+    return { tab: 'OVERVIEW', fieldName: 'brief.policyVersionId' };
+  }
+  if (rule === 'TECH-CATALOG' || field.includes('gradeKey') || field.includes('outcomeIds') || field.includes('subjectKeys')) {
+    return { tab: 'OVERVIEW', fieldName: 'brief.gradeKey', testId: 'stem-catalog-section' };
+  }
+  return { tab: 'OVERVIEW', fieldName: 'brief.scopeOfClip' };
+}
+
+/** True when the server already wrote the text in Vietnamese, so it can be shown as is. */
+export const isVietnameseText = (text?: string | null) => Boolean(text && /[À-ỹđĐ]/.test(text));
+
+const ERROR_TITLE: Record<string, string> = {
+  STEM_VALIDATION_FAILED: 'Hồ sơ STEM chưa đủ điều kiện để gửi duyệt.',
+  STEM_RUBRIC_REQUIRED: 'Chế độ Bắt buộc yêu cầu thẩm định Rubric STEM đầy đủ trước khi duyệt.',
+  STEM_INVALID_FIELD: 'Dữ liệu STEM chưa hợp lệ.',
+  STEM_STALE_TARGET: 'Dữ liệu STEM vừa được cập nhật ở nơi khác.',
+  STALE_REVISION: 'Dữ liệu vừa được cập nhật ở nơi khác.',
+  STEM_IDEMPOTENCY_CONFLICT: 'Yêu cầu này đã được gửi với nội dung khác.',
+  STEM_IMMUTABLE: 'Hồ sơ STEM đã gửi duyệt nên không sửa được nữa.',
+  STEM_FINGERPRINT_STALE: 'Nội dung đã thay đổi so với bản đang chấm.',
+  STEM_RATE_LIMIT: 'Bạn thao tác quá nhanh, hãy đợi một chút rồi thử lại.',
+  NETWORK_ERROR: 'Không kết nối được máy chủ.',
+};
+
+/** One Vietnamese sentence for an API error, never a raw code or English server text. */
+export function stemErrorTitle(e: { status: number; code: string; message: string }): string {
+  if (Object.prototype.hasOwnProperty.call(ERROR_TITLE, e.code)) return ERROR_TITLE[e.code];
+  if (isVietnameseText(e.message)) return e.message;
+  if (e.status === 0) return ERROR_TITLE.NETWORK_ERROR;
+  if (e.status === 401) return 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.';
+  if (e.status === 403) return 'Bạn không có quyền thực hiện thao tác này (thiếu quyền hoặc ghế workspace).';
+  if (e.status === 404) return 'Không tìm thấy dữ liệu (có thể đã bị xóa).';
+  if (e.status === 409) return 'Dữ liệu vừa được cập nhật ở nơi khác.';
+  if (e.status === 429) return ERROR_TITLE.STEM_RATE_LIMIT;
+  if (e.status >= 500) return 'Máy chủ đang gặp sự cố, hãy thử lại sau ít phút.';
+  return 'Không thực hiện được thao tác. Hãy kiểm tra lại dữ liệu rồi thử lại.';
 }

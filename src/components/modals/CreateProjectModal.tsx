@@ -3,6 +3,12 @@ import React, { useRef, useState } from 'react';
 import { PlusCircle, X, Sparkles, Loader2, Route } from 'lucide-react';
 import { STEMSubject } from '../../types/stem';
 import { LessonApproach, describeApproach, scriptService } from '../../services/scriptService';
+import {
+  EDUCATION_LEVELS,
+  EducationLevelCode,
+  getEducationLevelConfig,
+  getSubjectsForLevelAndGrade,
+} from '../../lib/stemCurriculum';
 
 interface CreateProjectModalProps {
   isOpen: boolean;
@@ -24,8 +30,9 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   onCreate,
 }) => {
   const [newProjTitle, setNewProjTitle] = useState('');
-  const [newProjSubject, setNewProjSubject] = useState<STEMSubject>('Physics');
-  const [newProjGrade, setNewProjGrade] = useState('Đại chúng');
+  const [educationLevel, setEducationLevel] = useState<EducationLevelCode>('LOWER_SECONDARY');
+  const [newProjGrade, setNewProjGrade] = useState('Lớp 8');
+  const [subjectChoiceKey, setSubjectChoiceKey] = useState('THCS_KHTN');
   // Writers write the script; an AI draft is an optional suggestion they review first.
   const [useAi, setUseAi] = useState(false);
   const [targetDurationSec, setTargetDurationSec] = useState<number>(0);
@@ -42,6 +49,31 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   const dialog = useDialog(isOpen, 'Tạo dự án', onClose, isLoading);
 
   if (!isOpen) return null;
+
+  const levelConfig = getEducationLevelConfig(educationLevel);
+  const subjectOptions = getSubjectsForLevelAndGrade(educationLevel, newProjGrade);
+  const activeSubjectOption =
+    subjectOptions.find((opt) => opt.key === subjectChoiceKey) ?? subjectOptions[0];
+  const newProjSubject: STEMSubject = activeSubjectOption.value;
+
+  const syncSubjectKeyForOptions = (nextLevel: EducationLevelCode, nextGrade: string) => {
+    const nextOptions = getSubjectsForLevelAndGrade(nextLevel, nextGrade);
+    if (nextOptions.some((o) => o.key === subjectChoiceKey)) return;
+    const sameBackend = nextOptions.find((o) => o.value === newProjSubject);
+    setSubjectChoiceKey((sameBackend ?? nextOptions[0]).key);
+  };
+
+  const handleLevelChange = (nextLevel: EducationLevelCode) => {
+    setEducationLevel(nextLevel);
+    const config = getEducationLevelConfig(nextLevel);
+    setNewProjGrade(config.defaultGrade);
+    syncSubjectKeyForOptions(nextLevel, config.defaultGrade);
+  };
+
+  const handleGradeChange = (nextGrade: string) => {
+    setNewProjGrade(nextGrade);
+    syncSubjectKeyForOptions(educationLevel, nextGrade);
+  };
 
   const suggest = async () => {
     if (!newProjTitle.trim() || isSuggesting) return;
@@ -114,35 +146,48 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="font-bold text-slate-700 block mb-1">Môn Học:</label>
+              <label htmlFor="project-level" className="font-bold text-slate-700 block mb-1">Cấp học (GDPT 2018):</label>
               <select
-                value={newProjSubject}
-                onChange={(e) => setNewProjSubject(e.target.value as STEMSubject)}
+                id="project-level"
+                value={educationLevel}
+                onChange={(e) => handleLevelChange(e.target.value as EducationLevelCode)}
                 className="w-full p-2 border border-slate-200 rounded-lg bg-white"
               >
-                <option value="Physics">Vật Lý (Physics)</option>
-                <option value="Math">Toán Học (Math)</option>
-                <option value="Chemistry">Hóa Học (Chemistry)</option>
-                <option value="Biology">Sinh Học (Biology)</option>
-                <option value="ComputerScience">Tin Học (Computer Science)</option>
+                {EDUCATION_LEVELS.map((lvl) => (
+                  <option key={lvl.code} value={lvl.code}>{lvl.label}</option>
+                ))}
               </select>
             </div>
             <div>
-              <label className="font-bold text-slate-700 block mb-1">Cấp độ / Định dạng:</label>
+              <label htmlFor="project-grade" className="font-bold text-slate-700 block mb-1">Khối lớp:</label>
               <select
+                id="project-grade"
                 value={newProjGrade}
-                onChange={(e) => setNewProjGrade(e.target.value)}
+                onChange={(e) => handleGradeChange(e.target.value)}
                 className="w-full p-2 border border-slate-200 rounded-lg bg-white"
               >
-                <option value="Đại chúng">Đại chúng (General STEM)</option>
-                <option value="Cơ bản">Cơ bản / Khái niệm</option>
-                <option value="Nâng cao">Nâng cao / Chuyên sâu</option>
-                <option value="EdTech">EdTech / Khóa học ngắn</option>
+                {levelConfig.grades.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="project-subject" className="font-bold text-slate-700 block mb-1">Môn Học:</label>
+              <select
+                id="project-subject"
+                value={activeSubjectOption.key}
+                onChange={(e) => setSubjectChoiceKey(e.target.value)}
+                className="w-full p-2 border border-slate-200 rounded-lg bg-white"
+              >
+                {subjectOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key}>{opt.label}</option>
+                ))}
               </select>
             </div>
           </div>
+          <p className="text-[11px] text-slate-500 -mt-1">{levelConfig.referenceNote}</p>
 
           {useAi && (
             <div>

@@ -1,4 +1,4 @@
-import type { ComposedBlock, ComposedBlockKind, ComposedFrame, ComposedSlot } from '@/types/stem';
+import type { ComposedBlock, ComposedBlockKind, ComposedFrame, ComposedSlot, SceneBase } from '@/types/stem';
 
 /**
  * Layout and timing for composed scenes, kept free of React so it can be
@@ -168,8 +168,22 @@ export const blockWeight = (block: ComposedBlock): number => {
 
 const LANE_GAP = 24;
 
+const scaleSlotWidth = (area: Rect, cardWidth?: SceneBase['cardWidth']): Rect => {
+  if (!cardWidth || cardWidth === 'standard') return area;
+  const factor = cardWidth === 'full' ? 1.15 : cardWidth === 'wide' ? 1.08 : 0.86;
+  const cx = area.x + area.w / 2;
+  const nextCx = 960 + (cx - 960) * (cardWidth === 'full' ? 1.07 : cardWidth === 'wide' ? 1.04 : 0.9);
+  const nextW = Math.min(1872, Math.round(area.w * factor));
+  const nextX = Math.max(24, Math.min(1920 - 24 - nextW, Math.round(nextCx - nextW / 2)));
+  return { x: nextX, y: area.y, w: nextW, h: area.h };
+};
+
 /** Rectangles for every slotted block, keyed by block id. */
-export const layoutBlocks = (frame: ComposedFrame, timed: Timed[]): Map<string, Rect> => {
+export const layoutBlocks = (
+  frame: ComposedFrame,
+  timed: Timed[],
+  cardWidth?: SceneBase['cardWidth']
+): Map<string, Rect> => {
   const slots = FRAMES[frame] ?? FRAMES.center;
   const bySlot = new Map<ComposedSlot, Timed[]>();
   for (const t of timed) {
@@ -180,7 +194,7 @@ export const layoutBlocks = (frame: ComposedFrame, timed: Timed[]): Map<string, 
 
   const rects = new Map<string, Rect>();
   for (const [slot, list] of bySlot) {
-    const area = slots[slot]!;
+    const area = scaleSlotWidth(slots[slot]!, cardWidth);
     // Greedy lanes: a block reuses the first lane whose occupant has already left.
     const lanes: Timed[][] = [];
     for (const t of [...list].sort((a, b) => a.enter - b.enter)) {

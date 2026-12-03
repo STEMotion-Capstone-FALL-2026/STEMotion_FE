@@ -1,5 +1,6 @@
 import { CommentCard } from './CommentCard';
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import React from 'react';
 import {
   Columns2,
   FileText,
@@ -22,29 +23,14 @@ import {
   X,
   Loader2,
 } from 'lucide-react';
-import { STEMScript, SceneData, FeedbackComment, StemAssessment, StemChangeTarget } from '../../../types/stem';
-import { useStemTarget } from '../../stem/useStemTarget';
+import { STEMScript, SceneData, FeedbackComment } from '../../../types/stem';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
-import { stemMutationKey, hasActiveReviewerSeat } from '../../../services/stemClient';
 import { StemRubricPanel } from '../../stem/StemRubricPanel';
-import { scriptService } from '../../../services/scriptService';
-import { authService } from '../../../services';
-import {
-  AppView,
-  reviewService,
-  QaReport,
-  ReviewQueueItem,
-  compositionService,
-  type Composition,
-  groupCommentsWithReplies,
-  projectService,
-  renderService,
-} from '../../../services';
+import { AppView, renderService } from '../../../services';
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
 import { renderLatexToString } from '../../../utils/latex';
 import { ClipCompareModal } from '../../modals/ClipCompareModal';
-import { useRenderProgress } from '../../../hooks/useRenderProgress';
-import { useDialog } from '../../../hooks/useDialog';
+import { useReviewerStudio } from './useReviewerStudio';
 
 interface ReviewerStudioProps {
   script: STEMScript;
@@ -87,426 +73,140 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   isRendering = false,
   showToast,
 }) => {
-  const [decisionPending, setDecisionPending] = useState(false);
-  const decisionPendingRef = useRef(false);
-  const [compareOpen, setCompareOpen] = useState(false);
-  const [reviewNote, setReviewNote] = useState('');
-  const [qaReport, setQaReport] = useState<QaReport | null>(null);
-  const [qaError, setQaError] = useState('');
-  const [loadingQa, setLoadingQa] = useState(false);
-  const [showQueueModal, setShowQueueModal] = useState(false);
-  const queueDialog = useDialog(showQueueModal, 'Hàng đợi kiểm định', () => setShowQueueModal(false));
-  const [queueItems, setQueueItems] = useState<ReviewQueueItem[]>([]);
-  const [loadingQueue, setLoadingQueue] = useState(false);
-  const [queueError, setQueueError] = useState('');
-  const queueRequest = useRef(0);
-  const [localComments, setLocalComments] = useState<FeedbackComment[]>(comments || []);
-  const activeProject = useRef(script.id);
-  activeProject.current = script.id;
-  React.useLayoutEffect(() => {
-    activeProject.current = script.id;
-    return () => { activeProject.current = ''; };
-  }, [script.id]);
+  const {
+    decisionPending,
+    compareOpen,
+    setCompareOpen,
+    reviewNote,
+    setReviewNote,
+    qaReport,
+    qaError,
+    loadingQa,
+    fetchQaReport,
+    showQueueModal,
+    setShowQueueModal,
+    queueDialog,
+    queueItems,
+    loadingQueue,
+    queueError,
+    handleOpenQueue,
+    composition,
+    compositionError,
+    loadingComposition,
+    fetchComposition,
+    videoPlayerSource,
+    selectPlayer,
+    currentSec,
+    setCurrentSec,
+    seekTimestampSec,
+    clearSeek,
+    mp4Ref,
+    setMp4Ready,
+    seekToComment,
+    reviewScript,
+    videoApprovalBlocked,
+    canPinComment,
+    bgRenderStatus,
+    bgRenderError,
+    retryRenderProgress,
+    localComments,
+    sceneComments,
+    timelineComments,
+    sceneId,
+    sceneCommentInput,
+    setSceneDrafts,
+    submittingSceneComment,
+    handleAddSceneComment,
+    replyingToId,
+    setReplyingToId,
+    replyInput,
+    setReplyInput,
+    submittingReply,
+    handleSendReply,
+    handleResolveComment,
+    handleReopenComment,
+    handleDeleteComment,
+    isVideoReadyForReview,
+    isStemRubricOpen,
+    setIsStemRubricOpen,
+    stemAssessment,
+    setStemAssessment,
+    isReviewerActive,
+    isStrictMode,
+    stemTarget,
+    stemTargetError,
+    stemOverlay,
+    isStemUnavailable,
+    stemDecisionError,
+    setStemDecisionError,
+    staleFingerprintError,
+    staleNoticeDismissed,
+    setStaleNoticeDismissed,
+    isReloadingLatest,
+    staleReloadError,
+    handleReloadLatestForStale,
+    stemRubricRefreshKey,
+    preservedRationales,
+    recheckAfterReloadNotice,
+    setRecheckAfterReloadNotice,
+    attachAssessment,
+    setAttachAssessment,
+    rejectModalOpen,
+    setRejectModalOpen,
+    rejectDialog,
+    rejectTarget,
+    rejectReason,
+    setRejectReason,
+    handleOpenRejectModal,
+    handleConfirmReject,
+    decide,
+  } = useReviewerStudio({
+    script,
+    setScript,
+    reviewerMode,
+    setReviewerMode,
+    selectedScene,
+    setActiveSceneId,
+    comments,
+    onCommentsChange,
+    showToast,
+  });
 
-  const [composition, setComposition] = useState<Composition | null>(null);
-  const [loadingComposition, setLoadingComposition] = useState(false);
-  const [compositionError, setCompositionError] = useState<string | null>(null);
-  const compositionRequest = useRef(0);
-  const [videoPlayerSource, setVideoPlayerSource] = useState<'mp4' | 'web'>(script.videoUrl ? 'mp4' : 'web');
-  const [currentSec, setCurrentSec] = useState(0);
-  const [seekTimestampSec, setSeekTimestampSec] = useState<number | null>(null);
-  const [mp4Ready, setMp4Ready] = useState(false);
-
-  function selectPlayer(source: 'mp4' | 'web') {
-    setVideoPlayerSource(source);
-    setCurrentSec(0);
-    setMp4Ready(false);
-    setSeekTimestampSec(null);
-  }
-
-  useEffect(() => {
-    selectPlayer(script.videoUrl ? 'mp4' : 'web');
-  }, [script.id, script.videoUrl]);
-
-  const fetchComposition = useCallback(async () => {
-    const request = ++compositionRequest.current;
-    setCurrentSec(0);
-    setLoadingComposition(true);
-    setComposition(null);
-    setCompositionError(null);
-    try {
-      const comp = await compositionService.get(script.id);
-      if (request !== compositionRequest.current) return;
-      if (comp.projectId !== script.id || !comp.scenes?.length) {
-        throw new Error('Composition unavailable');
-      }
-      setComposition(comp);
-    } catch {
-      if (request !== compositionRequest.current) return;
-      setComposition(null);
-      setCompositionError('Không tải được bản dựng Producer. Vui lòng thử lại trước khi duyệt video.');
-    } finally {
-      if (request === compositionRequest.current) setLoadingComposition(false);
-    }
-  }, [script.id]);
-
-  useEffect(() => {
-    if (reviewerMode === 'video') {
-      void fetchComposition();
-    }
-    return () => { compositionRequest.current++; };
-  }, [reviewerMode, fetchComposition]);
-
-  const mp4Ref = useRef<HTMLVideoElement>(null);
-  const clearSeek = useCallback(() => setSeekTimestampSec(null), [setSeekTimestampSec]);
-  const seekToComment = (seconds: number) => {
-    const video = mp4Ref.current;
-    if (video) {
-      video.pause();
-      video.currentTime = seconds;
-      setCurrentSec(seconds);
-      clearSeek();
-    } else {
-      setSeekTimestampSec(seconds);
-    }
-  };
-
-  const reviewScript = useMemo<STEMScript | null>(() => {
-    if (composition?.projectId === script.id && composition.scenes?.length > 0) {
-      return {
-        ...script,
-        scenes: composition.scenes,
-        visualTheme: composition.visualTheme || (script as any).visualTheme,
-        totalDurationSeconds: Math.round(
-          composition.scenes.reduce((acc, s) => acc + (s.durationInFrames || 150), 0) / (script.fps || 30)
-        ),
-      };
-    }
-    return null;
-  }, [script, composition]);
-  const videoApprovalBlocked = loadingComposition || !reviewScript;
-  const canPinComment = !loadingComposition && (script.videoUrl && videoPlayerSource === 'mp4' ? mp4Ready : Boolean(reviewScript));
-
-  const { status: bgRenderStatus, error: bgRenderError, retry: retryRenderProgress } = useRenderProgress(
-    script.id, script.videoStatus === 'APPROVED' && !script.videoUrl,
-    videoUrl => {
-      setScript(prev => prev.id === script.id ? { ...prev, videoUrl } : prev);
-      showToast('Kết xuất MP4 nền đã hoàn tất! Video đã sẵn sàng để xuất bản.', 'success');
-    });
-
-  const groupedComments = useMemo(() => {
-    return groupCommentsWithReplies(localComments);
-  }, [localComments]);
-
-  const sceneComments = useMemo(() => {
-    return groupedComments.filter((c) => c.sceneId === selectedScene?.id);
-  }, [groupedComments, selectedScene?.id]);
-
-  const timelineComments = useMemo(() => {
-    return groupedComments.filter((c) => !c.sceneId);
-  }, [groupedComments]);
-
-  const [sceneDrafts, setSceneDrafts] = useState<Record<string, string>>({});
-  const sceneId = selectedScene?.id ?? '';
-  const sceneCommentInput = sceneDrafts[sceneId] ?? '';
-  const [submittingSceneComment, setSubmittingSceneComment] = useState(false);
-  const sceneCommentPending = useRef(false);
-
-  const handleAddSceneComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sceneCommentInput.trim() || sceneCommentPending.current) return;
-    sceneCommentPending.current = true;
-    const projectId = script.id;
-    setSubmittingSceneComment(true);
-    try {
-      const added = await reviewService.addComment(script.id, {
-        content: sceneCommentInput.trim(),
-        sceneId,
-        timestampSec: 0,
-        status: 'OPEN',
-        author: 'Reviewer',
-        avatar: 'RV',
-        role: 'Reviewer',
-        createdAt: 'Vừa xong',
-      });
-      if (activeProject.current !== projectId) return;
-      setLocalComments((prev) => [...prev, added]);
-      onCommentsChange?.((prev) => [...prev, added]);
-      setSceneDrafts(drafts => {
-        if (drafts[sceneId] !== sceneCommentInput) return drafts;
-        const next = { ...drafts };
-        delete next[sceneId];
-        return next;
-      });
-      showToast('Đã thêm nhận xét cho phân cảnh.', 'success');
-    } catch (err: any) {
-      if (activeProject.current === projectId) showToast(err?.message || 'Không gửi được nhận xét phân cảnh.', 'warn');
-    } finally {
-      sceneCommentPending.current = false;
-      setSubmittingSceneComment(false);
-    }
-  };
-
-  const [replyingToId, setReplyingToId] = useState<string | null>(null);
-  const [replyInput, setReplyInput] = useState('');
-  const [submittingReply, setSubmittingReply] = useState(false);
-  const replyPending = useRef(false);
-
-  const handleSendReply = async (commentId: string) => {
-    if (!replyInput.trim() || replyPending.current) return;
-    replyPending.current = true;
-    const projectId = script.id;
-    setSubmittingReply(true);
-    try {
-      const replied = await reviewService.replyComment(commentId, replyInput.trim());
-      if (activeProject.current !== projectId) return;
-      setLocalComments((prev) => [...prev, replied]);
-      onCommentsChange?.((prev) => [...prev, replied]);
-      setReplyInput('');
-      setReplyingToId(null);
-      showToast('Đã gửi phản hồi nhận xét.', 'success');
-    } catch (err: any) {
-      if (activeProject.current === projectId) showToast(err?.message || 'Không gửi được phản hồi.', 'warn');
-    } finally {
-      replyPending.current = false;
-      setSubmittingReply(false);
-    }
-  };
-
-  useEffect(() => {
-    setLocalComments(comments || []);
-  }, [comments]);
-
-  const fetchQaReport = async () => {
-    const projectId = script.id;
-    setLoadingQa(true);
-    try {
-      const rep = await reviewService.getQaReport(script.id);
-      if (activeProject.current !== projectId) return;
-      setQaReport(rep);
-      setQaError('');
-    } catch (error: any) {
-      if (activeProject.current === projectId) { setQaReport(null); setQaError(error.message || 'Không tải được kết quả kiểm định. Hãy bấm Quét lại.'); }
-    } finally {
-      if (activeProject.current === projectId) setLoadingQa(false);
-    }
-  };
-
-  useEffect(() => {
-    setQaReport(null);
-    setQaError('');
-    void fetchQaReport();
-  }, [script.id]);
-
-  const handleOpenQueue = async () => {
-    const request = ++queueRequest.current;
-    setShowQueueModal(true);
-    setLoadingQueue(true);
-    try {
-      const items = await reviewService.getReviewQueue();
-      if (request !== queueRequest.current) return;
-      setQueueItems(items);
-      setQueueError('');
-    } catch (err: any) {
-      if (request === queueRequest.current) setQueueError(err.message || 'Lỗi khi tải hàng đợi kiểm định.');
-    } finally {
-      if (request === queueRequest.current) setLoadingQueue(false);
-    }
-  };
-
-  const handleResolveComment = async (commentId: string) => {
-    const projectId = script.id;
-    try {
-      const saved = await reviewService.resolveComment(script.id, commentId);
-      if (activeProject.current !== projectId) return;
-      showToast('Đã đánh dấu đã giải quyết góp ý.', 'success');
-      setLocalComments((prev) =>
-        prev.map((c) => (c.id === commentId ? { ...c, ...saved } : c))
-      );
-      onCommentsChange?.((prev) =>
-        prev.map((c) => (c.id === commentId ? { ...c, ...saved } : c))
-      );
-    } catch (err: any) {
-      showToast(err.message || 'Lỗi khi giải quyết góp ý.', 'warn');
-    }
-  };
-
-  const handleReopenComment = async (commentId: string) => {
-    const projectId = script.id;
-    try {
-      const saved = await reviewService.reopenComment(commentId);
-      if (activeProject.current !== projectId) return;
-      showToast('Đã mở lại nhận xét.', 'info');
-      setLocalComments((prev) =>
-        prev.map((c) => (c.id === commentId ? { ...c, ...saved } : c))
-      );
-      onCommentsChange?.((prev) =>
-        prev.map((c) => (c.id === commentId ? { ...c, ...saved } : c))
-      );
-    } catch (err: any) {
-      showToast(err.message || 'Lỗi khi mở lại nhận xét.', 'warn');
-    }
-  };
-
-  const handleDeleteComment = async (commentId: string) => {
-    const projectId = script.id;
-    try {
-      await reviewService.deleteComment(commentId);
-      if (activeProject.current !== projectId) return;
-      showToast('Đã xóa nhận xét.', 'info');
-      setLocalComments((prev) => prev.filter((c) => c.id !== commentId));
-      onCommentsChange?.((prev) => prev.filter((c) => c.id !== commentId));
-    } catch (err: any) {
-      showToast(err.message || 'Lỗi khi xóa nhận xét.', 'warn');
-    }
-  };
-
-  // Producer đã hoàn thành video và nộp cho Reviewer duyệt khi:
-  // - videoStatus là IN_QA (đang chờ Reviewer duyệt video)
-  // - hoặc video đã được APPROVED/PUBLISHED
-  const isVideoReadyForReview =
-    script.videoStatus === 'IN_QA' ||
-    script.videoStatus === 'APPROVED' ||
-    script.videoStatus === 'PUBLISHED' ||
-    script.videoStatus === 'WITHDRAWN';
-
-  // Nếu đang ở tab duyệt video nhưng Producer chưa nộp, tự động chuyển về duyệt kịch bản
-  useEffect(() => {
-    if (reviewerMode === 'video' && !isVideoReadyForReview) {
-      setReviewerMode('script');
-    }
-  }, [reviewerMode, isVideoReadyForReview, setReviewerMode]);
-
-  const [isStemRubricOpen, setIsStemRubricOpen] = useState(false);
-  const [stemAssessment, setStemAssessment] = useState<StemAssessment | null>(null);
-  const [isReviewerActive,setIsReviewerActive]=useState(false);
-  const [isStrictMode, setIsStrictMode] = useState(false);
-  const {target:stemTarget,error:stemTargetError}=useStemTarget(script.id,script.currentVersionNo??script.version);
-  const isStemUnavailable = Boolean((stemTargetError as any)?.status === 404);
-  const [stemDecisionError,setStemDecisionError]=useState<unknown>(null);
-  const [attachAssessment,setAttachAssessment]=useState(false);
-  const reviewRetry=useRef<{payload:string;target:StemChangeTarget}|null>(null);
-  const approvalRetry=useRef<{payload:string;key:string}|null>(null);
-  useEffect(()=>{
-    let current=true;setIsReviewerActive(false);setStemAssessment(null);setAttachAssessment(false);setStemDecisionError(null);setIsStrictMode(false);
-    const user=authService.getCurrentUser();
-    if(stemTarget?.workspaceId&&user.id){
-      hasActiveReviewerSeat(stemTarget.workspaceId,user.id).then(active=>{
-        if(current)setIsReviewerActive(active);
-      }).catch(()=>{if(current)setIsReviewerActive(false);});
-      scriptService.getWorkspaceStemSettings(stemTarget.workspaceId).then(settings=>{
-        if(current){
-          const strict = settings.mode === 'STRICT';
-          setIsStrictMode(strict);
-          if(strict)setAttachAssessment(true);
-        }
-      }).catch(()=>{});
-    }
-    return()=>{current=false;};
-  },[script.id,stemTarget?.versionId,stemTarget?.workspaceId,reviewerMode]);
-
-  const [rejectModalOpen, setRejectModalOpen] = useState(false);
-  const rejectDialog = useDialog(rejectModalOpen, 'Lý do yêu cầu chỉnh sửa', () => setRejectModalOpen(false), decisionPending);
-  const [rejectTarget, setRejectTarget] = useState<'SCRIPT' | 'VIDEO' | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
-
-  const handleOpenRejectModal = (target: 'SCRIPT' | 'VIDEO') => {
-    setRejectTarget(target);
-    setRejectReason(reviewNote || '');
-    setRejectModalOpen(true);
-  };
-
-  const handleConfirmReject = async () => {
-    if (!rejectReason.trim()) {
-      showToast('Vui lòng nhập lý do từ chối để chuyển cho tác giả kịch bản / người dựng clip.', 'warn');
-      return;
-    }
-    const noteToSend = rejectReason.trim();
-    setReviewNote(noteToSend);
-    let saved = false;
-    if (rejectTarget === 'SCRIPT') {
-      saved = Boolean(await decide('CHANGE_REQUESTED', noteToSend));
-    } else if (rejectTarget === 'VIDEO') {
-      saved = Boolean(await decide('VIDEO_RETURNED', noteToSend));
-    }
-    if (saved) setRejectModalOpen(false);
-  };
-
-  const decide = async (
-    decision: 'APPROVED' | 'CHANGE_REQUESTED' | 'VIDEO_APPROVED' | 'VIDEO_RETURNED',
-    overrideNote?: string,
-    overrideChangeTarget?: StemChangeTarget
-  ) => {
-    if (decisionPendingRef.current) return;
-    if (decision === 'VIDEO_APPROVED' && videoApprovalBlocked) {
-      showToast('Cần tải bản dựng Producer thành công trước khi duyệt video.', 'warn');
-      return;
-    }
-    const noteToSubmit = overrideNote !== undefined ? overrideNote : reviewNote;
-    const projectId = script.id;
-    decisionPendingRef.current = true;
-    setDecisionPending(true);
-    try {
-      let assessment=(isStrictMode||attachAssessment)&&isReviewerActive&&!isStemUnavailable?stemAssessment??undefined:undefined;
-      if(isStrictMode&&(decision==='APPROVED'||decision==='VIDEO_APPROVED')){
-        if(!isReviewerActive)throw new Error('Chế độ STRICT yêu cầu ghế Reviewer active trong workspace.');
-        if(!assessment||assessment.criteria.some(c=>!c.rationale.trim()||c.judgment==='NOT_ASSESSED')||!assessment.rubricVersionId){
-          setIsStemRubricOpen(true);
-          showToast('Chế độ STRICT yêu cầu hoàn tất chấm điểm Rubric STEM trước khi phê duyệt.','warn');
-          return false;
-        }
-      }
-      if((decision==='APPROVED'||decision==='VIDEO_APPROVED')&&attachAssessment&&(!isReviewerActive||!assessment||assessment.criteria.some(c=>!c.rationale.trim())))throw new Error('Assessment cần ghế Reviewer active, dữ liệu và lý do cho mọi tiêu chí.');
-      let changeTarget=overrideChangeTarget;
-      if(decision==='CHANGE_REQUESTED'&&!changeTarget&&!isStemUnavailable){
-        if(!stemTarget)throw new Error('Chưa xác định được đúng UUID phiên bản.');
-        const payload=JSON.stringify([noteToSubmit,stemTarget.versionId,script.draftRevision??stemTarget.scriptRevision]);
-        if(reviewRetry.current?.payload!==payload){
-          const brief=await scriptService.getStemBrief(script.id,stemTarget.versionId);
-          reviewRetry.current=brief.briefId?{payload,target:{expectedVersionId:stemTarget.versionId,expectedScriptRevision:script.draftRevision??stemTarget.scriptRevision,expectedBriefRevision:brief.revision,idempotencyKey:stemMutationKey()}}:null;
-        }
-        changeTarget=reviewRetry.current?.target;
-      }
-      if(assessment&&(decision==='APPROVED'||decision==='VIDEO_APPROVED')){
-        const {idempotencyKey:_,...content}=assessment;
-        const payload=JSON.stringify([decision,noteToSubmit,content]);
-        if(approvalRetry.current?.payload!==payload)approvalRetry.current={payload,key:stemMutationKey()};
-        assessment={...assessment,idempotencyKey:approvalRetry.current.key};
-      }
-      if(decision==='VIDEO_APPROVED')await reviewService.approveVideo(script.id,noteToSubmit,assessment);
-      else if(decision==='VIDEO_RETURNED')await reviewService.sendBackVideo(script.id,noteToSubmit);
-      else await reviewService.submitReviewDecision(script.id,decision,noteToSubmit,decision==='APPROVED'?assessment:undefined,changeTarget);
-      const updated = await projectService.getProjectById(script.id);
-      if (activeProject.current !== projectId) return false;
-      setScript(updated);
-      setActiveSceneId(updated.scenes[0]?.id || '');
-      showToast(decision.includes('RETURNED') || decision === 'CHANGE_REQUESTED'
-        ? 'Đã lưu yêu cầu chỉnh sửa và chuyển trả thành công.' : 'Đã lưu quyết định phê duyệt.', 'success');
-      if (decision === 'VIDEO_APPROVED' && updated.videoUrl) {
-        showToast('Video đã duyệt. Producer hoặc Admin sẽ xuất bản vào thư viện.', 'info');
-      }
-      return true;
-    } catch (error: any) {
-      setStemDecisionError(error);
-      if(error?.code==='STEM_RUBRIC_REQUIRED'){
-        setIsStemRubricOpen(true);
-        showToast('Chế độ STRICT yêu cầu thẩm định Rubric STEM trước khi phê duyệt.','warn');
-      } else if(error?.code==='STEM_FINGERPRINT_STALE'){
-        showToast('Nội dung đã thay đổi sau khi chấm điểm (Fingerprint không khớp). Vui lòng tải lại và chấm lại.','warn');
-      } else if(error?.code==='STEM_VALIDATION_FAILED'){
-        showToast('Kịch bản chưa thỏa mãn quy tắc kiểm định STEM: '+(error.message||''),'warn');
-      } else {
-        showToast(error.message || 'Chưa xác nhận được quyết định. Hãy tải lại trạng thái trước khi thử lại.', 'warn');
-      }
-      return false;
-    } finally {
-      decisionPendingRef.current = false;
-      setDecisionPending(false);
-    }
-  };
   return (
     <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
-      <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
+      <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
+      {Boolean(staleFingerprintError) && !isStemRubricOpen && (
+        <div
+          role="status"
+          className="px-6 py-2 bg-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950"
+        >
+          <span className="font-semibold">
+            {reviewerMode === 'video'
+              ? 'Bản dựng đã thay đổi trong lúc bạn chấm — quyết định duyệt chưa được lưu.'
+              : 'Kịch bản đã thay đổi trong lúc bạn chấm — quyết định duyệt chưa được lưu.'}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setStaleNoticeDismissed(false);
+                setIsStemRubricOpen(true);
+              }}
+              className="underline font-semibold text-amber-900 cursor-pointer"
+            >
+              Mở bảng chấm
+            </button>
+            <button
+              type="button"
+              disabled={isReloadingLatest}
+              onClick={() => void handleReloadLatestForStale()}
+              className="px-3 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-bold cursor-pointer disabled:opacity-60"
+            >
+              {isReloadingLatest ? 'Đang tải bản mới nhất…' : 'Mở bản mới nhất'}
+            </button>
+          </div>
+        </div>
+      )}
       {isReviewerActive&&!isStemUnavailable&&(
         isStrictMode ? (
           <div className="px-6 py-2 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between text-xs text-indigo-900 font-semibold">
@@ -522,6 +222,24 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} compositionRevision={composition?.revision}
         isReviewerActive={isReviewerActive} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
         decisionPending={decisionPending}
+        strictMode={isStrictMode}
+        approvalBlocked={reviewerMode === 'video' && (isRendering || videoApprovalBlocked)}
+        onApproveWithAssessment={(reviewerMode === 'video' ? script.videoStatus === 'IN_QA' : script.scriptStatus === 'IN_REVIEW') ? async () => {
+          const approved = await decide(reviewerMode === 'video' ? 'VIDEO_APPROVED' : 'APPROVED', undefined, undefined, true);
+          if (approved) setIsStemRubricOpen(false);
+          return Boolean(approved);
+        } : undefined}
+        staleFingerprintError={staleFingerprintError}
+        staleNoticeDismissed={staleNoticeDismissed}
+        onDismissStaleNotice={()=>setStaleNoticeDismissed(true)}
+        onReopenStaleNotice={()=>setStaleNoticeDismissed(false)}
+        isReloadingLatest={isReloadingLatest}
+        staleReloadError={staleReloadError}
+        onReloadLatest={()=>void handleReloadLatestForStale()}
+        refreshKey={stemRubricRefreshKey}
+        preservedRationales={preservedRationales}
+        recheckAfterReloadNotice={recheckAfterReloadNotice}
+        onClearRecheckNotice={()=>setRecheckAfterReloadNotice(false)}
         onRequestChangesWithTarget={reviewerMode==='script'?async(target,note)=>Boolean(await decide('CHANGE_REQUESTED',note,target)):undefined}/>}
       {/* Top Bar Reviewer với Bộ Chuyển Chế Độ Duyệt */}
       <div className="studio-toolbar bg-white border-b px-6 py-2.5 flex justify-between items-center text-xs shrink-0 z-10 shadow-2xs">
@@ -1290,6 +1008,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   seekTimestampSec={seekTimestampSec}
                   onSeekHandled={clearSeek}
                   onFrameUpdate={(_f, s) => setCurrentSec(s)}
+                  stem={stemOverlay ?? null}
                 />
               ) : !compositionError ? (
                 <p role="status" className="text-sm text-slate-400">Đang chuẩn bị bản dựng Producer…</p>
@@ -1297,9 +1016,75 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             </div>
           </main>
 
-          {/* Cột Phải: Ghi chú phản biện theo mốc thời gian */}
+          {/* Cột Phải: Kiểm định kỹ thuật tự động & Ghi chú phản biện theo mốc thời gian */}
           <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-xs h-full min-h-0 shrink-0">
             <div className="space-y-4">
+              {/* Pre-publish QA Report visible right inside Tab 2 so Reviewer catches FAILs before approving */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-800 flex items-center gap-1 text-[11px]">
+                    <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+                    <span>Kiểm định kỹ thuật (Pre-publish QA)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void fetchQaReport()}
+                    disabled={loadingQa}
+                    className="text-[10px] text-amber-700 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                    title="Chạy lại kiểm định kỹ thuật"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${loadingQa ? 'animate-spin' : ''}`} />
+                    <span>Quét lại</span>
+                  </button>
+                </div>
+
+                {qaError && <p role="alert" className="text-rose-700 text-[11px]">{qaError}</p>}
+                {loadingQa ? (
+                  <p className="text-slate-500 italic text-[11px]">Đang kiểm tra kỹ thuật clip…</p>
+                ) : qaReport ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span
+                        className={`font-bold ${
+                          qaReport.passed ? 'text-emerald-700' : 'text-rose-700'
+                        }`}
+                      >
+                        {qaReport.passed
+                          ? '✓ Đạt kiểm định kỹ thuật'
+                          : `✕ Chưa đạt (${qaReport.failCount} lỗi sẽ chặn xuất bản)`}
+                      </span>
+                      {qaReport.warnCount > 0 && (
+                        <span className="text-amber-700 font-semibold">{qaReport.warnCount} cảnh báo</span>
+                      )}
+                    </div>
+                    {!qaReport.passed && (
+                      <p className="text-[10px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 leading-snug">
+                        Nếu duyệt video ngay, bước Xuất bản sẽ bị chặn. Hãy trả về Producer sửa các lỗi đỏ bên dưới trước.
+                      </p>
+                    )}
+                    <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5">
+                      {(qaReport.findings || [])
+                        .filter((f) => f.severity === 'FAIL' || f.severity === 'WARN')
+                        .map((f, idx) => (
+                          <div
+                            key={idx}
+                            className={`p-2 rounded-lg border text-[11px] leading-snug ${
+                              f.severity === 'FAIL'
+                                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                                : 'bg-amber-50 border-amber-200 text-amber-900'
+                            }`}
+                          >
+                            <span className="font-bold mr-1">[{f.severity}]</span>
+                            <span>{f.message}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-slate-500 text-[11px]">Bấm Quét lại để xem kết quả kiểm định kỹ thuật.</p>
+                )}
+              </div>
+
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center space-x-2">
                   <MessageSquare className="w-4 h-4 text-purple-600" />
@@ -1414,7 +1199,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-slate-900 text-sm">{item.title}</span>
                           <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                            {item.subject}
+                            {formatSubjectByGrade(item.subject, item.gradeLevel)}
                           </span>
                           {item.videoStatus === 'IN_QA' ? (
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-700">

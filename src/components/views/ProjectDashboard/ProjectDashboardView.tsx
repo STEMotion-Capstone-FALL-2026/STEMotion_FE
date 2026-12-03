@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { STEMScript, STEMSubject, AppView } from '../../../types/stem';
 import { PIPELINE_STAGES, pipelineStage, PipelineStage, canRoleSeeProject } from '../../../lib/pipeline';
+import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 
 interface ProjectDashboardViewProps {
   scripts: STEMScript[];
@@ -230,10 +231,12 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   // Áp dụng tìm kiếm và bộ lọc trên danh sách phù hợp với role
   const filteredScripts = useMemo(() => {
     return roleAccessibleScripts.filter((sc) => {
+      const subjectLabel = formatSubjectByGrade(sc.subject, sc.gradeLevel);
       const matchSearch =
         sc.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         sc.gradeLevel?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        sc.subject?.toLowerCase().includes(searchTerm.toLowerCase());
+        sc.subject?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        subjectLabel.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchSubject = selectedSubject === 'ALL' || sc.subject === selectedSubject;
       const stage = pipelineStage(sc);
@@ -405,11 +408,11 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
               className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 shadow-2xs focus:outline-hidden cursor-pointer"
             >
               <option value="ALL">Tất cả môn học</option>
-              <option value="Math">Toán Học (Math)</option>
-              <option value="Physics">Vật Lý (Physics)</option>
-              <option value="Chemistry">Hóa Học (Chemistry)</option>
-              <option value="Biology">Sinh Học (Biology)</option>
-              <option value="ComputerScience">Tin Học (Computer Science)</option>
+              <option value="Physics">KHTN / Khoa học / Vật lí</option>
+              <option value="Math">Toán học</option>
+              <option value="ComputerScience">Tin học & Công nghệ</option>
+              <option value="Chemistry">Hóa học (THPT)</option>
+              <option value="Biology">Sinh học (THPT)</option>
             </select>
           </div>
         </div>
@@ -473,7 +476,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                     <span
                       className={`px-2.5 py-1 rounded-md text-[11px] font-bold border ${subStyle.bg} ${subStyle.text} ${subStyle.border}`}
                     >
-                      {sc.subject}
+                      {formatSubjectByGrade(sc.subject, sc.gradeLevel)}
                     </span>
 
                     <span

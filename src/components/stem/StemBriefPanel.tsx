@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
 import {
   BookOpen,
   Compass,
@@ -7,15 +7,14 @@ import {
   AlertTriangle,
   Info,
   Save,
-  RefreshCw,
   Plus,
   Trash2,
   Clock,
   Sparkles,
   ShieldAlert,
-  HelpCircle,
   CheckCircle2,
   ListOrdered,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   StemBrief,
@@ -24,15 +23,32 @@ import {
   StemViewResponse,
   SceneData,
   LegacySuggestion,
-  UsageContext,
   ContextEntry,
+  CatalogVersionEntry,
+  WorkspaceStemSettings,
 } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
 import { sceneSaveQueue } from '../../services/sceneSaveQueue';
 import { emptyStemBrief, stemMutationKey, stemError } from '../../services/stemClient';
+import { parseGradeNumber } from '../../lib/stemCurriculum';
 import { StemWorkspaceSettings } from './StemWorkspaceSettings';
 import { StemErrorNotice } from './StemErrorNotice';
+import {
+  UNKNOWN_LABEL,
+  fieldLabel,
+  findingMessage,
+  severityLabel,
+  resolveFindingTarget,
+  type StemBriefTab,
+} from './stemLabels';
 import { StemLearningFields, StemCatalogFields } from './StemLearningFields';
+
+export interface StemProgressSummary {
+  effectiveMode: string;
+  missingCount: number;
+  isLoaded: boolean;
+  readiness: string;
+}
 
 export interface StemBriefPanelProps {
   projectId: string;
@@ -42,8 +58,12 @@ export interface StemBriefPanelProps {
   isWriter: boolean;
   workspaceId: string;
   effectiveMode?: string;
+  scriptGradeLevel?: string;
+  scriptSubject?: string;
   onEvidenceChange?: (evidence: StemEvidence[]) => void;
   onBriefSaved?: (brief: StemBrief) => void;
+  onProgressChange?: (summary: StemProgressSummary) => void;
+  onSaveAndReturnToSubmit?: () => void;
   showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
 }
 
@@ -52,7 +72,107 @@ const PRIMARY_CONTEXT_OPTIONS: { key: 'IN_CLASS_SCREEN' | 'GROUP_PRACTICE'; labe
   { key: 'GROUP_PRACTICE', label: 'Thực hành nhóm (GROUP_PRACTICE)', desc: 'Học sinh thực hành theo nhóm, có đo lường và vật liệu' },
 ];
 
-export interface StemBriefHandle { assertSubmitReady: () => void; saveForSubmit: () => Promise<StemViewResponse>; }
+export interface StemBriefHandle {
+  assertSubmitReady: () => void;
+  saveForSubmit: () => Promise<StemViewResponse>;
+  focusFinding: (finding: Pick<StemValidationFinding, 'ruleId' | 'field'>) => void;
+}
+
+const TAB_ORDER: StemBriefTab[] = ['OVERVIEW', 'CONTEXT', 'OBJECTIVES', 'STEPS', 'EVIDENCE'];
+const ReqStar = () => <span aria-hidden="true" className="text-rose-600 font-bold ml-0.5">*</span>;
+
+/** Compute live per-tab blocking missing counts mirroring StemValidator.java rules. */
+function computeTabMissingCounts(
+  brief: StemBrief,
+  evidence: StemEvidence[],
+  scenes: SceneData[],
+  findings: StemValidationFinding[]
+): Record<StemBriefTab, number> {
+  const blank = (s?: string | null) => !s || !s.trim();
+  const stdKeys: string[] = STANDARD_STEM_STEPS.map((s) => s.key);
+
+  let overview = 0;
+  if (!brief.gradeKey || !brief.policyVersionId || brief.outcomeIds.length === 0) overview++;
+  if (blank(brief.scopeOfClip) || blank(brief.safetyNotes)) overview++;
+  if (findings.some((f) => f.ruleId === 'TECH-POLICY' && f.severity === 'ERROR')) overview++;
+
+  let context = 0;
+  if (!brief.context.primary) context++;
+  const seenCtx = new Set<string>(brief.context.primary ? [brief.context.primary.key] : []);
+  let secondaryInvalid = false;
+  for (const sec of brief.context.secondary) {
+    if (seenCtx.has(sec.key) || blank(sec.condition) || blank(sec.adaptations)) {
+      secondaryInvalid = true;
+      break;
+    }
+    seenCtx.add(sec.key);
+  }
+  if (secondaryInvalid) context++;
+
+  let objectives = 0;
+  const objectivesIncomplete =
+    brief.objectives.length === 0 ||
+    brief.objectives.some((o) => blank(o.learnerAction) || blank(o.observableEvidence) || !o.outcomeId);
+  if (objectivesIncomplete) objectives++;
+  const declaredContexts = new Set<string>([
+    ...(brief.context.primary ? [brief.context.primary.key] : []),
+    ...brief.context.secondary.map((s) => s.key),
+  ]);
+  const tasksIncomplete =
+    brief.studentTasks.length === 0 ||
+    brief.studentTasks.some(
+      (t) =>
+        blank(t.learnerAction) ||
+        blank(t.teacherSupport) ||
+        blank(t.materials) ||
+        blank(t.safety) ||
+        blank(t.assessmentEvidence) ||
+        blank(t.executionContextKey) ||
+        (declaredContexts.size > 0 && !declaredContexts.has(t.executionContextKey!))
+    );
+  if (tasksIncomplete) objectives++;
+
+  let steps = 0;
+  const briefSteps = brief.steps ?? [];
+  const opening = briefSteps.find((s) => s.stepKey === 'OPENING_PROBLEM');
+  const openingBound = Boolean(
+    opening &&
+      ((opening.sceneIds && opening.sceneIds.some((id) => !blank(id))) || !blank(opening.activityKey))
+  );
+  if (!openingBound) steps++;
+
+  const closing = briefSteps.find((s) => s.stepKey === 'CLOSING_SHARE_REFLECT');
+  const closingBound = Boolean(
+    closing &&
+      ((closing.sceneIds && closing.sceneIds.some((id) => !blank(id))) || !blank(closing.activityKey))
+  );
+  if (!closingBound) steps++;
+
+  const seenSteps = new Set<string>();
+  let lastIdx = -1;
+  let orderError = false;
+  for (const s of briefSteps) {
+    const idx = stdKeys.indexOf(s.stepKey);
+    if (idx < 0 || seenSteps.has(s.stepKey) || idx < lastIdx) {
+      orderError = true;
+      break;
+    }
+    seenSteps.add(s.stepKey);
+    lastIdx = idx;
+  }
+  if (orderError) steps++;
+
+  const hasOrphanEvidence = evidence.some((ev) => ev.sceneId && !scenes.some((sc) => sc.id === ev.sceneId));
+  const evidenceCount = hasOrphanEvidence ? 1 : 0;
+
+  return {
+    OVERVIEW: overview,
+    CONTEXT: context,
+    OBJECTIVES: objectives,
+    STEPS: steps,
+    EVIDENCE: evidenceCount,
+  };
+}
 
 export const STANDARD_STEM_STEPS = [
   { key: 'OPENING_PROBLEM', label: '1. Mở đầu / Xác định vấn đề', description: 'Đặt vấn đề thực tiễn, tình huống kích thích tìm tòi (Bắt buộc)' },
@@ -63,8 +183,8 @@ export const STANDARD_STEM_STEPS = [
   { key: 'CLOSING_SHARE_REFLECT', label: '6. Chia sẻ / Thảo luận / Vận dụng', description: 'Báo cáo, thảo luận và mở rộng vận dụng thực tế (Bắt buộc)' },
 ] as const;
 
-export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>(({projectId,versionId,scriptRevision,scenes,isWriter,workspaceId,effectiveMode='ADVISORY',onBriefSaved,onEvidenceChange,showToast},ref) => {
-  const [activeTab,setActiveTab]=useState<'OVERVIEW'|'CONTEXT'|'OBJECTIVES'|'STEPS'|'EVIDENCE'>('OVERVIEW');
+export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>(({projectId,versionId,scriptRevision,scenes,isWriter,workspaceId,effectiveMode='ADVISORY',scriptGradeLevel,scriptSubject,onBriefSaved,onEvidenceChange,onProgressChange,onSaveAndReturnToSubmit,showToast},ref) => {
+  const [activeTab,setActiveTab]=useState<StemBriefTab>('OVERVIEW');
   const [brief,setBrief]=useState<StemBrief>(emptyStemBrief);
   const [evidence,setEvidence]=useState<StemEvidence[]>([]);
   const [findings,setFindings]=useState<StemValidationFinding[]>([]);
@@ -75,11 +195,16 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const [isLoading,setIsLoading]=useState(true);
   const [isSaving,setIsSaving]=useState(false);
   const [isValidating,setIsValidating]=useState(false);
+  const [isPrefilling,setIsPrefilling]=useState(false);
   const [error,setError]=useState<unknown>(null);
   const [rateLimitCountdown,setRateLimitCountdown]=useState<number|null>(null);
   const [fieldErrors,setFieldErrors]=useState<Record<string,string>>({});
   const [dirty,setDirty]=useState(false);
   const [legacyPending,setLegacyPending]=useState(false);
+  const [prefillPending,setPrefillPending]=useState(false);
+  const [focusRequest,setFocusRequest]=useState<{tab:StemBriefTab;fieldName?:string;testId?:string;nonce:number}|null>(null);
+  const catalogCache=useRef<{catalog:CatalogVersionEntry[];settings:WorkspaceStemSettings|null}|null>(null);
+  const highlightCleanup=useRef<(() => void) | null>(null);
   const root=useRef<HTMLDivElement>(null);
   const loaded=useRef(false);
   const unavailable=useRef(false);
@@ -129,15 +254,20 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   },[projectId,versionId]);
   useEffect(()=>{void loadBrief();},[loadBrief]);
   useEffect(()=>{onEvidenceChange?.(evidence);},[evidence,onEvidenceChange]);
+  const isBlockingError = Boolean(error && stemError(error).status !== 400);
   useEffect(()=>{
     const text=JSON.stringify([brief,evidence]);
-    if(loaded.current&&text!==snapshot.current){snapshot.current=text;generation.current++;setDirty(true);}
+    if(loaded.current&&text!==snapshot.current){
+      snapshot.current=text;generation.current++;setDirty(true);
+      if(error&&stemError(error).status===400){setError(null);setFieldErrors({});}
+    }
   },[brief,evidence]);
   useEffect(()=>{if(rateLimitCountdown===null||rateLimitCountdown<=0)return;const timer=setTimeout(()=>setRateLimitCountdown(n=>n===null?null:Math.max(0,n-1)),1000);return()=>clearTimeout(timer);},[rateLimitCountdown]);
 
   const persist=async():Promise<StemViewResponse>=>{
     if(saving.current)return saving.current;
-    if(!isWriter||!loaded.current||error||rateLimitCountdown!==null)throw new Error('Hãy xử lý lỗi/tải lại hoặc tiếp tục sửa trước khi lưu.');
+    if(!isWriter||!loaded.current||isBlockingError||rateLimitCountdown!==null)throw new Error('Hãy xử lý lỗi/tải lại hoặc tiếp tục sửa trước khi lưu.');
+    if(error&&stemError(error).status===400)setError(null);
     const sentGeneration=generation.current;const requestEpoch=epoch.current;
     setIsSaving(true);setFieldErrors({});
     const task=(async()=>{
@@ -180,9 +310,258 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const assertSubmitReady=()=>{
     if(!loaded.current&&!loadingPromise.current)throw new Error('Hồ sơ STEM chưa tải xong.');
     if(legacyPending)throw new Error('Gợi ý legacy mới ở form; hãy bấm Lưu hồ sơ để xác nhận.');
-    if(error||rateLimitCountdown!==null)throw new Error('Hồ sơ STEM đang có lỗi chưa xử lý.');
+    if(isBlockingError||rateLimitCountdown!==null)throw new Error('Hồ sơ STEM đang có lỗi chưa xử lý.');
   };
-  useImperativeHandle(ref,()=>({assertSubmitReady,saveForSubmit:async()=>{
+  const focusFinding = useCallback((finding: Pick<StemValidationFinding, 'ruleId' | 'field'>) => {
+    const target = resolveFindingTarget(finding);
+    setActiveTab(target.tab);
+    setFocusRequest({ ...target, nonce: Date.now() });
+  }, []);
+
+  useEffect(() => {
+    if (!focusRequest || activeTab !== focusRequest.tab) return;
+    const timer = window.setTimeout(() => {
+      const container = root.current;
+      if (!container) return;
+      highlightCleanup.current?.();
+      let el: HTMLElement | null = null;
+      if (focusRequest.fieldName) {
+        const candidates = Array.from(container.querySelectorAll<HTMLElement>(`[name="${focusRequest.fieldName}"]`));
+        el =
+          candidates.find((c) => {
+            const val = (c as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
+            return typeof val === 'string' && !val.trim();
+          }) ??
+          candidates[0] ??
+          null;
+      }
+      if (!el && focusRequest.testId) {
+        el = container.querySelector<HTMLElement>(`[data-testid="${focusRequest.testId}"]`);
+      }
+      if (!el) return;
+      el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      if (typeof el.focus === 'function' && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el.tagName)) {
+        el.focus();
+      }
+      const highlightClasses = ['ring-2', 'ring-rose-500', 'ring-offset-1', 'bg-rose-50/70'];
+      el.classList.add(...highlightClasses);
+      const clearTimer = window.setTimeout(() => {
+        el?.classList.remove(...highlightClasses);
+      }, 4000);
+      highlightCleanup.current = () => {
+        window.clearTimeout(clearTimer);
+        el?.classList.remove(...highlightClasses);
+      };
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [focusRequest, activeTab]);
+
+  useEffect(() => () => { highlightCleanup.current?.(); }, []);
+
+  const tabMissing = useMemo(
+    () => computeTabMissingCounts(brief, evidence, scenes, findings),
+    [brief, evidence, scenes, findings]
+  );
+  const totalMissingCount =
+    tabMissing.OVERVIEW + tabMissing.CONTEXT + tabMissing.OBJECTIVES + tabMissing.STEPS + tabMissing.EVIDENCE;
+
+  useEffect(() => {
+    onProgressChange?.({
+      effectiveMode: currentMode,
+      missingCount: totalMissingCount,
+      isLoaded: !isLoading && loaded.current,
+      readiness,
+    });
+  }, [currentMode, totalMissingCount, isLoading, readiness, onProgressChange]);
+
+  const handleCatalogLoaded = useCallback(
+    (catalog: CatalogVersionEntry[], settings: WorkspaceStemSettings | null) => {
+      catalogCache.current = { catalog, settings };
+    },
+    []
+  );
+
+  const handleSmartPrefill = async () => {
+    if (!isWriter || isPrefilling || !loaded.current) return;
+    setIsPrefilling(true);
+    try {
+      let cached = catalogCache.current;
+      if (!cached) {
+        const rows: CatalogVersionEntry[] = [];
+        for (let page = 0; page < 5; page++) {
+          const batch = await scriptService.getCatalog(undefined, page, 100);
+          rows.push(...batch);
+          if (batch.length < 100) break;
+        }
+        const settings = await scriptService.getWorkspaceStemSettings(workspaceId).catch(() => null);
+        cached = { catalog: rows, settings };
+        catalogCache.current = cached;
+      }
+
+      const { catalog, settings } = cached;
+      const textOf = (entry: CatalogVersionEntry, key: string) =>
+        typeof entry.data[key] === 'string' ? String(entry.data[key]) : null;
+      const draftPolicies = catalog.filter((c) => c.kind === 'POLICY' && c.status === 'DRAFT');
+      const draftOutcomes = catalog.filter((c) => c.kind === 'OUTCOME' && c.status === 'DRAFT');
+
+      // 1. Policy from workspace defaultPolicyVersionId (or first assigned / catalog policy)
+      const resolvedPolicyId =
+        brief.policyVersionId ||
+        settings?.defaultPolicyVersionId ||
+        settings?.policyVersionIds?.[0] ||
+        draftPolicies[0]?.id ||
+        null;
+
+      // 2. GradeKey from script.gradeLevel matched against catalog gradeKeys
+      const catalogGrades = Array.from(
+        new Set(catalog.map((c) => textOf(c, 'gradeKey')).filter((s): s is string => Boolean(s)))
+      );
+      const gradeNum = parseGradeNumber(scriptGradeLevel);
+      let resolvedGradeKey = brief.gradeKey;
+      if (!resolvedGradeKey && gradeNum != null) {
+        const candidates = [`GRADE_${gradeNum}`, String(gradeNum)];
+        resolvedGradeKey =
+          catalogGrades.find((g) => candidates.includes(g.toUpperCase())) ??
+          catalogGrades.find((g) => parseGradeNumber(g) === gradeNum) ??
+          `GRADE_${gradeNum}`;
+      } else if (!resolvedGradeKey && catalogGrades.length > 0) {
+        resolvedGradeKey = catalogGrades[0];
+      }
+
+      // 3. SubjectKeys matched from scriptSubject / catalog
+      const catalogSubjects = Array.from(
+        new Set(
+          catalog
+            .filter((c) => !resolvedGradeKey || !textOf(c, 'gradeKey') || textOf(c, 'gradeKey') === resolvedGradeKey)
+            .map((c) => textOf(c, 'subjectKey'))
+            .filter((s): s is string => Boolean(s))
+        )
+      );
+      let resolvedSubjects = brief.subjectKeys;
+      if (resolvedSubjects.length === 0) {
+        if (scriptSubject && catalogSubjects.includes(scriptSubject)) {
+          resolvedSubjects = [scriptSubject];
+        } else if (catalogSubjects.length > 0) {
+          resolvedSubjects = [catalogSubjects[0]];
+        } else if (scriptSubject) {
+          resolvedSubjects = [scriptSubject];
+        }
+      }
+
+      // 4. First matching OUTCOME for gradeKey + subjectKeys
+      let resolvedOutcomeIds = brief.outcomeIds;
+      if (resolvedOutcomeIds.length === 0 && draftOutcomes.length > 0) {
+        const matchingOutcome = draftOutcomes.find(
+          (c) =>
+            (!textOf(c, 'gradeKey') || textOf(c, 'gradeKey') === resolvedGradeKey) &&
+            (!textOf(c, 'subjectKey') || resolvedSubjects.includes(textOf(c, 'subjectKey')!))
+        );
+        if (matchingOutcome) resolvedOutcomeIds = [matchingOutcome.id];
+      }
+
+      // 5. Primary context + distribution channel
+      const resolvedPrimaryContext = brief.context.primary ?? { key: 'IN_CLASS_SCREEN' as const, condition: '' };
+      const resolvedChannels = brief.distributionChannels.includes('DEPARTMENT_LIBRARY')
+        ? brief.distributionChannels
+        : [...brief.distributionChannels, 'DEPARTMENT_LIBRARY'];
+
+      // 6. Steps: bind first scene to Step 1 and last scene to Step 6
+      const existingSteps = new Map((brief.steps ?? []).map((s) => [s.stepKey, s]));
+      const firstSceneId = scenes[0]?.id;
+      const lastSceneId = scenes[scenes.length - 1]?.id;
+      const resolvedSteps = STANDARD_STEM_STEPS.map((std, idx) => {
+        const cur = existingSteps.get(std.key);
+        if (cur) {
+          if (idx === 0 && (!cur.sceneIds || cur.sceneIds.length === 0) && !cur.activityKey && firstSceneId) {
+            return { ...cur, sceneIds: [firstSceneId] };
+          }
+          if (
+            idx === STANDARD_STEM_STEPS.length - 1 &&
+            (!cur.sceneIds || cur.sceneIds.length === 0) &&
+            !cur.activityKey &&
+            lastSceneId
+          ) {
+            return { ...cur, sceneIds: [lastSceneId] };
+          }
+          return cur;
+        }
+        const defaultScenes =
+          idx === 0 && firstSceneId
+            ? [firstSceneId]
+            : idx === STANDARD_STEM_STEPS.length - 1 && lastSceneId
+            ? [lastSceneId]
+            : [];
+        return {
+          stepKey: std.key,
+          sceneIds: defaultScenes,
+          activityKey: null,
+          objectiveKeys: [],
+        };
+      });
+
+      // 7. Starter Objective & Student Task scaffolds (only if currently empty)
+      const resolvedObjectives =
+        brief.objectives.length > 0
+          ? brief.objectives
+          : [
+              {
+                key: 'objective_1',
+                outcomeId: resolvedOutcomeIds[0] ?? null,
+                learnerAction: '',
+                observableEvidence: '',
+              },
+            ];
+      const validCtxKeys = new Set<string>([
+        resolvedPrimaryContext.key,
+        ...brief.context.secondary.map((c) => c.key),
+      ]);
+      const resolvedTasks =
+        brief.studentTasks.length > 0
+          ? brief.studentTasks.map((t) =>
+              t.executionContextKey && validCtxKeys.has(t.executionContextKey)
+                ? t
+                : { ...t, executionContextKey: resolvedPrimaryContext.key }
+            )
+          : [
+              {
+                key: 'task_1',
+                learnerAction: '',
+                teacherSupport: '',
+                materials: '',
+                safety: '',
+                assessmentEvidence: '',
+                executionContextKey: resolvedPrimaryContext.key,
+              },
+            ];
+
+      setPrefillPending(true);
+      setBrief({
+        ...brief,
+        policyVersionId: resolvedPolicyId,
+        gradeKey: resolvedGradeKey,
+        subjectKeys: resolvedSubjects,
+        outcomeIds: resolvedOutcomeIds,
+        context: {
+          ...brief.context,
+          primary: resolvedPrimaryContext,
+        },
+        distributionChannels: resolvedChannels,
+        objectives: resolvedObjectives,
+        studentTasks: resolvedTasks,
+        steps: resolvedSteps,
+      });
+      showToast(
+        '✨ Đã điền sẵn khung Hồ sơ STEM từ dự án. Hãy rà soát, nhập nội dung chữ còn trống và bấm Lưu hồ sơ.',
+        'info'
+      );
+    } catch (err) {
+      fail(err);
+    } finally {
+      setIsPrefilling(false);
+    }
+  };
+
+  useImperativeHandle(ref,()=>({assertSubmitReady,focusFinding,saveForSubmit:async()=>{
     if(!loaded.current&&loadingPromise.current)await loadingPromise.current;
     if(!loaded.current)throw new Error('Hồ sơ STEM chưa tải xong.');
     assertSubmitReady();
@@ -196,11 +575,21 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
     }
     throw new Error('Còn thay đổi đang lưu; hãy kiểm tra và gửi lại.');
   }}));
-  const handleSaveBrief=()=>{setLegacyPending(false);void persist().then(()=>showToast('Đã lưu dự thảo STEM.','success')).catch(()=>{});};
+  const handleSaveBrief=()=>{setLegacyPending(false);setPrefillPending(false);void persist().then(()=>showToast('Đã lưu dự thảo STEM.','success')).catch(()=>{});};
+  const handleSaveAndReturn=()=>{
+    setLegacyPending(false);
+    setPrefillPending(false);
+    void persist()
+      .then(()=>{
+        showToast('Đã lưu hồ sơ STEM. Bạn có thể gửi duyệt kịch bản ngay bây giờ.','success');
+        onSaveAndReturnToSubmit?.();
+      })
+      .catch(()=>{});
+  };
   useEffect(()=>{
-    if(legacyPending||!dirty||!loaded.current||!isWriter||isSaving||error||rateLimitCountdown!==null)return;
+    if(legacyPending||prefillPending||!dirty||!loaded.current||!isWriter||isSaving||error||rateLimitCountdown!==null)return;
     const timer=setTimeout(()=>{void persist().catch(()=>{});},900);return()=>clearTimeout(timer);
-  },[brief,evidence,dirty,isSaving,error,rateLimitCountdown,isWriter,legacyPending]);
+  },[brief,evidence,dirty,isSaving,error,rateLimitCountdown,isWriter,legacyPending,prefillPending]);
   const handleValidate=async()=>{
     if(isValidating||error||rateLimitCountdown!==null||!loaded.current)return;
     setIsValidating(true);
@@ -316,7 +705,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   };
 
   return (
-    <div ref={root} className="flex flex-col h-full bg-white border-l border-slate-200 text-xs text-slate-800">
+    <div ref={root} className="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xs text-xs text-slate-800 overflow-hidden">
       {/* Top Header Bar */}
       <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -366,73 +755,91 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         </div>
       )}
 
-      <StemErrorNotice error={error} onReload={()=>void loadBrief()} onRetryReady={()=>{setRateLimitCountdown(null);setError(null);setDirty(false);}} />
+      {/* Smart Prefill Helper Bar (Writer only, when fields are still missing) */}
+      {isWriter && loaded.current && !isLoading && totalMissingCount > 0 && (
+        <div className="px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[11px] text-indigo-900">
+            <span className="font-semibold">Còn thiếu {totalMissingCount} mục bắt buộc</span> để đạt kiểm định STEM. Bạn có thể tự động điền khung cơ bản từ thông tin dự án rồi hoàn thiện nội dung.
+          </div>
+          <button
+            type="button"
+            disabled={isPrefilling || isSaving}
+            onClick={() => void handleSmartPrefill()}
+            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1.5 shadow-2xs cursor-pointer shrink-0 transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{isPrefilling ? 'Đang khởi tạo...' : '✨ Gợi ý điền nhanh từ kịch bản'}</span>
+          </button>
+        </div>
+      )}
+
+      {prefillPending && (
+        <div role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-[11px] text-amber-900 flex items-center justify-between gap-2">
+          <span>Đã điền sẵn khung Hồ sơ STEM (chưa lưu). Hãy rà soát, bổ sung nội dung chữ còn trống và bấm <strong>Lưu hồ sơ (CAS)</strong>.</span>
+        </div>
+      )}
+
+      <StemErrorNotice error={error} onReload={()=>void loadBrief()} onRetryReady={()=>{setRateLimitCountdown(null);setError(null);setDirty(false);}} onJumpToFinding={focusFinding} />
       {isLoading&&<p role="status">Đang tải hồ sơ STEM…</p>}
       {Object.entries(fieldErrors).map(([field,message])=><p role="alert" key={field}>{field}: {message}</p>)}
       <StemWorkspaceSettings workspaceId={workspaceId}/>
       <fieldset disabled={!isWriter||isLoading||!loaded.current} className="contents">
-      {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-200 bg-slate-100/60 px-2 pt-2 gap-1">
-        <button
-          onClick={() => setActiveTab('OVERVIEW')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'OVERVIEW'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <BookOpen className="w-3.5 h-3.5" /> Tổng quan
-        </button>
-        <button
-          onClick={() => setActiveTab('CONTEXT')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'CONTEXT'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Compass className="w-3.5 h-3.5" /> Bối cảnh
-        </button>
-        <button
-          onClick={() => setActiveTab('OBJECTIVES')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'OBJECTIVES'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Target className="w-3.5 h-3.5" /> Mục tiêu & Nhiệm vụ
-        </button>
-        <button
-          onClick={() => setActiveTab('STEPS')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'STEPS'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <ListOrdered className="w-3.5 h-3.5" /> Tiến trình 6 bước
-        </button>
-        <button
-          onClick={() => setActiveTab('EVIDENCE')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'EVIDENCE'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <FileCheck2 className="w-3.5 h-3.5" /> Minh chứng STEM
-        </button>
+      {/* Navigation Tabs with live progress badges */}
+      <div className="flex flex-wrap border-b border-slate-200 bg-slate-100/60 px-2 pt-2 gap-1">
+        {([
+          { id: 'OVERVIEW' as const, label: 'Tổng quan', Icon: BookOpen },
+          { id: 'CONTEXT' as const, label: 'Bối cảnh', Icon: Compass },
+          { id: 'OBJECTIVES' as const, label: 'Mục tiêu & Nhiệm vụ', Icon: Target },
+          { id: 'STEPS' as const, label: 'Tiến trình 6 bước', Icon: ListOrdered },
+          { id: 'EVIDENCE' as const, label: 'Minh chứng STEM', Icon: FileCheck2 },
+        ]).map(({ id, label, Icon }) => {
+          const missing = tabMissing[id];
+          const isDone = id === 'EVIDENCE' ? missing === 0 && evidence.length > 0 : missing === 0;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-label={label}
+              data-tab-id={id}
+              data-missing-count={missing}
+              title={missing > 0 ? `${label} — thiếu ${missing} mục` : `${label} — đã đủ`}
+              onClick={() => setActiveTab(id)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs cursor-pointer ${
+                activeTab === id
+                  ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{label}</span>
+              {missing > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200"
+                >
+                  thiếu {missing}
+                </span>
+              ) : isDone ? (
+                <span
+                  aria-hidden="true"
+                  className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"
+                >
+                  ✓
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Tab Content */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="p-5 space-y-5">
         {activeTab === 'OVERVIEW' && (
           <div className="space-y-4">
-            <StemCatalogFields brief={brief} onChange={setBrief} workspaceId={workspaceId} />
+            <StemCatalogFields brief={brief} onChange={setBrief} workspaceId={workspaceId} onCatalogLoaded={handleCatalogLoaded} />
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Phạm vi bài giảng trong clip
+                Phạm vi bài giảng trong clip<ReqStar />
               </label>
               <textarea
                 name="brief.scopeOfClip" aria-label="Phạm vi clip" aria-invalid={Boolean(fieldErrors['brief.scopeOfClip']||fieldErrors['scopeOfClip'])} value={brief.scopeOfClip || ''}
@@ -451,7 +858,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Lưu ý an toàn thực hành (Safety Notes)
+                Lưu ý an toàn thực hành (Safety Notes)<ReqStar />
               </label>
               <textarea
                 name="brief.safetyNotes" aria-label="Lưu ý an toàn" aria-invalid={Boolean(fieldErrors['brief.safetyNotes']||fieldErrors['safetyNotes'])} value={brief.safetyNotes || ''}
@@ -466,28 +873,41 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             {/* Validation Findings Box */}
             <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200">
               <h3 className="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-indigo-600" /> Cảnh báo quy tắc (Findings)
+                <ShieldAlert className="w-3.5 h-3.5 text-indigo-600" /> Kết quả kiểm tra hồ sơ
               </h3>
               {findings.length === 0 ? (
                 <p className="text-[11px] text-emerald-600 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Chưa có finding trả về; không đồng nghĩa đã thẩm định.
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Chưa phát hiện thiếu sót; điều này chưa có nghĩa là đã được thẩm định.
                 </p>
               ) : (
                 <ul className="space-y-1.5">
                   {findings.map((f, i) => (
                     <li
                       key={i}
-                      className={`p-2 rounded text-[11px] flex items-start gap-1.5 ${
-                        false /* OFF/ADVISORY findings stay advisory */
+                      className={`p-2 rounded text-[11px] flex items-start justify-between gap-2 ${
+                        f.severity === 'ERROR' && currentMode === 'STRICT'
                           ? 'bg-rose-50 text-rose-800 border border-rose-200'
                           : 'bg-amber-50 text-amber-800 border border-amber-200'
                       }`}
                     >
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                      <div>
-                        <span className="font-semibold">[{f.ruleId}]</span> {f.message}
-                        {f.field && <span className="text-[10px] text-slate-500 block">Vị trí: {f.field}</span>}
+                      <div className="flex items-start gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-semibold">{severityLabel(f.severity)}:</span> {findingMessage(f)}
+                          {fieldLabel(f.field) !== UNKNOWN_LABEL && (
+                            <span className="text-[10px] text-slate-500 block">Ở mục: {fieldLabel(f.field)}</span>
+                          )}
+                        </div>
                       </div>
+                      {f.severity === 'ERROR' && isWriter && (
+                        <button
+                          type="button"
+                          onClick={() => focusFinding(f)}
+                          className="px-2 py-0.5 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 font-semibold text-[10px] shrink-0 cursor-pointer"
+                        >
+                          Điền ngay →
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -501,18 +921,30 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             {/* Primary Learning Context */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Bối cảnh học tập chính (Primary Context)
+                Bối cảnh học tập chính (Primary Context)<ReqStar />
               </label>
               <select
                 aria-label="Bối cảnh học tập chính" name="brief.context.primary" value={brief.context.primary?.key || ''}
                 onChange={(e) => {
                   const val = e.target.value as ContextEntry['key'] | '';
+                  const nextDeclared = new Set<string>([
+                    ...(val ? [val] : []),
+                    ...brief.context.secondary.map((s) => s.key),
+                  ]);
+                  const nextTasks = val
+                    ? brief.studentTasks.map((t) =>
+                        t.executionContextKey && !nextDeclared.has(t.executionContextKey)
+                          ? { ...t, executionContextKey: val }
+                          : t
+                      )
+                    : brief.studentTasks;
                   setBrief({
                     ...brief,
                     context: {
                       ...brief.context,
                       primary: val ? { key: val, condition: '' } : null,
                     },
+                    studentTasks: nextTasks,
                   });
                 }}
                 disabled={!isWriter}
@@ -643,12 +1075,12 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             {/* Findings cảnh báo chung */}
             {findings.filter(f => f.ruleId === 'TECH-LESSON-ORDER').map((f, i) => (
               <div key={i} role="alert" className="p-2 bg-rose-50 border border-rose-300 text-rose-800 rounded font-semibold text-xs">
-                [LỖI THỨ TỰ] {f.message}
+                Lỗi thứ tự: {findingMessage(f)}
               </div>
             ))}
             {findings.filter(f => f.ruleId === 'TECH-LESSON-STEPS').map((f, i) => (
               <div key={i} role="status" className="p-2 bg-amber-50 border border-amber-300 text-amber-800 rounded text-xs">
-                [CẢNH BÁO TIẾN TRÌNH] {f.message}
+                Cảnh báo tiến trình: {findingMessage(f)}
               </div>
             ))}
 
@@ -679,7 +1111,10 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-bold text-slate-900 text-xs">{stdStep.label}</span>
+                        <span className="font-bold text-slate-900 text-xs">
+                          {stdStep.label}
+                          {(stdStep.key === 'OPENING_PROBLEM' || stdStep.key === 'CLOSING_SHARE_REFLECT') && <ReqStar />}
+                        </span>
                         <p className="text-[10px] text-slate-500">{stdStep.description}</p>
                       </div>
                       <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
@@ -692,12 +1127,12 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     {/* Lỗi cụ thể từng ô */}
                     {openingErr && (
                       <p role="alert" className="text-rose-600 font-bold text-[10px] mt-1">
-                        [TECH-LESSON-OPENING] {openingErr.message}
+                        {findingMessage(openingErr)}
                       </p>
                     )}
                     {closingErr && (
                       <p role="alert" className="text-rose-600 font-bold text-[10px] mt-1">
-                        [TECH-LESSON-CLOSING] {closingErr.message}
+                        {findingMessage(closingErr)}
                       </p>
                     )}
 
@@ -869,6 +1304,50 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             )}
           </fieldset>
         )}
+
+        {/* Step Navigation Footer inside Tab Content */}
+        {(() => {
+          const curIdx = TAB_ORDER.indexOf(activeTab);
+          const prevTab = curIdx > 0 ? TAB_ORDER[curIdx - 1] : null;
+          const nextTab = curIdx < TAB_ORDER.length - 1 ? TAB_ORDER[curIdx + 1] : null;
+          return (
+            <div className="pt-3 mt-4 border-t border-slate-200 flex items-center justify-between gap-2">
+              {prevTab ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(prevTab)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Quay lại</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              {nextTab ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(nextTab)}
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer shadow-2xs"
+                >
+                  <span>Tiếp theo →</span>
+                </button>
+              ) : (
+                isWriter && (
+                  <button
+                    type="button"
+                    onClick={handleSaveAndReturn}
+                    disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs cursor-pointer shadow-2xs"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{isSaving ? 'Đang lưu...' : 'Lưu & Quay lại gửi duyệt'}</span>
+                  </button>
+                )
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       </fieldset>
@@ -893,8 +1372,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         {isWriter && (
           <button
             onClick={handleSaveBrief}
-            disabled={isSaving || isLoading || Boolean(error) || rateLimitCountdown !== null || !loaded.current}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-medium text-xs shadow-xs disabled:opacity-50"
+            disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
+            className="flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" /> {isSaving ? 'Đang lưu...' : 'Lưu hồ sơ (CAS)'}
           </button>

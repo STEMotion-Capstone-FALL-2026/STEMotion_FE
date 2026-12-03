@@ -144,6 +144,9 @@ export interface AdminTemplateDto {
   propsSchema?: string;
   previewUrl?: string;
   isActive: boolean;
+  subject?: string | null;
+  assetPack?: string | null;
+  slots?: string | null;
   recommendedSubjects?: string[];
   defaultVisualTheme?: string | null;
 }
@@ -154,6 +157,9 @@ export interface AdminTemplateRequest {
   propsSchema?: string;
   previewUrl?: string;
   isActive?: boolean;
+  subject?: string | null;
+  assetPack?: string | null;
+  slots?: string | null;
   recommendedSubjects?: string[];
   defaultVisualTheme?: string | null;
 }

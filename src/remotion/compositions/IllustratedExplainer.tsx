@@ -58,16 +58,31 @@ const at = (x: number, y: number, z = 1): React.CSSProperties => ({
   zIndex: z,
 });
 
-const FocusLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; tone: string; accent: Accent; mirror: boolean; stage: number }> = ({
+type CardWidthMode = NonNullable<IllustratedExplainerProps['cardWidth']>;
+
+const FocusLayout: React.FC<{
+  icons: Icons;
+  iconDelay: IconDelay;
+  tone: string;
+  accent: Accent;
+  mirror: boolean;
+  stage: number;
+  cardWidth: CardWidthMode;
+}> = ({
   icons,
   tone,
   accent,
   mirror,
   stage,
   iconDelay,
+  cardWidth,
 }) => {
   const frame = useCurrentFrame();
-  const cx = 960 + stage * STAGE_SHIFT;
+  const stageShift =
+    cardWidth === 'full' ? 70 : cardWidth === 'wide' ? 140 : cardWidth === 'compact' ? 220 : STAGE_SHIFT;
+  const radiusX =
+    cardWidth === 'full' ? 740 : cardWidth === 'wide' ? 660 : cardWidth === 'compact' ? 500 : 590;
+  const cx = 960 + stage * stageShift;
   const [hero, ...satellites] = icons;
   const angles = satelliteAngles(satellites.length);
 
@@ -83,7 +98,7 @@ const FocusLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; tone: string; 
             id={`icon-${iconIdx}`}
             label={`Khối Minh họa #${iconIdx + 1}: ${ic.label || ic.name}`}
             kind="diagram"
-            style={at(cx + (mirror ? -1 : 1) * Math.cos(angle) * 590, STAGE_Y + Math.sin(angle) * 265, 2 + iconIdx)}
+            style={at(cx + (mirror ? -1 : 1) * Math.cos(angle) * radiusX, STAGE_Y + Math.sin(angle) * 265, 2 + iconIdx)}
           >
             <StemIcon
               tone={tone}
@@ -140,15 +155,25 @@ const Connector: React.FC<{ x1: number; x2: number; y: number; delay: number; co
   );
 };
 
-const RowLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; lineColor: string; tone: string; accent: Accent }> = ({
+const RowLayout: React.FC<{
+  icons: Icons;
+  iconDelay: IconDelay;
+  lineColor: string;
+  tone: string;
+  accent: Accent;
+  cardWidth: CardWidthMode;
+}> = ({
   icons,
   lineColor,
   iconDelay,
   tone,
   accent,
+  cardWidth,
 }) => {
   const n = icons.length;
-  const gap = Math.min(380, 1500 / Math.max(1, n));
+  const maxGap = cardWidth === 'full' ? 450 : cardWidth === 'wide' ? 415 : cardWidth === 'compact' ? 320 : 380;
+  const totalSpan = cardWidth === 'full' ? 1760 : cardWidth === 'wide' ? 1640 : cardWidth === 'compact' ? 1320 : 1500;
+  const gap = Math.min(maxGap, totalSpan / Math.max(1, n));
   const startX = 960 - (gap * (n - 1)) / 2;
   const size = n > 4 ? 120 : 150;
   return (
@@ -178,10 +203,16 @@ const RowLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; lineColor: strin
   );
 };
 
-const ClusterLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; tone: string; accent: Accent }> = ({ icons, tone, accent, iconDelay }) => {
+const ClusterLayout: React.FC<{
+  icons: Icons;
+  iconDelay: IconDelay;
+  tone: string;
+  accent: Accent;
+  cardWidth: CardWidthMode;
+}> = ({ icons, tone, accent, iconDelay, cardWidth }) => {
   const cols = icons.length <= 4 ? Math.min(icons.length, 2) : 3;
   const rows = Math.ceil(icons.length / cols);
-  const cellW = 440;
+  const cellW = cardWidth === 'full' ? 560 : cardWidth === 'wide' ? 500 : cardWidth === 'compact' ? 380 : 440;
   const cellH = rows > 1 ? 350 : 0;
   const size = rows > 1 ? 125 : 150;
   return (
@@ -207,14 +238,23 @@ const ClusterLayout: React.FC<{ icons: Icons; iconDelay: IconDelay; tone: string
 };
 
 /** A swarm that settles into one mass, its nucleus glowing in the middle. */
-const SwarmLayout: React.FC<{ icons: Icons; tone: string; accent: Accent; mirror: boolean }> = ({
+const SwarmLayout: React.FC<{
+  icons: Icons;
+  tone: string;
+  accent: Accent;
+  mirror: boolean;
+  cardWidth: CardWidthMode;
+}> = ({
   icons,
   tone,
   accent,
   mirror,
+  cardWidth,
 }) => {
   const [core, ...others] = icons;
-  const cx = others.length > 0 ? (mirror ? 1200 : 720) : 960;
+  const coreShift = cardWidth === 'full' ? 320 : cardWidth === 'wide' ? 280 : cardWidth === 'compact' ? 200 : 240;
+  const sideShift = cardWidth === 'full' ? 600 : cardWidth === 'wide' ? 540 : cardWidth === 'compact' ? 420 : 480;
+  const cx = others.length > 0 ? (mirror ? 960 + coreShift : 960 - coreShift) : 960;
   const cy = STAGE_Y + 20;
   const radius = 250;
   const color = accent(2);
@@ -265,7 +305,7 @@ const SwarmLayout: React.FC<{ icons: Icons; tone: string; accent: Accent; mirror
             id={`icon-${iconIdx}`}
             label={`Khối Minh họa #${iconIdx + 1}: ${ic.label || ic.name}`}
             kind="diagram"
-            style={at(mirror ? 480 : 1440, cy + (i - (list.length - 1) / 2) * 240, 2 + iconIdx)}
+            style={at(mirror ? 960 - sideShift : 960 + sideShift, cy + (i - (list.length - 1) / 2) * 240, 2 + iconIdx)}
           >
             <StemIcon tone={tone} name={ic.name} label={ic.label} color={accent(i + 3)} size={90} delay={60 + i * 10} labelSize={22} />
           </LegoBlock>
@@ -308,18 +348,26 @@ const TOKEN_FIRST = 36;
 const TOKEN_EVERY = 54;
 const TOKEN_TRAVEL = 40;
 
-const ExchangeLayout: React.FC<{ icons: Icons; tone: string; accent: Accent; durationInFrames: number }> = ({
+const ExchangeLayout: React.FC<{
+  icons: Icons;
+  tone: string;
+  accent: Accent;
+  durationInFrames: number;
+  cardWidth: CardWidthMode;
+}> = ({
   icons,
   tone,
   accent,
   durationInFrames,
+  cardWidth,
 }) => {
   const frame = useCurrentFrame();
   const [giver, receiver = { name: 'target' }, token = { name: 'sparkle' }] = icons;
   const { Icon: TokenIcon } = resolveStemIcon(token.name);
   const tokenColor = accent(2);
-  const from: [number, number] = [560, STAGE_Y - 40];
-  const to: [number, number] = [1360, STAGE_Y - 40];
+  const halfSpan = cardWidth === 'full' ? 540 : cardWidth === 'wide' ? 470 : cardWidth === 'compact' ? 340 : 400;
+  const from: [number, number] = [960 - halfSpan, STAGE_Y - 40];
+  const to: [number, number] = [960 + halfSpan, STAGE_Y - 40];
   const control: [number, number] = [960, STAGE_Y - 360];
   const arcPath = `M ${from[0]} ${from[1]} Q ${control[0]} ${control[1]} ${to[0]} ${to[1]}`;
   const arc = evolvePath(
@@ -530,6 +578,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
   customFontSize,
   cardScale,
   cardTheme = 'dark',
+  cardWidth = 'standard',
   id,
 }) => {
   const frame = useCurrentFrame();
@@ -584,12 +633,15 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
   const headlineSize = Math.round(base * 2.2);
   // Only the focus layout is composed off centre; the headline sits over the open side.
   const stage = layout === 'focus' ? variation.stage : 0;
+  const nearInset = cardWidth === 'full' ? 48 : cardWidth === 'wide' ? 96 : cardWidth === 'compact' ? 200 : 140;
+  const farInset = cardWidth === 'full' ? 380 : cardWidth === 'wide' ? 600 : cardWidth === 'compact' ? 920 : 820;
+  const centerInset = cardWidth === 'full' ? 48 : cardWidth === 'wide' ? 120 : cardWidth === 'compact' ? 340 : 220;
   const headlineBox: React.CSSProperties =
     stage === 1
-      ? { left: 120, right: 820, textAlign: 'left' }
+      ? { left: nearInset, right: farInset, textAlign: 'left' }
       : stage === -1
-        ? { left: 820, right: 120, textAlign: 'right' }
-        : { left: 120, right: 120, textAlign: 'center' };
+        ? { left: farInset, right: nearInset, textAlign: 'right' }
+        : { left: centerInset, right: centerInset, textAlign: 'center' };
   const captionSize = Math.round(base * 1.1);
 
   const iconDelay: IconDelay = (index, fallback) => motionVersion === 1
@@ -632,17 +684,17 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
             }}
           >
             {layout === 'row' ? (
-              <RowLayout iconDelay={iconDelay} icons={safeIcons} lineColor={palette.text} tone={tone} accent={accent} />
+              <RowLayout iconDelay={iconDelay} icons={safeIcons} lineColor={palette.text} tone={tone} accent={accent} cardWidth={cardWidth} />
             ) : layout === 'cluster' ? (
-              <ClusterLayout iconDelay={iconDelay} icons={safeIcons} tone={tone} accent={accent} />
+              <ClusterLayout iconDelay={iconDelay} icons={safeIcons} tone={tone} accent={accent} cardWidth={cardWidth} />
             ) : layout === 'swarm' ? (
-              <SwarmLayout icons={safeIcons} tone={tone} accent={accent} mirror={variation.mirror} />
+              <SwarmLayout icons={safeIcons} tone={tone} accent={accent} mirror={variation.mirror} cardWidth={cardWidth} />
             ) : layout === 'exchange' ? (
-              <ExchangeLayout icons={safeIcons} tone={tone} accent={accent} durationInFrames={durationInFrames} />
+              <ExchangeLayout icons={safeIcons} tone={tone} accent={accent} durationInFrames={durationInFrames} cardWidth={cardWidth} />
             ) : layout === 'zoom' ? (
               <ZoomLayout icons={safeIcons} tone={tone} accent={accent} durationInFrames={durationInFrames} />
             ) : (
-              <FocusLayout iconDelay={iconDelay} icons={safeIcons} tone={tone} accent={accent} mirror={variation.mirror} stage={stage} />
+              <FocusLayout iconDelay={iconDelay} icons={safeIcons} tone={tone} accent={accent} mirror={variation.mirror} stage={stage} cardWidth={cardWidth} />
             )}
           </div>
         </CameraDrift>

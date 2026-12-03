@@ -6,6 +6,8 @@ import { RemotionPlayerWrapper } from './RemotionPlayerWrapper';
 
 const playback = vi.hoisted(() => ({
   getCurrentFrame: vi.fn(() => 24),
+  isPlaying: vi.fn(() => false),
+  play: vi.fn(),
   seekTo: vi.fn(), pause: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(),
 }));
 
@@ -83,5 +85,167 @@ it('only exposes canvas editing handles while the selected scene is on screen', 
   fireEvent.change(timeline, { target: { value: '90' } });
   expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
   fireEvent.change(timeline, { target: { value: '89' } });
+  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+});
+
+it('syncs the active scene and shows Lego Mode when pausing in a later scene during full playback', () => {
+  const script = {
+    id: 'p',
+    fps: 30,
+    scenes: [
+      { id: 'scene-1', type: 'TITLE_HERO', title: 'Cảnh 1', durationInFrames: 540 }, // 0s..18s
+      { id: 'scene-2', type: 'TITLE_HERO', title: 'Cảnh 2', durationInFrames: 510 }, // 18s..35s
+    ],
+  } as STEMScript;
+
+  const ControlledWrapper = () => {
+    const [activeSceneId, setActiveSceneId] = React.useState('scene-1');
+    return (
+      <>
+        <span data-testid="active-scene">{activeSceneId}</span>
+        <RemotionPlayerWrapper
+          script={script}
+          activeSceneId={activeSceneId}
+          onSceneChange={setActiveSceneId}
+          updateSceneProperty={vi.fn()}
+        />
+      </>
+    );
+  };
+
+  let playing = false;
+  let frame = 0;
+  playback.isPlaying.mockImplementation(() => playing);
+  playback.getCurrentFrame.mockImplementation(() => frame);
+  playback.play.mockImplementation(() => {
+    playing = true;
+  });
+  playback.pause.mockImplementation(() => {
+    playing = false;
+  });
+  playback.seekTo.mockImplementation((nextFrame: number) => {
+    frame = nextFrame;
+  });
+
+  render(<ControlledWrapper />);
+  expect(screen.getByTestId('active-scene').textContent).toBe('scene-1');
+
+  // Play from scene 1 and advance into scene 2 (25s = frame 750)
+  fireEvent.click(screen.getByRole('button', { name: 'Phát video' }));
+  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  playback.seekTo.mockClear();
+  playback.pause.mockClear();
+
+  frame = 750;
+  const frameListeners = playback.addEventListener.mock.calls.filter(([event]) => event === 'frameupdate');
+  act(() => frameListeners[frameListeners.length - 1][1]());
+
+  // While still playing in scene 2, active scene already advances live without pausing or seeking
+  expect(screen.getByTestId('active-scene').textContent).toBe('scene-2');
+  expect(playback.pause).not.toHaveBeenCalled();
+  expect(playback.seekTo).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+
+  // Pause at 25s (inside scene 2) -> stays on scene-2 at frame 750, Lego Mode appears
+  fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
+
+  expect(screen.getByTestId('active-scene').textContent).toBe('scene-2');
+  expect(playback.seekTo).not.toHaveBeenCalled();
+  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+});
+
+it('syncs the active scene and keeps Lego Mode when scrubbing into another scene with onSceneChange', () => {
+  const script = {
+    id: 'p',
+    fps: 30,
+    scenes: [
+      { id: 'scene-1', type: 'TITLE_HERO', title: 'Cảnh 1', durationInFrames: 90 },
+      { id: 'scene-2', type: 'TITLE_HERO', title: 'Cảnh 2', durationInFrames: 90 },
+    ],
+  } as STEMScript;
+
+  const ControlledWrapper = () => {
+    const [activeSceneId, setActiveSceneId] = React.useState('scene-1');
+    return (
+      <>
+        <span data-testid="active-scene-scrub">{activeSceneId}</span>
+        <RemotionPlayerWrapper
+          script={script}
+          activeSceneId={activeSceneId}
+          onSceneChange={setActiveSceneId}
+          updateSceneProperty={vi.fn()}
+        />
+      </>
+    );
+  };
+
+  render(<ControlledWrapper />);
+  playback.seekTo.mockClear();
+
+  const timeline = screen.getByRole('slider');
+  fireEvent.change(timeline, { target: { value: '120' } });
+
+  expect(screen.getByTestId('active-scene-scrub').textContent).toBe('scene-2');
+  expect(playback.seekTo).toHaveBeenLastCalledWith(120);
+  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+});
+
+it('keeps a fixed-height empty Lego toolbar slot while playing or dragging the timeline to prevent layout shift', () => {
+  const script = {
+    id: 'p',
+    fps: 30,
+    scenes: [
+      { id: 'scene-1', type: 'TITLE_HERO', title: 'Cảnh 1', durationInFrames: 90 },
+      { id: 'scene-2', type: 'TITLE_HERO', title: 'Cảnh 2', durationInFrames: 90 },
+    ],
+  } as STEMScript;
+
+  const ControlledWrapper = () => {
+    const [activeSceneId, setActiveSceneId] = React.useState('scene-1');
+    return (
+      <RemotionPlayerWrapper
+        script={script}
+        activeSceneId={activeSceneId}
+        onSceneChange={setActiveSceneId}
+        updateSceneProperty={vi.fn()}
+      />
+    );
+  };
+
+  let playing = false;
+  playback.isPlaying.mockImplementation(() => playing);
+  playback.play.mockImplementation(() => {
+    playing = true;
+  });
+  playback.pause.mockImplementation(() => {
+    playing = false;
+  });
+
+  render(<ControlledWrapper />);
+
+  const slot = screen.getByTestId('lego-toolbar-slot');
+  expect(slot.className).toContain('h-10');
+  expect(slot.className).not.toContain('empty:hidden');
+  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+
+  // Playing hides Lego Mode controls while preserving the fixed-height empty slot
+  fireEvent.click(screen.getByRole('button', { name: 'Phát video' }));
+  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  expect(screen.getByTestId('lego-toolbar-slot').childElementCount).toBe(0);
+
+  // Pausing restores Lego Mode inside the same fixed-height slot
+  fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
+  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+
+  // Dragging timeline hides Lego Mode smoothly during scrub, then restores on pointerup
+  const timeline = screen.getByRole('slider');
+  fireEvent.pointerDown(timeline);
+  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  expect(screen.getByTestId('lego-toolbar-slot').childElementCount).toBe(0);
+
+  fireEvent.change(timeline, { target: { value: '120' } });
+  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+
+  fireEvent.pointerUp(window);
   expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
 });

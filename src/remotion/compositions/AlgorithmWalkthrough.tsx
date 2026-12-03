@@ -316,7 +316,17 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
                 </span>
                 <span className="font-semibold text-slate-300">
-                  source.{language === 'cpp' ? 'cpp' : language === 'javascript' ? 'js' : language === 'typescript' ? 'ts' : 'py'}
+                  source.{(() => {
+                    const lang = (language || 'python').toLowerCase();
+                    if (lang === 'cpp' || lang === 'c++') return 'cpp';
+                    if (lang === 'c') return 'c';
+                    if (lang === 'javascript' || lang === 'js') return 'js';
+                    if (lang === 'typescript' || lang === 'ts') return 'ts';
+                    if (lang === 'java') return 'java';
+                    if (lang === 'go') return 'go';
+                    if (lang === 'rust') return 'rs';
+                    return 'py';
+                  })()}
                 </span>
               </span>
               <span className="text-amber-400 font-bold flex items-center gap-1.5">
@@ -325,7 +335,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
               </span>
             </div>
             <div
-              className="p-4 space-y-1 overflow-y-auto flex-1 font-mono"
+              className="p-4 space-y-1 overflow-auto flex-1 font-mono"
               style={{ fontSize: `var(--lego-font-size, ${Math.max(12, Math.round(baseSize * 0.46))}px)` }}
             >
               {codeLines.map((line, idx) => {
@@ -334,20 +344,20 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
                 return (
                   <div
                     key={idx}
-                    className={`flex items-center gap-4 px-2 py-1 rounded transition-all duration-200 ${
+                    className={`flex items-start gap-4 px-2 py-1 rounded transition-all duration-200 ${
                       isHighlighted
                         ? 'bg-amber-500/25 border-l-4 border-amber-400 text-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.2)] font-semibold'
                         : 'text-slate-300 opacity-80'
                     }`}
                   >
                     <span
-                      className={`select-none text-xs w-6 text-right font-mono ${
+                      className={`select-none text-xs w-6 text-right font-mono shrink-0 pt-0.5 ${
                         isHighlighted ? 'text-amber-400 font-bold' : 'text-slate-600'
                       }`}
                     >
                       {lineNumber}
                     </span>
-                    <span className="whitespace-pre font-mono">{line}</span>
+                    <span className="whitespace-pre-wrap break-words font-mono min-w-0 flex-1">{line}</span>
                   </div>
                 );
               })}
