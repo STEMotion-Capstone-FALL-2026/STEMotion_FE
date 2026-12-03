@@ -48,7 +48,7 @@ describe('library loading states', () => {
     expect(filters).not.toHaveBeenCalled();
   });
 
-  it('renders published clips cleanly when learningCard.sources[].locator is a metadata object', async () => {
+  it('shows compact STEM verified badge on card and opens detail modal with formatted locator on click', async () => {
     const publishedWithObjectLocator: LibraryItem = {
       ...clip('Mạch nối tiếp và song song — KHTN Lớp 8', 'Physics'),
       learningCard: {
@@ -56,10 +56,11 @@ describe('library loading states', () => {
         publicationId: 'pub-1',
         snapshotId: 'snap-1',
         verificationStatus: 'UNVERIFIED',
-        educationLevel: 'LOWER_SECONDARY',
+        capturedMode: 'STRICT',
         gradeKey: 'GRADE_8',
         subjectKeys: ['Physics', 'Math'],
         distributionChannels: ['DEPARTMENT_LIBRARY'],
+        objectives: [{ key: 'o1', learnerAction: 'Phân biệt mạch nối tiếp và song song' }],
         sources: [
           {
             id: 'src-1',
@@ -80,7 +81,21 @@ describe('library loading states', () => {
     vi.spyOn(libraryService, 'getPublishedClips').mockResolvedValueOnce([publishedWithObjectLocator]);
     render(<MediaLibraryView {...props} />);
     await screen.findByText('Mạch nối tiếp và song song — KHTN Lớp 8');
+
+    // Card stays compact: objectives are NOT dumped inline before clicking
+    expect(screen.getByText('Đã kiểm định hồ sơ STEM')).toBeTruthy();
+    expect(screen.getByText(/Lớp 8 · THCS · Vật lý, Toán học/)).toBeTruthy();
+    expect(screen.queryByText('Phân biệt mạch nối tiếp và song song')).toBeNull();
+
+    // Clicking the compact STEM badge opens the detail modal
+    fireEvent.click(screen.getByRole('button', { name: /Xem hồ sơ kiểm định STEM/ }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByText('Phân biệt mạch nối tiếp và song song')).toBeTruthy();
     expect(screen.getByText(/CT GDPT 2018 — KHTN 8 · bản 1 · khtn8\.pdf · Chủ đề Điện · trang 42/)).toBeTruthy();
     expect(screen.queryByText(/deadbeef1234567890/)).toBeNull();
+
+    // Closing modal hides detail again
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng hồ sơ STEM' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

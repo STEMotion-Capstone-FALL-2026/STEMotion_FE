@@ -15,10 +15,11 @@ import {
   Copy,
   Check,
   RefreshCw,
+  X,
 } from 'lucide-react';
 import { STEMScript, STEMSubject } from '../../../types/stem';
 import { libraryService, LibraryItem, type LibraryQuery, type LibraryFilters } from '../../../services/libraryService';
-import { StemLearningCard } from '../../stem/StemLearningCard';
+import { StemLearningCard, StemLearningSummaryBadge } from '../../stem/StemLearningCard';
 import './MediaLibraryView.css';
 
 interface MediaLibraryViewProps {
@@ -46,7 +47,16 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
   const [loadError, setLoadError] = useState('');
   const requestId = useRef(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [selectedClipEmbed, setSelectedClipEmbed] = useState<LibraryItem | null>(null);
+  const [selectedStemClip, setSelectedStemClip] = useState<LibraryItem | null>(null);
+
+  useEffect(() => {
+    if (!selectedStemClip) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedStemClip(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedStemClip]);
 
   const fetchLibraryData = useCallback(async () => {
     const request = ++requestId.current;
@@ -137,7 +147,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               </h1>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Học liệu đã xuất bản, kèm mục tiêu, nhiệm vụ học sinh và giới hạn sử dụng. Trạng thái xuất bản không phải xác nhận chuyên môn.
+              Kho lưu trữ các video bài giảng STEM đã xuất bản, kèm hồ sơ kiểm định sư phạm và mã nhúng LMS.
             </p>
           </div>
 
@@ -317,7 +327,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                       )}
                     </div>
 
-                    <StemLearningCard item={clip} />
+                    <StemLearningSummaryBadge item={clip} onOpenDetail={setSelectedStemClip} />
                     <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
                       {clip.videoUrl ? (
                         <a
@@ -378,6 +388,53 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* Modal Chi Tiết Hồ Sơ STEM */}
+      {selectedStemClip && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Hồ sơ kiểm định STEM — ${selectedStemClip.title}`}
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setSelectedStemClip(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-slate-50/70">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                  Hồ Sơ Học Liệu STEM
+                </p>
+                <h2 className="text-base font-extrabold text-slate-900 leading-snug mt-0.5 line-clamp-2">
+                  {selectedStemClip.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedStemClip(null)}
+                aria-label="Đóng hồ sơ STEM"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto">
+              <StemLearningCard item={selectedStemClip} />
+            </div>
+            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedStemClip(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 };
