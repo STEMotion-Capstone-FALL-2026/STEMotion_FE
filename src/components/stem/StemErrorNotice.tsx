@@ -1,6 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { stemError } from '../../services/stemClient';
+import { AlertTriangle } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
+import type { StemValidationFinding } from '../../types/stem';
+import { UNKNOWN_LABEL, fieldLabel, findingMessage, stemErrorTitle } from './stemLabels';
+
+/** Findings as Vietnamese sentences, one line per distinct sentence and place. */
+function friendlyFindings(findings: StemValidationFinding[]) {
+  const seen = new Set<string>();
+  const out: { text: string; where: string | null }[] = [];
+  for (const f of findings) {
+    const label = fieldLabel(f.field);
+    // "brief" alone only says "Hồ sơ STEM", which the title already says.
+    const where = label === UNKNOWN_LABEL || f.field === 'brief' ? null : label;
+    const text = findingMessage(f);
+    const key = `${text}|${where ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ text, where });
+  }
+  return out;
+}
 
 export interface StemErrorNoticeProps {
   error: unknown;
@@ -42,7 +62,6 @@ export function StemErrorNotice({
   }, [seconds]);
 
   const isStaleFingerprint = e.code === 'STEM_FINGERPRINT_STALE';
-  const isRubricRequired = e.code === 'STEM_RUBRIC_REQUIRED';
   const staleTitle =
     phase === 'VIDEO'
       ? 'Bản dựng đã thay đổi trong lúc bạn chấm'
@@ -130,44 +149,66 @@ export function StemErrorNotice({
     );
   }
 
+  const title = stemErrorTitle(e);
+  const invalidField = e.field ? fieldLabel(e.field) : UNKNOWN_LABEL;
+  const blocking = friendlyFindings(e.findings.filter((f) => f.severity === 'ERROR'));
+  const advisory = friendlyFindings(e.findings.filter((f) => f.severity !== 'ERROR'));
+
   const content = (
-    <>
-      <p className="font-semibold text-slate-800">
-        {e.status === 403 ? 'Thiếu quyền hoặc ghế workspace. ' : e.status === 404 ? 'Tài nguyên không tồn tại. ' : ''}
-        {isRubricRequired
-          ? 'Chế độ STRICT yêu cầu thẩm định Rubric STEM đầy đủ trước khi duyệt.'
-          : e.message}
+    <div className="space-y-2">
+      <p className="flex items-start gap-1.5 font-semibold text-slate-800 text-[13px] leading-snug">
+        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-px" aria-hidden="true" />
+        <span>{title}</span>
       </p>
-      <code>
-        {e.code}
-        {e.field ? ` — ${e.field}` : ''}
-      </code>
-      {e.findings.length > 0 && (
-        <div className="space-y-1 my-2">
-          {e.findings.map((f, i) => (
-            <p key={i} className={`text-xs ${f.severity === 'ERROR' ? 'text-rose-700 font-semibold' : 'text-amber-700'}`}>
-              [{f.ruleId}] {f.field}: {f.message}
-            </p>
-          ))}
+      {invalidField !== UNKNOWN_LABEL && blocking.length === 0 && (
+        <p className="text-slate-700">Ở mục: {invalidField}</p>
+      )}
+      {blocking.length > 0 && (
+        <div>
+          <p className="font-semibold text-rose-800">Cần bổ sung ({blocking.length}):</p>
+          <ul className="mt-1 space-y-0.5 list-disc pl-5 text-rose-800">
+            {blocking.map((f) => (
+              <li key={`${f.text}|${f.where ?? ""}`}>
+                {f.text}
+                {f.where && <span className="text-slate-500"> — {f.where}</span>}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
+      {advisory.length > 0 && (
+        <div>
+          <p className="font-semibold text-amber-800">Lưu ý (không chặn gửi):</p>
+          <ul className="mt-1 space-y-0.5 list-disc pl-5 text-amber-800">
+            {advisory.map((f) => (
+              <li key={`${f.text}|${f.where ?? ""}`}>
+                {f.text}
+                {f.where && <span className="text-slate-500"> — {f.where}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {e.code === 'STEM_VALIDATION_FAILED' && (
+        <p className="text-slate-600">Mở “Hồ sơ STEM” để bổ sung các mục trên rồi gửi lại.</p>
+      )}
       {e.status === 409 && (
-        <div className="mt-3 flex gap-2">
-          <p className="text-xs text-slate-600">
-            Nội dung đang nhập được giữ lại. Reload sẽ thay bằng dữ liệu máy chủ.
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-slate-600">
+            Nội dung đang nhập vẫn được giữ. Tải lại sẽ thay bằng dữ liệu mới nhất trên máy chủ.
           </p>
           <button
             type="button"
             onClick={onReload}
             className="px-3 py-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded text-xs"
           >
-            Reload dữ liệu mới nhất
+            Tải lại dữ liệu mới nhất
           </button>
         </div>
       )}
       {(e.status === 400 || e.status === 0) && onRetryReady && (
-        <button type="button" onClick={onRetryReady} className="mt-2 text-xs text-indigo-600 underline">
-          Đã sửa dữ liệu / thử lại thủ công
+        <button type="button" onClick={onRetryReady} className="text-xs text-indigo-600 underline">
+          Đã hiểu, ẩn thông báo
         </button>
       )}
       {e.status === 404 && (
@@ -180,18 +221,28 @@ export function StemErrorNotice({
               window.location.assign('/');
             })
           }
-          className="mt-2 text-xs underline"
+          className="text-xs underline"
         >
           Về Dashboard
         </button>
       )}
       {e.status === 429 && (
         <p role="status">
-          Autosave tạm dừng.{' '}
-          {seconds > 0 ? `Đợi ${seconds}s` : <button type="button" onClick={onRetryReady}>Tiếp tục sửa / thử lưu thủ công</button>}
+          Tự động lưu tạm dừng.{' '}
+          {seconds > 0 ? `Đợi ${seconds} giây.` : <button type="button" onClick={onRetryReady} className="underline">Tiếp tục sửa / thử lưu lại</button>}
         </p>
       )}
-    </>
+      <details className="text-[11px] text-slate-500 pt-1 border-t border-amber-200/80">
+        <summary className="cursor-pointer font-semibold select-none">Chi tiết kỹ thuật</summary>
+        <div className="mt-1 font-mono text-[10px] bg-white/70 border border-amber-200 rounded p-2 text-slate-700 space-y-0.5 break-words">
+          <p>Mã lỗi: {e.code}{e.field ? ` — ${e.field}` : ''}</p>
+          {e.message && e.message !== title && <p>{e.message}</p>}
+          {e.findings.map((f, i) => (
+            <p key={i}>[{f.ruleId}] {f.field}: {f.message}</p>
+          ))}
+        </div>
+      </details>
+    </div>
   );
 
   return useModal ? (
@@ -201,7 +252,7 @@ export function StemErrorNotice({
       </div>
     </div>
   ) : (
-    <div role="alert" className="p-3 bg-amber-50 border border-amber-300 rounded text-xs">
+    <div role="alert" className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs">
       {content}
     </div>
   );

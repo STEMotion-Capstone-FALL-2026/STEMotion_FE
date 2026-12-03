@@ -190,12 +190,12 @@ describe('Task 4: Template 6 bước trong Panel Brief', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Tiến trình 6 bước/ }));
 
     // Global order and steps warnings
-    expect(screen.getByText(/\[LỖI THỨ TỰ\] Sai thứ tự các bước/)).toBeTruthy();
-    expect(screen.getByText(/\[CẢNH BÁO TIẾN TRÌNH\] Thiếu các bước ở giữa/)).toBeTruthy();
+    expect(screen.getByText(/Lỗi thứ tự: Các bước bài học bị trùng, sai tên hoặc sai thứ tự/)).toBeTruthy();
+    expect(screen.getByText(/Cảnh báo tiến trình: Các bước giữa của bài học/)).toBeTruthy();
 
     // Specific slot errors
-    expect(screen.getByText(/\[TECH-LESSON-OPENING\] Thiếu bước mở đầu/)).toBeTruthy();
-    expect(screen.getByText(/\[TECH-LESSON-CLOSING\] Thiếu bước kết thúc/)).toBeTruthy();
+    expect(screen.getByText(/^Thiếu bước mở đầu hoặc chưa gắn với phân cảnh/)).toBeTruthy();
+    expect(screen.getByText(/^Thiếu bước kết thúc hoặc chưa gắn với phân cảnh/)).toBeTruthy();
   });
 });
 
