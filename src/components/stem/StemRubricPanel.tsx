@@ -22,6 +22,29 @@ import { stemMutationKey } from '../../services/stemClient';
 import { StemErrorNotice } from './StemErrorNotice';
 import { useDialog } from '../../hooks/useDialog';
 
+const COMPONENT_LABELS: Record<string, { short: string; badge: string }> = {
+  S: { short: 'Khoa học', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+  T: { short: 'Công nghệ', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
+  E: { short: 'Kỹ thuật', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+  M: { short: 'Toán học', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+};
+
+const CONTEXT_LABELS: Record<string, string> = {
+  IN_CLASS_SCREEN: 'Chiếu chung trong lớp',
+  GROUP_PRACTICE: 'Thực hành nhóm',
+};
+
+const CHANNEL_LABELS: Record<string, string> = {
+  DEPARTMENT_LIBRARY: 'Kho học liệu tổ chuyên môn',
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const formatEvidenceRef = (e: StemEvidence): string | null => {
+  if (e.taskKey && !UUID_RE.test(e.taskKey)) return `Nhiệm vụ: ${e.taskKey}`;
+  if (e.sceneId && !UUID_RE.test(e.sceneId)) return `Cảnh ${e.sceneId}`;
+  return null;
+};
+
 export interface StemRubricPanelProps {
   isOpen: boolean;
   onClose: () => void;
@@ -299,21 +322,21 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         <h4 className="font-bold text-slate-800 text-[11px] leading-snug">{crit.label}</h4>
                       </div>
                       <span
-                        className={`text-[9px] px-1.5 py-0.5 rounded border font-semibold shrink-0 ${JUDGMENT_LABELS[currentJudgment].badge}`}
+                        className={`text-[9px] px-1.5 py-0.5 rounded border font-semibold shrink-0 whitespace-nowrap ${JUDGMENT_LABELS[currentJudgment].badge}`}
                       >
-                        {JUDGMENT_LABELS[currentJudgment].label.split(' ')[0]}
+                        {JUDGMENT_LABELS[currentJudgment].label}
                       </span>
                     </div>
 
                     <p className="text-[10px] text-slate-500 leading-tight">{crit.description}</p>
 
                     {/* Radio Options */}
-                    <div className="grid grid-cols-2 gap-1 pt-1">
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
                       {(['ADEQUATE', 'NEEDS_CHANGES', 'NOT_ASSESSED', 'NOT_APPLICABLE'] as StemCriterion['judgment'][]).map(
                         (judgmentOption) => (
                           <label
                             key={judgmentOption}
-                            className={`flex items-center gap-1.5 p-1 rounded border text-[10px] cursor-pointer transition-colors ${
+                            className={`flex items-center gap-1.5 px-2 py-1.5 rounded-md border text-[10px] cursor-pointer transition-colors ${
                               currentJudgment === judgmentOption
                                 ? 'bg-brand-50 border-brand-300 font-semibold text-brand-900 shadow-2xs'
                                 : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
@@ -326,17 +349,65 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                               checked={currentJudgment === judgmentOption}
                               disabled={!isReviewerActive || loadingStem || Boolean(apiError) || !stemData || decisionPending}
                               onChange={() => handleJudgmentChange(crit.key, judgmentOption)}
-                              className="text-brand-600 focus:ring-brand-500 w-3 h-3"
+                              className="text-brand-600 focus:ring-brand-500 w-3 h-3 shrink-0"
                             />
-                            <span className="truncate">{JUDGMENT_LABELS[judgmentOption].label.split(' ')[0]}</span>
+                            <span className="leading-tight">{JUDGMENT_LABELS[judgmentOption].label}</span>
                           </label>
                         )
                       )}
                     </div>
 
-                    <fieldset disabled={!isReviewerActive || !stemData || Boolean(apiError) || decisionPending}><legend>Minh chứng tham chiếu</legend>
-                      {evidenceList.filter(e=>e.id).map(e=><label key={e.id} className="block"><input type="checkbox" checked={current?.evidenceIds.includes(e.id!)??false} onChange={event=>updateCriterion(crit.key,{evidenceIds:event.target.checked?[...(current?.evidenceIds??[]),e.id!]:current?.evidenceIds.filter(id=>id!==e.id)??[]})}/>[{e.component}] {e.sceneId??e.taskKey}: {e.explanation}</label>)}
-                    </fieldset>
+                    {evidenceList.some((e) => e.id) && (
+                      <fieldset
+                        disabled={!isReviewerActive || !stemData || Boolean(apiError) || decisionPending}
+                        className="pt-1.5 space-y-1.5"
+                      >
+                        <legend className="text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">
+                          Minh chứng tham chiếu
+                        </legend>
+                        {evidenceList.filter((e) => e.id).map((e) => {
+                          const comp = COMPONENT_LABELS[e.component];
+                          const refLabel = formatEvidenceRef(e);
+                          const isChecked = current?.evidenceIds.includes(e.id!) ?? false;
+                          return (
+                            <label
+                              key={e.id}
+                              className={`flex items-start gap-2 p-2 rounded-lg border text-[10px] leading-relaxed cursor-pointer transition-colors ${
+                                isChecked
+                                  ? 'bg-indigo-50/70 border-indigo-200 text-slate-800'
+                                  : 'bg-slate-50/70 border-slate-200/80 text-slate-600 hover:bg-slate-100/70'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(event) =>
+                                  updateCriterion(crit.key, {
+                                    evidenceIds: event.target.checked
+                                      ? [...(current?.evidenceIds ?? []), e.id!]
+                                      : current?.evidenceIds.filter((id) => id !== e.id) ?? [],
+                                  })
+                                }
+                                className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+                              />
+                              <span className="min-w-0">
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9px] font-bold mr-1.5 ${
+                                    comp?.badge ?? 'bg-slate-100 text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {e.component}{comp ? ` · ${comp.short}` : ''}
+                                </span>
+                                {refLabel && (
+                                  <span className="text-[9px] text-slate-400 font-medium mr-1">({refLabel})</span>
+                                )}
+                                <span>{e.explanation}</span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </fieldset>
+                    )}
                     {/* Rationale input */}
                     <div className="pt-1">
                       <input
@@ -367,13 +438,19 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               <p className="text-slate-400 italic text-center py-4">Chưa có hồ sơ STEM được khai báo cho kịch bản này.</p>
             ) : (
               <div className="space-y-3 text-[11px]">
-                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
                   <span className="font-bold text-slate-800 block mb-1">Mục tiêu & Bối cảnh</span>
                   <p className="text-slate-600">
-                    <b>Bối cảnh chính:</b> {brief.context?.primary?.key || 'Chưa chọn'}
+                    <b>Bối cảnh chính:</b>{' '}
+                    {brief.context?.primary?.key
+                      ? CONTEXT_LABELS[brief.context.primary.key] ?? brief.context.primary.key
+                      : 'Chưa chọn'}
                   </p>
                   <p className="text-slate-600">
-                    <b>Kênh triển khai:</b> {brief.distributionChannels?.join(', ') || 'Chưa chọn'}
+                    <b>Kênh triển khai:</b>{' '}
+                    {brief.distributionChannels?.length
+                      ? brief.distributionChannels.map((ch) => CHANNEL_LABELS[ch] ?? ch).join(', ')
+                      : 'Chưa chọn'}
                   </p>
                 </div>
 
@@ -382,23 +459,35 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                   <div className="space-y-1 text-slate-700">
                     {brief.contributions?.map((c) => (
                       <div key={c.component}>
-                        <b>{c.component}:</b> {c.explanation || '—'}
+                        <b>{c.component}{COMPONENT_LABELS[c.component] ? ` (${COMPONENT_LABELS[c.component].short})` : ''}:</b> {c.explanation || '—'}
                       </div>
                     ))}
                   </div>
                 </div>
 
                 <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                  <span className="font-bold text-slate-800 block mb-1">
+                  <span className="font-bold text-slate-800 block mb-1.5">
                     Minh chứng phân cảnh ({evidenceList.length})
                   </span>
                   {evidenceList.length > 0 ? (
-                    <ul className="space-y-1">
-                      {evidenceList.map((ev, i) => (
-                        <li key={i} className="text-slate-600 border-b border-slate-200/60 pb-1">
-                          <span className="font-bold text-brand-700">[{ev.component}]</span> Cảnh {ev.sceneId}: {ev.explanation}
-                        </li>
-                      ))}
+                    <ul className="space-y-1.5">
+                      {evidenceList.map((ev, i) => {
+                        const comp = COMPONENT_LABELS[ev.component];
+                        const refLabel = formatEvidenceRef(ev);
+                        return (
+                          <li key={i} className="text-slate-600 border-b border-slate-200/60 pb-1.5 last:border-b-0 last:pb-0">
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9px] font-bold mr-1.5 ${
+                                comp?.badge ?? 'bg-slate-100 text-slate-700 border-slate-200'
+                              }`}
+                            >
+                              {ev.component}{comp ? ` · ${comp.short}` : ''}
+                            </span>
+                            {refLabel && <span className="text-[10px] text-slate-400 mr-1">({refLabel})</span>}
+                            <span>{ev.explanation}</span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : (
                     <span className="text-slate-400 italic">Chưa liên kết phân cảnh nào.</span>
@@ -412,8 +501,20 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
 
       {/* Footer / Actions */}
       <div className="p-3 bg-white border-t border-slate-200 shrink-0 space-y-2 shadow-2xs">
-        {onApproveWithAssessment&&isReviewerActive&&<button disabled={decisionPending||loadingStem||Boolean(apiError)||!assessment||assessment.criteria.some(c=>!c.rationale.trim())||(phase==='VIDEO'&&compositionRevision===undefined)} onClick={()=>void onApproveWithAssessment()}>Duyệt kèm assessment</button>}
-        <p>Mọi mức đánh giá cần lý do. BE kiểm tra ghế và CAS trong cùng request duyệt.</p>
+        {onApproveWithAssessment && isReviewerActive && (
+          <button
+            type="button"
+            disabled={decisionPending || loadingStem || Boolean(apiError) || !assessment || assessment.criteria.some((c) => !c.rationale.trim()) || (phase === 'VIDEO' && compositionRevision === undefined)}
+            onClick={() => void onApproveWithAssessment()}
+            className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Duyệt kèm assessment</span>
+          </button>
+        )}
+        <p className="text-[10px] text-slate-500 leading-snug">
+          Vui lòng chọn mức đánh giá và nhập nhận xét ngắn cho tất cả tiêu chí trước khi phê duyệt.
+        </p>
         {/* Change Target Trigger Button (P4-Q04) */}
         {onRequestChangesWithTarget && isReviewerActive && (
           <button
