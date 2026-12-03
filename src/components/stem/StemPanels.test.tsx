@@ -69,6 +69,66 @@ describe('P4 Writer panel',()=>{
    expect(await screen.findByText(/Minh chứng orphan/)).toBeTruthy();
    expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
  });
+ it('Smart Prefill populates defaults from project & catalog without auto-saving or submitting, and Click-to-Fix jumps to exact tab',async()=>{
+   const catalogRows=[
+     {id:'pol-1',kind:'POLICY',logicalKey:'STEM-POL',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{}},
+     {id:'prof-8',kind:'PROFILE',logicalKey:'PROF-8',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{educationLevel:'LOWER_SECONDARY',gradeKey:'GRADE_8',subjectKey:'Physics'}},
+     {id:'out-8',kind:'OUTCOME',logicalKey:'OUT-8',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{gradeKey:'GRADE_8',subjectKey:'Physics',statement:'Giải thích định luật Ôm'}},
+   ];
+   vi.mocked(scriptService.getCatalog).mockResolvedValue(catalogRows as any);
+   vi.mocked(scriptService.getWorkspaceStemSettings).mockResolvedValue({workspaceId:'w',modeRevision:1,mode:'STRICT',policyVersionIds:['pol-1'],defaultPolicyVersionId:'pol-1'});
+   vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({effectiveMode:'STRICT'}));
+   const onProgress=vi.fn();
+   const onReturn=vi.fn();
+   const ref=createRef<StemBriefHandle>();
+   render(
+     <StemBriefPanel
+       {...props()}
+       ref={ref}
+       scenes={[{id:'s1',type:'TITLE_HERO',title:'Mở bài'},{id:'s2',type:'SUMMARY',title:'Kết bài'}] as any}
+       scriptGradeLevel="Lớp 8"
+       scriptSubject="Physics"
+       onProgressChange={onProgress}
+       onSaveAndReturnToSubmit={onReturn}
+     />
+   );
+   await waitFor(()=>expect(screen.getByLabelText('Phạm vi clip').hasAttribute('disabled')).toBe(false));
+   await waitFor(()=>expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({effectiveMode:'STRICT',missingCount:7,isLoaded:true})));
+
+   fireEvent.click(screen.getByRole('button',{name:/Gợi ý điền nhanh từ kịch bản/}));
+   await screen.findByText(/Đã điền sẵn khung Hồ sơ STEM \(chưa lưu\)/);
+   await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1000));});
+   expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
+
+   expect(screen.getByRole('button',{name:'Bối cảnh'}).getAttribute('data-missing-count')).toBe('0');
+   expect(screen.getByRole('button',{name:'Tiến trình 6 bước'}).getAttribute('data-missing-count')).toBe('0');
+
+   act(()=>{ref.current!.focusFinding({ruleId:'TECH-OBJECTIVE',field:'brief.objectives'});});
+   expect(await screen.findByTestId('stem-objectives-section')).toBeTruthy();
+   expect((screen.getByLabelText('Mục tiêu 1 key') as HTMLInputElement).value).toBe('objective_1');
+   expect((screen.getByLabelText('Task 1 key') as HTMLInputElement).value).toBe('task_1');
+
+   act(()=>{ref.current!.focusFinding({ruleId:'TECH-LESSON-CLOSING',field:'brief.steps.CLOSING_SHARE_REFLECT'});});
+   expect(await screen.findByTestId('lesson-step-CLOSING_SHARE_REFLECT')).toBeTruthy();
+
+   fireEvent.click(screen.getByRole('button',{name:'Tiếp theo →'}));
+   fireEvent.click(screen.getByRole('button',{name:'Lưu & Quay lại gửi duyệt'}));
+   await waitFor(()=>expect(scriptService.saveStemBrief).toHaveBeenCalledWith(
+     'TEST_ONLY_project',
+     'real-version',
+     expect.objectContaining({
+       brief:expect.objectContaining({
+         policyVersionId:'pol-1',
+         gradeKey:'GRADE_8',
+         subjectKeys:['Physics'],
+         outcomeIds:['out-8'],
+         context:expect.objectContaining({primary:expect.objectContaining({key:'IN_CLASS_SCREEN'})}),
+         distributionChannels:['DEPARTMENT_LIBRARY'],
+       }),
+     })
+   ));
+   await waitFor(()=>expect(onReturn).toHaveBeenCalledTimes(1));
+ });
 });
 describe('P4 Reviewer Drawer',()=>{
  function Drawer({active=true}:{active?:boolean}){

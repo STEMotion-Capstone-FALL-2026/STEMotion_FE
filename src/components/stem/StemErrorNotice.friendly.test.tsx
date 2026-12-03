@@ -55,4 +55,28 @@ describe('StemErrorNotice in plain Vietnamese', () => {
     expect(screen.getByText('Tiêu chí X không có trong Rubric.')).toBeTruthy();
     expect(screen.getByText('Ở mục: Tiêu chí Rubric')).toBeTruthy();
   });
+
+  it('supports Click-to-Fix jump buttons and direct open-brief button on STEM_VALIDATION_FAILED', () => {
+    const onJump = vi.fn();
+    const onOpen = vi.fn();
+    render(
+      <StemErrorNotice
+        error={validationFailed()}
+        onReload={vi.fn()}
+        onJumpToFinding={onJump}
+        onOpenStemBrief={onOpen}
+      />
+    );
+
+    const openBtn = screen.getByRole('button', { name: 'Mở Hồ Sơ STEM để bổ sung' });
+    openBtn.click();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    const jumpButtons = screen.getAllByRole('button', { name: /Điền ngay:/ });
+    expect(jumpButtons).toHaveLength(2);
+    jumpButtons[0].click();
+    expect(onJump).toHaveBeenCalledWith(expect.objectContaining({ ruleId: 'TECH-CONTEXT', field: 'brief.context.primary' }));
+    jumpButtons[1].click();
+    expect(onJump).toHaveBeenCalledWith(expect.objectContaining({ ruleId: 'TECH-OBJECTIVE' }));
+  });
 });

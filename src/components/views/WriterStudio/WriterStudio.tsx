@@ -34,7 +34,7 @@ import { renderLatexToString } from '../../../utils/latex';
 import { MetaphorPanel } from './MetaphorPanel';
 import { ComposedBlocksEditor } from './ComposedBlocksEditor';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
-import { StemBriefPanel } from '../../stem/StemBriefPanel';
+import { StemBriefPanel, type StemProgressSummary } from '../../stem/StemBriefPanel';
 import { scriptService } from '../../../services/scriptService';
 import { useWriterStudio } from './useWriterStudio';
 
@@ -143,6 +143,22 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
     showToast,
   });
 
+  const [stemProgress, setStemProgress] = React.useState<StemProgressSummary | null>(null);
+  React.useEffect(() => {
+    setStemProgress(null);
+  }, [script.id]);
+
+  const totalDurationSec =
+    typeof script.totalDurationSeconds === 'number'
+      ? script.totalDurationSeconds
+      : Math.round(script.scenes.reduce((acc, sc) => acc + (sc.durationInFrames || 150), 0) / 30);
+  const qaDurationWarning =
+    totalDurationSec < 20
+      ? 'Dưới ngưỡng 20s QA'
+      : totalDurationSec > 180
+      ? 'Vượt ngưỡng 180s QA'
+      : null;
+
   return (
     <section aria-busy={isSubmitting} className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
       <fieldset disabled={isSubmitting || isSyncingDurations} className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden border-0 p-0 m-0">
@@ -181,7 +197,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             {!isStemUnavailable && (
               <button
                 onClick={() => setActiveStudioTab('STEM_BRIEF')}
-                className={`px-3 py-1 rounded-md font-bold flex items-center gap-1.5 transition-all text-xs ${
+                className={`px-3 py-1 rounded-md font-bold flex items-center gap-1.5 transition-all text-xs cursor-pointer ${
                   activeStudioTab === 'STEM_BRIEF'
                     ? 'bg-white text-brand-700 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -189,9 +205,22 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               >
                 <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                 <span>Hồ Sơ STEM</span>
-                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold border border-amber-300">
-                  DRAFT
-                </span>
+                {stemProgress?.isLoaded &&
+                (stemProgress.effectiveMode === 'STRICT' || stemProgress.effectiveMode === 'ADVISORY') ? (
+                  stemProgress.missingCount > 0 ? (
+                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-300">
+                      (Thiếu {stemProgress.missingCount} mục)
+                    </span>
+                  ) : (
+                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 font-semibold border border-emerald-300">
+                      ✓ Sẵn sàng
+                    </span>
+                  )
+                ) : (
+                  <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold border border-amber-300">
+                    DRAFT
+                  </span>
+                )}
               </button>
             )}
           </div>
@@ -287,24 +316,51 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
         </div>
       )}
 
-      <StemErrorNotice error={stemSubmitError??(isStemUnavailable?null:stemTargetError)} onReload={()=>window.location.reload()} onRetryReady={()=>setStemSubmitError(null)} />
+      <StemErrorNotice
+        error={stemSubmitError ?? (isStemUnavailable ? null : stemTargetError)}
+        onReload={() => window.location.reload()}
+        onRetryReady={() => setStemSubmitError(null)}
+        onOpenStemBrief={!isStemUnavailable ? () => setActiveStudioTab('STEM_BRIEF') : undefined}
+        onJumpToFinding={
+          !isStemUnavailable
+            ? (finding) => {
+                setActiveStudioTab('STEM_BRIEF');
+                stemPanel.current?.focusFinding(finding);
+              }
+            : undefined
+        }
+      />
       <div hidden={activeStudioTab!=='STEM_BRIEF'||isStemUnavailable} className="flex-1 min-h-0 bg-slate-50 p-6 overflow-y-auto">
         {stemTarget&&!isStemUnavailable&&<StemBriefPanel key={`${script.id}:${stemTarget.versionId}`} ref={stemPanel}
           projectId={script.id} versionId={stemTarget.versionId}
           scriptRevision={script.draftRevision??stemTarget.scriptRevision} scenes={script.scenes}
-          isWriter={canEdit} workspaceId={stemTarget.workspaceId} showToast={showToast} onEvidenceChange={onEvidenceChange}/>}
+          scriptGradeLevel={script.gradeLevel} scriptSubject={script.subject}
+          isWriter={canEdit} workspaceId={stemTarget.workspaceId} showToast={showToast}
+          onEvidenceChange={onEvidenceChange} onProgressChange={setStemProgress}
+          onSaveAndReturnToSubmit={()=>{setStemSubmitError(null);setActiveStudioTab('SCENES');}}/>}
         {activeStudioTab==='STEM_BRIEF'&&!isStemUnavailable&&<StemGroundedAiPanel key={script.id} projectId={script.id} isWriter={canEdit}/> }
       </div>
       <div hidden={activeStudioTab!=='SCENES'} className={activeStudioTab==='SCENES'?'studio-columns flex-1 min-h-0 flex overflow-hidden':'hidden'}>
         {/* Cột 1: Cấu trúc phân cảnh (Cho phép Thêm / Xóa / Đổi thứ tự) */}
         <aside className="w-72 bg-white border-r border-slate-200 p-4 flex flex-col h-full min-h-0 overflow-hidden shrink-0">
-          <div className="flex items-center justify-between mb-2 text-xs">
-            <span className="font-bold uppercase tracking-wider text-slate-500">
+          <div className="flex items-center justify-between gap-1.5 mb-2 text-xs">
+            <span className="font-bold uppercase tracking-wider text-slate-500 shrink-0">
               Phân Cảnh ({script.scenes.length})
             </span>
-            <span className="font-semibold text-brand-600 font-mono">
-              {script.totalDurationSeconds}s
-            </span>
+            <div className="flex items-center gap-1 min-w-0">
+              <span className={`font-semibold font-mono ${qaDurationWarning ? 'text-amber-700' : 'text-brand-600'}`}>
+                {totalDurationSec}s
+              </span>
+              {qaDurationWarning && (
+                <span
+                  data-testid="qa-duration-warning"
+                  title="Ngưỡng thời lượng kiểm định xuất bản (QA) là từ 20s đến 180s. Hãy điều chỉnh nội dung hoặc thời lượng các phân cảnh để nằm trong khoảng 20s–180s."
+                  className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-semibold truncate"
+                >
+                  · {qaDurationWarning}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Google Vids: Batch Auto-Fit All Scenes with Backend Sync */}

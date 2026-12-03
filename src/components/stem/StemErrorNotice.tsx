@@ -8,7 +8,7 @@ import { UNKNOWN_LABEL, fieldLabel, findingMessage, stemErrorTitle } from './ste
 /** Findings as Vietnamese sentences, one line per distinct sentence and place. */
 function friendlyFindings(findings: StemValidationFinding[]) {
   const seen = new Set<string>();
-  const out: { text: string; where: string | null }[] = [];
+  const out: { text: string; where: string | null; finding: StemValidationFinding }[] = [];
   for (const f of findings) {
     const label = fieldLabel(f.field);
     // "brief" alone only says "Hồ sơ STEM", which the title already says.
@@ -17,7 +17,7 @@ function friendlyFindings(findings: StemValidationFinding[]) {
     const key = `${text}|${where ?? ''}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ text, where });
+    out.push({ text, where, finding: f });
   }
   return out;
 }
@@ -27,6 +27,10 @@ export interface StemErrorNoticeProps {
   onReload: () => void;
   onDashboard?: () => void;
   onRetryReady?: () => void;
+  /** Jump directly to the matching sub-tab & input inside StemBriefPanel (Click-to-Fix). */
+  onJumpToFinding?: (finding: StemValidationFinding) => void;
+  /** Open the StemBriefPanel tab directly from a STEM_VALIDATION_FAILED banner. */
+  onOpenStemBrief?: () => void;
   /** Context being reviewed so STEM_FINGERPRINT_STALE uses accurate Vietnamese wording. */
   phase?: 'SCRIPT' | 'VIDEO';
   /** Disables reload button and shows loading copy while fetching the latest version. */
@@ -44,6 +48,8 @@ export function StemErrorNotice({
   onReload,
   onDashboard,
   onRetryReady,
+  onJumpToFinding,
+  onOpenStemBrief,
   phase = 'SCRIPT',
   reloading = false,
   reloadError = null,
@@ -166,11 +172,36 @@ export function StemErrorNotice({
       {blocking.length > 0 && (
         <div>
           <p className="font-semibold text-rose-800">Cần bổ sung ({blocking.length}):</p>
-          <ul className="mt-1 space-y-0.5 list-disc pl-5 text-rose-800">
+          <ul className="mt-1 space-y-1 list-disc pl-5 text-rose-800">
             {blocking.map((f) => (
               <li key={`${f.text}|${f.where ?? ""}`}>
-                {f.text}
-                {f.where && <span className="text-slate-500"> — {f.where}</span>}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {onJumpToFinding ? (
+                    <button
+                      type="button"
+                      onClick={() => onJumpToFinding(f.finding)}
+                      className="text-left hover:underline cursor-pointer"
+                    >
+                      <span>{f.text}</span>
+                      {f.where && <span className="text-slate-500"> — {f.where}</span>}
+                    </button>
+                  ) : (
+                    <span>
+                      {f.text}
+                      {f.where && <span className="text-slate-500"> — {f.where}</span>}
+                    </span>
+                  )}
+                  {onJumpToFinding && (
+                    <button
+                      type="button"
+                      onClick={() => onJumpToFinding(f.finding)}
+                      aria-label={`Điền ngay: ${f.where ?? f.text}`}
+                      className="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-semibold text-[11px] shrink-0 cursor-pointer transition-colors"
+                    >
+                      Điền ngay →
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -190,7 +221,19 @@ export function StemErrorNotice({
         </div>
       )}
       {e.code === 'STEM_VALIDATION_FAILED' && (
-        <p className="text-slate-600">Mở “Hồ sơ STEM” để bổ sung các mục trên rồi gửi lại.</p>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {onOpenStemBrief ? (
+            <button
+              type="button"
+              onClick={onOpenStemBrief}
+              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs cursor-pointer transition-colors shadow-2xs"
+            >
+              Mở Hồ Sơ STEM để bổ sung
+            </button>
+          ) : (
+            <p className="text-slate-600">Mở “Hồ sơ STEM” để bổ sung các mục trên rồi gửi lại.</p>
+          )}
+        </div>
       )}
       {e.status === 409 && (
         <div className="flex flex-wrap items-center gap-2">
