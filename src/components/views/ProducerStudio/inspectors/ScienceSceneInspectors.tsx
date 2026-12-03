@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Calculator, Layers, Plus, Trash2 } from 'lucide-react';
 import type {
   ChemicalReactionProps,
+  CircuitDiagram,
   DiagramExplainerProps,
   GeometrySpaceProps,
   SceneData,
@@ -289,6 +290,7 @@ export const DiagramExplainerInspector: React.FC<{
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
 }> = ({ scene, updateSceneProperty }) => {
   const labels = scene.labels || [];
+  const circuits = scene.circuits || [];
   const activeSvgType: NonNullable<DiagramExplainerProps['svgType']> =
     scene.motionVersion === 1 ? (scene.svgType || 'pendulum') : 'pendulum';
   const updateDiagramLabel = (index: number, patch: Partial<DiagramExplainerProps['labels'][number]>) =>
@@ -297,6 +299,90 @@ export const DiagramExplainerInspector: React.FC<{
         ? { ...s, labels: (s.labels || []).map((label, i) => (i === index ? { ...label, ...patch } : label)) }
         : s
     );
+
+  const handleAddCircuit = () => {
+    updateSceneProperty((s) => {
+      if (s.type !== 'DIAGRAM_EXPLAINER') return s;
+      const current = s.circuits || [];
+      const letter = String.fromCharCode(65 + (current.length % 26));
+      const nextCircuit: CircuitDiagram = {
+        id: `circuit-${Date.now()}-${current.length + 1}`,
+        label: `Sơ đồ ${letter}`,
+        branches: [{ id: `branch-${Date.now()}-1`, bulbs: 1 }],
+      };
+      return { ...s, svgType: 'circuit', motionVersion: 1, circuits: [...current, nextCircuit] };
+    });
+  };
+
+  const handleRenameCircuit = (circuitId: string, label: string) => {
+    updateSceneProperty((s) => {
+      if (s.type !== 'DIAGRAM_EXPLAINER') return s;
+      return {
+        ...s,
+        circuits: (s.circuits || []).map((c) => (c.id === circuitId ? { ...c, label } : c)),
+      };
+    });
+  };
+
+  const handleDeleteCircuit = (circuitId: string) => {
+    updateSceneProperty((s) => {
+      if (s.type !== 'DIAGRAM_EXPLAINER') return s;
+      const remaining = (s.circuits || []).filter((c) => c.id !== circuitId);
+      return {
+        ...s,
+        circuits: remaining.length > 0 ? remaining : undefined,
+      };
+    });
+  };
+
+  const handleAddBranch = (circuitId: string) => {
+    updateSceneProperty((s) => {
+      if (s.type !== 'DIAGRAM_EXPLAINER') return s;
+      return {
+        ...s,
+        circuits: (s.circuits || []).map((c) =>
+          c.id === circuitId
+            ? {
+                ...c,
+                branches: [...c.branches, { id: `branch-${Date.now()}-${c.branches.length + 1}`, bulbs: 1 }],
+              }
+            : c
+        ),
+      };
+    });
+  };
+
+  const handleDeleteBranch = (circuitId: string, branchIndex: number) => {
+    updateSceneProperty((s) => {
+      if (s.type !== 'DIAGRAM_EXPLAINER') return s;
+      return {
+        ...s,
+        circuits: (s.circuits || []).map((c) =>
+          c.id === circuitId && c.branches.length > 1
+            ? { ...c, branches: c.branches.filter((_, i) => i !== branchIndex) }
+            : c
+        ),
+      };
+    });
+  };
+
+  const handleChangeBranchBulbs = (circuitId: string, branchIndex: number, rawBulbs: number) => {
+    const bulbs = Number.isFinite(rawBulbs) ? Math.max(1, Math.min(6, Math.round(rawBulbs))) : 1;
+    updateSceneProperty((s) => {
+      if (s.type !== 'DIAGRAM_EXPLAINER') return s;
+      return {
+        ...s,
+        circuits: (s.circuits || []).map((c) =>
+          c.id === circuitId
+            ? {
+                ...c,
+                branches: c.branches.map((b, i) => (i === branchIndex ? { ...b, bulbs } : b)),
+              }
+            : c
+        ),
+      };
+    });
+  };
 
   return (
     <div className="p-3 bg-purple-50/70 border border-purple-200 rounded-xl space-y-2.5">
@@ -335,6 +421,118 @@ export const DiagramExplainerInspector: React.FC<{
           placeholder="Ví dụ: Cơ chế dao động con lắc đơn"
         />
       </div>
+
+      {activeSvgType === 'circuit' && (
+        <div className="space-y-2 pt-1 border-t border-purple-200/70">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-slate-700">
+              Sơ Đồ Mạch Điện Độc Lập ({circuits.length})
+            </span>
+            <button
+              type="button"
+              onClick={handleAddCircuit}
+              className="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs cursor-pointer"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Thêm sơ đồ</span>
+            </button>
+          </div>
+
+          {circuits.length === 0 ? (
+            <p className="text-[10px] text-slate-500 bg-white/80 border border-slate-200 rounded-lg p-2 leading-relaxed">
+              Đang dùng hình mặc định (1 nguồn, 1 bóng). Bấm <b>Thêm sơ đồ</b> để tạo một hoặc nhiều sơ đồ mạch độc lập mắc nối tiếp / song song.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {circuits.map((circuit, cIdx) => {
+                const circuitTitle = circuit.label || `Sơ đồ ${cIdx + 1}`;
+                return (
+                  <div
+                    key={circuit.id}
+                    data-circuit-editor={circuit.id}
+                    className="p-2.5 border border-indigo-200 rounded-lg bg-white space-y-2"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        aria-label={`Tên sơ đồ ${cIdx + 1}`}
+                        value={circuit.label}
+                        onChange={(e) => handleRenameCircuit(circuit.id, e.target.value)}
+                        className="flex-1 p-1 border border-slate-200 rounded text-xs font-bold text-slate-800"
+                        placeholder={`Sơ đồ ${String.fromCharCode(65 + (cIdx % 26))}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCircuit(circuit.id)}
+                        aria-label={`Xóa sơ đồ ${circuitTitle}`}
+                        title="Xóa sơ đồ này"
+                        className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-1.5 pl-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-semibold text-slate-600">
+                          Nhánh song song ({circuit.branches.length}):
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleAddBranch(circuit.id)}
+                          aria-label={`Thêm nhánh cho ${circuitTitle}`}
+                          className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Thêm nhánh</span>
+                        </button>
+                      </div>
+
+                      {circuit.branches.map((branch, bIdx) => (
+                        <div
+                          key={branch.id || bIdx}
+                          className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded px-2 py-1"
+                        >
+                          <span className="text-[10px] font-semibold text-slate-700">
+                            Nhánh {bIdx + 1}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <label className="flex items-center gap-1 text-[10px] text-slate-600">
+                              <span>Số bóng nối tiếp:</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={6}
+                                aria-label={`Số bóng nhánh ${bIdx + 1} của ${circuitTitle}`}
+                                value={branch.bulbs}
+                                onChange={(e) =>
+                                  handleChangeBranchBulbs(circuit.id, bIdx, Number(e.target.value))
+                                }
+                                className="w-12 p-0.5 text-center border border-slate-300 rounded text-xs font-bold bg-white"
+                              />
+                            </label>
+                            {circuit.branches.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBranch(circuit.id, bIdx)}
+                                aria-label={`Xóa nhánh ${bIdx + 1} của ${circuitTitle}`}
+                                title="Xóa nhánh này"
+                                className="p-0.5 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between">

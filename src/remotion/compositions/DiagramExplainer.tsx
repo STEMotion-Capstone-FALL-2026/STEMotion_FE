@@ -16,6 +16,7 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
   diagramTitle = 'Mô hình trực quan',
   labels,
   svgType,
+  circuits,
   customFontSize,
   cardScale,
   cardTheme = 'dark',
@@ -93,7 +94,12 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
             style={{ transform: `scale(${diagramScale})` }}
             className={`w-full h-80 ${getThemeClass()} rounded-2xl relative flex items-center justify-center p-6 shadow-2xl overflow-hidden`}
           >
-            <DiagramGraphic type={motionVersion === 1 ? svgType : 'pendulum'} frame={frame} fps={fps} />
+            <DiagramGraphic
+              type={motionVersion === 1 ? svgType : 'pendulum'}
+              circuits={motionVersion === 1 ? circuits : undefined}
+              frame={frame}
+              fps={fps}
+            />
           </div>
         </LegoBlock>
 

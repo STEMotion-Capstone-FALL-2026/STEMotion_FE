@@ -101,6 +101,19 @@ export interface MathFormulaProps extends SceneBase {
   }[];
 }
 
+export interface CircuitBranch {
+  id?: string;
+  /** Number of bulbs connected in series on this branch (>= 1). */
+  bulbs: number;
+}
+
+export interface CircuitDiagram {
+  id: string;
+  label: string;
+  /** Parallel branches sharing the same two terminals of this circuit's independent power source. */
+  branches: CircuitBranch[];
+}
+
 export interface DiagramExplainerProps extends SceneBase {
   type: 'DIAGRAM_EXPLAINER';
   diagramTitle: string;
@@ -111,6 +124,8 @@ export interface DiagramExplainerProps extends SceneBase {
     yPercent: number;
   }[];
   svgType?: 'pendulum' | 'atom' | 'circuit' | 'cell';
+  /** Optional independent circuit diagrams rendered side-by-side when svgType === 'circuit'. */
+  circuits?: CircuitDiagram[];
 }
 
 export interface DataChartProps extends SceneBase {
