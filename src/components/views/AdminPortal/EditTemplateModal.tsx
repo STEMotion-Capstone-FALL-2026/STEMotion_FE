@@ -1,6 +1,7 @@
 import React from 'react';
 import { Edit3, X } from 'lucide-react';
 import { SCENE_TYPE_OPTIONS } from './adminConstants';
+import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import type { AdminPortalState } from './useAdminPortal';
 import { TemplateConfigEditor } from './TemplateConfigEditor';
 import { parseTemplateSlots, validateTemplateDraft } from '../../../lib/templateCatalog';
@@ -53,11 +54,11 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
                 onChange={(e) => setEditingTemplate({ ...editingTemplate, category: e.target.value })}
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
               >
-                <option value="Physics">Vật Lý (Science)</option>
-                <option value="Chemistry">Hóa Học (Science)</option>
-                <option value="Biology">Sinh Học (Science)</option>
-                <option value="ComputerScience">Tin Học (Technology)</option>
-                <option value="Math">Toán Học (Mathematics)</option>
+                <option value="Physics">Vật lí</option>
+                <option value="Chemistry">Hóa học</option>
+                <option value="Biology">Sinh học</option>
+                <option value="ComputerScience">Tin học</option>
+                <option value="Math">Toán học</option>
               </select>
             </div>
 
@@ -136,7 +137,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
                       }}
                       className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
-                    <span>{subj}</span>
+                    <span>{formatSubjectByGrade(subj)}</span>
                   </label>
                 );
               })}

@@ -1,4 +1,5 @@
 import { CommentCard } from './CommentCard';
+import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import React from 'react';
 import {
   Columns2,
@@ -1198,7 +1199,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-slate-900 text-sm">{item.title}</span>
                           <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                            {item.subject}
+                            {formatSubjectByGrade(item.subject, item.gradeLevel)}
                           </span>
                           {item.videoStatus === 'IN_QA' ? (
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-700">

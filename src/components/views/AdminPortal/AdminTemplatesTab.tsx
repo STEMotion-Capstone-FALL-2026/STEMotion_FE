@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { TablePagination } from './TablePagination';
 import { SUBJECT_LABELS, SCENE_TYPE_OPTIONS } from './adminConstants';
+import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import type { AdminPortalState } from './useAdminPortal';
 import { EditTemplateModal } from './EditTemplateModal';
 import { TemplateConfigEditor } from './TemplateConfigEditor';
@@ -187,11 +188,11 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                 }
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
               >
-                <option value="Physics">Vật Lý (Science)</option>
-                <option value="Chemistry">Hóa Học (Science)</option>
-                <option value="Biology">Sinh Học (Science)</option>
-                <option value="ComputerScience">Tin Học (Technology)</option>
-                <option value="Math">Toán Học (Mathematics)</option>
+                <option value="Physics">Vật lí</option>
+                <option value="Chemistry">Hóa học</option>
+                <option value="Biology">Sinh học</option>
+                <option value="ComputerScience">Tin học</option>
+                <option value="Math">Toán học</option>
               </select>
             </div>
             <div>
@@ -280,7 +281,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                         }}
                         className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                       />
-                      <span>{subj}</span>
+                      <span>{formatSubjectByGrade(subj)}</span>
                     </label>
                   );
                 })}
@@ -436,8 +437,8 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                                   </span>
                                 )}
                                 {tpl.recommendedSubjects && tpl.recommendedSubjects.length > 0 && (
-                                  <span className="px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 text-[10px] font-mono border border-blue-200">
-                                    Môn: {tpl.recommendedSubjects.join(', ')}
+                                  <span className="px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 text-[10px] font-medium border border-blue-200">
+                                    Môn: {tpl.recommendedSubjects.map((s) => formatSubjectByGrade(s)).join(', ')}
                                   </span>
                                 )}
                               </div>

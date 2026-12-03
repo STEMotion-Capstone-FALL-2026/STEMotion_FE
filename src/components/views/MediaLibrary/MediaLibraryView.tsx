@@ -228,7 +228,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
           <label>Môn trong hồ sơ
             <input aria-label="Môn trong hồ sơ" list="library-subject-options" placeholder="Chọn hoặc nhập (VD: Physics)" value={query.subjectId || ''} maxLength={128} onChange={e=>changeFilter('subjectId',e.target.value)}/>
             <datalist id="library-subject-options">
-              {SUBJECT_SUGGESTIONS.map((s) => <option key={s} value={s} />)}
+              {SUBJECT_SUGGESTIONS.map((s) => <option key={s} value={s}>{formatSubjectByGrade(s)}</option>)}
             </datalist>
           </label>
           <label>Yêu cầu cần đạt

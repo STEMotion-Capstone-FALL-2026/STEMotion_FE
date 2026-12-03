@@ -26,14 +26,14 @@ const GRADE_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 const SUBJECT_KEY_OPTIONS = [
-  { value: 'Math', label: 'Toán học (Math)' },
+  { value: 'Math', label: 'Toán học' },
   { value: 'NatureAndSociety', label: 'Tự nhiên & Xã hội (Lớp 1–3)' },
   { value: 'Science', label: 'Khoa học (Lớp 4–5 / KHTN)' },
-  { value: 'Physics', label: 'Vật lí (Physics)' },
-  { value: 'Chemistry', label: 'Hóa học (Chemistry)' },
-  { value: 'Biology', label: 'Sinh học (Biology)' },
-  { value: 'ComputerScience', label: 'Tin học (ComputerScience)' },
-  { value: 'Technology', label: 'Công nghệ (Technology)' },
+  { value: 'Physics', label: 'Vật lí' },
+  { value: 'Chemistry', label: 'Hóa học' },
+  { value: 'Biology', label: 'Sinh học' },
+  { value: 'ComputerScience', label: 'Tin học' },
+  { value: 'Technology', label: 'Công nghệ' },
 ];
 
 function slugifyKey(raw: string): string {

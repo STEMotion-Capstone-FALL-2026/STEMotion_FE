@@ -1,4 +1,5 @@
 import type { ComposedBlock, ComposedProps, SceneData } from '../../types/stem';
+import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 import { computeIllustratedIconDefaultRect } from './catalog';
 
 /**
@@ -80,7 +81,7 @@ export function decomposeSceneToComposed(scene: SceneData): ComposedProps {
           id: 'hero_subtitle',
           kind: 'text',
           slot: 'bottom',
-          text: scene.subtitle || `${scene.subject || 'STEM'} • ${scene.gradeLevel || 'Studio'}`,
+          text: scene.subtitle || `${scene.subject ? formatSubjectByGrade(scene.subject, scene.gradeLevel) : 'STEM'} • ${scene.gradeLevel || 'Studio'}`,
           motion: 'rise',
           ...applyOffset('subtitle', { x: 260, y: 610, w: 1400, h: 180 }),
         },
