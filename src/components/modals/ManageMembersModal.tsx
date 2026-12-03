@@ -62,7 +62,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   const loadRequest = useRef(0);
 
   const canAdmin = Boolean(isAdmin);
-  const canManageRoles = Boolean(isCurrentUserAdminOrLeader);
+  void isCurrentUserAdminOrLeader;
 
   // Add Member Form state (Admin only)
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -80,7 +80,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
           let list: WorkspaceItemSummary[] = [];
           try {
-            const rawList = canManageRoles
+            const rawList = canAdmin
               ? await workspaceService.getAllWorkspaces()
               : await workspaceService.getMyWorkspaces(true);
             list = (rawList || []).map((w) => ({ id: w.id, name: w.name, department: w.department }));
@@ -113,7 +113,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         }
       })();
     }
-  }, [isOpen, canManageRoles, workspaceId, workspaces]);
+  }, [isOpen, canAdmin, workspaceId, workspaces]);
 
   useEffect(() => {
     if (workspaceId) {
@@ -236,7 +236,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   });
 
   const handleUpdateRole = actions.wrap(async (member: WorkspaceMemberDto, newRole: string) => {
-    if (!activeWorkspaceId) return;
+    if (!activeWorkspaceId || !canAdmin) return;
     setActionBusy(true);
     setError(null);
     setSuccessMsg(null);
@@ -364,7 +364,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-2">
                 <h3 className="font-extrabold text-sm text-slate-900 shrink-0">
-                  {canAdmin ? 'Quản Lý Thành Viên (Admin):' : canManageRoles ? 'Phân Công Vai Trò (Leader):' : 'Thành Viên Nhóm:'}
+                  {canAdmin ? 'Quản Lý Thành Viên (Admin):' : 'Thành Viên Nhóm:'}
                 </h3>
                 {workspaceList.length > 0 ? (
                   <div className="relative inline-flex items-center">
@@ -403,9 +403,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               <p className="text-[11px] text-slate-500 mt-0.5">
                 {canAdmin
                   ? 'Quản lý thành viên, bổ nhiệm Trưởng nhóm, phân công vai trò và trạng thái hoạt động.'
-                  : canManageRoles
-                  ? 'Trưởng nhóm có quyền phân công vai trò (Writer, Reviewer, Producer) cho các thành viên trong tổ.'
-                  : 'Danh sách các thành viên cùng tham gia trong không gian làm việc này.'}
+                  : 'Danh sách các thành viên cùng tham gia trong không gian làm việc này. Chỉ Quản trị viên (Admin) mới có quyền thay đổi vai trò.'}
               </p>
             </div>
           </div>
@@ -584,9 +582,9 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
                 {/* Member Controls */}
                 <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
-                  {canManageRoles ? (
+                  {canAdmin ? (
                     <>
-                      {/* Role selector - both Leader and Admin can change role */}
+                      {/* Role selector - Administrator only */}
                       <select
                         aria-label={`Vai trò của ${m.name}`}
                         value={m.role.toUpperCase()}
@@ -599,9 +597,8 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                         <option value="PRODUCER">Producer</option>
                       </select>
 
-                      {/* Administrator-only controls: Toggle Leader, Toggle Status, Remove Member */}
-                      {canAdmin && (
-                        <>
+                      {/* Administrator-only controls: Single-leader transfer, Toggle Status, Remove Member */}
+                      <>
                           {/* Single-leader control */}
                           {(() => {
                             const isSoleActiveLeader = m.isLeader && soleActiveLeaderId === m.id;
@@ -692,11 +689,16 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                             </button>
                           )}
                         </>
-                      )}
                     </>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-700 font-medium border border-blue-200">
-                      {m.role}
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-700 font-semibold border border-blue-200">
+                      {m.role.toUpperCase() === 'WRITER'
+                        ? 'Writer'
+                        : m.role.toUpperCase() === 'REVIEWER'
+                        ? 'Reviewer'
+                        : m.role.toUpperCase() === 'PRODUCER'
+                        ? 'Producer'
+                        : m.role}
                     </span>
                   )}
                 </div>
