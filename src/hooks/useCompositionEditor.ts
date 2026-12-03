@@ -386,14 +386,17 @@ export function useCompositionEditor({
     return true;
   };
 
-  const handleAddNewScene = async (type: SceneData['type'] = 'MATH_FORMULA') => {
+  const handleAddNewScene = async (
+    typeOrTemplate: SceneData['type'] | import('../lib/templateCatalog').ResolvedTemplateItem = 'MATH_FORMULA'
+  ) => {
     if (!canEditScript()) return;
     try {
-      const { updatedScript, newScene } = await scriptService.addScene(script, type);
+      const { updatedScript, newScene } = await scriptService.addScene(script, typeOrTemplate);
       if (activeProjectIdRef.current !== script.id) return;
       setScript(updatedScript);
       setActiveSceneId(newScene.id);
-      showToast(`Đã thêm Scene mới (${type}) vào kịch bản!`);
+      const label = typeof typeOrTemplate === 'string' ? typeOrTemplate : typeOrTemplate.name;
+      showToast(`Đã thêm cảnh mới (${label}) vào kịch bản!`);
     } catch (err) {
       if (activeProjectIdRef.current !== script.id) return;
       showToast((err as any)?.message || 'Không thêm được phân cảnh.', 'warn');

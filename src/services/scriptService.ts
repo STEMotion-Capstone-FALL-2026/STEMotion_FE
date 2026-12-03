@@ -1,4 +1,5 @@
 import { createScene } from '../lib/createScene';
+import { buildSceneFromTemplate, type ResolvedTemplateItem } from '../lib/templateCatalog';
 import type { GroundedAiResult, GroundedAiTarget } from '../types/stem';
 /**
  * STEMotion Front-End - Script & Scene Service
@@ -141,9 +142,12 @@ const res = await apiClient.post<any>('/ai/script/action', {
 
   async addScene(
     currentScript: STEMScript,
-    type: SceneType = 'MATH_FORMULA'
+    typeOrTemplate: SceneType | ResolvedTemplateItem = 'MATH_FORMULA'
   ): Promise<{ updatedScript: STEMScript; newScene: SceneData }> {
-    const newScene = createScene(currentScript, type);
+    const newScene =
+      typeof typeOrTemplate === 'string'
+        ? createScene(currentScript, typeOrTemplate)
+        : buildSceneFromTemplate(currentScript, typeOrTemplate);
     const updatedScenes = [...currentScript.scenes, newScene];
     const totalDurationSeconds = Math.round(
       updatedScenes.reduce((sum, s) => sum + (s.durationInFrames || 150), 0) / 30

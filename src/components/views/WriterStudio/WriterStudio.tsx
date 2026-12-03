@@ -28,7 +28,6 @@ import {
   Loader2,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
-import { STEM_TEMPLATES_CATALOG } from '../../../constants/templatesCatalog';
 import { AppView, projectService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
 import { renderLatexToString } from '../../../utils/latex';
@@ -426,52 +425,16 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             })}
           </div>
 
-          {/* Nút Thêm Cảnh Mới Nhanh */}
+          {/* Nút Thêm Cảnh Mới từ Kho Template do Admin quản lý */}
           <fieldset disabled={!canEdit} className="pt-3 border-t border-slate-100 space-y-1.5">
             <button
+              type="button"
               onClick={onOpenTemplateCatalog}
-              className="w-full py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[11px]"
+              className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[11px] cursor-pointer"
             >
               <Library className="w-3.5 h-3.5 text-brand-600" />
-              <span>+ Kho Template STEM ({STEM_TEMPLATES_CATALOG.length})</span>
+              <span>+ Kho Template STEM</span>
             </button>
-            <div className="flex gap-1">
-              <button
-                onClick={() => handleAddNewScene('MATH_FORMULA')}
-                className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-slate-700 text-center"
-                title="Thêm công thức Toán"
-              >
-                + Toán
-              </button>
-              <button
-                onClick={() => handleAddNewScene('CHEMICAL_REACTION')}
-                className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-rose-700 text-center"
-                title="Thêm phản ứng Hóa"
-              >
-                + Hóa
-              </button>
-              <button
-                onClick={() => handleAddNewScene('COMPARISON_SPLIT')}
-                className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-amber-700 text-center"
-                title="Thêm so sánh"
-              >
-                + So sánh
-              </button>
-              <button
-                onClick={() => handleAddNewScene('COMPOSED')}
-                className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-fuchsia-700 text-center"
-                title="Thêm cảnh tự do, lắp ghép từ các khối"
-              >
-                + Tự do
-              </button>
-              <button
-                onClick={() => handleAddNewScene('PROCESS_TIMELINE')}
-                className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-emerald-700 text-center"
-                title="Thêm chu trình"
-              >
-                + Chu trình
-              </button>
-            </div>
           </fieldset>
         </aside>
 

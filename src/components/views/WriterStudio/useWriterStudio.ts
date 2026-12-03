@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { getContextualTemplateSuggestion } from './suggestTemplate';
+import { useActiveTemplates } from '../../../hooks/useActiveTemplates';
+import { applyTemplateToExistingScene } from '../../../lib/templateCatalog';
 import { countNarrationWords, estimateNarrationSeconds } from '../../../utils/narration';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useEditLease } from '../../../hooks/useEditLease';
@@ -264,8 +266,26 @@ export function useWriterStudio({
   };
 
   const handleApplySuggestedTemplate = (
-    suggestion: NonNullable<ReturnType<typeof getContextualTemplateSuggestion>>
+    suggestion: NonNullable<ReturnType<typeof getContextualTemplateSuggestion>> & {
+      activeTemplate?: import('../../../lib/templateCatalog').ResolvedTemplateItem;
+    }
   ) => {
+    if (suggestion.activeTemplate) {
+      const tpl = suggestion.activeTemplate;
+      updateSceneProperty((scene: SceneData) => {
+        const applied = applyTemplateToExistingScene(scene, tpl);
+        return {
+          ...applied,
+          ...suggestion.defaultProps,
+          ...tpl.defaultProps,
+          id: scene.id,
+          type: tpl.sceneType,
+          narration: scene.narration || applied.narration,
+        } as SceneData;
+      });
+      showToast(`✨ Đã đổi phân cảnh sang mẫu [${tpl.name}] theo cấu hình đang bật!`, 'success');
+      return;
+    }
     updateSceneProperty(({ visualPlan, ...scene }: SceneData) => ({
       ...scene,
       type: suggestion.type,
@@ -339,14 +359,27 @@ export function useWriterStudio({
   const recommendedSec = estimateNarrationSeconds(wordsCount, 4);
   const isPacingTight = wordsCount > 0 && Number(currentSceneSec) < Number(estimatedReadSec) + 0.5;
 
-  const suggestedTemplate = selectedScene
-    ? getContextualTemplateSuggestion(selectedScene.narration || '', selectedScene.type)
-    : null;
   const statusAllowsEdit =
     ['DRAFT', 'CHANGE_REQUESTED'].includes(script.scriptStatus) &&
     !['IN_QA', 'APPROVED', 'PUBLISHED'].includes(script.videoStatus || '');
   const lease = useEditLease(script.id, 'script-draft', statusAllowsEdit && Boolean(script.id));
   const canEdit = statusAllowsEdit && lease.canEdit;
+  const { templates: activeCatalogTemplates } = useActiveTemplates(canEdit);
+
+  const rawSuggestedTemplate = selectedScene
+    ? getContextualTemplateSuggestion(selectedScene.narration || '', selectedScene.type)
+    : null;
+  const matchedActiveTemplate = rawSuggestedTemplate
+    ? activeCatalogTemplates.find((tpl) => tpl.sceneType === rawSuggestedTemplate.type) ?? null
+    : null;
+  const suggestedTemplate =
+    rawSuggestedTemplate && matchedActiveTemplate
+      ? {
+          ...rawSuggestedTemplate,
+          title: matchedActiveTemplate.name,
+          activeTemplate: matchedActiveTemplate,
+        }
+      : null;
 
   return {
     activeStudioTab,

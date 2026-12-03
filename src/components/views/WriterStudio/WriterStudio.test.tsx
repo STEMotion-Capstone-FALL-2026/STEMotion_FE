@@ -84,7 +84,19 @@ it('P4 keeps untouched OFF legacy submission without creating or validating a mi
   expect(create).not.toHaveBeenCalled();expect(validate).not.toHaveBeenCalled();
 });
 
+import { adminService } from '../../../services/adminService';
+
 it('applies the timeline template to a planned scene with fields the renderer can read', async () => {
+  vi.spyOn(adminService, 'getAdminTemplates').mockResolvedValue([
+    {
+      id: 'tpl-timeline-1',
+      name: 'PROCESS_TIMELINE — Quy trình',
+      category: 'Biology',
+      previewUrl: 'PROCESS_TIMELINE',
+      propsSchema: '{"sceneType":"PROCESS_TIMELINE","fields":["stages"]}',
+      isActive: true,
+    },
+  ]);
   const input = props();
   const selected = { ...input.selectedScene, narration: 'Các giai đoạn của quy trình', visualPlan: { template_id: 'cosmic_zoom' } } as typeof input.selectedScene;
   input.selectedScene = selected;

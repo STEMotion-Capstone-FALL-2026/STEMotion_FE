@@ -65,7 +65,9 @@ interface SessionModalsProps {
     targetDurationSec?: number,
     approach?: string
   ) => Promise<void>;
-  onAddNewScene: (type: SceneData['type']) => Promise<void>;
+  onAddNewScene: (
+    typeOrTemplate: SceneData['type'] | import('../../lib/templateCatalog').ResolvedTemplateItem
+  ) => Promise<void>;
   onOpenProject: (projectId: string) => Promise<void>;
   onRefreshProjectsList: () => Promise<void>;
   onBootstrapFromApi: () => Promise<void>;
@@ -245,8 +247,8 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
       <TemplateCatalogModal
         isOpen={isSwapAssetModalOpen}
         onClose={() => setIsSwapAssetModalOpen(false)}
-        onSelectTemplate={(type) => {
-          void onAddNewScene(type);
+        onSelectTemplate={(template) => {
+          void onAddNewScene(template);
         }}
       />
 

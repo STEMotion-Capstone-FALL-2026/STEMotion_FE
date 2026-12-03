@@ -12,7 +12,6 @@ import {
   Lock,
 } from 'lucide-react';
 import { SceneData } from '../../../types/stem';
-import { STEM_TEMPLATES_CATALOG } from '../../../constants/templatesCatalog';
 
 interface SceneListColumnProps {
   scenes: SceneData[];
@@ -89,7 +88,8 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
         </div>
         {!disabled && (
           <button
-            onClick={() => onAddNewScene('MATH_FORMULA')}
+            type="button"
+            onClick={onOpenTemplateCatalog}
             className="text-brand-600 hover:text-brand-700 font-bold flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3 h-3" /> Thêm Cảnh
@@ -321,42 +321,13 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
 
       <div className="pt-3 border-t border-slate-100 space-y-1.5 shrink-0">
         <button
+          type="button"
           onClick={onOpenTemplateCatalog}
-          className="w-full py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[11px]"
+          className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[11px] cursor-pointer"
         >
           <Library className="w-3.5 h-3.5 text-brand-600" />
-          <span>+ Kho Template STEM ({STEM_TEMPLATES_CATALOG.length})</span>
+          <span>+ Kho Template STEM</span>
         </button>
-        <div className="flex gap-1">
-          <button
-            onClick={() => onAddNewScene('MATH_FORMULA')}
-            className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-slate-700 text-center"
-            title="Thêm công thức Toán KaTeX"
-          >
-            + Toán
-          </button>
-          <button
-            onClick={() => onAddNewScene('CHEMICAL_REACTION')}
-            className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-rose-700 text-center"
-            title="Thêm phản ứng Hóa học"
-          >
-            + Hóa
-          </button>
-          <button
-            onClick={() => onAddNewScene('COMPARISON_SPLIT')}
-            className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-amber-700 text-center"
-            title="Thêm so sánh đối chiếu"
-          >
-            + So sánh
-          </button>
-          <button
-            onClick={() => onAddNewScene('PROCESS_TIMELINE')}
-            className="flex-1 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-[10px] font-semibold text-emerald-700 text-center"
-            title="Thêm chu trình tiến trình"
-          >
-            + Chu trình
-          </button>
-        </div>
       </div>
     </aside>
   );

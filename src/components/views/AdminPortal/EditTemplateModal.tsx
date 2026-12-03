@@ -2,14 +2,25 @@ import React from 'react';
 import { Edit3, X } from 'lucide-react';
 import { SCENE_TYPE_OPTIONS } from './adminConstants';
 import type { AdminPortalState } from './useAdminPortal';
+import { TemplateConfigEditor } from './TemplateConfigEditor';
+import { parseTemplateSlots, validateTemplateDraft } from '../../../lib/templateCatalog';
 
 export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ portal }) => {
   const { editingTemplate, setEditingTemplate, editDialog, handleUpdateTemplateSubmit } = portal;
   if (!editingTemplate) return null;
 
+  const parsedSlots = parseTemplateSlots(editingTemplate.slots);
+  const validation = validateTemplateDraft({
+    name: editingTemplate.name,
+    previewUrl: editingTemplate.previewUrl || '',
+    propsSchema: editingTemplate.propsSchema,
+    defaultProps: parsedSlots.defaultProps,
+    description: parsedSlots.description,
+  });
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div ref={editDialog} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div ref={editDialog} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2">
             <Edit3 className="w-4 h-4 text-indigo-600" />
@@ -132,17 +143,33 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
             </div>
           </div>
 
+          <TemplateConfigEditor
+            name={editingTemplate.name}
+            category={editingTemplate.category}
+            sceneType={editingTemplate.previewUrl || ''}
+            defaultVisualTheme={editingTemplate.defaultVisualTheme}
+            propsSchema={editingTemplate.propsSchema || ''}
+            slots={editingTemplate.slots}
+            onChangeSlots={(slots) => setEditingTemplate({ ...editingTemplate, slots })}
+            validationErrors={validation.errors}
+          />
+
+          <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+            Thay đổi tên, cấu hình hoặc trạng thái bật/tắt chỉ áp dụng cho các cảnh tạo mới sau này. Các dự án và phân cảnh đã lưu trước đó vẫn giữ nguyên cấu hình của chúng.
+          </p>
+
           <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setEditingTemplate(null)}
-              className="px-4 py-2 border border-slate-300 text-slate-600 font-bold rounded-xl"
+              className="px-4 py-2 border border-slate-300 text-slate-600 font-bold rounded-xl cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-indigo-600 text-white font-bold rounded-xl shadow-xs"
+              disabled={!validation.valid}
+              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               Lưu Thay Đổi
             </button>

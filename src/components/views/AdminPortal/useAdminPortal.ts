@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
+import { parseTemplateSlots, validateTemplateDraft } from '../../../lib/templateCatalog';
 import { workspaceService, WorkspaceMemberDto, WorkspaceSummary } from '../../../services/workspaceService';
 import {
   adminService,
@@ -64,6 +65,7 @@ export function useAdminPortal() {
     category: string;
     previewUrl: string;
     propsSchema: string;
+    slots: string;
     isActive: boolean;
     recommendedSubjects: string[];
     defaultVisualTheme: string;
@@ -72,6 +74,7 @@ export function useAdminPortal() {
     category: 'Physics',
     previewUrl: 'ILLUSTRATED_EXPLAINER',
     propsSchema: '{"sceneType":"ILLUSTRATED_EXPLAINER","stemPillar":"Science"}',
+    slots: '',
     isActive: true,
     recommendedSubjects: [],
     defaultVisualTheme: '',
@@ -419,7 +422,10 @@ export function useAdminPortal() {
         category: tpl.category,
         propsSchema: tpl.propsSchema,
         previewUrl: tpl.previewUrl,
+        slots: tpl.slots ?? undefined,
         isActive: !tpl.isActive,
+        recommendedSubjects: tpl.recommendedSubjects,
+        defaultVisualTheme: tpl.defaultVisualTheme ?? undefined,
       });
       setTemplates((prev) => prev.map((t) => (t.id === tpl.id ? updated : t)));
       notify(`Đã ${updated.isActive ? 'bật' : 'tắt'} mẫu hoạt họa "${tpl.name}"`);
@@ -430,10 +436,22 @@ export function useAdminPortal() {
 
   const handleCreateTemplate = actions.wrap(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTemplate.name.trim()) return;
+    const parsedSlots = parseTemplateSlots(newTemplate.slots);
+    const check = validateTemplateDraft({
+      name: newTemplate.name,
+      previewUrl: newTemplate.previewUrl,
+      propsSchema: newTemplate.propsSchema,
+      defaultProps: parsedSlots.defaultProps,
+      description: parsedSlots.description,
+    });
+    if (!check.valid) {
+      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.');
+      return;
+    }
     try {
       const created = await adminService.createTemplate({
         ...newTemplate,
+        slots: newTemplate.slots.trim() ? newTemplate.slots : undefined,
         defaultVisualTheme: newTemplate.defaultVisualTheme || undefined,
       });
       setTemplates((prev) => [created, ...prev]);
@@ -442,6 +460,7 @@ export function useAdminPortal() {
         category: 'Physics',
         previewUrl: 'ILLUSTRATED_EXPLAINER',
         propsSchema: '{"sceneType":"ILLUSTRATED_EXPLAINER","stemPillar":"Science"}',
+        slots: '',
         isActive: true,
         recommendedSubjects: [],
         defaultVisualTheme: '',
@@ -455,13 +474,26 @@ export function useAdminPortal() {
 
   const handleUpdateTemplateSubmit = actions.wrap(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingTemplate || !editingTemplate.name.trim()) return;
+    if (!editingTemplate) return;
+    const parsedSlots = parseTemplateSlots(editingTemplate.slots);
+    const check = validateTemplateDraft({
+      name: editingTemplate.name,
+      previewUrl: editingTemplate.previewUrl || '',
+      propsSchema: editingTemplate.propsSchema,
+      defaultProps: parsedSlots.defaultProps,
+      description: parsedSlots.description,
+    });
+    if (!check.valid) {
+      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.');
+      return;
+    }
     try {
       const updated = await adminService.updateTemplate(editingTemplate.id, {
         name: editingTemplate.name,
         category: editingTemplate.category,
         propsSchema: editingTemplate.propsSchema,
         previewUrl: editingTemplate.previewUrl,
+        slots: editingTemplate.slots && editingTemplate.slots.trim() ? editingTemplate.slots : undefined,
         isActive: editingTemplate.isActive,
         recommendedSubjects: editingTemplate.recommendedSubjects || [],
         defaultVisualTheme: editingTemplate.defaultVisualTheme || '',

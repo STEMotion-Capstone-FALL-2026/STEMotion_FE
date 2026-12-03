@@ -15,6 +15,8 @@ import { TablePagination } from './TablePagination';
 import { SUBJECT_LABELS, SCENE_TYPE_OPTIONS } from './adminConstants';
 import type { AdminPortalState } from './useAdminPortal';
 import { EditTemplateModal } from './EditTemplateModal';
+import { TemplateConfigEditor } from './TemplateConfigEditor';
+import { parseTemplateSlots, validateTemplateDraft } from '../../../lib/templateCatalog';
 
 export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ portal }) => {
   const {
@@ -284,6 +286,27 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                 })}
               </div>
             </div>
+            <div className="md:col-span-4">
+              <TemplateConfigEditor
+                name={newTemplate.name}
+                category={newTemplate.category}
+                sceneType={newTemplate.previewUrl}
+                defaultVisualTheme={newTemplate.defaultVisualTheme}
+                propsSchema={newTemplate.propsSchema}
+                slots={newTemplate.slots}
+                onChangeSlots={(slots) => setNewTemplate({ ...newTemplate, slots })}
+                validationErrors={(() => {
+                  const parsed = parseTemplateSlots(newTemplate.slots);
+                  return validateTemplateDraft({
+                    name: newTemplate.name || 'Mẫu mới',
+                    previewUrl: newTemplate.previewUrl,
+                    propsSchema: newTemplate.propsSchema,
+                    defaultProps: parsed.defaultProps,
+                    description: parsed.description,
+                  }).errors;
+                })()}
+              />
+            </div>
             <div className="flex items-end justify-end gap-2 md:col-span-4">
               <button
                 type="button"
@@ -294,7 +317,17 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold"
+                disabled={(() => {
+                  const parsed = parseTemplateSlots(newTemplate.slots);
+                  return !validateTemplateDraft({
+                    name: newTemplate.name,
+                    previewUrl: newTemplate.previewUrl,
+                    propsSchema: newTemplate.propsSchema,
+                    defaultProps: parsed.defaultProps,
+                    description: parsed.description,
+                  }).valid;
+                })()}
+                className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 Lưu Template
               </button>
