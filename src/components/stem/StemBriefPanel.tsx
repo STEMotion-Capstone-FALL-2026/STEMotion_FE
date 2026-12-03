@@ -32,6 +32,7 @@ import { sceneSaveQueue } from '../../services/sceneSaveQueue';
 import { emptyStemBrief, stemMutationKey, stemError } from '../../services/stemClient';
 import { StemWorkspaceSettings } from './StemWorkspaceSettings';
 import { StemErrorNotice } from './StemErrorNotice';
+import { UNKNOWN_LABEL, fieldLabel, findingMessage, severityLabel } from './stemLabels';
 import { StemLearningFields, StemCatalogFields } from './StemLearningFields';
 
 export interface StemBriefPanelProps {
@@ -466,11 +467,11 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             {/* Validation Findings Box */}
             <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200">
               <h3 className="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-indigo-600" /> Cảnh báo quy tắc (Findings)
+                <ShieldAlert className="w-3.5 h-3.5 text-indigo-600" /> Kết quả kiểm tra hồ sơ
               </h3>
               {findings.length === 0 ? (
                 <p className="text-[11px] text-emerald-600 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Chưa có finding trả về; không đồng nghĩa đã thẩm định.
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Chưa phát hiện thiếu sót; điều này chưa có nghĩa là đã được thẩm định.
                 </p>
               ) : (
                 <ul className="space-y-1.5">
@@ -485,8 +486,10 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     >
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                       <div>
-                        <span className="font-semibold">[{f.ruleId}]</span> {f.message}
-                        {f.field && <span className="text-[10px] text-slate-500 block">Vị trí: {f.field}</span>}
+                        <span className="font-semibold">{severityLabel(f.severity)}:</span> {findingMessage(f)}
+                        {fieldLabel(f.field) !== UNKNOWN_LABEL && (
+                          <span className="text-[10px] text-slate-500 block">Ở mục: {fieldLabel(f.field)}</span>
+                        )}
                       </div>
                     </li>
                   ))}
@@ -643,12 +646,12 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             {/* Findings cảnh báo chung */}
             {findings.filter(f => f.ruleId === 'TECH-LESSON-ORDER').map((f, i) => (
               <div key={i} role="alert" className="p-2 bg-rose-50 border border-rose-300 text-rose-800 rounded font-semibold text-xs">
-                [LỖI THỨ TỰ] {f.message}
+                Lỗi thứ tự: {findingMessage(f)}
               </div>
             ))}
             {findings.filter(f => f.ruleId === 'TECH-LESSON-STEPS').map((f, i) => (
               <div key={i} role="status" className="p-2 bg-amber-50 border border-amber-300 text-amber-800 rounded text-xs">
-                [CẢNH BÁO TIẾN TRÌNH] {f.message}
+                Cảnh báo tiến trình: {findingMessage(f)}
               </div>
             ))}
 
@@ -692,12 +695,12 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     {/* Lỗi cụ thể từng ô */}
                     {openingErr && (
                       <p role="alert" className="text-rose-600 font-bold text-[10px] mt-1">
-                        [TECH-LESSON-OPENING] {openingErr.message}
+                        {findingMessage(openingErr)}
                       </p>
                     )}
                     {closingErr && (
                       <p role="alert" className="text-rose-600 font-bold text-[10px] mt-1">
-                        [TECH-LESSON-CLOSING] {closingErr.message}
+                        {findingMessage(closingErr)}
                       </p>
                     )}
 

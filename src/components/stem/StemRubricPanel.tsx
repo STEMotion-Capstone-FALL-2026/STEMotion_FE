@@ -19,7 +19,8 @@ import {
   CatalogVersionEntry,
 } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
-import { stemMutationKey } from '../../services/stemClient';
+import { stemMutationKey, stemError as readStemError } from '../../services/stemClient';
+import { stemErrorTitle } from './stemLabels';
 import { StemErrorNotice } from './StemErrorNotice';
 import { useDialog } from '../../hooks/useDialog';
 
@@ -301,7 +302,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         criteria:initialCriteria,
         idempotencyKey:stemMutationKey()
       });
-    }).catch(err=>{if(current){setApiError(err);setStemError(err.message);setLoadingStem(false);}});
+    }).catch(err=>{if(current){setApiError(err);setStemError(stemErrorTitle(readStemError(err)));setLoadingStem(false);}});
     return()=>{current=false;};
   },[isOpen,scriptId,versionId,scriptRevision,phase,compositionRevision,isReviewerActive,reload,refreshKey]);
 
