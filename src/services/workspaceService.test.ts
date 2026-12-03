@@ -60,7 +60,7 @@ describe('workspaceService', () => {
 
   it('resolves an Admin selection outside their own memberships', async () => {
     const all = vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
-      { id: 'B', name: 'B', membersCount: 0, activeProjects: 0 },
+      { id: 'B', name: 'B', membersCount: 0, activeProjects: 0, status: 'ACTIVE' },
     ]);
     const mine = vi.spyOn(workspaceService, 'getMyWorkspaces');
     workspaceService.setActiveWorkspaceId('B');
@@ -255,7 +255,7 @@ describe('workspaceService', () => {
     );
   });
 
-  it('updateMember patches member role, status and leader', async () => {
+  it('updateMember patches status and leader, never the role (BR-NEW-A)', async () => {
     const rawUpdated = {
       id: 'm-1',
       userId: 'u-1',
@@ -268,7 +268,7 @@ describe('workspaceService', () => {
     global.fetch = mockJson(200, rawUpdated) as typeof fetch;
 
     const updated = await workspaceService.updateMember('ws-1', 'm-1', {
-      role: 'REVIEWER',
+      status: 'active',
       isLeader: true,
     });
 
@@ -277,9 +277,26 @@ describe('workspaceService', () => {
       expect.stringContaining('/workspaces/ws-1/members/m-1'),
       expect.objectContaining({
         method: 'PATCH',
-        body: JSON.stringify({ role: 'REVIEWER', isLeader: true }),
+        body: JSON.stringify({ status: 'ACTIVE', isLeader: true }),
       })
     );
+  });
+
+  it('BR-NEW-D: a workspace is never deleted; its status is changed with a reason and read back', async () => {
+    expect((workspaceService as any).deleteWorkspace).toBeUndefined();
+    global.fetch = mockJson(200, {
+      id: 'ws-1', name: 'Tổ A', membersCount: 3, activeProjects: 1, status: 'ARCHIVED', statusReason: 'Giải thể',
+    }) as typeof fetch;
+
+    const updated = await workspaceService.updateWorkspaceStatus('ws-1', 'ARCHIVED', '  Giải thể  ');
+
+    expect(updated.status).toBe('ARCHIVED');
+    expect(updated.statusReason).toBe('Giải thể');
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/workspaces/ws-1/status'),
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ status: 'ARCHIVED', reason: 'Giải thể' }) })
+    );
+    expect(workspaceService._toWorkspaceSummary({ id: 'x', name: 'x' }).status).toBe('ACTIVE');
   });
 
   it('removeMember deletes member seat', async () => {

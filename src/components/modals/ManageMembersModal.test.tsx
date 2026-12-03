@@ -20,7 +20,7 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     const getCandidatesSpy = vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
     vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([]);
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
-      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, isLeader: true },
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, isLeader: true, status: 'ACTIVE' },
     ]);
 
     render(
@@ -42,8 +42,11 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     // Add member form must NOT be shown
     expect(screen.queryByText('Gán thành viên mới vào nhóm')).toBeNull();
 
-    // Role selector is available for leader
-    expect(screen.getByLabelText('Vai trò của User Writer')).toBeTruthy();
+    // BR-NEW-A: the role is shown locked, nobody can pick another one
+    const role = screen.getByLabelText('Vai trò của User Writer');
+    expect(role.tagName).not.toBe('SELECT');
+    expect(role.getAttribute('title')).toBe('Vai trò cố định từ lúc vào workspace');
+    expect(screen.queryAllByRole('combobox', { name: /Vai trò của/ })).toHaveLength(0);
 
     // Admin-only actions must be hidden
     expect(screen.queryByText('+ Làm Trưởng nhóm')).toBeNull();
@@ -59,7 +62,7 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
       { id: 'u4', fullName: 'Candidate User', email: 'cand@test.com' },
     ]);
     vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
-      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1 },
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, status: 'ACTIVE' },
     ]);
 
     render(
@@ -79,8 +82,8 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     // Add member form is visible
     expect(screen.getByText('Gán thành viên mới vào nhóm')).toBeTruthy();
 
-    // Admin controls are visible
-    expect(screen.getByLabelText('Vai trò của User Writer')).toBeTruthy();
+    // Admin controls are visible; the role stays a locked label even for the administrator
+    expect(screen.getByLabelText('Vai trò của User Writer').tagName).not.toBe('SELECT');
     expect(screen.getByText('Bỏ Trưởng nhóm')).toBeTruthy();
     expect(screen.getAllByText('Tắt').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Xóa thành viên User Writer')).toBeTruthy();
@@ -88,11 +91,12 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
 
   it('displays backend error message when member update violates role coverage (D10)', async () => {
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(mockMembers);
-    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
-      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, isLeader: true },
+    vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, status: 'ACTIVE' },
     ]);
     const errorMsg = 'This change would leave the workspace without an active [REVIEWER]; give that role to another member first';
-    vi.spyOn(workspaceService, 'updateMember').mockRejectedValue(new Error(errorMsg));
+    const updateSpy = vi.spyOn(workspaceService, 'updateMember').mockRejectedValue(new Error(errorMsg));
 
     render(
       <ManageMembersModal
@@ -100,16 +104,54 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
         onClose={vi.fn()}
         workspaceId="ws-1"
         workspaceName="Tổ Toán"
-        isAdmin={false}
+        isAdmin={true}
         isCurrentUserAdminOrLeader={true}
       />
     );
 
     await screen.findByText('User Reviewer');
-    const reviewerSelect = screen.getByLabelText('Vai trò của User Reviewer');
-    fireEvent.change(reviewerSelect, { target: { value: 'WRITER' } });
+    fireEvent.click(screen.getAllByText('Tắt')[1]);
 
     await screen.findByRole('alert');
     expect(screen.getByRole('alert').textContent).toContain(errorMsg);
+    expect(updateSpy).toHaveBeenCalledWith('ws-1', 'm2', { status: 'INACTIVE' });
+  });
+
+  it('BR-NEW-A: adding a member asks to confirm the role, which cannot change afterwards', async () => {
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(mockMembers);
+    vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([
+      { id: 'u4', fullName: 'Candidate User', email: 'cand@test.com' },
+    ]);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, status: 'ACTIVE' },
+    ]);
+    const addSpy = vi.spyOn(workspaceService, 'addMember').mockResolvedValue({} as any);
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+
+    render(
+      <ManageMembersModal
+        isOpen={true}
+        onClose={vi.fn()}
+        workspaceId="ws-1"
+        workspaceName="Tổ Toán"
+        isAdmin={true}
+        isCurrentUserAdminOrLeader={true}
+      />
+    );
+
+    await screen.findByText('Candidate User (cand@test.com)');
+    const form = screen.getByText('Gán thành viên mới vào nhóm').closest('form')!;
+    fireEvent.change(form.querySelector('select')!, { target: { value: 'u4' } });
+
+    fireEvent.submit(form);
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('không đổi được sau khi thêm'));
+    expect(addSpy).not.toHaveBeenCalled();
+    // Let the action guard release before the second attempt.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    fireEvent.submit(form);
+    await vi.waitFor(() =>
+      expect(addSpy).toHaveBeenCalledWith('ws-1', { userId: 'u4', role: 'WRITER', isLeader: false })
+    );
   });
 });

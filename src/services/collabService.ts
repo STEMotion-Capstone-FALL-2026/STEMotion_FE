@@ -126,8 +126,9 @@ export const collabService = {
   team(projectId: string): Promise<ProjectTeam> {
     return apiClient.get<ProjectTeam>(`/projects/${enc(projectId)}/team`);
   },
-  requestJoin(projectId: string, role: ProjectRole): Promise<JoinRequest> {
-    return apiClient.post<JoinRequest>(`/projects/${enc(projectId)}/join-requests`, { role });
+  /** The project role is the requester's workspace role (BR-NEW-A); the backend fills it in. */
+  requestJoin(projectId: string): Promise<JoinRequest> {
+    return apiClient.post<JoinRequest>(`/projects/${enc(projectId)}/join-requests`, {});
   },
   joinRequests(projectId: string): Promise<JoinRequest[]> {
     return apiClient.get<JoinRequest[]>(`/projects/${enc(projectId)}/join-requests`);
@@ -181,6 +182,7 @@ export const CONTRIBUTION_LABELS: Record<string, string> = {
   REVIEW_DECIDED: 'Quyết định duyệt',
   NOTE_RESOLVED: 'Giải quyết ghi chú',
   PUBLISHED: 'Xuất bản',
+  PUBLICATION_WITHDRAWN: 'Gỡ xuất bản',
 };
 
 export function blockerLabel(code: string): string {

@@ -10,6 +10,7 @@ import { STEMScript, FeedbackComment, SceneData, STEMSubject } from './types/ste
 import { LoginScreen } from './components/LoginScreen';
 import { ProfileSettingsModal } from './components/modals/ProfileSettingsModal';
 import type { WorkspaceSummary } from './services/workspaceService';
+import { WORKSPACE_STATUS_LABELS } from './services/workspaceService';
 import {
   apiClient,
   authService,
@@ -46,6 +47,7 @@ import { CreateWorkspaceModal } from './components/modals/CreateWorkspaceModal';
 import { YouTubeChannelModal } from './components/youtube/YouTubeChannelModal';
 import { clearYouTubeReturn, peekYouTubeReturn } from './services/youtubeService';
 import { canRoleOpenProject } from './lib/pipeline';
+import { WithdrawPublicationBar } from './components/production/WithdrawPublicationBar';
 
 /** Shape the studio renders before the first script arrives. */
 const EMPTY_SCRIPT: STEMScript = {
@@ -277,6 +279,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           activeProjects: w.activeProjects,
           myRole: w.myRole,
           isLeader: w.isLeader,
+          status: w.status,
+          statusReason: w.statusReason,
         }));
         setWorkspaces(wsList);
         setActiveGroup({ id: active.id, name: active.name, code: active.id.slice(0, 6) });
@@ -556,7 +560,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const editComposition = (change: (scenes: SceneData[]) => SceneData[]): boolean => {
     if (syncDurationsPending.current || producerSubmissionPending.current || saveConflict) return false;
     if (!composition) {
-      if (['IN_QA', 'APPROVED', 'PUBLISHED'].includes(script.videoStatus || '')) {
+      if (['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '')) {
         warnLocked('Bản dựng đang khóa (đang chờ Reviewer thẩm định hoặc đã hoàn tất). Không thể chỉnh sửa.');
         return false;
       }
@@ -586,7 +590,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       warnLocked('Bản dựng giữ đúng danh sách, thứ tự và template cảnh đã duyệt; Producer chỉnh thuộc tính từng cảnh.');
       return false;
     }
-    if (['IN_QA', 'APPROVED', 'PUBLISHED'].includes(script.videoStatus || '')) {
+    if (['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '')) {
       warnLocked('Video đang trong quá trình duyệt hoặc đã xuất bản, không thể thay đổi.');
       return false;
     }
@@ -605,7 +609,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     if (inProduction) {
       return editComposition((scenes) => scenes.map((sc) => (sc.id === sceneId ? updater(sc) : sc)));
     }
-    if (currentRole === 'producer' && !['IN_QA', 'APPROVED', 'PUBLISHED'].includes(script.videoStatus || '')) {
+    if (currentRole === 'producer' && !['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '')) {
       setScript((prev) => ({
         ...prev,
         scenes: prev.scenes.map((sc) => (sc.id === sceneId ? updater(sc) : sc)),
@@ -904,7 +908,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         const isVideoReady =
           full.videoStatus === 'IN_QA' ||
           full.videoStatus === 'APPROVED' ||
-          full.videoStatus === 'PUBLISHED';
+          full.videoStatus === 'PUBLISHED' ||
+          full.videoStatus === 'WITHDRAWN';
         setReviewerMode(isVideoReady ? 'video' : 'script');
       }
 
@@ -1198,6 +1203,34 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         isInStudio={isInStudio}
         isLibraryView={isLibraryView}
       />
+      {(() => {
+        // BR-NEW-D: an INACTIVE or ARCHIVED workspace can be opened but nothing in it can change.
+        const ws = workspaces.find((w) => w.id === activeGroup.id);
+        if (!ws || !ws.status || ws.status === 'ACTIVE') return null;
+        return (
+          <div role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-900">
+            Không gian làm việc "{ws.name}" {ws.status === 'ARCHIVED' ? 'đã lưu trữ' : 'đang tạm ngưng'}: chỉ xem được,
+            không tạo, sửa, duyệt, render hay xuất bản.{ws.statusReason ? ` Lý do: ${ws.statusReason}.` : ''}
+            {' '}({WORKSPACE_STATUS_LABELS[ws.status as keyof typeof WORKSPACE_STATUS_LABELS]})
+          </div>
+        );
+      })()}
+
+      {isInStudio && !isLibraryView && script.id && (
+        <WithdrawPublicationBar
+          projectId={script.id}
+          videoStatus={script.videoStatus}
+          canWithdraw={currentUser.systemRole === 'ADMIN' || isLeader || workspaceRole === 'reviewer'}
+          onWithdrawn={(result) => {
+            setScript((prev) => (prev.id === result.projectId ? { ...prev, videoStatus: 'WITHDRAWN' } : prev));
+            void refreshProjectsList();
+            const manual = result.publications.some((p) => p.manualActionRequired);
+            showToast(manual
+              ? 'Đã gỡ xuất bản. Video trên YouTube cần được gỡ thủ công trên kênh.'
+              : 'Đã gỡ xuất bản. Clip không còn trong thư viện.', manual ? 'warn' : 'info');
+          }}
+        />
+      )}
 
       {hasNoWorkspace && currentUser.systemRole !== 'ADMIN' && (
         <main className="flex-1 bg-slate-50 flex items-center justify-center p-6">

@@ -4,7 +4,7 @@ import { TablePagination } from './TablePagination';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
-import { workspaceService, WorkspaceMemberDto, WorkspaceSummary } from '../../../services/workspaceService';
+import { workspaceService, WorkspaceMemberDto, WorkspaceSummary, WORKSPACE_STATUS_LABELS } from '../../../services/workspaceService';
 import {
   adminService,
   AdminDashboardOverview,
@@ -24,7 +24,7 @@ import { AiSettingsPanel } from './AiSettingsPanel';
 import { StemPolicyPanel } from './StemPolicyPanel';
 import { apiClient } from '../../../services/apiClient';
 import { projectService } from '../../../services/projectService';
-import type { STEMScript } from '../../../types/stem';
+import type { STEMScript, WorkspaceStatus } from '../../../types/stem';
 import {
   UserPlus,
   Activity,
@@ -172,6 +172,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
   const [workspaceList, setWorkspaceList] = useState<WorkspaceSummary[]>([]);
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string>('');
+  /** BR-NEW-D: the status change being prepared (target and reason), or null. */
+  const [statusChange, setStatusChange] = useState<{ to: WorkspaceStatus; reason: string } | null>(null);
+  const [showArchivedWorkspaces, setShowArchivedWorkspaces] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
@@ -412,6 +415,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     const request = (loadSequence.current.users ?? 0) + 1;
     loadSequence.current.users = request;
     setCurrentWorkspaceId(newWsId);
+    setStatusChange(null);
     setMembers([]);
     workspaceService.setActiveWorkspaceId(newWsId);
     try {
@@ -484,6 +488,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
       if (!workspaceId) return;
       const role = assignmentRoles[user.id];
       if (!role) return;
+      // Roles are fixed once a member joins (BR-NEW-A), so the choice is confirmed up front.
+      if (!window.confirm(`Thêm ${user.fullName} với vai trò ${role}? Vai trò này không đổi được sau khi thêm.`)) return;
       await workspaceService.addMember(workspaceId, { userId: user.id, role });
       await loadUsersAndMembers();
       notify(`Đã thêm ${user.fullName} (${user.username || user.googleEmail || user.email || user.id}) vào Không gian làm việc hiện tại!`);
@@ -492,16 +498,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     }
   });
 
-  const handleDeleteWorkspace = actions.wrap(async () => {
+  /**
+   * BR-NEW-D: a workspace is never deleted. The administrator pauses it, archives it or brings it
+   * back; every change but INACTIVE -> ACTIVE needs a reason.
+   */
+  const handleChangeWorkspaceStatus = actions.wrap(async () => {
     const curWs = workspaceList.find((w) => w.id === currentWorkspaceId);
-    if (!curWs) return;
-    if (!window.confirm(`Xác nhận xóa Không gian làm việc "${curWs.name}"? Mọi dữ liệu liên quan sẽ bị xóa vĩnh viễn.`)) return;
+    if (!curWs || !statusChange) return;
     try {
-      await workspaceService.deleteWorkspace(curWs.id);
-      notify(`Đã xóa Không gian làm việc "${curWs.name}"`);
+      await workspaceService.updateWorkspaceStatus(curWs.id, statusChange.to, statusChange.reason);
+      notify(`"${curWs.name}" chuyển sang: ${WORKSPACE_STATUS_LABELS[statusChange.to]}`);
+      setStatusChange(null);
       await loadUsersAndMembers();
     } catch (err: any) {
-      notify(err?.message || 'Không thể xóa Không gian làm việc.');
+      notify(err?.message || 'Không thể đổi trạng thái Không gian làm việc.');
     }
   });
 
@@ -1762,9 +1772,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                           onChange={(e) => void handleSwitchWorkspace(e.target.value)}
                           className="text-xs font-bold text-brand-700 bg-white border border-slate-300 rounded-lg pl-2 pr-6 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer truncate max-w-[180px] appearance-none"
                         >
-                          {workspaceList.map((ws) => (
+                          {workspaceList
+                            .filter((ws) => showArchivedWorkspaces || ws.status !== 'ARCHIVED' || ws.id === currentWorkspaceId)
+                            .map((ws) => (
                             <option key={ws.id} value={ws.id}>
                               {ws.name} {ws.department ? `(${ws.department})` : ''}
+                              {ws.status && ws.status !== 'ACTIVE' ? ` · ${WORKSPACE_STATUS_LABELS[ws.status]}` : ''}
                             </option>
                           ))}
                         </select>
@@ -1775,16 +1788,82 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                       <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 text-brand-700 font-semibold shrink-0">
                         {currentWorkspaceId.slice(0, 6)}
                       </span>
-                      <button
-                        onClick={() => void handleDeleteWorkspace()}
-                        title="Xóa Không gian làm việc này"
-                        className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
                     </div>
                   </div>
                 )}
+                {workspaceList.length > 0 && (() => {
+                  // BR-NEW-D: lifecycle instead of deletion.
+                  const curWs = workspaceList.find((w) => w.id === currentWorkspaceId);
+                  if (!curWs) return null;
+                  const status: WorkspaceStatus = curWs.status ?? 'ACTIVE';
+                  const targets: WorkspaceStatus[] =
+                    status === 'ACTIVE' ? ['INACTIVE', 'ARCHIVED'] : status === 'INACTIVE' ? ['ACTIVE', 'ARCHIVED'] : ['ACTIVE'];
+                  const actionLabel: Record<WorkspaceStatus, string> = { ACTIVE: 'Kích hoạt lại', INACTIVE: 'Tạm ngưng', ARCHIVED: 'Lưu trữ' };
+                  const reasonNeeded = statusChange != null && !(status === 'INACTIVE' && statusChange.to === 'ACTIVE');
+                  return (
+                    <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-full font-bold text-[10px] border ${
+                            status === 'ACTIVE'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : status === 'INACTIVE'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-slate-200 text-slate-600 border-slate-300'
+                          }`}
+                          title={curWs.statusReason ? `Lý do: ${curWs.statusReason}` : undefined}
+                        >
+                          {WORKSPACE_STATUS_LABELS[status]}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {targets.map((to) => (
+                            <button
+                              key={to}
+                              type="button"
+                              onClick={() => setStatusChange({ to, reason: '' })}
+                              className="px-2 py-1 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            >
+                              {actionLabel[to]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      {status !== 'ACTIVE' && (
+                        <p className="text-slate-500 text-[11px]">Chỉ xem: không tạo, sửa, duyệt, render hay xuất bản được trong nhóm này.</p>
+                      )}
+                      {statusChange && (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            aria-label="Lý do đổi trạng thái"
+                            value={statusChange.reason}
+                            onChange={(e) => setStatusChange({ ...statusChange, reason: e.target.value })}
+                            placeholder={reasonNeeded ? 'Lý do (bắt buộc)' : 'Lý do (không bắt buộc)'}
+                            className="flex-1 border border-slate-300 rounded-lg px-2 py-1"
+                          />
+                          <button
+                            type="button"
+                            disabled={reasonNeeded && !statusChange.reason.trim()}
+                            onClick={() => void handleChangeWorkspaceStatus()}
+                            className="px-2 py-1 rounded-lg bg-slate-900 text-white font-bold disabled:opacity-40 cursor-pointer"
+                          >
+                            Xác nhận: {actionLabel[statusChange.to]}
+                          </button>
+                          <button type="button" onClick={() => setStatusChange(null)} className="px-2 py-1 text-slate-500 underline cursor-pointer">
+                            Huỷ
+                          </button>
+                        </div>
+                      )}
+                      <label className="flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={showArchivedWorkspaces}
+                          onChange={(e) => setShowArchivedWorkspaces(e.target.checked)}
+                        />
+                        <span>Hiện nhóm đã lưu trữ trong danh sách</span>
+                      </label>
+                    </div>
+                  );
+                })()}
                 <div className="divide-y divide-slate-100 text-xs max-h-72 overflow-y-auto">
                   {members.map((m) => (
                     <div key={m.id} className="py-2.5 flex items-center justify-between gap-2">

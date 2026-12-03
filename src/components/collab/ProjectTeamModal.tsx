@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Users, X } from 'lucide-react';
 import {
-  collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, ProjectRole, ProjectTeam, ROLE_LABELS,
+  collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, ProjectTeam, ROLE_LABELS,
 } from '../../services/collabService';
 
 interface Props {
@@ -14,7 +14,8 @@ interface Props {
 }
 
 /**
- * UC-30 and UC-32: the project's members and missing roles, asking to join with a role, the
+ * UC-30 and UC-32: the project's members and missing roles, asking to join with one's workspace
+ * role (BR-NEW-A: the project role is the workspace role), the
  * Leader's approval and revocation, and the contributions of each member.
  */
 export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTitle, currentUserId, canManage, onClose }) => {
@@ -22,7 +23,6 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
   const [team, setTeam] = useState<ProjectTeam | null>(null);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [contributions, setContributions] = useState<Contributions | null>(null);
-  const [role, setRole] = useState<ProjectRole>('REVIEWER');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -124,11 +124,9 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                   ? <p className="text-slate-700">Yêu cầu tham gia với vai trò {ROLE_LABELS[myPending.role]} đang chờ Leader duyệt.</p>
                   : (
                     <div className="flex items-center gap-2">
-                      <select value={role} onChange={e => setRole(e.target.value as ProjectRole)} aria-label="Vai trò xin tham gia" className="border border-slate-300 rounded-lg px-2 py-1.5">
-                        {(['WRITER', 'REVIEWER', 'PRODUCER'] as ProjectRole[]).map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-                      </select>
-                      <button disabled={busy} onClick={() => void act(() => collabService.requestJoin(projectId, role), 'Đã gửi yêu cầu tham gia.')}
+                      <button disabled={busy} onClick={() => void act(() => collabService.requestJoin(projectId), 'Đã gửi yêu cầu tham gia.')}
                         className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold">Xin tham gia</button>
+                      <span className="text-slate-500">Bạn tham gia với đúng vai trò của mình trong workspace.</span>
                     </div>
                   )
               )}

@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Building,
   ChevronDown,
+  Lock,
 } from 'lucide-react';
 import {
   workspaceService,
@@ -181,6 +182,10 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   const handleAddMember = actions.wrap(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUserId || !activeWorkspaceId || !canAdmin) return;
+    // Roles are fixed once a member joins (BR-NEW-A), so the choice is confirmed up front.
+    if (!window.confirm(`Thêm thành viên với vai trò ${newMemberRole}? Vai trò này không đổi được sau khi thêm.`)) {
+      return;
+    }
     setActionBusy(true);
     setError(null);
     setSuccessMsg(null);
@@ -197,25 +202,6 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
       onMembersUpdated?.();
     } catch (err: any) {
       setError(err?.message || 'Không thể thêm thành viên vào tổ.');
-    } finally {
-      setActionBusy(false);
-    }
-  });
-
-  const handleUpdateRole = actions.wrap(async (member: WorkspaceMemberDto, newRole: string) => {
-    if (!activeWorkspaceId) return;
-    setActionBusy(true);
-    setError(null);
-    setSuccessMsg(null);
-    try {
-      await workspaceService.updateMember(activeWorkspaceId, member.id, {
-        role: newRole,
-      });
-      setSuccessMsg(`Đã đổi vai trò của ${member.name} thành ${newRole}.`);
-      await loadData(activeWorkspaceId);
-      onMembersUpdated?.();
-    } catch (err: any) {
-      setError(err?.message || 'Không thể cập nhật vai trò.');
     } finally {
       setActionBusy(false);
     }
@@ -302,7 +288,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-2">
                 <h3 className="font-extrabold text-sm text-slate-900 shrink-0">
-                  {canAdmin ? 'Quản Lý Thành Viên (Admin):' : canManageRoles ? 'Phân Công Vai Trò (Leader):' : 'Thành Viên Nhóm:'}
+                  {canAdmin ? 'Quản Lý Thành Viên (Admin):' : canManageRoles ? 'Thành Viên Nhóm (Leader):' : 'Thành Viên Nhóm:'}
                 </h3>
                 {workspaceList.length > 0 ? (
                   <div className="relative inline-flex items-center">
@@ -419,6 +405,10 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                     <option value="REVIEWER">Reviewer (Thẩm định)</option>
                     <option value="PRODUCER">Producer (Dựng video)</option>
                   </select>
+                  <p className="mt-1 text-[10px] text-slate-500 flex items-center space-x-1">
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    <span>Không đổi được sau khi thêm</span>
+                  </p>
                 </div>
 
                 <div className="md:col-span-2 flex items-center h-9">
@@ -494,72 +484,60 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
                 {/* Member Controls */}
                 <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
-                  {canManageRoles ? (
+                  {/* The role is fixed from the moment the member joined (BR-NEW-A): shown, never edited */}
+                  <span
+                    aria-label={`Vai trò của ${m.name}`}
+                    title="Vai trò cố định từ lúc vào workspace"
+                    className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-700 font-medium border border-blue-200 flex items-center space-x-1"
+                  >
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    <span>{m.role.toUpperCase()}</span>
+                  </span>
+                  {/* Administrator-only controls: Toggle Leader, Toggle Status, Remove Member */}
+                  {canAdmin && (
                     <>
-                      {/* Role selector - both Leader and Admin can change role */}
-                      <select
-                        aria-label={`Vai trò của ${m.name}`}
-                        value={m.role.toUpperCase()}
+                      {/* Toggle Leader */}
+                      <button
+                        type="button"
                         disabled={actionBusy}
-                        onChange={(e) => handleUpdateRole(m, e.target.value)}
-                        className="border border-slate-200 bg-white rounded-lg px-2 py-1 text-[11px] font-medium cursor-pointer"
+                        onClick={() => handleToggleLeader(m)}
+                        title={m.isLeader ? 'Hạ quyền Trưởng nhóm' : 'Đặt làm Trưởng nhóm'}
+                        className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                          m.isLeader
+                            ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
                       >
-                        <option value="WRITER">Writer</option>
-                        <option value="REVIEWER">Reviewer</option>
-                        <option value="PRODUCER">Producer</option>
-                      </select>
+                        {m.isLeader ? 'Bỏ Trưởng nhóm' : '+ Làm Trưởng nhóm'}
+                      </button>
 
-                      {/* Administrator-only controls: Toggle Leader, Toggle Status, Remove Member */}
-                      {canAdmin && (
-                        <>
-                          {/* Toggle Leader */}
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleToggleLeader(m)}
-                            title={m.isLeader ? 'Hạ quyền Trưởng nhóm' : 'Đặt làm Trưởng nhóm'}
-                            className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
-                              m.isLeader
-                                ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
-                                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                            }`}
-                          >
-                            {m.isLeader ? 'Bỏ Trưởng nhóm' : '+ Làm Trưởng nhóm'}
-                          </button>
+                      {/* Toggle Status */}
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => handleToggleStatus(m)}
+                        title={m.status === 'ACTIVE' ? 'Vô hiệu hóa' : 'Kích hoạt lại'}
+                        className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
+                          m.status === 'ACTIVE'
+                            ? 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                            : 'border-green-300 bg-green-50 text-green-700 hover:bg-green-100'
+                        }`}
+                      >
+                        {m.status === 'ACTIVE' ? 'Tắt' : 'Bật'}
+                      </button>
 
-                          {/* Toggle Status */}
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleToggleStatus(m)}
-                            title={m.status === 'ACTIVE' ? 'Vô hiệu hóa' : 'Kích hoạt lại'}
-                            className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
-                              m.status === 'ACTIVE'
-                                ? 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                                : 'border-green-300 bg-green-50 text-green-700 hover:bg-green-100'
-                            }`}
-                          >
-                            {m.status === 'ACTIVE' ? 'Tắt' : 'Bật'}
-                          </button>
-
-                          {/* Remove Member */}
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleRemoveMember(m)}
-                            title="Xóa thành viên khỏi tổ"
-                            aria-label={`Xóa thành viên ${m.name}`}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </>
-                      )}
+                      {/* Remove Member */}
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => handleRemoveMember(m)}
+                        title="Xóa thành viên khỏi tổ"
+                        aria-label={`Xóa thành viên ${m.name}`}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </>
-                  ) : (
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-700 font-medium border border-blue-200">
-                      {m.role}
-                    </span>
                   )}
                 </div>
               </div>

@@ -93,3 +93,39 @@ it('reports the real success rate, models and failure reasons from the AI usage 
   expect(screen.getByText(/Từ trước tới nay: \$0\.503/)).toBeTruthy();
   expect(summary).toHaveBeenCalledWith({ from: undefined, to: undefined });
 });
+
+it('BR-NEW-D: a workspace is never deleted; the administrator archives it with a reason, and archived ones are hidden until asked for', async () => {
+  vi.spyOn(adminService, 'getAllUsers').mockResolvedValue([]);
+  vi.spyOn(adminService, 'getAdminTemplates').mockResolvedValue([]);
+  vi.spyOn(adminService, 'getAiUsageHistory').mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 } as any);
+  vi.spyOn(adminService, 'getAiUsageSummary').mockResolvedValue(EMPTY_SUMMARY);
+  vi.spyOn(adminService, 'getDashboardOverview').mockResolvedValue({
+    metrics: { cpuUsage: 0, memoryUsage: 0, activeRenderJobs: 0, completedToday: 0, failedToday: 0, storageUsedGb: 0, successRate: -1 },
+    aiUsage: { avgLatencyMs: 0, monthlyBudgetUsd: 0, estimatedCostUsd: 0 }, recentRenderJobs: [], projectsBySubject: {},
+  } as any);
+  vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+    { id: 'ws1', name: 'Tổ Toán', department: 'Toán', membersCount: 3, activeProjects: 1, status: 'ACTIVE' },
+    { id: 'ws2', name: 'Tổ Cũ', department: 'Lý', membersCount: 3, activeProjects: 0, status: 'ARCHIVED', statusReason: 'Giải thể' },
+  ]);
+  vi.spyOn(workspaceService, 'getCachedWorkspaceId').mockReturnValue('ws1');
+  vi.spyOn(workspaceService, 'resolveActiveWorkspaceId').mockResolvedValue('ws1');
+  vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
+  vi.spyOn(apiClient, 'get').mockResolvedValue([] as any);
+  const change = vi.spyOn(workspaceService, 'updateWorkspaceStatus').mockResolvedValue({} as any);
+
+  render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: /Người Dùng & Phân Quyền/ }));
+  await screen.findByText('Đang hoạt động');
+
+  expect(screen.queryByTitle('Xóa Không gian làm việc này')).toBeNull();
+  expect(screen.queryByRole('option', { name: /Tổ Cũ/ })).toBeNull();
+  fireEvent.click(screen.getByLabelText('Hiện nhóm đã lưu trữ trong danh sách'));
+  expect(screen.getByRole('option', { name: /Tổ Cũ.*Đã lưu trữ/ })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu trữ' }));
+  const confirm = screen.getByRole('button', { name: 'Xác nhận: Lưu trữ' });
+  expect(confirm.hasAttribute('disabled')).toBe(true);
+  fireEvent.change(screen.getByLabelText('Lý do đổi trạng thái'), { target: { value: 'Tổ giải thể cuối năm' } });
+  fireEvent.click(confirm);
+  await waitFor(() => expect(change).toHaveBeenCalledWith('ws1', 'ARCHIVED', 'Tổ giải thể cuối năm'));
+});

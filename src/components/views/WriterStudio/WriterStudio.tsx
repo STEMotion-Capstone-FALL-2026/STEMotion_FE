@@ -380,7 +380,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
   const suggestedTemplate = selectedScene ? getContextualTemplateSuggestion(selectedScene.narration || '', selectedScene.type) : null;
   const statusAllowsEdit = ['DRAFT', 'CHANGE_REQUESTED'].includes(script.scriptStatus)
-    && !['IN_QA', 'APPROVED', 'PUBLISHED'].includes(script.videoStatus || '');
+    && !['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '');
   const lease = useEditLease(script.id, 'script-draft', statusAllowsEdit && Boolean(script.id));
   const canEdit = statusAllowsEdit && lease.canEdit;
   return (

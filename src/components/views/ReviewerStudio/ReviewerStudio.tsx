@@ -367,7 +367,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   const isVideoReadyForReview =
     script.videoStatus === 'IN_QA' ||
     script.videoStatus === 'APPROVED' ||
-    script.videoStatus === 'PUBLISHED';
+    script.videoStatus === 'PUBLISHED' ||
+    script.videoStatus === 'WITHDRAWN';
 
   // Nếu đang ở tab duyệt video nhưng Producer chưa nộp, tự động chuyển về duyệt kịch bản
   useEffect(() => {
