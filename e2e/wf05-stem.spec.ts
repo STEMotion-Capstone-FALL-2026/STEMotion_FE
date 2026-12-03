@@ -11,9 +11,9 @@ import {
   seedStemBrief,
   STEM_PRIMARY_POLICY_ID,
   STEM_PRIMARY_RUBRIC_ID,
+  rubricCriterionKeys,
 } from './support/api';
 import { signInReady, openProject } from './support/ui';
-import { DEFAULT_CRITERIA_KEYS } from '../src/components/stem/StemRubricPanel';
 
 /**
  * WF-05 – End-to-End STEM Governance & Strict Mode Verification (T13a):
@@ -78,9 +78,12 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await expect(drawer.getByText('Script Fingerprint:')).toBeVisible();
     await expect(drawer.locator('code')).not.toHaveText('Chờ server cấp');
 
-    for (const crit of DEFAULT_CRITERIA_KEYS) {
-      await drawer.locator(`input[name="judgment_${crit.key}"][value="ADEQUATE"]`).check();
-      await drawer.getByLabel(`Lý do ${crit.key}`).fill(`Đạt chuẩn STEM Tiểu học cho ${crit.key} (TEST_ONLY)`);
+    // The drawer asks the chosen rubric's own criteria.
+    const scriptCriteria = await rubricCriterionKeys(request, ws.tokens.REVIEWER);
+    await expect(drawer.locator('input[type="radio"][value="ADEQUATE"]')).toHaveCount(scriptCriteria.length);
+    for (const key of scriptCriteria) {
+      await drawer.locator(`input[name="judgment_${key}"][value="ADEQUATE"]`).check();
+      await drawer.getByLabel(`Lý do ${key}`).fill(`Đạt chuẩn STEM Tiểu học cho ${key} (TEST_ONLY)`);
     }
 
     await drawer.getByTitle('Đóng bảng thẩm định').click();
@@ -135,9 +138,11 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await expect(drawer.getByText('Composition Fingerprint:')).toBeVisible();
     await expect(drawer.locator('code')).not.toHaveText('Chờ server cấp');
 
-    for (const crit of DEFAULT_CRITERIA_KEYS) {
-      await drawer.locator(`input[name="judgment_${crit.key}"][value="ADEQUATE"]`).check();
-      await drawer.getByLabel(`Lý do ${crit.key}`).fill(`Video khớp kịch bản đã duyệt cho ${crit.key} (TEST_ONLY)`);
+    const videoCriteria = await rubricCriterionKeys(request, ws.tokens.REVIEWER);
+    await expect(drawer.locator('input[type="radio"][value="ADEQUATE"]')).toHaveCount(videoCriteria.length);
+    for (const key of videoCriteria) {
+      await drawer.locator(`input[name="judgment_${key}"][value="ADEQUATE"]`).check();
+      await drawer.getByLabel(`Lý do ${key}`).fill(`Video khớp kịch bản đã duyệt cho ${key} (TEST_ONLY)`);
     }
 
     await drawer.getByTitle('Đóng bảng thẩm định').click();
@@ -229,8 +234,8 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
           expectedModeRevision: afterEditBrief.view.modeRevision,
           rubricVersionId: STEM_PRIMARY_RUBRIC_ID,
           expectedFingerprint: oldFingerprint,
-          criteria: DEFAULT_CRITERIA_KEYS.map((c) => ({
-            key: c.key,
+          criteria: (await rubricCriterionKeys(request, ws.tokens.REVIEWER)).map((key) => ({
+            key,
             judgment: 'ADEQUATE',
             rationale: 'Đánh giá thử nghiệm (TEST_ONLY)',
             evidenceIds: [],
