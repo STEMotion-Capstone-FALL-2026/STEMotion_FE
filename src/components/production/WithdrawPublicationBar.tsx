@@ -12,6 +12,14 @@ interface Props {
 
 const safeUrl = (url?: string | null) => (url && /^https:\/\//.test(url) ? url : null);
 
+const formatTime = (iso?: string | null) => {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
+type Withdrawal = { at?: string | null; byName?: string | null; reason: string };
+
 /**
  * BR-NEW-E: the "withdraw publication" control of an open project. On a PUBLISHED clip it offers
  * the withdrawal (reason required, with what it does and does not reach); on a WITHDRAWN clip it
@@ -23,12 +31,14 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [youtube, setYoutube] = useState<PublicationResponse | null>(null);
+  const [withdrawal, setWithdrawal] = useState<Withdrawal | null>(null);
 
   useEffect(() => {
     setOpen(false);
     setReason('');
     setError(null);
     setYoutube(null);
+    setWithdrawal(null);
     if (videoStatus !== 'WITHDRAWN' || !projectId) return;
     let current = true;
     publicationService.listPublications(projectId)
@@ -36,6 +46,10 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
         if (!current) return;
         setYoutube(rows.find((row) => row.uploadStatus === 'WITHDRAW_MANUAL_REQUIRED'
           || row.uploadStatus === 'PENDING' || row.uploadStatus === 'UPLOADING') ?? null);
+        const withdrawn = rows.find((row) => row.withdrawReason);
+        setWithdrawal(withdrawn?.withdrawReason
+          ? { at: withdrawn.withdrawnAt, byName: withdrawn.withdrawnByName, reason: withdrawn.withdrawReason }
+          : null);
       })
       .catch(() => undefined);
     return () => { current = false; };
@@ -49,6 +63,17 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
           <span className="font-bold">Đã gỡ xuất bản.</span> Clip không còn trong thư viện và không được render,
           duyệt hay xuất bản lại. Muốn sửa: lưu trữ dự án này và tạo dự án mới.
         </p>
+        {withdrawal && (
+          <p>
+            <span className="font-semibold">Lý do gỡ:</span> {withdrawal.reason}
+            {(withdrawal.byName || withdrawal.at) && (
+              <span className="text-rose-700">
+                {' '}({[withdrawal.byName && `bởi ${withdrawal.byName}`, formatTime(withdrawal.at) && `lúc ${formatTime(withdrawal.at)}`]
+                  .filter(Boolean).join(', ')})
+              </span>
+            )}
+          </p>
+        )}
         {youtube && (
           <p role="alert">
             Video trên YouTube vẫn còn (hoặc đang được tải lên): cần gỡ thủ công trên kênh.{' '}

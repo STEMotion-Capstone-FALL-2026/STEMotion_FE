@@ -74,4 +74,25 @@ describe('WithdrawPublicationBar (BR-NEW-E)', () => {
     const link = await screen.findByRole('link', { name: 'Mở video trên YouTube' });
     expect(link.getAttribute('href')).toBe('https://www.youtube.com/watch?v=TEST_ONLY');
   });
+
+  it('on a withdrawn clip, shows the reason, who withdrew it and when', async () => {
+    vi.spyOn(publicationService, 'listPublications').mockResolvedValue([{
+      id: 'pub', projectId: 'p', lmsEmbedCode: null, youtubeUrl: null, publishedAt: '2026-12-01T10:00:00',
+      uploadStatus: null, withdrawnAt: '2026-12-03T10:00:00', withdrawnByName: 'Reviewer Test', withdrawReason: 'Sai đơn vị ở cảnh 2',
+    }]);
+    render(<WithdrawPublicationBar projectId="p" videoStatus="WITHDRAWN" canWithdraw={false} onWithdrawn={vi.fn()} />);
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status.textContent).toContain('Lý do gỡ: Sai đơn vị ở cảnh 2'));
+    expect(status.textContent).toContain('bởi Reviewer Test');
+    expect(status.textContent).toMatch(/lúc .*2026/);
+  });
+
+  it('a clip withdrawn before the reason was returned shows no empty reason line', async () => {
+    vi.spyOn(publicationService, 'listPublications').mockResolvedValue([{
+      id: 'pub', projectId: 'p', lmsEmbedCode: null, youtubeUrl: null, publishedAt: '2026-12-01T10:00:00', uploadStatus: null,
+    }]);
+    render(<WithdrawPublicationBar projectId="p" videoStatus="WITHDRAWN" canWithdraw={false} onWithdrawn={vi.fn()} />);
+    await waitFor(() => expect(publicationService.listPublications).toHaveBeenCalled());
+    expect(screen.getByRole('status').textContent).not.toContain('Lý do gỡ');
+  });
 });

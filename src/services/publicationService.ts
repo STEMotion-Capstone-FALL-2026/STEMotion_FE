@@ -16,6 +16,10 @@ export interface PublicationResponse {
   uploadStatus?: YouTubeUploadStatus | null;
   uploadError?: string | null;
   externalId?: string | null;
+  /** BR-NEW-E: set once the clip was withdrawn (who, when, why); null before. */
+  withdrawnAt?: string | null;
+  withdrawnByName?: string | null;
+  withdrawReason?: string | null;
 }
 
 /** One publication after a withdrawal (BR-NEW-E). */
