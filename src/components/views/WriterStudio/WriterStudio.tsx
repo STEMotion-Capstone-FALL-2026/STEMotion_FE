@@ -338,14 +338,16 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
         }
       />
       <div hidden={activeStudioTab!=='STEM_BRIEF'||isStemUnavailable} className="flex-1 min-h-0 bg-slate-50 p-6 overflow-y-auto">
-        {stemTarget&&!isStemUnavailable&&<StemBriefPanel key={`${script.id}:${stemTarget.versionId}`} ref={stemPanel}
-          projectId={script.id} versionId={stemTarget.versionId}
-          scriptRevision={script.draftRevision??stemTarget.scriptRevision} scenes={script.scenes}
-          scriptGradeLevel={script.gradeLevel} scriptSubject={script.subject}
-          isWriter={canEdit} workspaceId={stemTarget.workspaceId} showToast={showToast}
-          onEvidenceChange={onEvidenceChange} onProgressChange={setStemProgress}
-          onSaveAndReturnToSubmit={()=>{setStemSubmitError(null);setActiveStudioTab('SCENES');}}/>}
-        {activeStudioTab==='STEM_BRIEF'&&!isStemUnavailable&&<StemGroundedAiPanel key={script.id} projectId={script.id} isWriter={canEdit}/> }
+        <div className="max-w-4xl mx-auto space-y-5">
+          {stemTarget&&!isStemUnavailable&&<StemBriefPanel key={`${script.id}:${stemTarget.versionId}`} ref={stemPanel}
+            projectId={script.id} versionId={stemTarget.versionId}
+            scriptRevision={script.draftRevision??stemTarget.scriptRevision} scenes={script.scenes}
+            scriptGradeLevel={script.gradeLevel} scriptSubject={script.subject}
+            isWriter={canEdit} workspaceId={stemTarget.workspaceId} showToast={showToast}
+            onEvidenceChange={onEvidenceChange} onProgressChange={setStemProgress}
+            onSaveAndReturnToSubmit={()=>{setStemSubmitError(null);setActiveStudioTab('SCENES');}}/>}
+          {activeStudioTab==='STEM_BRIEF'&&!isStemUnavailable&&<StemGroundedAiPanel key={script.id} projectId={script.id} isWriter={canEdit}/> }
+        </div>
       </div>
       <div hidden={activeStudioTab!=='SCENES'} className={activeStudioTab==='SCENES'?'studio-columns flex-1 min-h-0 flex overflow-hidden':'hidden'}>
         {/* Cột 1: Cấu trúc phân cảnh (Cho phép Thêm / Xóa / Đổi thứ tự) */}

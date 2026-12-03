@@ -114,6 +114,10 @@ function computeTabMissingCounts(
     brief.objectives.length === 0 ||
     brief.objectives.some((o) => blank(o.learnerAction) || blank(o.observableEvidence) || !o.outcomeId);
   if (objectivesIncomplete) objectives++;
+  const declaredContexts = new Set<string>([
+    ...(brief.context.primary ? [brief.context.primary.key] : []),
+    ...brief.context.secondary.map((s) => s.key),
+  ]);
   const tasksIncomplete =
     brief.studentTasks.length === 0 ||
     brief.studentTasks.some(
@@ -123,7 +127,8 @@ function computeTabMissingCounts(
         blank(t.materials) ||
         blank(t.safety) ||
         blank(t.assessmentEvidence) ||
-        blank(t.executionContextKey)
+        blank(t.executionContextKey) ||
+        (declaredContexts.size > 0 && !declaredContexts.has(t.executionContextKey!))
     );
   if (tasksIncomplete) objectives++;
 
@@ -249,15 +254,20 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   },[projectId,versionId]);
   useEffect(()=>{void loadBrief();},[loadBrief]);
   useEffect(()=>{onEvidenceChange?.(evidence);},[evidence,onEvidenceChange]);
+  const isBlockingError = Boolean(error && stemError(error).status !== 400);
   useEffect(()=>{
     const text=JSON.stringify([brief,evidence]);
-    if(loaded.current&&text!==snapshot.current){snapshot.current=text;generation.current++;setDirty(true);}
+    if(loaded.current&&text!==snapshot.current){
+      snapshot.current=text;generation.current++;setDirty(true);
+      if(error&&stemError(error).status===400){setError(null);setFieldErrors({});}
+    }
   },[brief,evidence]);
   useEffect(()=>{if(rateLimitCountdown===null||rateLimitCountdown<=0)return;const timer=setTimeout(()=>setRateLimitCountdown(n=>n===null?null:Math.max(0,n-1)),1000);return()=>clearTimeout(timer);},[rateLimitCountdown]);
 
   const persist=async():Promise<StemViewResponse>=>{
     if(saving.current)return saving.current;
-    if(!isWriter||!loaded.current||error||rateLimitCountdown!==null)throw new Error('Hãy xử lý lỗi/tải lại hoặc tiếp tục sửa trước khi lưu.');
+    if(!isWriter||!loaded.current||isBlockingError||rateLimitCountdown!==null)throw new Error('Hãy xử lý lỗi/tải lại hoặc tiếp tục sửa trước khi lưu.');
+    if(error&&stemError(error).status===400)setError(null);
     const sentGeneration=generation.current;const requestEpoch=epoch.current;
     setIsSaving(true);setFieldErrors({});
     const task=(async()=>{
@@ -300,7 +310,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const assertSubmitReady=()=>{
     if(!loaded.current&&!loadingPromise.current)throw new Error('Hồ sơ STEM chưa tải xong.');
     if(legacyPending)throw new Error('Gợi ý legacy mới ở form; hãy bấm Lưu hồ sơ để xác nhận.');
-    if(error||rateLimitCountdown!==null)throw new Error('Hồ sơ STEM đang có lỗi chưa xử lý.');
+    if(isBlockingError||rateLimitCountdown!==null)throw new Error('Hồ sơ STEM đang có lỗi chưa xử lý.');
   };
   const focusFinding = useCallback((finding: Pick<StemValidationFinding, 'ruleId' | 'field'>) => {
     const target = resolveFindingTarget(finding);
@@ -501,9 +511,17 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 observableEvidence: '',
               },
             ];
+      const validCtxKeys = new Set<string>([
+        resolvedPrimaryContext.key,
+        ...brief.context.secondary.map((c) => c.key),
+      ]);
       const resolvedTasks =
         brief.studentTasks.length > 0
-          ? brief.studentTasks
+          ? brief.studentTasks.map((t) =>
+              t.executionContextKey && validCtxKeys.has(t.executionContextKey)
+                ? t
+                : { ...t, executionContextKey: resolvedPrimaryContext.key }
+            )
           : [
               {
                 key: 'task_1',
@@ -687,7 +705,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   };
 
   return (
-    <div ref={root} className="flex flex-col h-full bg-white border-l border-slate-200 text-xs text-slate-800">
+    <div ref={root} className="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xs text-xs text-slate-800 overflow-hidden">
       {/* Top Header Bar */}
       <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -815,7 +833,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       </div>
 
       {/* Main Tab Content */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="p-5 space-y-5">
         {activeTab === 'OVERVIEW' && (
           <div className="space-y-4">
             <StemCatalogFields brief={brief} onChange={setBrief} workspaceId={workspaceId} onCatalogLoaded={handleCatalogLoaded} />
@@ -909,12 +927,24 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 aria-label="Bối cảnh học tập chính" name="brief.context.primary" value={brief.context.primary?.key || ''}
                 onChange={(e) => {
                   const val = e.target.value as ContextEntry['key'] | '';
+                  const nextDeclared = new Set<string>([
+                    ...(val ? [val] : []),
+                    ...brief.context.secondary.map((s) => s.key),
+                  ]);
+                  const nextTasks = val
+                    ? brief.studentTasks.map((t) =>
+                        t.executionContextKey && !nextDeclared.has(t.executionContextKey)
+                          ? { ...t, executionContextKey: val }
+                          : t
+                      )
+                    : brief.studentTasks;
                   setBrief({
                     ...brief,
                     context: {
                       ...brief.context,
                       primary: val ? { key: val, condition: '' } : null,
                     },
+                    studentTasks: nextTasks,
                   });
                 }}
                 disabled={!isWriter}
@@ -1307,7 +1337,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   <button
                     type="button"
                     onClick={handleSaveAndReturn}
-                    disabled={isSaving || isLoading || Boolean(error) || rateLimitCountdown !== null || !loaded.current}
+                    disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs cursor-pointer shadow-2xs"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1342,8 +1372,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         {isWriter && (
           <button
             onClick={handleSaveBrief}
-            disabled={isSaving || isLoading || Boolean(error) || rateLimitCountdown !== null || !loaded.current}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-medium text-xs shadow-xs disabled:opacity-50"
+            disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
+            className="flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" /> {isSaving ? 'Đang lưu...' : 'Lưu hồ sơ (CAS)'}
           </button>
