@@ -32,8 +32,11 @@ import { sceneSaveQueue } from '../../services/sceneSaveQueue';
 import { emptyStemBrief, stemMutationKey, stemError } from '../../services/stemClient';
 import { StemWorkspaceSettings } from './StemWorkspaceSettings';
 import { StemErrorNotice } from './StemErrorNotice';
-import { UNKNOWN_LABEL, fieldLabel, findingMessage, severityLabel } from './stemLabels';
+import { UNKNOWN_LABEL, fieldLabel, findingMessage, modeLabel, severityLabel } from './stemLabels';
+import { STEM_BRIEF_TABS, anchorsForFinding, missingByTab, tabForFinding, type StemBriefProgress, type StemBriefTab } from './stemBriefNavigation';
+import { prefillBrief } from './stemBriefPrefill';
 import { StemLearningFields, StemCatalogFields } from './StemLearningFields';
+import { STANDARD_STEM_STEPS } from './stemSteps';
 
 export interface StemBriefPanelProps {
   projectId: string;
@@ -46,26 +49,43 @@ export interface StemBriefPanelProps {
   onEvidenceChange?: (evidence: StemEvidence[]) => void;
   onBriefSaved?: (brief: StemBrief) => void;
   showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  /** The project's grade ("Lớp 8") and subject, for "Gợi ý điền nhanh". */
+  gradeLevel?: string | null;
+  subject?: string | null;
+  /** Called whenever the count of missing items changes. */
+  onProgressChange?: (progress: StemBriefProgress) => void;
+  /** "Lưu & Quay lại gửi duyệt" on the last tab. */
+  onReturnToSubmit?: () => void;
 }
+
+/** Red asterisk for a field the server requires before a STRICT submission. */
+const Req = () => <span className="text-rose-600 font-bold ml-0.5" aria-hidden="true">*</span>;
+
+const TAB_ICONS: Record<StemBriefTab, React.ComponentType<{ className?: string }>> = {
+  OVERVIEW: BookOpen, CONTEXT: Compass, OBJECTIVES: Target, STEPS: ListOrdered, EVIDENCE: FileCheck2,
+};
 
 const PRIMARY_CONTEXT_OPTIONS: { key: 'IN_CLASS_SCREEN' | 'GROUP_PRACTICE'; label: string; desc: string }[] = [
   { key: 'IN_CLASS_SCREEN', label: 'Chiếu chung trong lớp (IN_CLASS_SCREEN)', desc: 'Chiếu trên màn hình lớp học, có điểm dừng thảo luận' },
   { key: 'GROUP_PRACTICE', label: 'Thực hành nhóm (GROUP_PRACTICE)', desc: 'Học sinh thực hành theo nhóm, có đo lường và vật liệu' },
 ];
 
-export interface StemBriefHandle { assertSubmitReady: () => void; saveForSubmit: () => Promise<StemViewResponse>; }
+export interface StemBriefHandle {
+  assertSubmitReady: () => void;
+  saveForSubmit: () => Promise<StemViewResponse>;
+  /** Opens the tab a finding belongs to, scrolls to its field and highlights it. */
+  focusFinding: (finding: Pick<StemValidationFinding, 'ruleId' | 'field'>) => void;
+  /** Opens the panel at its first tab with something missing. */
+  focusFirstMissing: () => void;
+}
 
-export const STANDARD_STEM_STEPS = [
-  { key: 'OPENING_PROBLEM', label: '1. Mở đầu / Xác định vấn đề', description: 'Đặt vấn đề thực tiễn, tình huống kích thích tìm tòi (Bắt buộc)' },
-  { key: 'BACKGROUND_KNOWLEDGE', label: '2. Nghiên cứu kiến thức nền', description: 'Tiếp cận lý thuyết, bản chất khoa học' },
-  { key: 'PROPOSE_SOLUTION', label: '3. Đề xuất giải pháp', description: 'Đề xuất ý tưởng, giải pháp giải quyết vấn đề' },
-  { key: 'SELECT_SOLUTION', label: '4. Lựa chọn giải pháp / Thiết kế', description: 'Thiết kế mô hình, quy trình giải pháp tối ưu' },
-  { key: 'BUILD_TEST', label: '5. Chế tạo / Thử nghiệm / Đánh giá', description: 'Chế tạo sản phẩm mẫu, thử nghiệm và đánh giá số liệu' },
-  { key: 'CLOSING_SHARE_REFLECT', label: '6. Chia sẻ / Thảo luận / Vận dụng', description: 'Báo cáo, thảo luận và mở rộng vận dụng thực tế (Bắt buộc)' },
-] as const;
+export { STANDARD_STEM_STEPS };
 
-export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>(({projectId,versionId,scriptRevision,scenes,isWriter,workspaceId,effectiveMode='ADVISORY',onBriefSaved,onEvidenceChange,showToast},ref) => {
-  const [activeTab,setActiveTab]=useState<'OVERVIEW'|'CONTEXT'|'OBJECTIVES'|'STEPS'|'EVIDENCE'>('OVERVIEW');
+export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>(({projectId,versionId,scriptRevision,scenes,isWriter,workspaceId,effectiveMode='ADVISORY',onBriefSaved,onEvidenceChange,showToast,gradeLevel,subject,onProgressChange,onReturnToSubmit},ref) => {
+  const [activeTab,setActiveTab]=useState<StemBriefTab>('OVERVIEW');
+  const [pendingFocus,setPendingFocus]=useState<{anchors:string[];at:number}|null>(null);
+  const [prefillPending,setPrefillPending]=useState(false);
+  const [isPrefilling,setIsPrefilling]=useState(false);
   const [brief,setBrief]=useState<StemBrief>(emptyStemBrief);
   const [evidence,setEvidence]=useState<StemEvidence[]>([]);
   const [findings,setFindings]=useState<StemValidationFinding[]>([]);
@@ -181,6 +201,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const assertSubmitReady=()=>{
     if(!loaded.current&&!loadingPromise.current)throw new Error('Hồ sơ STEM chưa tải xong.');
     if(legacyPending)throw new Error('Gợi ý legacy mới ở form; hãy bấm Lưu hồ sơ để xác nhận.');
+    if(prefillPending)throw new Error('Gợi ý điền nhanh chưa được lưu; hãy kiểm tra Hồ sơ STEM rồi bấm Lưu hồ sơ.');
     if(error||rateLimitCountdown!==null)throw new Error('Hồ sơ STEM đang có lỗi chưa xử lý.');
   };
   useImperativeHandle(ref,()=>({assertSubmitReady,saveForSubmit:async()=>{
@@ -196,12 +217,75 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       if(generation.current===sent)return saved;
     }
     throw new Error('Còn thay đổi đang lưu; hãy kiểm tra và gửi lại.');
-  }}));
-  const handleSaveBrief=()=>{setLegacyPending(false);void persist().then(()=>showToast('Đã lưu dự thảo STEM.','success')).catch(()=>{});};
+  },focusFinding,focusFirstMissing}));
+  function focusFinding(finding:Pick<StemValidationFinding,'ruleId'|'field'>){
+    setActiveTab(tabForFinding(finding));
+    setPendingFocus({anchors:anchorsForFinding(finding,latest.current.brief),at:Date.now()});
+  }
+  function focusFirstMissing(){
+    const first=findings.find(f=>f.severity==='ERROR');
+    if(first)focusFinding(first);else setActiveTab('OVERVIEW');
+  }
+  // After the tab renders: scroll to the field, focus it and outline it for a moment.
   useEffect(()=>{
-    if(legacyPending||!dirty||!loaded.current||!isWriter||isSaving||error||rateLimitCountdown!==null)return;
+    if(!pendingFocus)return;
+    let cleanup=()=>{};
+    const frame=window.setTimeout(()=>{
+      const container=root.current;if(!container)return;
+      const esc=(v:string)=>(window.CSS?.escape?window.CSS.escape(v):v.replace(/"/g,'\\"'));
+      let target:HTMLElement|null=null;
+      for(const anchor of pendingFocus.anchors){
+        target=container.querySelector<HTMLElement>(`[data-stem-field="${esc(anchor)}"]`)??container.querySelector<HTMLElement>(`[name="${esc(anchor)}"]`);
+        if(target)break;
+      }
+      if(!target)return;
+      const box=(target.closest('[data-stem-field]') as HTMLElement|null)??target;
+      box.scrollIntoView?.({behavior:'smooth',block:'center'});
+      const control=target.matches('input,select,textarea')?target:target.querySelector<HTMLElement>('input:not([type=hidden]),select,textarea');
+      control?.focus({preventScroll:true});
+      box.setAttribute('data-stem-highlight','true');
+      box.classList.add('ring-2','ring-amber-400','ring-offset-2','rounded');
+      const off=window.setTimeout(()=>{box.removeAttribute('data-stem-highlight');box.classList.remove('ring-2','ring-amber-400','ring-offset-2');},2500);
+      cleanup=()=>window.clearTimeout(off);
+    },50);
+    return()=>{window.clearTimeout(frame);cleanup();};
+  },[pendingFocus,activeTab]);
+  const byTab=missingByTab(findings);
+  const missingTotal=Object.values(byTab).reduce((a,n)=>a+n,0);
+  useEffect(()=>{
+    onProgressChange?.({loaded:!isLoading&&loaded.current,mode:currentMode,exists:exists.current,missing:missingTotal,byTab});
+  // byTab is derived from findings; its identity changes every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[findings,currentMode,isLoading,revision,missingTotal,onProgressChange]);
+  const handlePrefill=async()=>{
+    if(isPrefilling)return;
+    setIsPrefilling(true);
+    try{
+      const [settings,catalog]=await Promise.all([
+        scriptService.getWorkspaceStemSettings(workspaceId).catch(()=>null),
+        scriptService.getCatalog(undefined,0,100).catch(()=>[]),
+      ]);
+      const catalogSubjects=Array.from(new Set(catalog.map(c=>c.data?.subjectKey).filter((k):k is string=>typeof k==='string')));
+      const {brief:next,filled}=prefillBrief(latest.current.brief,{
+        gradeLevel,subject,sceneIds:scenes.map(sc=>sc.id),
+        defaultPolicyVersionId:settings?.defaultPolicyVersionId??null,catalogSubjects,
+      });
+      if(!filled.length){showToast('Không có mục trống nào để gợi ý thêm.','info');return;}
+      setBrief(next);setPrefillPending(true);
+      showToast(`Đã điền gợi ý: ${filled.join(', ')}. Hãy kiểm tra, bổ sung nội dung rồi bấm Lưu hồ sơ.`,'info');
+    }finally{setIsPrefilling(false);}
+  };
+  const tabOrder=STEM_BRIEF_TABS.map(t=>t.key);
+  const nextTab=tabOrder[tabOrder.indexOf(activeTab)+1] as StemBriefTab|undefined;
+  const handleSaveAndReturn=()=>{
+    setLegacyPending(false);setPrefillPending(false);
+    void persist().then(()=>{showToast('Đã lưu Hồ sơ STEM. Bạn có thể gửi kịch bản cho Reviewer.','success');onReturnToSubmit?.();}).catch(()=>{});
+  };
+  const handleSaveBrief=()=>{setLegacyPending(false);setPrefillPending(false);void persist().then(()=>showToast('Đã lưu dự thảo STEM.','success')).catch(()=>{});};
+  useEffect(()=>{
+    if(legacyPending||prefillPending||!dirty||!loaded.current||!isWriter||isSaving||error||rateLimitCountdown!==null)return;
     const timer=setTimeout(()=>{void persist().catch(()=>{});},900);return()=>clearTimeout(timer);
-  },[brief,evidence,dirty,isSaving,error,rateLimitCountdown,isWriter,legacyPending]);
+  },[brief,evidence,dirty,isSaving,error,rateLimitCountdown,isWriter,legacyPending,prefillPending]);
   const handleValidate=async()=>{
     if(isValidating||error||rateLimitCountdown!==null||!loaded.current)return;
     setIsValidating(true);
@@ -329,14 +413,14 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] text-slate-500">
-            Chế độ: <strong className="text-slate-700">{currentMode}</strong>
+            Chế độ: <strong className="text-slate-700">{modeLabel(currentMode)}</strong>
           </span>
           <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-            readiness === 'INCOMPLETE' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
-            readiness === 'READY_FOR_REVIEW' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+            missingTotal > 0 || readiness === 'INCOMPLETE' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+            exists.current ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
             'bg-slate-100 text-slate-600'
           }`}>
-            {readiness}
+            {missingTotal > 0 ? `Thiếu ${missingTotal} mục` : exists.current && !isLoading ? 'Đủ mục bắt buộc' : 'Chưa điền'}
           </span>
         </div>
       </div>
@@ -369,71 +453,56 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
       <StemErrorNotice error={error} onReload={()=>void loadBrief()} onRetryReady={()=>{setRateLimitCountdown(null);setError(null);setDirty(false);}} />
       {isLoading&&<p role="status">Đang tải hồ sơ STEM…</p>}
-      {Object.entries(fieldErrors).map(([field,message])=><p role="alert" key={field}>{field}: {message}</p>)}
+      {Object.entries(fieldErrors).map(([field,message])=><p role="alert" key={field} className="px-4 py-1 text-rose-700">{fieldLabel(field)!==UNKNOWN_LABEL?`${fieldLabel(field)}: `:''}{message}</p>)}
+      {isWriter&&loaded.current&&!isLoading&&currentMode!=='OFF'&&(missingTotal>0||!exists.current)&&(
+        <div className="mx-4 mt-3 p-3 rounded-lg border border-indigo-200 bg-indigo-50 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-indigo-900">
+            Điền sẵn lớp, môn, chính sách, bối cảnh, kênh lưu trữ, cảnh mở đầu/kết thúc và khung mục tiêu, nhiệm vụ từ kịch bản. Bạn vẫn tự kiểm tra và bấm Lưu.
+          </p>
+          <button type="button" onClick={()=>void handlePrefill()} disabled={isPrefilling||isSaving}
+            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs disabled:opacity-50">
+            {isPrefilling?'Đang gợi ý…':'✨ Gợi ý điền nhanh từ kịch bản'}
+          </button>
+        </div>
+      )}
+      {prefillPending&&(
+        <p role="status" className="mx-4 mt-2 p-2 rounded border border-amber-300 bg-amber-50 text-[11px] text-amber-900">
+          Gợi ý đã được điền vào form nhưng <strong>chưa lưu</strong>. Hãy kiểm tra, chọn Yêu cầu cần đạt, viết nội dung mục tiêu và nhiệm vụ rồi bấm “Lưu hồ sơ”.
+        </p>
+      )}
       <StemWorkspaceSettings workspaceId={workspaceId}/>
       <fieldset disabled={!isWriter||isLoading||!loaded.current} className="contents">
-      {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-200 bg-slate-100/60 px-2 pt-2 gap-1">
-        <button
-          onClick={() => setActiveTab('OVERVIEW')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'OVERVIEW'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <BookOpen className="w-3.5 h-3.5" /> Tổng quan
-        </button>
-        <button
-          onClick={() => setActiveTab('CONTEXT')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'CONTEXT'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Compass className="w-3.5 h-3.5" /> Bối cảnh
-        </button>
-        <button
-          onClick={() => setActiveTab('OBJECTIVES')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'OBJECTIVES'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Target className="w-3.5 h-3.5" /> Mục tiêu & Nhiệm vụ
-        </button>
-        <button
-          onClick={() => setActiveTab('STEPS')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'STEPS'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <ListOrdered className="w-3.5 h-3.5" /> Tiến trình 6 bước
-        </button>
-        <button
-          onClick={() => setActiveTab('EVIDENCE')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
-            activeTab === 'EVIDENCE'
-              ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <FileCheck2 className="w-3.5 h-3.5" /> Minh chứng STEM
-        </button>
+      {/* Navigation Tabs: a badge says what is still missing in each */}
+      <div className="flex flex-wrap border-b border-slate-200 bg-slate-100/60 px-2 pt-2 gap-1">
+        {STEM_BRIEF_TABS.map(({key,label})=>{
+          const Icon=TAB_ICONS[key];const missing=byTab[key];
+          const showBadge=currentMode!=='OFF'&&loaded.current&&!isLoading;
+          return (
+            <button key={key} type="button" onClick={()=>setActiveTab(key)}
+              title={showBadge?(missing?`${label}: còn thiếu ${missing} mục`:`${label}: đủ mục bắt buộc`):undefined}
+              className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs ${
+                activeTab === key
+                  ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" /> {label}
+              {showBadge&&(missing
+                ?<span aria-hidden="true" data-testid={`stem-tab-missing-${key}`} className="ml-0.5 px-1.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">thiếu {missing}</span>
+                :<span aria-hidden="true" data-testid={`stem-tab-ok-${key}`} className="ml-0.5 text-emerald-600 text-[11px] font-bold">✓</span>)}
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Tab Content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {activeTab === 'OVERVIEW' && (
           <div className="space-y-4">
-            <StemCatalogFields brief={brief} onChange={setBrief} workspaceId={workspaceId} />
-            <div>
+            <div data-stem-field="brief.catalog"><StemCatalogFields brief={brief} onChange={setBrief} workspaceId={workspaceId} /></div>
+            <div data-stem-field="brief.scopeOfClip">
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Phạm vi bài giảng trong clip
+                Phạm vi bài giảng trong clip<Req />
               </label>
               <textarea
                 name="brief.scopeOfClip" aria-label="Phạm vi clip" aria-invalid={Boolean(fieldErrors['brief.scopeOfClip']||fieldErrors['scopeOfClip'])} value={brief.scopeOfClip || ''}
@@ -450,9 +519,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
               )}
             </div>
 
-            <div>
+            <div data-stem-field="brief.safetyNotes">
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Lưu ý an toàn thực hành (Safety Notes)
+                Lưu ý an toàn thực hành (Safety Notes)<Req />
               </label>
               <textarea
                 name="brief.safetyNotes" aria-label="Lưu ý an toàn" aria-invalid={Boolean(fieldErrors['brief.safetyNotes']||fieldErrors['safetyNotes'])} value={brief.safetyNotes || ''}
@@ -502,9 +571,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         {activeTab === 'CONTEXT' && (
           <div className="space-y-4">
             {/* Primary Learning Context */}
-            <div>
+            <div data-stem-field="brief.context.primary">
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Bối cảnh học tập chính (Primary Context)
+                Bối cảnh học tập chính (Primary Context)<Req />
               </label>
               <select
                 aria-label="Bối cảnh học tập chính" name="brief.context.primary" value={brief.context.primary?.key || ''}
@@ -559,7 +628,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             </div>
 
             {/* Secondary Contexts */}
-            <div>
+            <div data-stem-field="brief.context.secondary">
               <div className="flex items-center justify-between mb-2">
                 <label className="text-[11px] font-semibold text-slate-700">
                   Bối cảnh phụ (Secondary Contexts: {brief.context.secondary.length}/4)
@@ -656,7 +725,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             ))}
 
             {/* Danh sách 6 bước */}
-            <div className="space-y-3">
+            <div className="space-y-3" data-stem-field="brief.steps">
               {STANDARD_STEM_STEPS.map((stdStep) => {
                 const currentStep = (brief.steps ?? []).find(s => s.stepKey === stdStep.key);
                 const isStepPresent = Boolean(currentStep);
@@ -672,6 +741,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   <div
                     key={stdStep.key}
                     data-testid={`lesson-step-${stdStep.key}`}
+                    data-stem-field={`brief.steps.${stdStep.key}`}
                     className={`p-3 rounded-lg border transition-colors ${
                       stepHasError
                         ? 'bg-rose-50/50 border-rose-300'
@@ -682,7 +752,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-bold text-slate-900 text-xs">{stdStep.label}</span>
+                        <span className="font-bold text-slate-900 text-xs">{stdStep.label}{(stdStep.key==='OPENING_PROBLEM'||stdStep.key==='CLOSING_SHARE_REFLECT')&&<Req />}</span>
                         <p className="text-[10px] text-slate-500">{stdStep.description}</p>
                       </div>
                       <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
@@ -797,7 +867,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         )}
 
         {activeTab === 'EVIDENCE' && (
-          <fieldset disabled={isSaving} className="space-y-3">
+          <fieldset disabled={isSaving} className="space-y-3" data-stem-field="evidence">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-semibold text-slate-700">
                 Minh chứng thành tố STEM ({evidence.length}/200)
@@ -871,6 +941,23 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
               </div>
             )}
           </fieldset>
+        )}
+
+        {isWriter&&(
+          <div className="pt-3 mt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+            <p className="text-[10px] text-slate-500"><span className="text-rose-600 font-bold">*</span> bắt buộc trước khi gửi duyệt ở chế độ Bắt buộc.</p>
+            {nextTab?(
+              <button type="button" onClick={()=>setActiveTab(nextTab)}
+                className="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs">
+                Tiếp theo: {STEM_BRIEF_TABS.find(t=>t.key===nextTab)?.label} →
+              </button>
+            ):(
+              <button type="button" onClick={handleSaveAndReturn} disabled={isSaving||Boolean(error)||rateLimitCountdown!==null}
+                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs disabled:opacity-50">
+                {isSaving?'Đang lưu…':'Lưu & Quay lại gửi duyệt'}
+              </button>
+            )}
+          </div>
         )}
       </div>
 

@@ -4,11 +4,12 @@ import { AlertTriangle } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import type { StemValidationFinding } from '../../types/stem';
 import { UNKNOWN_LABEL, fieldLabel, findingMessage, stemErrorTitle } from './stemLabels';
+import { canFixFinding } from './stemBriefNavigation';
 
 /** Findings as Vietnamese sentences, one line per distinct sentence and place. */
 function friendlyFindings(findings: StemValidationFinding[]) {
   const seen = new Set<string>();
-  const out: { text: string; where: string | null }[] = [];
+  const out: { text: string; where: string | null; finding: StemValidationFinding }[] = [];
   for (const f of findings) {
     const label = fieldLabel(f.field);
     // "brief" alone only says "Hồ sơ STEM", which the title already says.
@@ -17,7 +18,7 @@ function friendlyFindings(findings: StemValidationFinding[]) {
     const key = `${text}|${where ?? ''}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ text, where });
+    out.push({ text, where, finding: f });
   }
   return out;
 }
@@ -37,6 +38,10 @@ export interface StemErrorNoticeProps {
   inline?: boolean;
   /** Optional dismiss handler for inline stale notice. */
   onDismiss?: () => void;
+  /** Opens the "Hồ sơ STEM" form at the field a finding is about (Writer only). */
+  onFixFinding?: (finding: StemValidationFinding) => void;
+  /** Opens the "Hồ sơ STEM" form (Writer only). */
+  onOpenBrief?: () => void;
 }
 
 export function StemErrorNotice({
@@ -49,6 +54,8 @@ export function StemErrorNotice({
   reloadError = null,
   inline = false,
   onDismiss,
+  onFixFinding,
+  onOpenBrief,
 }: StemErrorNoticeProps) {
   const e = stemError(error);
   useEffect(() => {
@@ -168,6 +175,16 @@ export function StemErrorNotice({
               <li key={`${f.text}|${f.where ?? ""}`}>
                 {f.text}
                 {f.where && <span className="text-slate-500"> — {f.where}</span>}
+                {onFixFinding && canFixFinding(f.finding) && (
+                  <button
+                    type="button"
+                    onClick={() => onFixFinding(f.finding)}
+                    aria-label={`Điền ngay: ${f.text}`}
+                    className="ml-2 px-1.5 py-px rounded border border-rose-300 bg-white text-[11px] font-semibold text-rose-700 hover:bg-rose-50 whitespace-nowrap"
+                  >
+                    Điền ngay →
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -181,14 +198,32 @@ export function StemErrorNotice({
               <li key={`${f.text}|${f.where ?? ""}`}>
                 {f.text}
                 {f.where && <span className="text-slate-500"> — {f.where}</span>}
+                {onFixFinding && canFixFinding(f.finding) && (
+                  <button
+                    type="button"
+                    onClick={() => onFixFinding(f.finding)}
+                    aria-label={`Xem: ${f.text}`}
+                    className="ml-2 text-[11px] font-semibold text-amber-800 underline whitespace-nowrap"
+                  >
+                    Xem →
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         </div>
       )}
-      {e.code === 'STEM_VALIDATION_FAILED' && (
+      {e.code === 'STEM_VALIDATION_FAILED' && (onOpenBrief ? (
+        <button
+          type="button"
+          onClick={onOpenBrief}
+          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs"
+        >
+          Mở Hồ Sơ STEM để bổ sung
+        </button>
+      ) : (
         <p className="text-slate-600">Mở “Hồ sơ STEM” để bổ sung các mục trên rồi gửi lại.</p>
-      )}
+      ))}
       {e.status === 409 && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-slate-600">

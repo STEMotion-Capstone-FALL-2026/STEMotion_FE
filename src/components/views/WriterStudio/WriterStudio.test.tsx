@@ -117,3 +117,42 @@ it('applies the timeline template to a planned scene with fields the renderer ca
     ],
   });
 });
+
+import { ApiError } from '../../../services/apiClient';
+import { emptyStemBrief } from '../../../services/stemClient';
+
+it('STRICT: a refused submission leads the writer straight to the missing field', async () => {
+  const input = props();
+  input.script.totalDurationSeconds = 184;
+  const findings = [
+    { ruleId: 'TECH-TASK', field: 'brief.studentTasks', severity: 'ERROR', message: 'Student task is incomplete' },
+    { ruleId: 'TECH-CONTEXT', field: 'brief.context.primary', severity: 'ERROR', message: 'Primary context is incomplete' },
+  ] as any;
+  const stemView = { schemaVersion: 'stem.v1', scriptVersionId: 'v', briefId: 'b', brief: emptyStemBrief(), revision: 1, modeRevision: 1,
+    effectiveMode: 'STRICT', verificationStatus: 'UNVERIFIED', readiness: 'INCOMPLETE', evidence: [], findings } as any;
+  vi.spyOn(scriptService, 'getStemTarget').mockResolvedValue({ versionId: 'v', scriptRevision: 0, workspaceId: 'w', versionNo: 1 });
+  vi.spyOn(scriptService, 'getStemBrief').mockResolvedValue(stemView);
+  vi.spyOn(scriptService, 'getCatalog').mockResolvedValue([]);
+  vi.spyOn(scriptService, 'getWorkspaceStemSettings').mockResolvedValue({ workspaceId: 'w', modeRevision: 1, mode: 'STRICT', policyVersionIds: [], defaultPolicyVersionId: null });
+  vi.spyOn(scriptService, 'saveStemBrief').mockResolvedValue(stemView);
+  vi.spyOn(scriptService, 'validateStem').mockRejectedValue(new ApiError('STEM validation failed', 'STEM_VALIDATION_FAILED', 400, { findings }));
+  vi.spyOn(sceneSaveQueue, 'saveNow').mockResolvedValue(input.script);
+  vi.spyOn(sceneSaveQueue, 'flush').mockResolvedValue();
+  vi.spyOn(sceneSaveQueue, 'getDraftRevision').mockReturnValue(0);
+  const submit = vi.spyOn(projectService, 'submitForReview');
+
+  const { container } = render(<WriterStudio {...input} />);
+  // The scene column warns that 184s is over the publishing QA limit.
+  expect(screen.getByTestId('duration-qa-warning').textContent).toBe('Vượt ngưỡng 180s QA');
+  // The toolbar tells how much of the STEM brief is missing.
+  expect((await screen.findByTestId('stem-brief-status')).textContent).toBe('(Thiếu 2 mục)');
+
+  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  const fix = await screen.findByRole('button', { name: 'Điền ngay: Nhiệm vụ của học sinh chưa đủ.' });
+  expect(submit).not.toHaveBeenCalled();
+
+  fireEvent.click(fix);
+  await waitFor(() => expect(container.querySelector('[data-stem-highlight="true"]')?.getAttribute('data-stem-field')).toBe('brief.studentTasks'));
+  // The STEM tab is now the one on screen.
+  expect(container.querySelector('[data-stem-highlight="true"]')?.closest('[hidden]')).toBeNull();
+});
