@@ -1015,9 +1015,75 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             </div>
           </main>
 
-          {/* Cột Phải: Ghi chú phản biện theo mốc thời gian */}
+          {/* Cột Phải: Kiểm định kỹ thuật tự động & Ghi chú phản biện theo mốc thời gian */}
           <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-xs h-full min-h-0 shrink-0">
             <div className="space-y-4">
+              {/* Pre-publish QA Report visible right inside Tab 2 so Reviewer catches FAILs before approving */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-800 flex items-center gap-1 text-[11px]">
+                    <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+                    <span>Kiểm định kỹ thuật (Pre-publish QA)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void fetchQaReport()}
+                    disabled={loadingQa}
+                    className="text-[10px] text-amber-700 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                    title="Chạy lại kiểm định kỹ thuật"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${loadingQa ? 'animate-spin' : ''}`} />
+                    <span>Quét lại</span>
+                  </button>
+                </div>
+
+                {qaError && <p role="alert" className="text-rose-700 text-[11px]">{qaError}</p>}
+                {loadingQa ? (
+                  <p className="text-slate-500 italic text-[11px]">Đang kiểm tra kỹ thuật clip…</p>
+                ) : qaReport ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span
+                        className={`font-bold ${
+                          qaReport.passed ? 'text-emerald-700' : 'text-rose-700'
+                        }`}
+                      >
+                        {qaReport.passed
+                          ? '✓ Đạt kiểm định kỹ thuật'
+                          : `✕ Chưa đạt (${qaReport.failCount} lỗi sẽ chặn xuất bản)`}
+                      </span>
+                      {qaReport.warnCount > 0 && (
+                        <span className="text-amber-700 font-semibold">{qaReport.warnCount} cảnh báo</span>
+                      )}
+                    </div>
+                    {!qaReport.passed && (
+                      <p className="text-[10px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 leading-snug">
+                        Nếu duyệt video ngay, bước Xuất bản sẽ bị chặn. Hãy trả về Producer sửa các lỗi đỏ bên dưới trước.
+                      </p>
+                    )}
+                    <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5">
+                      {(qaReport.findings || [])
+                        .filter((f) => f.severity === 'FAIL' || f.severity === 'WARN')
+                        .map((f, idx) => (
+                          <div
+                            key={idx}
+                            className={`p-2 rounded-lg border text-[11px] leading-snug ${
+                              f.severity === 'FAIL'
+                                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                                : 'bg-amber-50 border-amber-200 text-amber-900'
+                            }`}
+                          >
+                            <span className="font-bold mr-1">[{f.severity}]</span>
+                            <span>{f.message}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-slate-500 text-[11px]">Bấm Quét lại để xem kết quả kiểm định kỹ thuật.</p>
+                )}
+              </div>
+
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center space-x-2">
                   <MessageSquare className="w-4 h-4 text-purple-600" />
