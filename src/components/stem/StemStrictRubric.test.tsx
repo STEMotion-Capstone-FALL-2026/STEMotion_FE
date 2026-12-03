@@ -225,16 +225,18 @@ describe('Task 5 & 6: Rubric với Fingerprint, Chế độ STRICT và Xử lý 
     });
   });
 
-  it('StemErrorNotice handles 409 STEM_FINGERPRINT_STALE and STEM_RUBRIC_REQUIRED', () => {
+  it('StemErrorNotice handles 409 STEM_FINGERPRINT_STALE with phase-aware Vietnamese copy and collapsible details', () => {
     const onReload = vi.fn();
     const staleError = new ApiError('Fingerprint stale', 'STEM_FINGERPRINT_STALE', 409, { expected: 'fp_new', actual: 'fp_old' });
 
-    render(<StemErrorNotice error={staleError} onReload={onReload} />);
+    render(<StemErrorNotice error={staleError} phase="SCRIPT" onReload={onReload} />);
 
-    expect(screen.getByRole('dialog', { name: 'Fingerprint STEM bị cũ (Stale)' })).toBeTruthy();
-    expect(screen.getByText(/Fingerprint không khớp/)).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Kịch bản đã thay đổi trong lúc bạn chấm' })).toBeTruthy();
+    expect(screen.getByText(/Quyết định duyệt chưa được lưu/)).toBeTruthy();
+    expect(screen.getByText('Chi tiết kỹ thuật')).toBeTruthy();
+    expect(screen.getByText('STEM_FINGERPRINT_STALE')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tải lại & chấm lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mở bản mới nhất' }));
     expect(onReload).toHaveBeenCalledOnce();
   });
 
@@ -267,6 +269,14 @@ describe('Task 5 & 6: Rubric với Fingerprint, Chế độ STRICT và Xử lý 
       expect.stringContaining('Chế độ STRICT yêu cầu hoàn tất chấm điểm Rubric STEM'),
       'warn'
     );
+    const sendRubric = await screen.findByRole('button', { name: 'Duyệt kịch bản và gửi phiếu chấm' });
+    expect(sendRubric.hasAttribute('disabled')).toBe(true);
+    await waitFor(() => expect(screen.getAllByPlaceholderText(/Nhận xét \/ lý do/)[0].hasAttribute('disabled')).toBe(false));
+    screen.getAllByRole('radio', { name: /Đạt yêu cầu/ }).forEach(field => fireEvent.click(field));
+    screen.getAllByPlaceholderText(/Nhận xét \/ lý do/).forEach(field => fireEvent.change(field, { target: { value: 'Đã đối chiếu nội dung.' } }));
+    expect(sendRubric.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(sendRubric);
+    await waitFor(() => expect(approveSpy).toHaveBeenCalledTimes(1));
   });
 });
 

@@ -326,9 +326,29 @@ export function useReviewerStudio({
   const stemOverlay = useStemOverlay(script.id, stemTarget?.versionId, script.draftRevision);
   const isStemUnavailable = Boolean((stemTargetError as any)?.status === 404);
   const [stemDecisionError, setStemDecisionError] = useState<unknown>(null);
+  const [staleFingerprintError, setStaleFingerprintError] = useState<unknown>(null);
+  const [staleNoticeDismissed, setStaleNoticeDismissed] = useState(false);
+  const [isReloadingLatest, setIsReloadingLatest] = useState(false);
+  const reloadingLatestRef = useRef(false);
+  const reloadLatestSeqRef = useRef(0);
+  const [staleReloadError, setStaleReloadError] = useState<string | null>(null);
+  const [stemRubricRefreshKey, setStemRubricRefreshKey] = useState(0);
+  const [preservedRationales, setPreservedRationales] = useState<Record<string, string> | null>(null);
+  const [recheckAfterReloadNotice, setRecheckAfterReloadNotice] = useState(false);
   const [attachAssessment, setAttachAssessment] = useState(false);
   const reviewRetry = useRef<{ payload: string; target: StemChangeTarget } | null>(null);
   const approvalRetry = useRef<{ payload: string; key: string } | null>(null);
+
+  useEffect(() => {
+    reloadLatestSeqRef.current += 1;
+    reloadingLatestRef.current = false;
+    setIsReloadingLatest(false);
+    setStaleFingerprintError(null);
+    setStaleNoticeDismissed(false);
+    setStaleReloadError(null);
+    setPreservedRationales(null);
+    setRecheckAfterReloadNotice(false);
+  }, [script.id, reviewerMode]);
 
   useEffect(() => {
     let current = true;
@@ -370,7 +390,8 @@ export function useReviewerStudio({
   const decide = async (
     decision: 'APPROVED' | 'CHANGE_REQUESTED' | 'VIDEO_APPROVED' | 'VIDEO_RETURNED',
     overrideNote?: string,
-    overrideChangeTarget?: StemChangeTarget
+    overrideChangeTarget?: StemChangeTarget,
+    includeAssessment = attachAssessment
   ) => {
     if (decisionPendingRef.current) return;
     if (decision === 'VIDEO_APPROVED' && videoApprovalBlocked) {
@@ -382,7 +403,7 @@ export function useReviewerStudio({
     decisionPendingRef.current = true;
     setDecisionPending(true);
     try {
-      let assessment = (isStrictMode || attachAssessment) && isReviewerActive && !isStemUnavailable ? stemAssessment ?? undefined : undefined;
+      let assessment = (isStrictMode || includeAssessment) && isReviewerActive && !isStemUnavailable ? stemAssessment ?? undefined : undefined;
       if (isStrictMode && (decision === 'APPROVED' || decision === 'VIDEO_APPROVED')) {
         if (!isReviewerActive) throw new Error('Chế độ STRICT yêu cầu ghế Reviewer active trong workspace.');
         if (!assessment || assessment.criteria.some((c) => !c.rationale.trim() || c.judgment === 'NOT_ASSESSED') || !assessment.rubricVersionId) {
@@ -391,7 +412,7 @@ export function useReviewerStudio({
           return false;
         }
       }
-      if ((decision === 'APPROVED' || decision === 'VIDEO_APPROVED') && attachAssessment && (!isReviewerActive || !assessment || assessment.criteria.some((c) => !c.rationale.trim()))) {
+      if ((decision === 'APPROVED' || decision === 'VIDEO_APPROVED') && includeAssessment && (!isReviewerActive || !assessment || assessment.criteria.some((c) => !c.rationale.trim()))) {
         throw new Error('Assessment cần ghế Reviewer active, dữ liệu và lý do cho mọi tiêu chí.');
       }
       let changeTarget = overrideChangeTarget;
@@ -438,12 +459,19 @@ export function useReviewerStudio({
       }
       return true;
     } catch (error: any) {
+      if (error?.code === 'STEM_FINGERPRINT_STALE') {
+        setStemDecisionError(null);
+        setStaleFingerprintError(error);
+        setStaleNoticeDismissed(false);
+        setStaleReloadError(null);
+        setRecheckAfterReloadNotice(false);
+        setIsStemRubricOpen(true);
+        return false;
+      }
       setStemDecisionError(error);
       if (error?.code === 'STEM_RUBRIC_REQUIRED') {
         setIsStemRubricOpen(true);
         showToast('Chế độ STRICT yêu cầu thẩm định Rubric STEM trước khi phê duyệt.', 'warn');
-      } else if (error?.code === 'STEM_FINGERPRINT_STALE') {
-        showToast('Nội dung đã thay đổi sau khi chấm điểm (Fingerprint không khớp). Vui lòng tải lại và chấm lại.', 'warn');
       } else if (error?.code === 'STEM_VALIDATION_FAILED') {
         showToast('Kịch bản chưa thỏa mãn quy tắc kiểm định STEM: ' + (error.message || ''), 'warn');
       } else {
@@ -455,6 +483,74 @@ export function useReviewerStudio({
       setDecisionPending(false);
     }
   };
+
+  const handleReloadLatestForStale = useCallback(async () => {
+    if (reloadingLatestRef.current) return;
+    const projectId = script.id;
+    const mode = reviewerMode;
+    const seq = ++reloadLatestSeqRef.current;
+
+    // Snapshot typed rationales by criterion key before fetching latest data
+    const savedRationales: Record<string, string> = {};
+    for (const c of stemAssessment?.criteria ?? []) {
+      if (c.rationale && c.rationale.trim()) {
+        savedRationales[c.key] = c.rationale;
+      }
+    }
+
+    reloadingLatestRef.current = true;
+    setIsReloadingLatest(true);
+    setStaleReloadError(null);
+
+    try {
+      const latestProject = await projectService.getProjectById(projectId);
+      if (activeProject.current !== projectId || reloadLatestSeqRef.current !== seq) return;
+
+      let latestComp: Composition | null = null;
+      if (mode === 'video') {
+        const comp = await compositionService.get(projectId);
+        if (activeProject.current !== projectId || reloadLatestSeqRef.current !== seq) return;
+        if (comp.projectId !== projectId || !comp.scenes?.length) {
+          throw new Error('Không tải được bản dựng mới nhất.');
+        }
+        latestComp = comp;
+      }
+
+      if (activeProject.current !== projectId || reloadLatestSeqRef.current !== seq) return;
+
+      setPreservedRationales(Object.keys(savedRationales).length > 0 ? savedRationales : null);
+      setScript(latestProject);
+      if (latestComp) {
+        setComposition(latestComp);
+        setCompositionError(null);
+      }
+      if (latestProject.scenes?.length) {
+        const stillExists = latestProject.scenes.some((s) => s.id === selectedScene?.id);
+        if (!stillExists) {
+          setActiveSceneId(latestProject.scenes[0].id);
+        }
+      }
+      approvalRetry.current = null;
+      setStaleFingerprintError(null);
+      setStaleNoticeDismissed(false);
+      setStaleReloadError(null);
+      setRecheckAfterReloadNotice(true);
+      setStemRubricRefreshKey((n) => n + 1);
+      setIsStemRubricOpen(true);
+    } catch (err: any) {
+      if (activeProject.current !== projectId || reloadLatestSeqRef.current !== seq) return;
+      setStaleReloadError(
+        err?.message
+          ? `Không tải được bản mới nhất (${err.message}). Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.`
+          : 'Không tải được bản mới nhất. Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.'
+      );
+    } finally {
+      if (reloadLatestSeqRef.current === seq) {
+        reloadingLatestRef.current = false;
+        setIsReloadingLatest(false);
+      }
+    }
+  }, [script.id, reviewerMode, stemAssessment, selectedScene?.id, setScript, setActiveSceneId]);
 
   const handleConfirmReject = async () => {
     if (!rejectReason.trim()) {
@@ -535,6 +631,16 @@ export function useReviewerStudio({
     isStemUnavailable,
     stemDecisionError,
     setStemDecisionError,
+    staleFingerprintError,
+    staleNoticeDismissed,
+    setStaleNoticeDismissed,
+    isReloadingLatest,
+    staleReloadError,
+    handleReloadLatestForStale,
+    stemRubricRefreshKey,
+    preservedRationales,
+    recheckAfterReloadNotice,
+    setRecheckAfterReloadNotice,
     attachAssessment,
     setAttachAssessment,
     rejectModalOpen,

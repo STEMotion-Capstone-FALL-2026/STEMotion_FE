@@ -59,7 +59,23 @@ export interface StemRubricPanelProps {
   onAssessmentChange: (assessment: StemAssessment) => void;
   onRequestChangesWithTarget?: (changeTarget: StemChangeTarget, note: string) => Promise<void | boolean>;
   onApproveWithAssessment?: () => Promise<void | boolean>;
+  strictMode?: boolean;
+  approvalBlocked?: boolean;
   decisionPending?: boolean;
+  /** Stale fingerprint error (STEM_FINGERPRINT_STALE) displayed inline right inside the rubric drawer. */
+  staleFingerprintError?: unknown;
+  staleNoticeDismissed?: boolean;
+  onDismissStaleNotice?: () => void;
+  onReopenStaleNotice?: () => void;
+  isReloadingLatest?: boolean;
+  staleReloadError?: string | null;
+  onReloadLatest?: () => void;
+  /** Incremented by parent after reloading the latest project/composition so StemRubricPanel refreshes its fingerprint. */
+  refreshKey?: number;
+  /** Rationales preserved by criterion key across a stale-reload (never mapped positionally). */
+  preservedRationales?: Record<string, string> | null;
+  recheckAfterReloadNotice?: boolean;
+  onClearRecheckNotice?: () => void;
 }
 
 export const DEFAULT_CRITERIA_KEYS = [
@@ -128,7 +144,20 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   onAssessmentChange,
   onRequestChangesWithTarget,
   onApproveWithAssessment,
+  strictMode = false,
+  approvalBlocked = false,
   decisionPending = false,
+  staleFingerprintError = null,
+  staleNoticeDismissed = false,
+  onDismissStaleNotice,
+  onReopenStaleNotice,
+  isReloadingLatest = false,
+  staleReloadError = null,
+  onReloadLatest,
+  refreshKey = 0,
+  preservedRationales = null,
+  recheckAfterReloadNotice = false,
+  onClearRecheckNotice,
 }) => {
   const [activeTab, setActiveTab] = useState<'RUBRIC' | 'BRIEF_VIEW'>('RUBRIC');
   const [stemData, setStemData] = useState<StemViewResponse | null>(null);
@@ -139,11 +168,16 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   // Target change state for request-changes
   const [changeTargetNote, setChangeTargetNote] = useState('');
   const [showTargetModal, setShowTargetModal] = useState(false);
+  const [preservedMatchedCount, setPreservedMatchedCount] = useState(0);
+  const [unmatchedPreservedRationales, setUnmatchedPreservedRationales] = useState<
+    { key: string; rationale: string }[]
+  >([]);
 
   const [apiError,setApiError]=useState<unknown>(null);
   const [reload,setReload]=useState(0);
   const callback=useRef(onAssessmentChange);callback.current=onAssessmentChange;
   const assessmentRef=useRef(assessment);assessmentRef.current=assessment;
+  const preservedRef=useRef(preservedRationales);preservedRef.current=preservedRationales;
   const requestKey=useRef<{payload:string;key:string}|null>(null);
   const targetDialog=useDialog(showTargetModal,'Chỉ định đích sửa đổi',()=>setShowTargetModal(false),decisionPending);
   useEffect(()=>{
@@ -169,10 +203,54 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         (policyRubricId ?? rubrics.find(r => r.id === data.brief?.policyVersionId || r.parentId === data.brief?.policyVersionId)?.id ?? rubrics[0]?.id ?? null)
         : (rubrics[0]?.id ?? null);
       const currentFp = phase === 'VIDEO' ? (data.compositionFingerprint ?? null) : (data.scriptFingerprint ?? null);
-      const existingCriteria = assessmentRef.current?.criteria;
-      const initialCriteria: StemCriterion[] = (existingCriteria && existingCriteria.length > 0)
-        ? existingCriteria
-        : DEFAULT_CRITERIA_KEYS.map(c=>({key:c.key,judgment:'NOT_ASSESSED' as const,rationale:'',evidenceIds:[]}));
+      const validEvidenceIds = new Set((data.evidence || []).map((ev) => ev.id).filter(Boolean));
+      const preserved = preservedRef.current;
+      const existingByKey = new Map((assessmentRef.current?.criteria ?? []).map((c) => [c.key, c]));
+      const targetKeySet = new Set(DEFAULT_CRITERIA_KEYS.map((c) => c.key));
+
+      let matchedCount = 0;
+      const unmatched: { key: string; rationale: string }[] = [];
+
+      let initialCriteria: StemCriterion[];
+      if (preserved && Object.keys(preserved).length > 0) {
+        // After opening the latest version, match preserved rationales strictly by criterion key (never positionally)
+        initialCriteria = DEFAULT_CRITERIA_KEYS.map((c) => {
+          const savedText = preserved[c.key] ?? '';
+          if (savedText) matchedCount += 1;
+          return {
+            key: c.key,
+            judgment: 'NOT_ASSESSED' as const,
+            rationale: savedText,
+            evidenceIds: [],
+          };
+        });
+        for (const [k, text] of Object.entries(preserved)) {
+          if (!targetKeySet.has(k) && text.trim()) {
+            unmatched.push({ key: k, rationale: text });
+          }
+        }
+      } else if (existingByKey.size > 0) {
+        initialCriteria = DEFAULT_CRITERIA_KEYS.map((c) => {
+          const prev = existingByKey.get(c.key);
+          return prev
+            ? {
+                ...prev,
+                evidenceIds: (prev.evidenceIds || []).filter((id) => validEvidenceIds.has(id)),
+              }
+            : { key: c.key, judgment: 'NOT_ASSESSED' as const, rationale: '', evidenceIds: [] };
+        });
+      } else {
+        initialCriteria = DEFAULT_CRITERIA_KEYS.map((c) => ({
+          key: c.key,
+          judgment: 'NOT_ASSESSED' as const,
+          rationale: '',
+          evidenceIds: [],
+        }));
+      }
+
+      setPreservedMatchedCount(matchedCount);
+      setUnmatchedPreservedRationales(unmatched);
+
       const chosenRubricId = assessmentRef.current?.rubricVersionId ?? defaultRubricId;
       if(isReviewerActive)callback.current({
         expectedBriefRevision:data.revision,
@@ -186,7 +264,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       });
     }).catch(err=>{if(current){setApiError(err);setStemError(err.message);setLoadingStem(false);}});
     return()=>{current=false;};
-  },[isOpen,scriptId,versionId,scriptRevision,phase,compositionRevision,isReviewerActive,reload]);
+  },[isOpen,scriptId,versionId,scriptRevision,phase,compositionRevision,isReviewerActive,reload,refreshKey]);
 
   const updateCriterion=(key:string,patch:Partial<StemCriterion>)=>{
     if(!isReviewerActive||!assessment||!stemData||apiError)return;
@@ -206,6 +284,9 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   if (!isOpen) return null;
 
   const brief = stemData?.brief;
+  const completed = DEFAULT_CRITERIA_KEYS.filter(({ key }) => assessment?.criteria.some(c =>
+    c.key === key && c.rationale.trim() && (!strictMode || c.judgment !== 'NOT_ASSESSED')
+  )).length;
   const evidenceList = stemData?.evidence || [];
 
   return (
@@ -249,7 +330,84 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         </div>
       )}
 
-      <StemErrorNotice error={apiError} onReload={()=>setReload(n=>n+1)} />
+      {Boolean(staleFingerprintError) && !staleNoticeDismissed && (
+        <StemErrorNotice
+          inline
+          error={staleFingerprintError}
+          phase={phase}
+          reloading={isReloadingLatest}
+          reloadError={staleReloadError}
+          onReload={() => {
+            if (onReloadLatest) onReloadLatest();
+            else setReload((n) => n + 1);
+          }}
+          onDismiss={onDismissStaleNotice}
+        />
+      )}
+      {Boolean(staleFingerprintError) && staleNoticeDismissed && (
+        <div
+          role="status"
+          className="px-3.5 py-2 bg-amber-50 border-b border-amber-300 text-amber-950 flex items-center justify-between gap-2 shrink-0 text-[11px]"
+        >
+          <span className="font-semibold">
+            {phase === 'VIDEO' ? 'Bản dựng đã thay đổi — cần mở bản mới nhất.' : 'Kịch bản đã thay đổi — cần mở bản mới nhất.'}
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            {onReopenStaleNotice && (
+              <button type="button" onClick={onReopenStaleNotice} className="underline text-amber-900 font-semibold cursor-pointer">
+                Xem chi tiết
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isReloadingLatest}
+              onClick={() => (onReloadLatest ? onReloadLatest() : setReload((n) => n + 1))}
+              className="px-2 py-0.5 rounded bg-amber-700 hover:bg-amber-800 text-white font-bold cursor-pointer disabled:opacity-60"
+            >
+              {isReloadingLatest ? 'Đang tải bản mới nhất…' : 'Mở bản mới nhất'}
+            </button>
+          </div>
+        </div>
+      )}
+      {recheckAfterReloadNotice && !staleFingerprintError && (
+        <div
+          role="status"
+          className="px-3.5 py-2.5 bg-sky-50 border-b border-sky-200 text-sky-950 space-y-1 shrink-0 text-[11px]"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-bold">
+              Đã mở bản mới nhất. Hãy kiểm tra lại nội dung và chọn mức đánh giá trước khi gửi duyệt.
+            </p>
+            {onClearRecheckNotice && (
+              <button
+                type="button"
+                onClick={onClearRecheckNotice}
+                className="text-[10px] underline text-sky-800 shrink-0 cursor-pointer"
+              >
+                Đã hiểu
+              </button>
+            )}
+          </div>
+          {preservedMatchedCount > 0 && (
+            <p className="text-sky-800">
+              Đã giữ lại nhận xét bạn đã gõ cho <b>{preservedMatchedCount} tiêu chí</b> khớp mã để tham khảo.
+            </p>
+          )}
+          {unmatchedPreservedRationales.length > 0 && (
+            <div className="mt-1 p-2 rounded bg-white/80 border border-sky-200 space-y-1 text-[10px] text-slate-700">
+              <p className="font-bold text-slate-800">
+                Nhận xét cũ từ tiêu chí đã thay đổi (chỉ để tham khảo, không tự ghép sang tiêu chí mới):
+              </p>
+              {unmatchedPreservedRationales.map((item) => (
+                <p key={item.key}>
+                  <b>{item.key}:</b> {item.rationale}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <StemErrorNotice error={apiError} phase={phase} onReload={()=>setReload(n=>n+1)} />
       {loadingStem&&<p role="status">Đang tải hồ sơ STEM…</p>}
       {rubricCatalog.length > 0 && (
         <div className="px-4 py-1.5 bg-slate-800 text-white flex items-center justify-between text-[10px]">
@@ -504,16 +662,16 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         {onApproveWithAssessment && isReviewerActive && (
           <button
             type="button"
-            disabled={decisionPending || loadingStem || Boolean(apiError) || !assessment || assessment.criteria.some((c) => !c.rationale.trim()) || (phase === 'VIDEO' && compositionRevision === undefined)}
+            disabled={approvalBlocked || Boolean(staleFingerprintError) || isReloadingLatest || decisionPending || loadingStem || Boolean(apiError) || !assessment || completed !== DEFAULT_CRITERIA_KEYS.length || (strictMode && !assessment.rubricVersionId) || (phase === 'VIDEO' && compositionRevision === undefined)}
             onClick={() => void onApproveWithAssessment()}
             className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Duyệt kèm assessment</span>
+            <span>{decisionPending ? 'Đang gửi quyết định…' : phase === 'VIDEO' ? 'Duyệt video và gửi phiếu chấm' : 'Duyệt kịch bản và gửi phiếu chấm'}</span>
           </button>
         )}
         <p className="text-[10px] text-slate-500 leading-snug">
-          Vui lòng chọn mức đánh giá và nhập nhận xét ngắn cho tất cả tiêu chí trước khi phê duyệt.
+          Đã hoàn tất {completed}/{DEFAULT_CRITERIA_KEYS.length} tiêu chí. {strictMode ? 'Chọn mức đánh giá và nhập nhận xét cho từng tiêu chí.' : 'Nhập nhận xét cho từng tiêu chí.'}
         </p>
         {/* Change Target Trigger Button (P4-Q04) */}
         {onRequestChangesWithTarget && isReviewerActive && (

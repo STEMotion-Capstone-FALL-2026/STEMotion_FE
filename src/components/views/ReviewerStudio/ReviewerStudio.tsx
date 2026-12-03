@@ -138,6 +138,16 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     isStemUnavailable,
     stemDecisionError,
     setStemDecisionError,
+    staleFingerprintError,
+    staleNoticeDismissed,
+    setStaleNoticeDismissed,
+    isReloadingLatest,
+    staleReloadError,
+    handleReloadLatestForStale,
+    stemRubricRefreshKey,
+    preservedRationales,
+    recheckAfterReloadNotice,
+    setRecheckAfterReloadNotice,
     attachAssessment,
     setAttachAssessment,
     rejectModalOpen,
@@ -163,7 +173,39 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
   return (
     <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
-      <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
+      <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
+      {Boolean(staleFingerprintError) && !isStemRubricOpen && (
+        <div
+          role="status"
+          className="px-6 py-2 bg-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950"
+        >
+          <span className="font-semibold">
+            {reviewerMode === 'video'
+              ? 'Bản dựng đã thay đổi trong lúc bạn chấm — quyết định duyệt chưa được lưu.'
+              : 'Kịch bản đã thay đổi trong lúc bạn chấm — quyết định duyệt chưa được lưu.'}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setStaleNoticeDismissed(false);
+                setIsStemRubricOpen(true);
+              }}
+              className="underline font-semibold text-amber-900 cursor-pointer"
+            >
+              Mở bảng chấm
+            </button>
+            <button
+              type="button"
+              disabled={isReloadingLatest}
+              onClick={() => void handleReloadLatestForStale()}
+              className="px-3 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-bold cursor-pointer disabled:opacity-60"
+            >
+              {isReloadingLatest ? 'Đang tải bản mới nhất…' : 'Mở bản mới nhất'}
+            </button>
+          </div>
+        </div>
+      )}
       {isReviewerActive&&!isStemUnavailable&&(
         isStrictMode ? (
           <div className="px-6 py-2 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between text-xs text-indigo-900 font-semibold">
@@ -179,6 +221,24 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} compositionRevision={composition?.revision}
         isReviewerActive={isReviewerActive} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
         decisionPending={decisionPending}
+        strictMode={isStrictMode}
+        approvalBlocked={reviewerMode === 'video' && (isRendering || videoApprovalBlocked)}
+        onApproveWithAssessment={(reviewerMode === 'video' ? script.videoStatus === 'IN_QA' : script.scriptStatus === 'IN_REVIEW') ? async () => {
+          const approved = await decide(reviewerMode === 'video' ? 'VIDEO_APPROVED' : 'APPROVED', undefined, undefined, true);
+          if (approved) setIsStemRubricOpen(false);
+          return Boolean(approved);
+        } : undefined}
+        staleFingerprintError={staleFingerprintError}
+        staleNoticeDismissed={staleNoticeDismissed}
+        onDismissStaleNotice={()=>setStaleNoticeDismissed(true)}
+        onReopenStaleNotice={()=>setStaleNoticeDismissed(false)}
+        isReloadingLatest={isReloadingLatest}
+        staleReloadError={staleReloadError}
+        onReloadLatest={()=>void handleReloadLatestForStale()}
+        refreshKey={stemRubricRefreshKey}
+        preservedRationales={preservedRationales}
+        recheckAfterReloadNotice={recheckAfterReloadNotice}
+        onClearRecheckNotice={()=>setRecheckAfterReloadNotice(false)}
         onRequestChangesWithTarget={reviewerMode==='script'?async(target,note)=>Boolean(await decide('CHANGE_REQUESTED',note,target)):undefined}/>}
       {/* Top Bar Reviewer với Bộ Chuyển Chế Độ Duyệt */}
       <div className="studio-toolbar bg-white border-b px-6 py-2.5 flex justify-between items-center text-xs shrink-0 z-10 shadow-2xs">
