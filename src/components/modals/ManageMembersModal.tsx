@@ -166,6 +166,18 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
     return () => { loadRequest.current++; };
   }, [isOpen, activeWorkspaceId, loadData]);
 
+  const currentLeaders = members.filter((m) => m.isLeader);
+  const activeLeaders = currentLeaders.filter((m) => m.status === 'ACTIVE');
+  const hasActiveLeader = activeLeaders.length > 0;
+  const soleActiveLeaderId = activeLeaders.length === 1 ? activeLeaders[0].id : null;
+  const primaryLeader = activeLeaders[0] || currentLeaders[0] || null;
+
+  useEffect(() => {
+    if (hasActiveLeader) {
+      setNewMemberIsLeader(false);
+    }
+  }, [hasActiveLeader]);
+
   // Every hook runs before this return: a hook after it breaks the modal when it opens.
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
@@ -187,18 +199,36 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
     setActionBusy(true);
     setError(null);
     setSuccessMsg(null);
+    const assignAsLeader = hasActiveLeader ? false : newMemberIsLeader;
+    let added = false;
     try {
       await workspaceService.addMember(activeWorkspaceId, {
         userId: selectedUserId,
         role: newMemberRole,
-        isLeader: newMemberIsLeader,
+        isLeader: assignAsLeader,
       });
-      setSuccessMsg('Đã thêm thành viên vào tổ thành công.');
+      added = true;
+      if (assignAsLeader && currentLeaders.length > 0) {
+        for (const prevLeader of currentLeaders) {
+          await workspaceService.updateMember(activeWorkspaceId, prevLeader.id, {
+            isLeader: false,
+          });
+        }
+      }
+      setSuccessMsg(
+        assignAsLeader
+          ? 'Đã thêm thành viên và bổ nhiệm làm Trưởng nhóm.'
+          : 'Đã thêm thành viên vào tổ thành công.'
+      );
       setSelectedUserId('');
       setNewMemberIsLeader(false);
       await loadData(activeWorkspaceId);
       onMembersUpdated?.();
     } catch (err: any) {
+      if (added) {
+        await loadData(activeWorkspaceId).catch(() => {});
+        onMembersUpdated?.();
+      }
       setError(err?.message || 'Không thể thêm thành viên vào tổ.');
     } finally {
       setActionBusy(false);
@@ -226,21 +256,52 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
   const handleToggleLeader = actions.wrap(async (member: WorkspaceMemberDto) => {
     if (!activeWorkspaceId || !canAdmin) return;
+    if (member.isLeader) {
+      if (soleActiveLeaderId === member.id) {
+        setError('Mỗi nhóm phải có đúng 1 Trưởng nhóm. Hãy chọn thành viên khác và bấm "Chuyển làm Trưởng nhóm" để thay đổi.');
+        return;
+      }
+    } else if (member.status !== 'ACTIVE') {
+      setError('Chỉ thành viên đang hoạt động (ACTIVE) mới có thể làm Trưởng nhóm.');
+      return;
+    }
+
     setActionBusy(true);
     setError(null);
     setSuccessMsg(null);
+    let promoted = false;
     try {
-      await workspaceService.updateMember(activeWorkspaceId, member.id, {
-        isLeader: !member.isLeader,
-      });
-      setSuccessMsg(
-        !member.isLeader
-          ? `Đã bổ nhiệm ${member.name} làm Trưởng nhóm.`
-          : `Đã hạ quyền Trưởng nhóm của ${member.name}.`
-      );
+      if (!member.isLeader) {
+        // Promote target first so the workspace never hits 0 active leaders on BE,
+        // then demote every other existing leader so exactly 1 leader remains.
+        await workspaceService.updateMember(activeWorkspaceId, member.id, {
+          isLeader: true,
+        });
+        promoted = true;
+        const previousLeaders = members.filter((m) => m.isLeader && m.id !== member.id);
+        for (const prevLeader of previousLeaders) {
+          await workspaceService.updateMember(activeWorkspaceId, prevLeader.id, {
+            isLeader: false,
+          });
+        }
+        setSuccessMsg(
+          previousLeaders.length > 0
+            ? `Đã chuyển quyền Trưởng nhóm sang ${member.name} (đã gỡ quyền Trưởng nhóm của ${previousLeaders.map((l) => l.name).join(', ')}).`
+            : `Đã bổ nhiệm ${member.name} làm Trưởng nhóm.`
+        );
+      } else {
+        await workspaceService.updateMember(activeWorkspaceId, member.id, {
+          isLeader: false,
+        });
+        setSuccessMsg(`Đã hạ quyền Trưởng nhóm của ${member.name}.`);
+      }
       await loadData(activeWorkspaceId);
       onMembersUpdated?.();
     } catch (err: any) {
+      if (promoted) {
+        await loadData(activeWorkspaceId).catch(() => {});
+        onMembersUpdated?.();
+      }
       setError(err?.message || 'Không thể thay đổi quyền Trưởng nhóm.');
     } finally {
       setActionBusy(false);
@@ -423,12 +484,22 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                 </div>
 
                 <div className="md:col-span-2 flex items-center h-9">
-                  <label className="flex items-center space-x-1.5 cursor-pointer select-none">
+                  <label
+                    className={`flex items-center space-x-1.5 select-none ${
+                      hasActiveLeader ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                    }`}
+                    title={
+                      hasActiveLeader && primaryLeader
+                        ? `Mỗi nhóm chỉ có 1 Trưởng nhóm (hiện tại: ${primaryLeader.name}). Muốn đổi Trưởng nhóm, hãy bấm "Chuyển làm Trưởng nhóm" ở danh sách bên dưới.`
+                        : 'Bổ nhiệm thành viên này làm Trưởng nhóm duy nhất của tổ'
+                    }
+                  >
                     <input
                       type="checkbox"
-                      checked={newMemberIsLeader}
+                      checked={hasActiveLeader ? false : newMemberIsLeader}
+                      disabled={actionBusy || hasActiveLeader}
                       onChange={(e) => setNewMemberIsLeader(e.target.checked)}
-                      className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                      className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:cursor-not-allowed"
                     />
                     <span className="font-semibold text-slate-700 text-[11px]">Trưởng nhóm</span>
                   </label>
@@ -445,6 +516,13 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                 </div>
               </div>
             )}
+            {candidates.length > 0 && hasActiveLeader && primaryLeader && (
+              <p className="text-[11px] text-slate-500">
+                Mỗi không gian làm việc chỉ có <strong className="text-slate-700">1 Trưởng nhóm duy nhất</strong> (hiện tại:{' '}
+                <strong className="text-slate-700">{primaryLeader.name}</strong>). Để đổi Trưởng nhóm, hãy thêm thành viên rồi bấm{' '}
+                <em>Chuyển làm Trưởng nhóm</em> ở danh sách bên dưới.
+              </p>
+            )}
           </form>
         )}
 
@@ -459,6 +537,17 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               </span>
             )}
           </div>
+
+          {currentLeaders.length > 1 && (
+            <div role="alert" className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-start space-x-2 text-[11px]">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                Nhóm hiện đang có <strong>{currentLeaders.length} Trưởng nhóm</strong>. Mỗi không gian làm việc chỉ được có{' '}
+                <strong>1 Trưởng nhóm duy nhất</strong> — hãy bấm <strong>Bỏ Trưởng nhóm</strong> để giữ lại 1 người hoặc{' '}
+                <strong>Chuyển làm Trưởng nhóm</strong> cho thành viên mong muốn.
+              </span>
+            </div>
+          )}
 
           {members.length === 0 && !isLoading && (
             <p className="text-slate-400 py-6 text-center">Nhóm chưa có thành viên nào.</p>
@@ -513,20 +602,47 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                       {/* Administrator-only controls: Toggle Leader, Toggle Status, Remove Member */}
                       {canAdmin && (
                         <>
-                          {/* Toggle Leader */}
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => handleToggleLeader(m)}
-                            title={m.isLeader ? 'Hạ quyền Trưởng nhóm' : 'Đặt làm Trưởng nhóm'}
-                            className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
-                              m.isLeader
-                                ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
-                                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                            }`}
-                          >
-                            {m.isLeader ? 'Bỏ Trưởng nhóm' : '+ Làm Trưởng nhóm'}
-                          </button>
+                          {/* Single-leader control */}
+                          {(() => {
+                            const isSoleActiveLeader = m.isLeader && soleActiveLeaderId === m.id;
+                            const isInactiveNonLeader = !m.isLeader && m.status !== 'ACTIVE';
+                            const isDisabled = actionBusy || isSoleActiveLeader || isInactiveNonLeader;
+                            const buttonLabel = m.isLeader
+                              ? isSoleActiveLeader
+                                ? 'Trưởng nhóm duy nhất'
+                                : 'Bỏ Trưởng nhóm'
+                              : currentLeaders.length > 0
+                              ? 'Chuyển làm Trưởng nhóm'
+                              : '+ Làm Trưởng nhóm';
+                            const buttonTitle = m.isLeader
+                              ? isSoleActiveLeader
+                                ? 'Mỗi nhóm phải có đúng 1 Trưởng nhóm. Chọn thành viên khác và bấm "Chuyển làm Trưởng nhóm" để thay đổi.'
+                                : 'Hạ quyền Trưởng nhóm'
+                              : isInactiveNonLeader
+                              ? 'Chỉ thành viên đang hoạt động mới có thể làm Trưởng nhóm'
+                              : currentLeaders.length > 0
+                              ? `Chuyển quyền Trưởng nhóm từ ${currentLeaders.map((l) => l.name).join(', ')} sang ${m.name}`
+                              : 'Đặt làm Trưởng nhóm';
+                            return (
+                              <button
+                                type="button"
+                                disabled={isDisabled}
+                                onClick={() => handleToggleLeader(m)}
+                                title={buttonTitle}
+                                className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                                  m.isLeader
+                                    ? isSoleActiveLeader
+                                      ? 'bg-amber-50/70 border-amber-200 text-amber-700/80 cursor-not-allowed'
+                                      : 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100 cursor-pointer'
+                                    : isInactiveNonLeader
+                                    ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed'
+                                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer'
+                                }`}
+                              >
+                                {buttonLabel}
+                              </button>
+                            );
+                          })()}
 
                           {/* Toggle Status */}
                           <button

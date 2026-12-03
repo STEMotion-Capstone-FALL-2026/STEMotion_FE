@@ -47,13 +47,15 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
 
     // Admin-only actions must be hidden
     expect(screen.queryByText('+ Làm Trưởng nhóm')).toBeNull();
+    expect(screen.queryByText('Chuyển làm Trưởng nhóm')).toBeNull();
+    expect(screen.queryByText('Trưởng nhóm duy nhất')).toBeNull();
     expect(screen.queryByText('Bỏ Trưởng nhóm')).toBeNull();
     expect(screen.queryByText('Vô hiệu hóa')).toBeNull();
     expect(screen.queryByText('Tắt')).toBeNull();
     expect(screen.queryByLabelText('Xóa thành viên User Writer')).toBeNull();
   });
 
-  it('Admin view: displays candidates, add member form, and full member controls', async () => {
+  it('Admin view: displays candidates, add member form, and single-leader controls', async () => {
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(mockMembers);
     const getCandidatesSpy = vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([
       { id: 'u4', fullName: 'Candidate User', email: 'cand@test.com' },
@@ -73,17 +75,174 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
       />
     );
 
-    await screen.findByText('User Writer');
+    await screen.findByText('User Reviewer');
     expect(getCandidatesSpy).toHaveBeenCalledWith('ws-1');
 
-    // Add member form is visible
+    // Add member form is visible and disables "Trưởng nhóm" checkbox while an active leader exists
     expect(screen.getByText('Gán thành viên mới vào nhóm')).toBeTruthy();
+    const leaderCheckbox = screen.getByRole('checkbox') as HTMLInputElement;
+    expect(leaderCheckbox.disabled).toBe(true);
+    expect(leaderCheckbox.checked).toBe(false);
 
-    // Admin controls are visible
+    // Admin controls are visible: sole active leader cannot be demoted directly, others show transfer button
     expect(screen.getByLabelText('Vai trò của User Writer')).toBeTruthy();
-    expect(screen.getByText('Bỏ Trưởng nhóm')).toBeTruthy();
+    const soleLeaderBtn = screen.getByRole('button', { name: 'Trưởng nhóm duy nhất' }) as HTMLButtonElement;
+    expect(soleLeaderBtn.disabled).toBe(true);
+    expect(screen.getAllByRole('button', { name: 'Chuyển làm Trưởng nhóm' })).toHaveLength(2);
     expect(screen.getAllByText('Tắt').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Xóa thành viên User Writer')).toBeTruthy();
+  });
+
+  it('transfers leadership atomically: promotes new leader first, then demotes previous leader', async () => {
+    const getMembersSpy = vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(mockMembers);
+    vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1 },
+    ]);
+    const updateMemberSpy = vi.spyOn(workspaceService, 'updateMember').mockResolvedValue({
+      ...mockMembers[1],
+      isLeader: true,
+    });
+
+    render(
+      <ManageMembersModal
+        isOpen={true}
+        onClose={vi.fn()}
+        workspaceId="ws-1"
+        workspaceName="Tổ Toán"
+        isAdmin={true}
+        isCurrentUserAdminOrLeader={true}
+      />
+    );
+
+    await screen.findByText('User Reviewer');
+    const transferButtons = screen.getAllByRole('button', { name: 'Chuyển làm Trưởng nhóm' });
+    fireEvent.click(transferButtons[0]);
+
+    await screen.findByText(/Đã chuyển quyền Trưởng nhóm sang User Reviewer/);
+    expect(updateMemberSpy).toHaveBeenNthCalledWith(1, 'ws-1', 'm2', { isLeader: true });
+    expect(updateMemberSpy).toHaveBeenNthCalledWith(2, 'ws-1', 'm1', { isLeader: false });
+    expect(updateMemberSpy).toHaveBeenCalledTimes(2);
+    expect(getMembersSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('prevents appointing an INACTIVE member as leader', async () => {
+    const membersWithInactive: WorkspaceMemberDto[] = [
+      mockMembers[0],
+      { ...mockMembers[1], status: 'INACTIVE' },
+      mockMembers[2],
+    ];
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(membersWithInactive);
+    vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1 },
+    ]);
+    const updateMemberSpy = vi.spyOn(workspaceService, 'updateMember');
+
+    render(
+      <ManageMembersModal
+        isOpen={true}
+        onClose={vi.fn()}
+        workspaceId="ws-1"
+        workspaceName="Tổ Toán"
+        isAdmin={true}
+        isCurrentUserAdminOrLeader={true}
+      />
+    );
+
+    await screen.findByText('User Reviewer');
+    const transferButtons = screen.getAllByRole('button', { name: 'Chuyển làm Trưởng nhóm' }) as HTMLButtonElement[];
+    expect(transferButtons[0].disabled).toBe(true); // User Reviewer (INACTIVE)
+    expect(transferButtons[1].disabled).toBe(false); // User Producer (ACTIVE)
+    fireEvent.click(transferButtons[0]);
+    expect(updateMemberSpy).not.toHaveBeenCalled();
+  });
+
+  it('warns when legacy workspace has >1 leader and demotes all previous leaders on transfer', async () => {
+    const legacyTwoLeaders: WorkspaceMemberDto[] = [
+      { ...mockMembers[0], isLeader: true },
+      { ...mockMembers[1], isLeader: true },
+      { ...mockMembers[2], isLeader: false },
+    ];
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(legacyTwoLeaders);
+    vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1 },
+    ]);
+    const updateMemberSpy = vi.spyOn(workspaceService, 'updateMember').mockResolvedValue({
+      ...mockMembers[2],
+      isLeader: true,
+    });
+
+    render(
+      <ManageMembersModal
+        isOpen={true}
+        onClose={vi.fn()}
+        workspaceId="ws-1"
+        workspaceName="Tổ Toán"
+        isAdmin={true}
+        isCurrentUserAdminOrLeader={true}
+      />
+    );
+
+    await screen.findByText(/Nhóm hiện đang có/);
+    // Both existing leaders can be demoted individually while >1 exists
+    expect(screen.getAllByRole('button', { name: 'Bỏ Trưởng nhóm' })).toHaveLength(2);
+
+    // Transferring to User Producer promotes m3 first and demotes both m1 and m2
+    fireEvent.click(screen.getByRole('button', { name: 'Chuyển làm Trưởng nhóm' }));
+    await screen.findByText(/Đã chuyển quyền Trưởng nhóm sang User Producer/);
+    expect(updateMemberSpy).toHaveBeenNthCalledWith(1, 'ws-1', 'm3', { isLeader: true });
+    expect(updateMemberSpy).toHaveBeenNthCalledWith(2, 'ws-1', 'm1', { isLeader: false });
+    expect(updateMemberSpy).toHaveBeenNthCalledWith(3, 'ws-1', 'm2', { isLeader: false });
+  });
+
+  it('allows appointing a new member as leader when workspace has no active leader', async () => {
+    const noLeaderMembers: WorkspaceMemberDto[] = [
+      { ...mockMembers[0], isLeader: false },
+      { ...mockMembers[1], isLeader: false },
+      { ...mockMembers[2], isLeader: false },
+    ];
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(noLeaderMembers);
+    vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([
+      { id: 'u4', fullName: 'Candidate User', email: 'cand@test.com' },
+    ]);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1 },
+    ]);
+    const addMemberSpy = vi.spyOn(workspaceService, 'addMember').mockResolvedValue({
+      id: 'm4',
+      userId: 'u4',
+      name: 'Candidate User',
+      email: 'cand@test.com',
+      role: 'writer',
+      status: 'ACTIVE',
+      isLeader: true,
+    });
+
+    render(
+      <ManageMembersModal
+        isOpen={true}
+        onClose={vi.fn()}
+        workspaceId="ws-1"
+        workspaceName="Tổ Toán"
+        isAdmin={true}
+        isCurrentUserAdminOrLeader={true}
+      />
+    );
+
+    await screen.findByText('User Writer');
+    const leaderCheckbox = screen.getByRole('checkbox') as HTMLInputElement;
+    expect(leaderCheckbox.disabled).toBe(false);
+    fireEvent.click(leaderCheckbox);
+    fireEvent.click(screen.getByRole('button', { name: '+ Thêm' }));
+
+    await screen.findByText(/Đã thêm thành viên và bổ nhiệm làm Trưởng nhóm/);
+    expect(addMemberSpy).toHaveBeenCalledWith('ws-1', {
+      userId: 'u4',
+      role: 'WRITER',
+      isLeader: true,
+    });
   });
 
   it('displays backend error message when member update violates role coverage (D10)', async () => {
