@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it('labels every code in Vietnamese and keeps raw ids inside the closed technical details', async () => {
+it('labels every code in Vietnamese and shows no raw ids', async () => {
   vi.spyOn(client, 'getArtifactStatus').mockResolvedValue(artifact());
   vi.spyOn(scriptService, 'getStemBrief').mockResolvedValue(view());
   const { container } = render(<StemReadOnlySummary script={script} />);
@@ -43,14 +43,10 @@ it('labels every code in Vietnamese and keeps raw ids inside the closed technica
   expect(screen.getByText(/Bước mở đầu \(nêu vấn đề\)/)).toBeTruthy();
   expect(screen.getByText(/Kênh sử dụng: Kho học liệu tổ chuyên môn/)).toBeTruthy();
 
-  const technical = container.querySelector('details[aria-label="Chi tiết kỹ thuật"]') as HTMLDetailsElement;
-  expect(technical).toBeTruthy();
-  expect(technical.open).toBe(false);
-  expect(technical.textContent).toContain(UUID);
-  // Outside the technical details no UUID, revision or rule id reaches the reader.
-  const readable = [...container.querySelectorAll('section')].map(section => section.textContent).join(' ');
-  expect(readable).not.toContain(UUID);
-  expect(readable).not.toMatch(/TECH-|IN_CLASS_SCREEN|READY_FOR_REVIEW|revision/);
+  // Ids, revisions and rule ids are for debugging and never reach the screen.
+  expect(container.querySelector('details[aria-label="Chi tiết kỹ thuật"]')).toBeNull();
+  expect(container.textContent).not.toContain(UUID);
+  expect(container.textContent).not.toMatch(/TECH-|IN_CLASS_SCREEN|READY_FOR_REVIEW|revision/);
 });
 
 it('shows "Không rõ" for a code the server adds later instead of printing it', async () => {

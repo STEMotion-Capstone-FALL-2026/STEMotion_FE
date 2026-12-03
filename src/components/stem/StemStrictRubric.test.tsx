@@ -225,7 +225,7 @@ describe('Task 5 & 6: Rubric với Fingerprint, Chế độ STRICT và Xử lý 
     });
   });
 
-  it('StemErrorNotice handles 409 STEM_FINGERPRINT_STALE with phase-aware Vietnamese copy and collapsible details', () => {
+  it('StemErrorNotice handles 409 STEM_FINGERPRINT_STALE with phase-aware Vietnamese copy and no error code on screen', () => {
     const onReload = vi.fn();
     const staleError = new ApiError('Fingerprint stale', 'STEM_FINGERPRINT_STALE', 409, { expected: 'fp_new', actual: 'fp_old' });
 
@@ -233,8 +233,8 @@ describe('Task 5 & 6: Rubric với Fingerprint, Chế độ STRICT và Xử lý 
 
     expect(screen.getByRole('dialog', { name: 'Kịch bản đã thay đổi trong lúc bạn chấm' })).toBeTruthy();
     expect(screen.getByText(/Quyết định duyệt chưa được lưu/)).toBeTruthy();
-    expect(screen.getByText('Chi tiết kỹ thuật')).toBeTruthy();
-    expect(screen.getByText('STEM_FINGERPRINT_STALE')).toBeTruthy();
+    expect(screen.queryByText('Chi tiết kỹ thuật')).toBeNull();
+    expect(screen.queryByText(/STEM_FINGERPRINT_STALE/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở bản mới nhất' }));
     expect(onReload).toHaveBeenCalledOnce();

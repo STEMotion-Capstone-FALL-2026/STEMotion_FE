@@ -51,7 +51,7 @@ it('summary separates artifact origin, mode rollback and media QA from scientifi
  vi.spyOn(scriptService,'getStemTarget').mockResolvedValue({versionId:'version',versionNo:1,scriptRevision:0,workspaceId:'workspace'});
  vi.spyOn(scriptService,'getStemBrief').mockResolvedValue({schemaVersion:'stem.v1',scriptVersionId:'version',brief:null,revision:0,verificationStatus:'UNVERIFIED',readiness:'LEGACY_UNMAPPED',effectiveMode:'OFF',modeRevision:2,evidence:[],findings:[]});
  vi.spyOn(reviewService,'getQaReport').mockResolvedValue({projectId:script.id,passed:false,failCount:1,warnCount:2,findings:[]});
- render(<StemReadOnlySummary script={script}/>);expect(await screen.findByText(/Mã snapshot: snapshot/)).toBeTruthy();expect(await screen.findByText(/Kiểm tra kỹ thuật video: Chưa đạt/)).toBeTruthy();expect(screen.getByText(/Chế độ STEM đã đổi từ Gợi ý \(lúc tạo video\) sang Tắt/)).toBeTruthy();
+ render(<StemReadOnlySummary script={script}/>);expect(await screen.findByText(/Kiểm tra kỹ thuật video: Chưa đạt/)).toBeTruthy();expect(screen.queryByText(/Mã snapshot/)).toBeNull();expect(screen.getByText(/Chế độ STEM đã đổi từ Gợi ý \(lúc tạo video\) sang Tắt/)).toBeTruthy();
 });
 it('switching project ignores the prior asynchronous artifact status',async()=>{
  let resolve!:(value:StemArtifactStatus)=>void;
@@ -60,10 +60,11 @@ it('switching project ignores the prior asynchronous artifact status',async()=>{
  await screen.findByText(/Video không khớp nội dung đã duyệt/);resolve(status({reasons:['LEGACY_ACK_REQUIRED']}));await waitFor(()=>expect(screen.queryByText(/Video được tạo trước khi có hồ sơ STEM/)).toBeNull());
 });
 
+const PUBLICATION_ERROR:Record<number,RegExp>={400:/Không thực hiện được thao tác/,403:/Bạn không có quyền/,404:/Không tìm thấy dữ liệu/,409:/Dữ liệu vừa được cập nhật ở nơi khác/,429:/Bạn thao tác quá nhanh/};
 it.each([400,403,404,409,429])('publication %s keeps acknowledgement and requires explicit recovery',async(code)=>{
  const publish=vi.spyOn(publicationService,'publishInternal').mockRejectedValue(new ApiError('TEST_ONLY operational error','TEST_ONLY_CODE',code,{field:'title'},2));
  modal();fireEvent.click(await screen.findByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:/Xuất bản vào thư viện/}));
- await screen.findByText(/TEST_ONLY operational error/);expect(publish).toHaveBeenCalledTimes(1);
+ await screen.findByText(PUBLICATION_ERROR[code]);expect(screen.queryByText(/TEST_ONLY operational error/)).toBeNull();expect(publish).toHaveBeenCalledTimes(1);
  expect(screen.getByRole('button',{name:/Xuất bản vào thư viện/}).hasAttribute('disabled')).toBe(true);
  expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
 });

@@ -15,7 +15,7 @@ const validationFailed = () => new ApiError('STEM validation failed', 'STEM_VALI
   ],
 });
 
-/** Text a reader sees without opening "Chi tiết kỹ thuật". */
+/** Text the reader sees. */
 function visibleText(container: HTMLElement) {
   const copy = container.cloneNode(true) as HTMLElement;
   copy.querySelectorAll('details').forEach((d) => d.remove());
@@ -37,11 +37,10 @@ describe('StemErrorNotice in plain Vietnamese', () => {
     expect(shown.match(/Mục tiêu học tập chưa đủ/g)).toHaveLength(1);
   });
 
-  it('keeps the raw codes under "Chi tiết kỹ thuật"', () => {
+  it('shows no error code, field path or rule id at all', () => {
     const { container } = render(<StemErrorNotice error={validationFailed()} onReload={vi.fn()} />);
-    const details = container.querySelector('details');
-    expect(details?.textContent).toContain('STEM_VALIDATION_FAILED');
-    expect(details?.textContent).toContain('[TECH-CONTEXT] brief.context.primary: Primary context is incomplete');
+    expect(container.querySelector('details')).toBeNull();
+    expect(container.textContent).not.toMatch(/TECH-|STEM_|brief\.|Chi tiết kỹ thuật/);
   });
 
   it('turns an English message without a known code into a Vietnamese sentence', () => {

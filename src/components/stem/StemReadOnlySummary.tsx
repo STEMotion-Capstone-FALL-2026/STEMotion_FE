@@ -66,18 +66,5 @@ export function StemReadOnlySummary({script,compositionVersionNo,compositionRevi
         <p>Kết quả kiểm tra không phải chứng nhận STEM{view.effectiveMode==='STRICT'?'':' và không chặn việc duyệt ở chế độ hiện tại'}.</p>
       </section>
     </>}
-    <details aria-label="Chi tiết kỹ thuật" className="border-t border-amber-200 pt-1 text-[11px] text-slate-600">
-      <summary>Chi tiết kỹ thuật</summary>
-      {artifact&&<>
-        <p>Mã snapshot: {artifact.snapshotOrigin.snapshotId??'chưa có (dự án cũ)'}</p>
-        <p>Mode lúc chụp: {artifact.snapshotOrigin.capturedMode||'không rõ'} · mode hiện tại: {artifact.snapshotOrigin.effectiveMode||'không rõ'}</p>
-        <p>freshness {artifact.freshness} · classification {artifact.classification} · integrity {artifact.integrity} · route {artifact.publishEligibility.route}</p>
-        {artifact.reasons.length>0&&<p>reasons: {artifact.reasons.join(', ')}</p>}
-      </>}
-      {qa&&<p>QA đối chiếu snapshot {qa.evaluatedAgainst?.snapshotId??'chưa có'} · job {qa.evaluatedAgainst?.jobId??'không rõ'}</p>}
-      {view&&<p>readiness {view.readiness} · mode {view.effectiveMode} · brief revision {view.revision} · mode revision {view.modeRevision}</p>}
-      {brief&&<p>Policy: {brief.policyVersionId??'chưa chọn'}</p>}
-      {view?.findings.map((f,i)=><p key={i}>[{f.ruleId}] {f.field}</p>)}
-    </details>
   </details>;
 }

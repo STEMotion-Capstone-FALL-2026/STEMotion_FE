@@ -32,7 +32,7 @@ describe('apiClient', () => {
     await expect(apiClient.delete('/qa-comments/1')).resolves.toEqual({});
   });
 
-  it('surfaces the backend error message and code', async () => {
+  it('keeps the backend text for debugging and gives the user a Vietnamese sentence', async () => {
     global.fetch = mockResponse(
       400,
       JSON.stringify({ status: 400, code: 'BAD_REQUEST', message: 'Script is DRAFT' })
@@ -40,9 +40,31 @@ describe('apiClient', () => {
 
     await expect(apiClient.get('/scripts/1')).rejects.toMatchObject({
       code: 'BAD_REQUEST',
-      message: 'Script is DRAFT',
+      message: 'Trạng thái kịch bản hiện tại không cho phép thao tác này. Hãy tải lại trang.',
+      serverMessage: 'Script is DRAFT',
       status: 400,
     });
+  });
+
+  it('never shows unknown English server text', async () => {
+    global.fetch = mockResponse(
+      409,
+      JSON.stringify({ error: { code: 'CONFLICT', message: 'Copy did not allocate a scene identity' } })
+    ) as typeof fetch;
+
+    await expect(apiClient.get('/scripts/1')).rejects.toMatchObject({
+      message: 'Dữ liệu vừa được cập nhật ở nơi khác. Hãy tải lại để lấy bản mới nhất.',
+      serverMessage: 'Copy did not allocate a scene identity',
+    });
+  });
+
+  it('shows a Vietnamese server message as it is', async () => {
+    global.fetch = mockResponse(
+      401,
+      JSON.stringify({ error: { code: 'INVALID_CREDENTIALS', message: 'Tài khoản hoặc mật khẩu không đúng.' } })
+    ) as typeof fetch;
+
+    await expect(apiClient.get('/auth/login')).rejects.toMatchObject({ message: 'Tài khoản hoặc mật khẩu không đúng.' });
   });
 
   it('does not report an HTML error page as a network failure', async () => {

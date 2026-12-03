@@ -1,3 +1,5 @@
+import { NETWORK_ERROR_MESSAGE, friendlyErrorMessage } from './errorMessages';
+
 /**
  * STEMotion Front-End - Base API Client
  * Talks to the Spring Boot API. Failures surface as ApiError so the UI can
@@ -23,6 +25,8 @@ export class ApiError extends Error {
   status: number;
   details?: any;
   retryAfterSeconds?: number;
+  /** The API's own error text, for debugging only; `message` is what the user reads. */
+  serverMessage?: string;
 
   constructor(message: string, code: string = 'UNKNOWN_ERROR', status: number = 500, details?: any, retryAfterSeconds?: number) {
     super(message);
@@ -118,13 +122,19 @@ export const apiClient = {
       }
 
       if (!response.ok || json.success === false) {
-        throw new ApiError(
-          json.error?.message || json.message || response.statusText || 'API Request Failed',
-          json.error?.code || json.code || `HTTP_${response.status}`,
+        const code = json.error?.code || json.code || `HTTP_${response.status}`;
+        const serverMessage = json.error?.message || json.message || response.statusText || '';
+        // The server's text is for developers; the user gets a Vietnamese sentence.
+        console.warn(`[API] ${response.status} ${code} ${endpoint}: ${serverMessage}`);
+        const error = new ApiError(
+          friendlyErrorMessage(response.status, code, serverMessage),
+          code,
           response.status,
           json.error?.details ?? json.details,
           parseRetryAfter(response.headers?.get?.('Retry-After') ?? null)
         );
+        error.serverMessage = serverMessage;
+        throw error;
       }
 
       onResponseHeaders?.(response.headers);
@@ -133,7 +143,10 @@ export const apiClient = {
       if (error instanceof ApiError) {
         throw error;
       }
-      throw new ApiError(error.message || 'Lỗi kết nối mạng đến máy chủ Backend', 'NETWORK_ERROR', 0);
+      console.warn(`[API] network error ${endpoint}: ${error?.message ?? error}`);
+      const network = new ApiError(NETWORK_ERROR_MESSAGE, 'NETWORK_ERROR', 0);
+      network.serverMessage = error?.message;
+      throw network;
     }
   },
 

@@ -1,6 +1,7 @@
 // Vietnamese labels for the STEM codes the API returns. A value missing from a
 // table shows as "Không rõ" so a new server code never reaches the reader raw.
 import type { StemValidationFinding } from '../../types/stem';
+import { friendlyErrorMessage } from '../../services/errorMessages';
 
 export const UNKNOWN_LABEL = 'Không rõ';
 
@@ -105,32 +106,7 @@ export function findingMessage(finding: Pick<StemValidationFinding, 'ruleId' | '
   return RULE[finding.ruleId] ?? finding.message;
 }
 
-/** True when the server already wrote the text in Vietnamese, so it can be shown as is. */
-export const isVietnameseText = (text?: string | null) => Boolean(text && /[À-ỹđĐ]/.test(text));
-
-const ERROR_TITLE: Record<string, string> = {
-  STEM_VALIDATION_FAILED: 'Hồ sơ STEM chưa đủ điều kiện để gửi duyệt.',
-  STEM_RUBRIC_REQUIRED: 'Chế độ Bắt buộc yêu cầu thẩm định Rubric STEM đầy đủ trước khi duyệt.',
-  STEM_INVALID_FIELD: 'Dữ liệu STEM chưa hợp lệ.',
-  STEM_STALE_TARGET: 'Dữ liệu STEM vừa được cập nhật ở nơi khác.',
-  STALE_REVISION: 'Dữ liệu vừa được cập nhật ở nơi khác.',
-  STEM_IDEMPOTENCY_CONFLICT: 'Yêu cầu này đã được gửi với nội dung khác.',
-  STEM_IMMUTABLE: 'Hồ sơ STEM đã gửi duyệt nên không sửa được nữa.',
-  STEM_FINGERPRINT_STALE: 'Nội dung đã thay đổi so với bản đang chấm.',
-  STEM_RATE_LIMIT: 'Bạn thao tác quá nhanh, hãy đợi một chút rồi thử lại.',
-  NETWORK_ERROR: 'Không kết nối được máy chủ.',
-};
-
 /** One Vietnamese sentence for an API error, never a raw code or English server text. */
 export function stemErrorTitle(e: { status: number; code: string; message: string }): string {
-  if (Object.prototype.hasOwnProperty.call(ERROR_TITLE, e.code)) return ERROR_TITLE[e.code];
-  if (isVietnameseText(e.message)) return e.message;
-  if (e.status === 0) return ERROR_TITLE.NETWORK_ERROR;
-  if (e.status === 401) return 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.';
-  if (e.status === 403) return 'Bạn không có quyền thực hiện thao tác này (thiếu quyền hoặc ghế workspace).';
-  if (e.status === 404) return 'Không tìm thấy dữ liệu (có thể đã bị xóa).';
-  if (e.status === 409) return 'Dữ liệu vừa được cập nhật ở nơi khác.';
-  if (e.status === 429) return ERROR_TITLE.STEM_RATE_LIMIT;
-  if (e.status >= 500) return 'Máy chủ đang gặp sự cố, hãy thử lại sau ít phút.';
-  return 'Không thực hiện được thao tác. Hãy kiểm tra lại dữ liệu rồi thử lại.';
+  return friendlyErrorMessage(e.status, e.code, e.message);
 }

@@ -102,7 +102,8 @@ describe('App UX workflow integration', () => {
     expect(screen.getByRole('button', { name: 'Submit video' }).hasAttribute('disabled')).toBe(true);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     await act(async () => finish({ ...draft, revision: 7, scenes: [{ ...scene, title: 'Unsaved edit' }] }));
-    await screen.findByText('503 unavailable');
+    await screen.findByText('Đã có lỗi xảy ra. Vui lòng thử lại.');
+    expect(screen.queryByText('503 unavailable')).toBeNull();
     expect(post).toHaveBeenCalledWith('/scripts/p/sync-durations', { baseRevision: 7 });
     expect(screen.getByText('Unsaved edit')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sync' }).hasAttribute('disabled')).toBe(false);

@@ -170,8 +170,8 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
     // Single primary Vietnamese notice near rubric; NO duplicate toast for STEM_FINGERPRINT_STALE
     expect(await screen.findByText('Kịch bản đã thay đổi trong lúc bạn chấm')).toBeTruthy();
     expect(screen.getByText('Quyết định duyệt chưa được lưu. Hãy mở bản mới nhất, kiểm tra lại nội dung rồi gửi duyệt.')).toBeTruthy();
-    expect(screen.getByText('Chi tiết kỹ thuật')).toBeTruthy();
-    expect(screen.getByText('STEM_FINGERPRINT_STALE')).toBeTruthy();
+    expect(screen.queryByText('Chi tiết kỹ thuật')).toBeNull();
+    expect(screen.queryByText(/STEM_FINGERPRINT_STALE/)).toBeNull();
     expect(showToast).not.toHaveBeenCalledWith(expect.stringContaining('Fingerprint'), expect.anything());
 
     // Dismissing notice still keeps a recovery path

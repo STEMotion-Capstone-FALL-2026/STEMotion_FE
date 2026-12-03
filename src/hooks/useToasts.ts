@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ToastItem } from '../components/layout/ToastContainer';
+import { displayableError } from '../services/errorMessages';
 
 export function useToasts() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -20,7 +21,11 @@ export function useToasts() {
     setToasts(items => items.filter(item => item.id !== id));
   }, []);
 
-  const showToast = useCallback((message: string, type: ToastItem['type'] = 'success') => {
+  const showToast = useCallback((raw: string, type: ToastItem['type'] = 'success') => {
+    // A warning may carry a thrown error's text (a browser or library message in
+    // English); the user gets a Vietnamese sentence and the original goes to the console.
+    const message = type === 'warn' ? displayableError(raw) : raw;
+    if (message !== raw) console.warn('[toast]', raw);
     const id = ++sequence.current;
     setToasts(items => items.some(item => item.message === message && item.type === type)
       ? items : [...items, { id, message, type }]);

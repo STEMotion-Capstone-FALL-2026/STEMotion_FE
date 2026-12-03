@@ -51,6 +51,10 @@ export function StemErrorNotice({
   onDismiss,
 }: StemErrorNoticeProps) {
   const e = stemError(error);
+  useEffect(() => {
+    // Codes, fields and rule ids are for debugging, so they go to the console, not the screen.
+    if (error) console.warn('[STEM]', e.status, e.code, e.field ?? '', e.findings);
+  }, [error]);
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     setSeconds(e.status === 429 ? e.retryAfterSeconds : 0);
@@ -118,13 +122,6 @@ export function StemErrorNotice({
           </button>
         </div>
 
-        <details className="text-[11px] text-amber-900/90 pt-1 border-t border-amber-200/80">
-          <summary className="cursor-pointer font-semibold select-none">Chi tiết kỹ thuật</summary>
-          <div className="mt-1 font-mono text-[10px] bg-white/70 border border-amber-200 rounded p-2 text-slate-700">
-            Mã lỗi: <span>{e.code}</span>
-            {e.field ? ` — ${e.field}` : ''}
-          </div>
-        </details>
       </div>
     );
 
@@ -232,16 +229,6 @@ export function StemErrorNotice({
           {seconds > 0 ? `Đợi ${seconds} giây.` : <button type="button" onClick={onRetryReady} className="underline">Tiếp tục sửa / thử lưu lại</button>}
         </p>
       )}
-      <details className="text-[11px] text-slate-500 pt-1 border-t border-amber-200/80">
-        <summary className="cursor-pointer font-semibold select-none">Chi tiết kỹ thuật</summary>
-        <div className="mt-1 font-mono text-[10px] bg-white/70 border border-amber-200 rounded p-2 text-slate-700 space-y-0.5 break-words">
-          <p>Mã lỗi: {e.code}{e.field ? ` — ${e.field}` : ''}</p>
-          {e.message && e.message !== title && <p>{e.message}</p>}
-          {e.findings.map((f, i) => (
-            <p key={i}>[{f.ruleId}] {f.field}: {f.message}</p>
-          ))}
-        </div>
-      </details>
     </div>
   );
 

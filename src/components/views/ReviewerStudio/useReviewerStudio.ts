@@ -91,7 +91,7 @@ export function useReviewerStudio({
       const comp = await compositionService.get(script.id);
       if (request !== compositionRequest.current) return;
       if (comp.projectId !== script.id || !comp.scenes?.length) {
-        throw new Error('Composition unavailable');
+        throw new Error('Chưa tải được bản dựng của video.');
       }
       setComposition(comp);
     } catch {
