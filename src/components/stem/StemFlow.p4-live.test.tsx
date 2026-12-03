@@ -84,7 +84,7 @@ it('real BE flow: incomplete draft → reference400 → corrected UI save → Su
   }
   render(<Review/>);await waitFor(()=>expect(screen.getAllByPlaceholderText(/Nhận xét/)[0].hasAttribute('disabled')).toBe(false));
   screen.getAllByPlaceholderText(/Nhận xét/).forEach(field=>fireEvent.change(field,{target:{value:'TEST_ONLY not a human expert review'}}));
-  fireEvent.click(screen.getByRole('button',{name:'Duyệt kèm assessment'}));
+    fireEvent.click(screen.getByRole('button',{name:'Duyệt kịch bản và gửi phiếu chấm'}));
   await screen.findByText('TEST_ONLY approved atomically',{}, {timeout:10000});
   expect((await projectService.getProjectById(project.id)).scriptStatus).toBe('APPROVED');
   expect((await scriptService.getStemBrief(project.id,target.versionId)).verificationStatus).toBe('UNVERIFIED');

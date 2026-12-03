@@ -6,6 +6,17 @@
 import { apiClient } from './apiClient';
 import { STEMSubject } from '../types/stem';
 
+export interface LearningCardSourceLocatorObject {
+  page?: string | number | null;
+  sha256?: string | null;
+  section?: string | null;
+  fileName?: string | null;
+  sourceLogicalKey?: string | null;
+  [key: string]: unknown;
+}
+
+export type LearningCardSourceLocator = string | LearningCardSourceLocatorObject | null;
+
 export interface LearningCard {
   schemaVersion: 'stem-learning-card.v1'; publicationId: string; snapshotId?: string;
   verificationStatus: 'UNVERIFIED' | 'LEGACY_UNMAPPED'; educationLevel?: string; gradeKey?: string;
@@ -13,7 +24,7 @@ export interface LearningCard {
   context?: { primary?: {key: string; condition?: string; adaptations?: string} | null; secondary?: Array<{key: string; condition?: string; adaptations?: string}> };
   objectives?: Array<{ key: string; learnerAction?: string; observableEvidence?: string }>;
   studentTasks?: Array<{ key: string; learnerAction?: string; teacherSupport?: string; materials?: string; safety?: string; assessmentEvidence?: string; executionContextKey?: string }>;
-  scopeOfClip?: string; safetyNotes?: string; sources?: Array<{id?: string; kind?: string; version?: number; title?: string; citation?: string; locator?: string}>;
+  scopeOfClip?: string; safetyNotes?: string; sources?: Array<{id?: string; kind?: string; version?: number; title?: string; citation?: string; locator?: LearningCardSourceLocator}>;
   capturedMode?: string; expertVerified?: false;
 }
 export interface LibraryQuery {

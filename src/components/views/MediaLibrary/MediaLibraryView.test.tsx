@@ -47,4 +47,40 @@ describe('library loading states', () => {
     expect(screen.queryByText('Stale result')).toBeNull();
     expect(filters).not.toHaveBeenCalled();
   });
+
+  it('renders published clips cleanly when learningCard.sources[].locator is a metadata object', async () => {
+    const publishedWithObjectLocator: LibraryItem = {
+      ...clip('Mạch nối tiếp và song song — KHTN Lớp 8', 'Physics'),
+      learningCard: {
+        schemaVersion: 'stem-learning-card.v1',
+        publicationId: 'pub-1',
+        snapshotId: 'snap-1',
+        verificationStatus: 'UNVERIFIED',
+        educationLevel: 'LOWER_SECONDARY',
+        gradeKey: 'GRADE_8',
+        subjectKeys: ['Physics', 'Math'],
+        distributionChannels: ['DEPARTMENT_LIBRARY'],
+        sources: [
+          {
+            id: 'src-1',
+            kind: 'CURRICULUM',
+            version: 1,
+            title: 'CT GDPT 2018 — KHTN 8',
+            locator: {
+              page: '42',
+              sha256: 'deadbeef1234567890',
+              section: 'Chủ đề Điện',
+              fileName: 'khtn8.pdf',
+              sourceLogicalKey: 'stem-source-gdpt2018',
+            },
+          },
+        ],
+      },
+    };
+    vi.spyOn(libraryService, 'getPublishedClips').mockResolvedValueOnce([publishedWithObjectLocator]);
+    render(<MediaLibraryView {...props} />);
+    await screen.findByText('Mạch nối tiếp và song song — KHTN Lớp 8');
+    expect(screen.getByText(/CT GDPT 2018 — KHTN 8 · bản 1 · khtn8\.pdf · Chủ đề Điện · trang 42/)).toBeTruthy();
+    expect(screen.queryByText(/deadbeef1234567890/)).toBeNull();
+  });
 });
