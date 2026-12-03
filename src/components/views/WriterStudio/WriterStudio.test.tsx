@@ -222,10 +222,30 @@ it('jumps from STEM_VALIDATION_FAILED finding directly to the matching StemBrief
   render(<WriterStudio {...input} />);
   await screen.findByText('(Thiếu 7 mục)');
 
+  // Submit -> opens centered popup modal without firing a duplicate warning toast
+  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  const modal = await screen.findByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' });
+  expect(modal.getAttribute('aria-modal')).toBe('true');
+  expect(screen.getByText('Cần bổ sung (1 mục bắt buộc)')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Để sau' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Mở Hồ Sơ STEM để bổ sung' })).toBeTruthy();
+  expect(input.showToast).not.toHaveBeenCalledWith(expect.stringContaining('Kiểm định STEM'), 'warn');
+
+  // Escape key closes the popup modal
+  fireEvent.keyDown(document, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
+
+  // Re-trigger and test clicking dark backdrop closes it
+  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  await screen.findByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' });
+  fireEvent.click(screen.getByTestId('stem-validation-modal-backdrop'));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
+
+  // Re-trigger and click "Điền ngay →" -> closes modal, switches to STEM_BRIEF, opens CONTEXT sub-tab
   fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
   const jumpBtn = await screen.findByRole('button', { name: /Điền ngay:/ });
   fireEvent.click(jumpBtn);
 
-  // Switches to STEM_BRIEF and opens CONTEXT sub-tab with primary context selector
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
   expect(await screen.findByRole('combobox', { name: 'Bối cảnh học tập chính' })).toBeTruthy();
 });

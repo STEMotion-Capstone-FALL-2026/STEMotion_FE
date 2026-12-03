@@ -270,9 +270,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 onSetReviewerMode('script');
               } catch (error: any) {
                 setStemSubmitError(error);
-                if(error?.code==='STEM_VALIDATION_FAILED'){
-                  showToast('Không gửi được kịch bản: Kiểm định STEM không đạt yêu cầu.','warn');
-                } else {
+                if (error?.code !== 'STEM_VALIDATION_FAILED') {
                   showToast(error.message || 'Không gửi được kịch bản. Vui lòng thử lại.', 'warn');
                 }
               } finally {
@@ -318,12 +316,21 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
       <StemErrorNotice
         error={stemSubmitError ?? (isStemUnavailable ? null : stemTargetError)}
+        validationModal
         onReload={() => window.location.reload()}
         onRetryReady={() => setStemSubmitError(null)}
-        onOpenStemBrief={!isStemUnavailable ? () => setActiveStudioTab('STEM_BRIEF') : undefined}
+        onOpenStemBrief={
+          !isStemUnavailable
+            ? () => {
+                setStemSubmitError(null);
+                setActiveStudioTab('STEM_BRIEF');
+              }
+            : undefined
+        }
         onJumpToFinding={
           !isStemUnavailable
             ? (finding) => {
+                setStemSubmitError(null);
                 setActiveStudioTab('STEM_BRIEF');
                 stemPanel.current?.focusFinding(finding);
               }
