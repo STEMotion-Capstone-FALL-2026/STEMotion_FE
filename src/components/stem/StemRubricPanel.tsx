@@ -16,6 +16,7 @@ import {
   StemCriterion,
   StemChangeTarget,
   StemEvidence,
+  CatalogVersionEntry,
 } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
 import { stemMutationKey } from '../../services/stemClient';
@@ -110,6 +111,43 @@ export const DEFAULT_CRITERIA_KEYS = [
     description: 'Mục tiêu học tập rõ ràng, nhiệm vụ học sinh khả thi và đo lường được.',
   },
 ];
+
+export interface RubricCriterionDef {
+  key: string;
+  label: string;
+  description: string;
+}
+
+const CRITERION_KEY_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+/**
+ * The questions a reviewer answers: the criteria of the chosen rubric version from the STEM catalog.
+ * A rubric without a usable criteria list (older catalog rows, test fixtures) falls back to the
+ * six built-in S/T/E/M criteria, which the API also accepts for such rubrics.
+ */
+export const criteriaForRubric = (rubric?: CatalogVersionEntry | null): RubricCriterionDef[] => {
+  const raw = rubric?.data?.criteria;
+  if (!Array.isArray(raw)) return DEFAULT_CRITERIA_KEYS;
+  const seen = new Set<string>();
+  const defs: RubricCriterionDef[] = [];
+  for (const item of raw) {
+    const key = typeof item?.key === 'string' ? item.key.trim() : '';
+    if (!CRITERION_KEY_RE.test(key) || seen.has(key)) continue;
+    seen.add(key);
+    defs.push({
+      key,
+      label: typeof item.label === 'string' && item.label.trim() ? item.label.trim() : key,
+      description: typeof item.description === 'string' ? item.description.trim() : '',
+    });
+  }
+  return defs.length > 0 ? defs : DEFAULT_CRITERIA_KEYS;
+};
+
+/** Criteria for a newly chosen rubric, keeping what the reviewer already wrote for a key that stays. */
+export const criteriaForSwitch = (defs: RubricCriterionDef[], previous: StemCriterion[]): StemCriterion[] => {
+  const byKey = new Map(previous.map((c) => [c.key, c]));
+  return defs.map((d) => byKey.get(d.key) ?? { key: d.key, judgment: 'NOT_ASSESSED' as const, rationale: '', evidenceIds: [] });
+};
 
 export const JUDGMENT_LABELS: Record<StemCriterion['judgment'], { label: string; badge: string }> = {
   ADEQUATE: {
@@ -206,7 +244,9 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       const validEvidenceIds = new Set((data.evidence || []).map((ev) => ev.id).filter(Boolean));
       const preserved = preservedRef.current;
       const existingByKey = new Map((assessmentRef.current?.criteria ?? []).map((c) => [c.key, c]));
-      const targetKeySet = new Set(DEFAULT_CRITERIA_KEYS.map((c) => c.key));
+      const chosenRubricId = assessmentRef.current?.rubricVersionId ?? defaultRubricId;
+      const defs = criteriaForRubric(rubrics.find((r) => r.id === chosenRubricId));
+      const targetKeySet = new Set(defs.map((c) => c.key));
 
       let matchedCount = 0;
       const unmatched: { key: string; rationale: string }[] = [];
@@ -214,7 +254,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       let initialCriteria: StemCriterion[];
       if (preserved && Object.keys(preserved).length > 0) {
         // After opening the latest version, match preserved rationales strictly by criterion key (never positionally)
-        initialCriteria = DEFAULT_CRITERIA_KEYS.map((c) => {
+        initialCriteria = defs.map((c) => {
           const savedText = preserved[c.key] ?? '';
           if (savedText) matchedCount += 1;
           return {
@@ -230,7 +270,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           }
         }
       } else if (existingByKey.size > 0) {
-        initialCriteria = DEFAULT_CRITERIA_KEYS.map((c) => {
+        initialCriteria = defs.map((c) => {
           const prev = existingByKey.get(c.key);
           return prev
             ? {
@@ -240,7 +280,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             : { key: c.key, judgment: 'NOT_ASSESSED' as const, rationale: '', evidenceIds: [] };
         });
       } else {
-        initialCriteria = DEFAULT_CRITERIA_KEYS.map((c) => ({
+        initialCriteria = defs.map((c) => ({
           key: c.key,
           judgment: 'NOT_ASSESSED' as const,
           rationale: '',
@@ -251,7 +291,6 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       setPreservedMatchedCount(matchedCount);
       setUnmatchedPreservedRationales(unmatched);
 
-      const chosenRubricId = assessmentRef.current?.rubricVersionId ?? defaultRubricId;
       if(isReviewerActive)callback.current({
         expectedBriefRevision:data.revision,
         expectedScriptRevision:scriptRevision,
@@ -284,7 +323,9 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   if (!isOpen) return null;
 
   const brief = stemData?.brief;
-  const completed = DEFAULT_CRITERIA_KEYS.filter(({ key }) => assessment?.criteria.some(c =>
+  const selectedRubric = rubricCatalog.find((r) => r.id === assessment?.rubricVersionId) ?? null;
+  const criteriaDefs = criteriaForRubric(selectedRubric);
+  const completed = criteriaDefs.filter(({ key }) => assessment?.criteria.some(c =>
     c.key === key && c.rationale.trim() && (!strictMode || c.judgment !== 'NOT_ASSESSED')
   )).length;
   const evidenceList = stemData?.evidence || [];
@@ -417,13 +458,24 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             value={assessment?.rubricVersionId ?? ''}
             disabled={!isReviewerActive}
             onChange={e => {
-              if (assessment) onAssessmentChange({ ...assessment, rubricVersionId: e.target.value || null, idempotencyKey: stemMutationKey() });
+              if (!assessment) return;
+              const nextId = e.target.value || null;
+              // The questions follow the rubric; what was written for a key both rubrics share is kept.
+              const nextDefs = criteriaForRubric(rubricCatalog.find((r) => r.id === nextId));
+              onAssessmentChange({
+                ...assessment,
+                rubricVersionId: nextId,
+                criteria: criteriaForSwitch(nextDefs, assessment.criteria),
+                idempotencyKey: stemMutationKey(),
+              });
             }}
             className="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200"
           >
             <option value="">Chưa chọn rubric</option>
             {rubricCatalog.map(r => (
-              <option key={r.id} value={r.id}>{r.logicalKey} v{r.version}</option>
+              <option key={r.id} value={r.id}>
+                {typeof r.data?.name === 'string' && r.data.name.trim() ? r.data.name : r.logicalKey} (v{r.version})
+              </option>
             ))}
           </select>
         </div>
@@ -444,7 +496,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               : 'border-transparent hover:text-slate-900'
           }`}
         >
-          Tiêu Chí Rubric (6)
+          Tiêu Chí Rubric ({criteriaDefs.length})
         </button>
         <button
           onClick={() => setActiveTab('BRIEF_VIEW')}
@@ -464,7 +516,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           <>
             {/* Criteria Evaluation List */}
             <div className="space-y-3.5">
-              {DEFAULT_CRITERIA_KEYS.map((crit, idx) => {
+              {criteriaDefs.map((crit, idx) => {
                 const current = assessment?.criteria?.find((c) => c.key === crit.key);
                 const currentJudgment = current?.judgment || 'NOT_ASSESSED';
                 const currentRationale = current?.rationale || '';
@@ -662,7 +714,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         {onApproveWithAssessment && isReviewerActive && (
           <button
             type="button"
-            disabled={approvalBlocked || Boolean(staleFingerprintError) || isReloadingLatest || decisionPending || loadingStem || Boolean(apiError) || !assessment || completed !== DEFAULT_CRITERIA_KEYS.length || (strictMode && !assessment.rubricVersionId) || (phase === 'VIDEO' && compositionRevision === undefined)}
+            disabled={approvalBlocked || Boolean(staleFingerprintError) || isReloadingLatest || decisionPending || loadingStem || Boolean(apiError) || !assessment || completed !== criteriaDefs.length || (strictMode && !assessment.rubricVersionId) || (phase === 'VIDEO' && compositionRevision === undefined)}
             onClick={() => void onApproveWithAssessment()}
             className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -671,7 +723,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           </button>
         )}
         <p className="text-[10px] text-slate-500 leading-snug">
-          Đã hoàn tất {completed}/{DEFAULT_CRITERIA_KEYS.length} tiêu chí. {strictMode ? 'Chọn mức đánh giá và nhập nhận xét cho từng tiêu chí.' : 'Nhập nhận xét cho từng tiêu chí.'}
+          Đã hoàn tất {completed}/{criteriaDefs.length} tiêu chí. {strictMode ? 'Chọn mức đánh giá và nhập nhận xét cho từng tiêu chí.' : 'Nhập nhận xét cho từng tiêu chí.'}
         </p>
         {/* Change Target Trigger Button (P4-Q04) */}
         {onRequestChangesWithTarget && isReviewerActive && (

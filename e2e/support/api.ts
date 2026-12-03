@@ -144,6 +144,20 @@ export const STEM_PRIMARY_MATH_OUTCOME_ID = '00000000-0000-0000-0000-00000000000
 export const STEM_PRIMARY_SCI_OUTCOME_ID = '00000000-0000-0000-0000-000000000013';
 export const STEM_PRIMARY_TOPIC_VERSION_ID = '00000000-0000-0000-0000-000000000018';
 
+/** The criterion keys of a rubric version in the STEM catalog: the questions a reviewer must answer. */
+export async function rubricCriterionKeys(
+  request: APIRequestContext,
+  token: string,
+  rubricId: string = STEM_PRIMARY_RUBRIC_ID,
+): Promise<string[]> {
+  const res = await request.get(`${API_URL}/stem/catalog?kind=RUBRIC&page=0&size=50`, { headers: bearer(token) });
+  expect(res.ok(), `GET rubric catalog -> ${res.status()}`).toBeTruthy();
+  const rubric = ((await res.json()) as any[]).find((r) => r.id === rubricId);
+  const keys = ((rubric?.data?.criteria ?? []) as any[]).map((c) => c?.key).filter((k): k is string => typeof k === 'string');
+  expect(keys.length, `rubric ${rubricId} lists its criteria`).toBeGreaterThan(0);
+  return keys;
+}
+
 /** Admin switches a workspace to STRICT (or ADVISORY/OFF) and pins the primary STEM policy. */
 export async function setWorkspaceStemMode(
   request: APIRequestContext,
