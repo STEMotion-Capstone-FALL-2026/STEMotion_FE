@@ -6,8 +6,8 @@ import { LessonApproach, describeApproach, scriptService } from '../../services/
 import {
   EDUCATION_LEVELS,
   EducationLevelCode,
-  SUBJECT_OPTIONS,
   getEducationLevelConfig,
+  getSubjectsForLevelAndGrade,
 } from '../../lib/stemCurriculum';
 
 interface CreateProjectModalProps {
@@ -30,9 +30,9 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   onCreate,
 }) => {
   const [newProjTitle, setNewProjTitle] = useState('');
-  const [newProjSubject, setNewProjSubject] = useState<STEMSubject>('Physics');
   const [educationLevel, setEducationLevel] = useState<EducationLevelCode>('LOWER_SECONDARY');
   const [newProjGrade, setNewProjGrade] = useState('Lớp 8');
+  const [subjectChoiceKey, setSubjectChoiceKey] = useState('THCS_KHTN');
   // Writers write the script; an AI draft is an optional suggestion they review first.
   const [useAi, setUseAi] = useState(false);
   const [targetDurationSec, setTargetDurationSec] = useState<number>(0);
@@ -51,11 +51,28 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   if (!isOpen) return null;
 
   const levelConfig = getEducationLevelConfig(educationLevel);
+  const subjectOptions = getSubjectsForLevelAndGrade(educationLevel, newProjGrade);
+  const activeSubjectOption =
+    subjectOptions.find((opt) => opt.key === subjectChoiceKey) ?? subjectOptions[0];
+  const newProjSubject: STEMSubject = activeSubjectOption.value;
+
+  const syncSubjectKeyForOptions = (nextLevel: EducationLevelCode, nextGrade: string) => {
+    const nextOptions = getSubjectsForLevelAndGrade(nextLevel, nextGrade);
+    if (nextOptions.some((o) => o.key === subjectChoiceKey)) return;
+    const sameBackend = nextOptions.find((o) => o.value === newProjSubject);
+    setSubjectChoiceKey((sameBackend ?? nextOptions[0]).key);
+  };
 
   const handleLevelChange = (nextLevel: EducationLevelCode) => {
     setEducationLevel(nextLevel);
     const config = getEducationLevelConfig(nextLevel);
     setNewProjGrade(config.defaultGrade);
+    syncSubjectKeyForOptions(nextLevel, config.defaultGrade);
+  };
+
+  const handleGradeChange = (nextGrade: string) => {
+    setNewProjGrade(nextGrade);
+    syncSubjectKeyForOptions(educationLevel, nextGrade);
   };
 
   const suggest = async () => {
@@ -131,19 +148,6 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label htmlFor="project-subject" className="font-bold text-slate-700 block mb-1">Môn Học:</label>
-              <select
-                id="project-subject"
-                value={newProjSubject}
-                onChange={(e) => setNewProjSubject(e.target.value as STEMSubject)}
-                className="w-full p-2 border border-slate-200 rounded-lg bg-white"
-              >
-                {SUBJECT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
-            <div>
               <label htmlFor="project-level" className="font-bold text-slate-700 block mb-1">Cấp học (GDPT 2018):</label>
               <select
                 id="project-level"
@@ -161,11 +165,24 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               <select
                 id="project-grade"
                 value={newProjGrade}
-                onChange={(e) => setNewProjGrade(e.target.value)}
+                onChange={(e) => handleGradeChange(e.target.value)}
                 className="w-full p-2 border border-slate-200 rounded-lg bg-white"
               >
                 {levelConfig.grades.map((g) => (
                   <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="project-subject" className="font-bold text-slate-700 block mb-1">Môn Học:</label>
+              <select
+                id="project-subject"
+                value={activeSubjectOption.key}
+                onChange={(e) => setSubjectChoiceKey(e.target.value)}
+                className="w-full p-2 border border-slate-200 rounded-lg bg-white"
+              >
+                {subjectOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key}>{opt.label}</option>
                 ))}
               </select>
             </div>

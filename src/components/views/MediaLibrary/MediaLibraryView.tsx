@@ -20,6 +20,7 @@ import {
 import { STEMScript, STEMSubject } from '../../../types/stem';
 import { libraryService, LibraryItem, type LibraryQuery, type LibraryFilters } from '../../../services/libraryService';
 import { StemLearningCard, StemLearningSummaryBadge } from '../../stem/StemLearningCard';
+import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import './MediaLibraryView.css';
 
 interface MediaLibraryViewProps {
@@ -196,11 +197,11 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               className="px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-indigo-500 font-medium text-slate-700"
             >
               <option value="">Tất cả môn STEM</option>
+              <option value="Physics">KHTN / Khoa học / Vật lí</option>
               <option value="Math">Toán học</option>
-              <option value="Physics">Vật lý</option>
-              <option value="Chemistry">Hóa học</option>
-              <option value="Biology">Sinh học</option>
-              <option value="ComputerScience">Tin học</option>
+              <option value="ComputerScience">Tin học & Công nghệ</option>
+              <option value="Chemistry">Hóa học (THPT)</option>
+              <option value="Biology">Sinh học (THPT)</option>
             </select>
           </div>
 
@@ -287,7 +288,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                   <div className={`aspect-video bg-gradient-to-br ${bgGradient} p-4 text-white flex flex-col justify-between relative`}>
                     <div className="flex justify-between items-start">
                       <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-black/30 backdrop-blur-xs border border-white/20">
-                        {clip.subject}
+                        {formatSubjectByGrade(clip.subject, clip.learningCard?.gradeKey || clip.gradeLevel)}
                       </span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/40 text-slate-200">
                         {clip.totalDurationSeconds || 60}s ({clip.sceneCount || 0} cảnh)

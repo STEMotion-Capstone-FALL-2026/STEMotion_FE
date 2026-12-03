@@ -10,6 +10,12 @@ export interface EducationLevelConfig {
   defaultGrade: string;
 }
 
+export interface CurriculumSubjectOption {
+  key: string;
+  value: STEMSubject;
+  label: string;
+}
+
 export const EDUCATION_LEVELS: EducationLevelConfig[] = [
   {
     code: 'PRIMARY',
@@ -34,12 +40,113 @@ export const EDUCATION_LEVELS: EducationLevelConfig[] = [
   },
 ];
 
+export function parseGradeNumber(grade?: string | null): number | null {
+  if (!grade) return null;
+  const match = /^(?:Lớp\s*|GRADE_|Grade\s*)?(\d{1,2})$/i.exec(grade.trim());
+  if (!match) return null;
+  const num = Number(match[1]);
+  return num >= 1 && num <= 12 ? num : null;
+}
+
+export function inferEducationLevelFromGrade(grade?: string | null): EducationLevelCode | null {
+  const num = parseGradeNumber(grade);
+  if (num == null) return null;
+  if (num <= 5) return 'PRIMARY';
+  if (num <= 9) return 'LOWER_SECONDARY';
+  return 'UPPER_SECONDARY';
+}
+
+/**
+ * Returns official CT GDPT 2018 subjects for the chosen education level & grade,
+ * mapped cleanly onto the Backend's 5-enum STEMSubject contract:
+ * - Tiểu học (CV 909): Tự nhiên & Xã hội (Lớp 1–3) / Khoa học (Lớp 4–5), Toán, Tin học & Công nghệ. (Không có Lý/Hóa/Sinh riêng)
+ * - THCS (CV 3089): Khoa học Tự nhiên (KHTN), Toán học, Tin học, Công nghệ. (Tích hợp Lý–Hóa–Sinh thành KHTN)
+ * - THPT (CV 3089): Vật lí, Hóa học, Sinh học, Toán học, Tin học, Công nghệ.
+ */
+export function getSubjectsForLevelAndGrade(
+  level: EducationLevelCode,
+  grade?: string | null
+): CurriculumSubjectOption[] {
+  if (level === 'PRIMARY') {
+    const g = parseGradeNumber(grade);
+    const isLowerPrimary = g != null && g >= 1 && g <= 3;
+    return [
+      isLowerPrimary
+        ? { key: 'PRIMARY_TNXH', value: 'Physics', label: 'Tự nhiên và Xã hội' }
+        : { key: 'PRIMARY_SCIENCE', value: 'Physics', label: 'Khoa học' },
+      { key: 'PRIMARY_MATH', value: 'Math', label: 'Toán' },
+      { key: 'PRIMARY_IT_TECH', value: 'ComputerScience', label: 'Tin học và Công nghệ' },
+    ];
+  }
+
+  if (level === 'LOWER_SECONDARY') {
+    return [
+      { key: 'THCS_KHTN', value: 'Physics', label: 'Khoa học Tự nhiên (KHTN)' },
+      { key: 'THCS_MATH', value: 'Math', label: 'Toán học' },
+      { key: 'THCS_IT', value: 'ComputerScience', label: 'Tin học' },
+      { key: 'THCS_TECH', value: 'ComputerScience', label: 'Công nghệ' },
+    ];
+  }
+
+  return [
+    { key: 'THPT_PHYSICS', value: 'Physics', label: 'Vật lí' },
+    { key: 'THPT_CHEMISTRY', value: 'Chemistry', label: 'Hóa học' },
+    { key: 'THPT_BIOLOGY', value: 'Biology', label: 'Sinh học' },
+    { key: 'THPT_MATH', value: 'Math', label: 'Toán học' },
+    { key: 'THPT_IT', value: 'ComputerScience', label: 'Tin học' },
+    { key: 'THPT_TECH', value: 'ComputerScience', label: 'Công nghệ' },
+  ];
+}
+
+export function formatSubjectByGrade(subject?: string | null, grade?: string | null): string {
+  if (!subject) return 'Chưa khai báo';
+  const g = parseGradeNumber(grade);
+
+  if (g != null && g >= 1 && g <= 3) {
+    if (['Physics', 'Chemistry', 'Biology', 'Science', 'NatureAndSociety'].includes(subject)) {
+      return 'Tự nhiên & Xã hội';
+    }
+    if (subject === 'Math') return 'Toán';
+    if (subject === 'ComputerScience' || subject === 'Technology') return 'Tin học & Công nghệ';
+  }
+
+  if (g != null && g >= 4 && g <= 5) {
+    if (['Physics', 'Chemistry', 'Biology', 'Science', 'NatureAndSociety'].includes(subject)) {
+      return 'Khoa học';
+    }
+    if (subject === 'Math') return 'Toán';
+    if (subject === 'ComputerScience' || subject === 'Technology') return 'Tin học & Công nghệ';
+  }
+
+  if (g != null && g >= 6 && g <= 9) {
+    if (['Physics', 'Chemistry', 'Biology', 'Science', 'NaturalScience'].includes(subject)) {
+      return 'Khoa học Tự nhiên';
+    }
+    if (subject === 'Math') return 'Toán học';
+    if (subject === 'ComputerScience') return 'Tin học & Công nghệ';
+    if (subject === 'Technology') return 'Công nghệ';
+  }
+
+  const FALLBACK_LABELS: Record<string, string> = {
+    Math: 'Toán học',
+    Physics: 'Vật lí',
+    Chemistry: 'Hóa học',
+    Biology: 'Sinh học',
+    ComputerScience: 'Tin học',
+    Technology: 'Công nghệ',
+    Science: 'Khoa học',
+    NaturalScience: 'Khoa học Tự nhiên',
+    NatureAndSociety: 'Tự nhiên & Xã hội',
+  };
+  return FALLBACK_LABELS[subject] || subject;
+}
+
 export const SUBJECT_OPTIONS: { value: STEMSubject; label: string }[] = [
-  { value: 'Physics', label: 'Vật Lý (Physics)' },
-  { value: 'Math', label: 'Toán Học (Math)' },
-  { value: 'Chemistry', label: 'Hóa Học (Chemistry)' },
-  { value: 'Biology', label: 'Sinh Học (Biology)' },
-  { value: 'ComputerScience', label: 'Tin Học (Computer Science)' },
+  { value: 'Physics', label: 'KHTN / Khoa học / Vật lí' },
+  { value: 'Math', label: 'Toán học' },
+  { value: 'ComputerScience', label: 'Tin học & Công nghệ' },
+  { value: 'Chemistry', label: 'Hóa học (THPT)' },
+  { value: 'Biology', label: 'Sinh học (THPT)' },
 ];
 
 export function getEducationLevelConfig(code: EducationLevelCode): EducationLevelConfig {

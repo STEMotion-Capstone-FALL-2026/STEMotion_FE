@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, ChevronRight, Copy, Check, FileText, ShieldAlert, BookOpen, Users, Sparkles } from 'lucide-react';
 import type { LearningCard, LearningCardSourceLocator, LibraryItem } from '../../services/libraryService';
+import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 
 const contextName = (key?: string) =>
   key === 'IN_CLASS_SCREEN'
@@ -8,17 +9,6 @@ const contextName = (key?: string) =>
     : key === 'GROUP_PRACTICE'
       ? 'Thực hành nhóm'
       : 'Chưa đối chiếu';
-
-const SUBJECT_LABELS: Record<string, string> = {
-  Math: 'Toán học',
-  Physics: 'Vật lý',
-  Chemistry: 'Hóa học',
-  Biology: 'Sinh học',
-  ComputerScience: 'Tin học',
-  Science: 'Khoa học',
-  Technology: 'Công nghệ',
-  NaturalScience: 'Khoa học tự nhiên',
-};
 
 const EDUCATION_LEVEL_LABELS: Record<string, string> = {
   PRIMARY: 'Tiểu học',
@@ -50,9 +40,9 @@ export function formatEducationLevel(educationLevel?: string, gradeKey?: string)
   return educationLevel || 'Chưa đối chiếu';
 }
 
-export function formatSubjectList(subjectKeys?: string[]): string {
+export function formatSubjectList(subjectKeys?: string[], gradeKey?: string): string {
   if (!subjectKeys || subjectKeys.length === 0) return 'Chưa khai báo';
-  return subjectKeys.map((k) => SUBJECT_LABELS[k] || k).join(', ');
+  return Array.from(new Set(subjectKeys.map((k) => formatSubjectByGrade(k, gradeKey)))).join(', ');
 }
 
 export function isStemVerifiedCard(card?: LearningCard | null): boolean {
@@ -108,7 +98,7 @@ export function StemLearningSummaryBadge({
 
   const gradeText = formatGradeLabel(card.gradeKey);
   const levelText = formatEducationLevel(card.educationLevel, card.gradeKey);
-  const subjectsText = formatSubjectList(card.subjectKeys);
+  const subjectsText = formatSubjectList(card.subjectKeys, card.gradeKey);
 
   return (
     <button
@@ -188,7 +178,7 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
             </div>
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Môn tích hợp</span>
-              <span className="font-semibold text-slate-800">Môn chính/phối hợp: {formatSubjectList(card.subjectKeys)}</span>
+              <span className="font-semibold text-slate-800">Môn chính/phối hợp: {formatSubjectList(card.subjectKeys, card.gradeKey)}</span>
             </div>
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Bối cảnh tổ chức</span>

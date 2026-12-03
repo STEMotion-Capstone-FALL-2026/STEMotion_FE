@@ -84,7 +84,7 @@ describe('library loading states', () => {
 
     // Card stays compact: objectives are NOT dumped inline before clicking
     expect(screen.getByText('Đã kiểm định hồ sơ STEM')).toBeTruthy();
-    expect(screen.getByText(/Lớp 8 · THCS · Vật lý, Toán học/)).toBeTruthy();
+    expect(screen.getByText(/Lớp 8 · THCS · Khoa học Tự nhiên, Toán học/)).toBeTruthy();
     expect(screen.queryByText('Phân biệt mạch nối tiếp và song song')).toBeNull();
 
     // Clicking the compact STEM badge opens the detail modal
