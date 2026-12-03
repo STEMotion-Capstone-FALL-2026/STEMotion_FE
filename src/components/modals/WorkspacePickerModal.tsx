@@ -20,6 +20,9 @@ export const WorkspacePickerModal: React.FC<{
   onPick: (workspaceId: string) => void;
 }> = ({ workspaces, onPick }) => {
   const dialog = useDialog(true, 'Chọn tổ chuyên môn để làm việc');
+  // BR-NEW-D: an archived workspace is not offered first; if every one is archived, all are shown.
+  const open = workspaces.filter((w) => w.status !== 'ARCHIVED');
+  const shown = open.length > 0 ? open : workspaces;
   return (
   <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div ref={dialog} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
@@ -33,7 +36,7 @@ export const WorkspacePickerModal: React.FC<{
         </p>
       </div>
       <div className="space-y-2 max-h-[60vh] overflow-y-auto">
-        {workspaces.map((w) => (
+        {shown.map((w) => (
           <button
             key={w.id}
             type="button"
@@ -43,6 +46,11 @@ export const WorkspacePickerModal: React.FC<{
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-slate-900 text-sm">{w.name}</span>
               <span className="flex items-center gap-1">
+                {w.status && w.status !== 'ACTIVE' && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                    {w.status === 'ARCHIVED' ? 'Đã lưu trữ' : 'Tạm ngưng'}
+                  </span>
+                )}
                 {w.isLeader && (
                   <span className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
                     <Crown className="w-3 h-3" /> Trưởng nhóm

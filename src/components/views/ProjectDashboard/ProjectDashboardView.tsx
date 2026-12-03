@@ -54,6 +54,7 @@ const STAGE_CONFIGS: Record<PipelineStage, { label: string; bg: string; text: st
   IN_PRODUCTION: { label: 'Đang dựng video', bg: 'bg-indigo-50', text: 'text-indigo-800', border: 'border-indigo-200' },
   CLIP_REVIEW: { label: 'Chờ duyệt video', bg: 'bg-purple-50', text: 'text-purple-800', border: 'border-purple-200' },
   PUBLISHED: { label: 'Đã xuất bản', bg: 'bg-teal-50', text: 'text-teal-800', border: 'border-teal-300' },
+  WITHDRAWN: { label: 'Đã gỡ xuất bản', bg: 'bg-rose-50', text: 'text-rose-800', border: 'border-rose-300' },
 };
 
 export const getProjectStageBadge = (sc: STEMScript) => {
@@ -116,8 +117,9 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
     const inProduction = roleAccessibleScripts.filter((s) => pipelineStage(s) === 'IN_PRODUCTION').length;
     const inClipReview = roleAccessibleScripts.filter((s) => pipelineStage(s) === 'CLIP_REVIEW').length;
     const published = roleAccessibleScripts.filter((s) => pipelineStage(s) === 'PUBLISHED').length;
+    const withdrawn = roleAccessibleScripts.filter((s) => pipelineStage(s) === 'WITHDRAWN').length;
 
-    return { total, drafts, inScriptReview, readyForProduce, inProduction, inClipReview, published };
+    return { total, drafts, inScriptReview, readyForProduce, inProduction, inClipReview, published, withdrawn };
   }, [roleAccessibleScripts]);
 
   // Bộ tab lọc giai đoạn hiển thị tương ứng với vai trò
@@ -203,6 +205,18 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
       inactiveClass: 'bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100',
       badgeClass: 'bg-teal-200 text-teal-900 font-bold',
     });
+
+    // BR-NEW-E: withdrawn clips get their own tab, shown only when there are some.
+    if (stats.withdrawn > 0) {
+      tabs.push({
+        id: 'WITHDRAWN',
+        label: 'Đã gỡ xuất bản',
+        count: stats.withdrawn,
+        activeClass: 'bg-rose-600 text-white shadow-xs',
+        inactiveClass: 'bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100',
+        badgeClass: 'bg-rose-200 text-rose-900 font-bold',
+      });
+    }
 
     return tabs;
   }, [currentRole, stats]);

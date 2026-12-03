@@ -1,5 +1,7 @@
 export type SystemRole = 'ADMIN' | 'USER';
 export type WorkspaceRole = 'producer' | 'reviewer' | 'writer';
+/** Mirrors StemEnums.WorkspaceStatus: a workspace is never deleted; anything but ACTIVE is read-only (BR-NEW-D). */
+export type WorkspaceStatus = 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 export type AppView = WorkspaceRole | 'admin' | 'library' | 'dashboard';
 
 export type STEMSubject = 'Math' | 'Physics' | 'Chemistry' | 'Biology' | 'ComputerScience';
@@ -335,7 +337,8 @@ export interface STEMScript {
   gradeLevel: string;
   totalDurationSeconds?: number;
   scriptStatus: 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'CHANGE_REQUESTED';
-  videoStatus?: 'NOT_RENDERED' | 'RENDERING' | 'IN_QA' | 'APPROVED' | 'PUBLISHED';
+  /** WITHDRAWN (BR-NEW-E): a published clip taken back; final. Mirrors StemEnums.VideoStatus. */
+  videoStatus?: 'NOT_RENDERED' | 'RENDERING' | 'IN_QA' | 'APPROVED' | 'PUBLISHED' | 'WITHDRAWN';
   fps?: number;
   videoUrl?: string | null;
   visualTheme?: string | null;

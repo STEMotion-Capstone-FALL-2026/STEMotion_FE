@@ -2,10 +2,11 @@ import type { STEMScript, AppView } from '../types/stem';
 
 /**
  * The content lifecycle of the proposal: Draft → Script Review → Approved →
- * In Production → Clip Review → Published. Mirrors ClipProject.getPipelineStatus
- * in STEMotion_BE so the board and the status history agree.
+ * In Production → Clip Review → Published, and Published → Withdrawn (BR-NEW-E, final). Mirrors
+ * ClipProject.getPipelineStatus in STEMotion_BE so the board and the status history agree.
+ * WITHDRAWN is a state, not a step of the stepper, so PIPELINE_STAGES keeps the six steps.
  */
-export type PipelineStage = 'DRAFT' | 'SCRIPT_REVIEW' | 'APPROVED' | 'IN_PRODUCTION' | 'CLIP_REVIEW' | 'PUBLISHED';
+export type PipelineStage = 'DRAFT' | 'SCRIPT_REVIEW' | 'APPROVED' | 'IN_PRODUCTION' | 'CLIP_REVIEW' | 'PUBLISHED' | 'WITHDRAWN';
 
 export const PIPELINE_STAGES: { id: PipelineStage; label: string; owner: string }[] = [
   { id: 'DRAFT', label: 'Bản nháp', owner: 'Writer' },
@@ -30,6 +31,8 @@ export const pipelineStage = ({ scriptStatus, videoStatus }: StatusPair): Pipeli
       return 'CLIP_REVIEW';
     case 'PUBLISHED':
       return 'PUBLISHED';
+    case 'WITHDRAWN':
+      return 'WITHDRAWN';
     default:
       return 'APPROVED';
   }
@@ -42,7 +45,8 @@ export function canRoleSeeProject(role: AppView, script: StatusPair): boolean {
   if (role === 'admin' || role === 'writer' || role === 'library') return true;
   const stage = pipelineStage(script);
   if (role === 'producer') {
-    return stage === 'APPROVED' || stage === 'IN_PRODUCTION' || stage === 'CLIP_REVIEW' || stage === 'PUBLISHED';
+    return stage === 'APPROVED' || stage === 'IN_PRODUCTION' || stage === 'CLIP_REVIEW' || stage === 'PUBLISHED'
+      || stage === 'WITHDRAWN';
   }
   if (role === 'reviewer') {
     return (
@@ -51,7 +55,8 @@ export function canRoleSeeProject(role: AppView, script: StatusPair): boolean {
       stage === 'APPROVED' ||
       stage === 'IN_PRODUCTION' ||
       stage === 'CLIP_REVIEW' ||
-      stage === 'PUBLISHED'
+      stage === 'PUBLISHED' ||
+      stage === 'WITHDRAWN'
     );
   }
   return true;
@@ -76,4 +81,6 @@ export function canRoleOpenProject(role: AppView, script: StatusPair): { allowed
   return { allowed: true };
 }
 
-export const stageIndex = (stage: PipelineStage) => PIPELINE_STAGES.findIndex((s) => s.id === stage);
+/** A withdrawn clip went through every step, so the stepper shows it past PUBLISHED. */
+export const stageIndex = (stage: PipelineStage) =>
+  stage === 'WITHDRAWN' ? PIPELINE_STAGES.length : PIPELINE_STAGES.findIndex((s) => s.id === stage);

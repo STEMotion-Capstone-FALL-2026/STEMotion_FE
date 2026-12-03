@@ -310,7 +310,8 @@ export function useReviewerStudio({
   const isVideoReadyForReview =
     script.videoStatus === 'IN_QA' ||
     script.videoStatus === 'APPROVED' ||
-    script.videoStatus === 'PUBLISHED';
+    script.videoStatus === 'PUBLISHED' ||
+    script.videoStatus === 'WITHDRAWN';
 
   useEffect(() => {
     if (reviewerMode === 'video' && !isVideoReadyForReview) {

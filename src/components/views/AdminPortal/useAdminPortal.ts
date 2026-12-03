@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
 import { parseTemplateSlots, validateTemplateDraft } from '../../../lib/templateCatalog';
-import { workspaceService, WorkspaceMemberDto, WorkspaceSummary } from '../../../services/workspaceService';
+import { workspaceService, WorkspaceMemberDto, WorkspaceSummary, WORKSPACE_STATUS_LABELS } from '../../../services/workspaceService';
 import {
   adminService,
   AdminDashboardOverview,
@@ -15,7 +15,7 @@ import {
 } from '../../../services/adminService';
 import { apiClient } from '../../../services/apiClient';
 import { projectService } from '../../../services/projectService';
-import type { STEMScript } from '../../../types/stem';
+import type { STEMScript, WorkspaceStatus } from '../../../types/stem';
 import { loadWorkspaceVideoStat, type WorkspaceVideoStat } from './workspaceVideoStats';
 
 export type AdminTab = 'MONITORING' | 'USERS' | 'TEMPLATES' | 'GOOGLE_WHITELIST' | 'AI_SETTINGS' | 'STEM_POLICY';
@@ -36,6 +36,9 @@ export function useAdminPortal() {
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
   const [workspaceList, setWorkspaceList] = useState<WorkspaceSummary[]>([]);
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string>('');
+  /** BR-NEW-D: the status change being prepared (target and reason), or null. */
+  const [statusChange, setStatusChange] = useState<{ to: WorkspaceStatus; reason: string } | null>(null);
+  const [showArchivedWorkspaces, setShowArchivedWorkspaces] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
@@ -289,6 +292,7 @@ export function useAdminPortal() {
     const request = (loadSequence.current.users ?? 0) + 1;
     loadSequence.current.users = request;
     setCurrentWorkspaceId(newWsId);
+    setStatusChange(null);
     setMembers([]);
     workspaceService.setActiveWorkspaceId(newWsId);
     try {
@@ -358,6 +362,8 @@ export function useAdminPortal() {
       if (!workspaceId) return;
       const role = assignmentRoles[user.id];
       if (!role) return;
+      // Roles are fixed once a member joins (BR-NEW-A), so the choice is confirmed up front.
+      if (!window.confirm(`Thêm ${user.fullName} với vai trò ${role}? Vai trò này không đổi được sau khi thêm.`)) return;
       await workspaceService.addMember(workspaceId, { userId: user.id, role });
       await loadUsersAndMembers();
       notify(`Đã thêm ${user.fullName} (${user.username || user.googleEmail || user.email || user.id}) vào Không gian làm việc hiện tại!`);
@@ -366,16 +372,20 @@ export function useAdminPortal() {
     }
   });
 
-  const handleDeleteWorkspace = actions.wrap(async () => {
+  /**
+   * BR-NEW-D: a workspace is never deleted. The administrator pauses it, archives it or brings it
+   * back; every change but INACTIVE -> ACTIVE needs a reason.
+   */
+  const handleChangeWorkspaceStatus = actions.wrap(async () => {
     const curWs = workspaceList.find((w) => w.id === currentWorkspaceId);
-    if (!curWs) return;
-    if (!window.confirm(`Xác nhận xóa Không gian làm việc "${curWs.name}"? Mọi dữ liệu liên quan sẽ bị xóa vĩnh viễn.`)) return;
+    if (!curWs || !statusChange) return;
     try {
-      await workspaceService.deleteWorkspace(curWs.id);
-      notify(`Đã xóa Không gian làm việc "${curWs.name}"`);
+      await workspaceService.updateWorkspaceStatus(curWs.id, statusChange.to, statusChange.reason);
+      notify(`"${curWs.name}" chuyển sang: ${WORKSPACE_STATUS_LABELS[statusChange.to]}`);
+      setStatusChange(null);
       await loadUsersAndMembers();
     } catch (err: any) {
-      notify(err?.message || 'Không thể xóa Không gian làm việc.');
+      notify(err?.message || 'Không thể đổi trạng thái Không gian làm việc.');
     }
   });
 
@@ -782,7 +792,11 @@ export function useAdminPortal() {
     handleSwitchWorkspace,
     handleRoleChange,
     handleQuickAddToWorkspace,
-    handleDeleteWorkspace,
+    handleChangeWorkspaceStatus,
+    statusChange,
+    setStatusChange,
+    showArchivedWorkspaces,
+    setShowArchivedWorkspaces,
     handleRemoveWorkspaceMember,
     handleStatusToggle,
     handleDeleteUser,

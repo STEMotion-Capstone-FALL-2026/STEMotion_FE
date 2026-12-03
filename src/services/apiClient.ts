@@ -18,6 +18,31 @@ export interface ApiResponse<T = any> {
   };
 }
 
+/**
+ * Messages shown for the business-rule refusals (role lock, self-review, concurrent decisions).
+ * The backend message is English and technical; these say what the user can do next.
+ */
+export const BUSINESS_RULE_MESSAGES: Record<string, string> = {
+  ROLE_LOCKED:
+    'Vai trò được cố định từ lúc vào không gian làm việc và không thể thay đổi; vai trò trong dự án luôn trùng vai trò này.',
+  ROLE_HISTORY_CONFLICT:
+    'Người này đã có hoạt động trong không gian làm việc với một vai trò khác, nên chỉ có thể được thêm lại với đúng vai trò đó.',
+  SELF_REVIEW_FORBIDDEN:
+    'Bạn đã tham gia soạn hoặc dựng nội dung này nên không thể tự duyệt. Một người duyệt khác cần ra quyết định.',
+  PROJECT_BUSY: 'Dự án đang được xử lý bởi một thao tác khác. Vui lòng tải lại và thử lại.',
+  WORKSPACE_READ_ONLY:
+    'Không gian làm việc này đang tạm ngưng hoặc đã lưu trữ: chỉ xem được, không thay đổi được. Liên hệ Admin để kích hoạt lại.',
+  WORKSPACE_RENDER_RUNNING:
+    'Không gian làm việc đang có video được render. Hãy chờ render xong hoặc huỷ render trước khi tạm ngưng hay lưu trữ.',
+  WORKSPACE_STATUS_REASON_REQUIRED: 'Cần nhập lý do cho thay đổi trạng thái này.',
+  WORKSPACE_TRANSITION_NOT_ALLOWED:
+    'Không thể chuyển sang trạng thái này. Được phép: Hoạt động ⇄ Tạm ngưng, Hoạt động/Tạm ngưng → Lưu trữ, Lưu trữ → Hoạt động.',
+  PROJECT_WITHDRAWN:
+    'Clip đã bị gỡ xuất bản: không render, duyệt hay xuất bản lại được. Muốn sửa, hãy lưu trữ dự án này và tạo dự án mới.',
+  PROJECT_NOT_PUBLISHED: 'Chỉ gỡ được clip đang ở trạng thái đã xuất bản.',
+  WITHDRAW_REASON_REQUIRED: 'Cần nhập lý do gỡ xuất bản (tối đa 2000 ký tự).',
+};
+
 export class ApiError extends Error {
   code: string;
   status: number;
@@ -118,9 +143,10 @@ export const apiClient = {
       }
 
       if (!response.ok || json.success === false) {
+        const code = json.error?.code || json.code || `HTTP_${response.status}`;
         throw new ApiError(
-          json.error?.message || json.message || response.statusText || 'API Request Failed',
-          json.error?.code || json.code || `HTTP_${response.status}`,
+          BUSINESS_RULE_MESSAGES[code] || json.error?.message || json.message || response.statusText || 'API Request Failed',
+          code,
           response.status,
           json.error?.details ?? json.details,
           parseRetryAfter(response.headers?.get?.('Retry-After') ?? null)

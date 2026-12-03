@@ -10,6 +10,7 @@ const STAGES: { key: string; label: string }[] = [
   { key: 'IN_PRODUCTION', label: 'Đang dựng' },
   { key: 'CLIP_REVIEW', label: 'Chờ duyệt video' },
   { key: 'PUBLISHED', label: 'Đã xuất bản' },
+  { key: 'WITHDRAWN', label: 'Đã gỡ xuất bản' },
 ];
 
 interface Props {

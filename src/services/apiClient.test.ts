@@ -45,6 +45,28 @@ describe('apiClient', () => {
     });
   });
 
+  it.each([
+    [409, 'ROLE_LOCKED', 'Vai trò được cố định'],
+    [409, 'ROLE_HISTORY_CONFLICT', 'đã có hoạt động'],
+    [403, 'SELF_REVIEW_FORBIDDEN', 'không thể tự duyệt'],
+    [409, 'PROJECT_BUSY', 'đang được xử lý'],
+    [409, 'WORKSPACE_READ_ONLY', 'chỉ xem được'],
+    [409, 'WORKSPACE_RENDER_RUNNING', 'đang có video được render'],
+    [409, 'PROJECT_WITHDRAWN', 'đã bị gỡ xuất bản'],
+    [400, 'WITHDRAW_REASON_REQUIRED', 'lý do gỡ xuất bản'],
+  ])('explains the business-rule refusal %s %s in Vietnamese and keeps the code', async (status, code, text) => {
+    global.fetch = mockResponse(
+      status,
+      JSON.stringify({ status, code, message: 'technical English message' })
+    ) as typeof fetch;
+
+    const error = (await apiClient.post('/scripts/1/approve').catch((e: unknown) => e)) as ApiError;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toBe(code);
+    expect(error.status).toBe(status);
+    expect(error.message).toContain(text);
+  });
+
   it('does not report an HTML error page as a network failure', async () => {
     global.fetch = mockResponse(502, '<html>bad gateway</html>') as typeof fetch;
 

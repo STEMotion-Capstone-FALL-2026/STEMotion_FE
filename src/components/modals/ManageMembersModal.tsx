@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Building,
   ChevronDown,
+  Lock,
 } from 'lucide-react';
 import {
   workspaceService,
@@ -196,6 +197,10 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   const handleAddMember = actions.wrap(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUserId || !activeWorkspaceId || !canAdmin) return;
+    // Roles are fixed once a member joins (BR-NEW-A), so the choice is confirmed up front.
+    if (!window.confirm(`Thêm thành viên với vai trò ${newMemberRole}? Vai trò này không đổi được sau khi thêm.`)) {
+      return;
+    }
     setActionBusy(true);
     setError(null);
     setSuccessMsg(null);
@@ -230,25 +235,6 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         onMembersUpdated?.();
       }
       setError(err?.message || 'Không thể thêm thành viên vào tổ.');
-    } finally {
-      setActionBusy(false);
-    }
-  });
-
-  const handleUpdateRole = actions.wrap(async (member: WorkspaceMemberDto, newRole: string) => {
-    if (!activeWorkspaceId || !canAdmin) return;
-    setActionBusy(true);
-    setError(null);
-    setSuccessMsg(null);
-    try {
-      await workspaceService.updateMember(activeWorkspaceId, member.id, {
-        role: newRole,
-      });
-      setSuccessMsg(`Đã đổi vai trò của ${member.name} thành ${newRole}.`);
-      await loadData(activeWorkspaceId);
-      onMembersUpdated?.();
-    } catch (err: any) {
-      setError(err?.message || 'Không thể cập nhật vai trò.');
     } finally {
       setActionBusy(false);
     }
@@ -479,6 +465,10 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                     <option value="REVIEWER">Reviewer (Thẩm định)</option>
                     <option value="PRODUCER">Producer (Dựng video)</option>
                   </select>
+                  <p className="mt-1 text-[10px] text-slate-500 flex items-center space-x-1">
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    <span>Không đổi được sau khi thêm</span>
+                  </p>
                 </div>
 
                 <div className="md:col-span-2 flex items-center h-9">
@@ -582,21 +572,25 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
                 {/* Member Controls */}
                 <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
-                  {canAdmin ? (
+                  {/* The role is fixed from the moment the member joined (BR-NEW-A): shown, never edited */}
+                  <span
+                    aria-label={`Vai trò của ${m.name}`}
+                    title="Vai trò cố định từ lúc vào workspace"
+                    className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-700 font-semibold border border-blue-200 flex items-center space-x-1"
+                  >
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    <span>
+                      {m.role.toUpperCase() === 'WRITER'
+                        ? 'Writer'
+                        : m.role.toUpperCase() === 'REVIEWER'
+                        ? 'Reviewer'
+                        : m.role.toUpperCase() === 'PRODUCER'
+                        ? 'Producer'
+                        : m.role}
+                    </span>
+                  </span>
+                  {canAdmin && (
                     <>
-                      {/* Role selector - Administrator only */}
-                      <select
-                        aria-label={`Vai trò của ${m.name}`}
-                        value={m.role.toUpperCase()}
-                        disabled={actionBusy}
-                        onChange={(e) => handleUpdateRole(m, e.target.value)}
-                        className="border border-slate-200 bg-white rounded-lg px-2 py-1 text-[11px] font-medium cursor-pointer"
-                      >
-                        <option value="WRITER">Writer</option>
-                        <option value="REVIEWER">Reviewer</option>
-                        <option value="PRODUCER">Producer</option>
-                      </select>
-
                       {/* Administrator-only controls: Single-leader transfer, Toggle Status, Remove Member */}
                       <>
                           {/* Single-leader control */}
@@ -690,16 +684,6 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                           )}
                         </>
                     </>
-                  ) : (
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-700 font-semibold border border-blue-200">
-                      {m.role.toUpperCase() === 'WRITER'
-                        ? 'Writer'
-                        : m.role.toUpperCase() === 'REVIEWER'
-                        ? 'Reviewer'
-                        : m.role.toUpperCase() === 'PRODUCER'
-                        ? 'Producer'
-                        : m.role}
-                    </span>
                   )}
                 </div>
               </div>

@@ -139,7 +139,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const retryActions = useActionGuard();
   const status = script.videoStatus;
   const rendering = isRendering || status === 'RENDERING';
-  const statusEditable = !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED');
+  const withdrawn = status === 'WITHDRAWN';
+  const statusEditable = !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED' || withdrawn);
   const lease = useEditLease(script.id, 'composition', statusEditable && Boolean(script.id));
   // The preview draws the STEM layer the render will draw (chip, opening, summary).
   const { target: stemTarget } = useStemTarget(script.id, script.currentVersionNo ?? script.version);
@@ -150,7 +151,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     (production && !production.editable) ||
     status === 'IN_QA' ||
     status === 'APPROVED' ||
-    status === 'PUBLISHED'
+    status === 'PUBLISHED' ||
+    withdrawn
   );
   const lockReason = rendering ? 'Đang kết xuất. Có thể chỉnh sửa sau khi hoàn tất.'
     : statusEditable && lease.heldBy
@@ -160,13 +162,17 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     ? 'Đang lưu và gửi bản dựng. Vui lòng chờ trước khi chỉnh sửa.'
     : isSyncingDurations
     ? 'Đang đồng bộ thời lượng. Vui lòng chờ trước khi chỉnh sửa hoặc gửi duyệt.'
+    : withdrawn
+      ? 'Clip đã bị gỡ xuất bản: không render hay xuất bản lại được. Muốn sửa, lưu trữ dự án này và tạo dự án mới.'
     : status === 'IN_QA'
       ? 'Clip đang chờ thẩm định.'
       : status === 'APPROVED' || status === 'PUBLISHED'
       ? 'Clip đã được phê duyệt hoặc xuất bản. Không thể chỉnh sửa thêm.'
       : production?.lockedReason || 'Bản dựng đang ở chế độ chỉ đọc.';
 
-  const action = status === 'APPROVED' || status === 'PUBLISHED'
+  const action = withdrawn
+    ? { label: 'Đã gỡ xuất bản', run: undefined, disabled: true }
+    : status === 'APPROVED' || status === 'PUBLISHED'
     ? { label: status === 'PUBLISHED' ? 'Xuất bản lại' : 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
     : rendering
       ? { label: 'Đang kết xuất…', run: undefined, disabled: true }

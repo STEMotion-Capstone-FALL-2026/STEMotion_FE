@@ -16,7 +16,8 @@ async function openWorkspaceForm(page: Page) {
  * WF-01 Team setup and onboarding (owner: Phan Phước Long Trì).
  * DS-01a: Admin creates a workspace with the three roles; a new member changes the initial
  * password at first login. DS-01b: a team without a PRODUCER cannot be created, and a Leader
- * cannot remove members (BR-01, BR-02; FR-04, FR-06 to FR-08).
+ * cannot remove members (BR-01, BR-02; FR-04, FR-06 to FR-08). Business hardening 2026-12-03
+ * (BR-NEW-A): a role is fixed from joining to leaving, so the Leader no longer assigns roles.
  */
 test.describe.serial('WF-01 team setup and onboarding', () => {
   const run = runId();
@@ -73,13 +74,16 @@ test.describe.serial('WF-01 team setup and onboarding', () => {
     await login(request, team.reviewer.username, CHANGED_PASSWORD);
   });
 
-  test('DS-01b: a Leader assigns roles but cannot remove members', async ({ page, request }) => {
+  test('DS-01b: a Leader sees the fixed roles, cannot change them and cannot remove members', async ({ page, request }) => {
     await signIn(page, team.writer.username, INITIAL_PASSWORD);
     await changeFirstPassword(page, INITIAL_PASSWORD, CHANGED_PASSWORD);
 
     await page.getByRole('button', { name: /Thành viên/ }).first().click();
-    await expect(page.getByText('Phân Công Vai Trò (Leader):')).toBeVisible();
-    await expect(page.getByLabel(`Vai trò của ${team.producer.fullName}`)).toBeVisible();
+    // BR-NEW-A: the role is shown with a lock, never as a choice.
+    const producerRole = page.getByLabel(`Vai trò của ${team.producer.fullName}`);
+    await expect(producerRole).toBeVisible();
+    await expect(producerRole).toHaveAttribute('title', 'Vai trò cố định từ lúc vào workspace');
+    await expect(page.getByRole('combobox', { name: `Vai trò của ${team.producer.fullName}` })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Xóa thành viên/ })).toHaveCount(0);
 
     // Hiding the button is not the control (BR-20): the API refuses the Leader as well.
@@ -91,5 +95,15 @@ test.describe.serial('WF-01 team setup and onboarding', () => {
     const producer = members.find((m: { userId: string }) => m.userId === team.producer.id);
     const removal = await request.delete(`${API_URL}/workspaces/${workspace.id}/members/${producer.id}`, { headers: auth });
     expect(removal.status()).toBe(403);
+    // Nor does the API let anyone change a role (409 ROLE_LOCKED); the same role back is no change.
+    const roleChange = await request.patch(`${API_URL}/workspaces/${workspace.id}/members/${producer.id}`, {
+      headers: auth, data: { role: 'REVIEWER' },
+    });
+    expect(roleChange.status()).toBe(409);
+    expect(JSON.stringify(await roleChange.json())).toContain('ROLE_LOCKED');
+    const sameRole = await request.patch(`${API_URL}/workspaces/${workspace.id}/members/${producer.id}`, {
+      headers: auth, data: { role: producer.role },
+    });
+    expect(sameRole.status()).toBe(200);
   });
 });

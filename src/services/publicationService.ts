@@ -1,6 +1,10 @@
 import { apiClient } from './apiClient';
 
-export type YouTubeUploadStatus = 'PENDING' | 'UPLOADING' | 'UPLOADED' | 'FAILED';
+/**
+ * WITHDRAW_MANUAL_REQUIRED / WITHDRAWN (BR-NEW-E): the clip was withdrawn; a video on the channel
+ * must be removed by hand (the connected scope cannot), or nothing reached the channel.
+ */
+export type YouTubeUploadStatus = 'PENDING' | 'UPLOADING' | 'UPLOADED' | 'FAILED' | 'WITHDRAW_MANUAL_REQUIRED' | 'WITHDRAWN';
 export type YouTubePrivacy = 'private' | 'unlisted' | 'public';
 
 export interface PublicationResponse {
@@ -12,6 +16,22 @@ export interface PublicationResponse {
   uploadStatus?: YouTubeUploadStatus | null;
   uploadError?: string | null;
   externalId?: string | null;
+}
+
+/** One publication after a withdrawal (BR-NEW-E). */
+export interface WithdrawnPublication {
+  platform: 'INTERNAL_LIBRARY' | 'YOUTUBE';
+  uploadStatus: YouTubeUploadStatus | null;
+  externalUrl: string | null;
+  manualActionRequired: boolean;
+}
+
+export interface WithdrawResponse {
+  projectId: string;
+  videoStatus: 'WITHDRAWN';
+  withdrawnAt: string;
+  reason: string;
+  publications: WithdrawnPublication[];
 }
 
 export interface YouTubeMetadata {
@@ -58,5 +78,10 @@ export const publicationService = {
 
   listPublications(projectId: string): Promise<PublicationResponse[]> {
     return apiClient.get(`/scripts/${projectId}/publications`);
+  },
+
+  /** BR-NEW-E: withdraw a published clip; final; reason required (Reviewer of the project, Leader, Admin). */
+  withdraw(projectId: string, reason: string): Promise<WithdrawResponse> {
+    return apiClient.post(`/scripts/${projectId}/withdraw`, { reason: reason.trim() });
   },
 };

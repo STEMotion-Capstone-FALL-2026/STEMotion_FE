@@ -8,7 +8,7 @@
  */
 
 import { apiClient, ApiError } from './apiClient';
-import { WorkspaceRole } from '../types/stem';
+import { WorkspaceRole, WorkspaceStatus } from '../types/stem';
 
 export interface WorkspaceSummary {
   id: string;
@@ -18,7 +18,21 @@ export interface WorkspaceSummary {
   activeProjects: number;
   myRole?: WorkspaceRole;
   isLeader?: boolean;
+  /** BR-NEW-D: INACTIVE and ARCHIVED are read-only. */
+  status: WorkspaceStatus;
+  statusReason?: string | null;
+  statusChangedAt?: string | null;
 }
+
+/** Read-only workspaces (INACTIVE, ARCHIVED) can be opened but nothing in them can change. */
+export const isWorkspaceReadOnly = (w?: Pick<WorkspaceSummary, 'status'> | null): boolean =>
+  Boolean(w && w.status !== 'ACTIVE');
+
+export const WORKSPACE_STATUS_LABELS: Record<WorkspaceStatus, string> = {
+  ACTIVE: 'Đang hoạt động',
+  INACTIVE: 'Tạm ngưng',
+  ARCHIVED: 'Đã lưu trữ',
+};
 
 export interface WorkspaceMemberDto {
   id: string;
@@ -155,9 +169,14 @@ export const workspaceService = {
     return this._toWorkspaceSummary(updated);
   },
 
-  async deleteWorkspace(id: string): Promise<void> {
-    await apiClient.delete<void>(`/workspaces/${id}`);
+  /**
+   * A workspace is never deleted (BR-NEW-D): an administrator pauses (INACTIVE), archives or
+   * reactivates it. A reason is required except for INACTIVE back to ACTIVE.
+   */
+  async updateWorkspaceStatus(id: string, status: WorkspaceStatus, reason?: string): Promise<WorkspaceSummary> {
+    const updated = await apiClient.patch<any>(`/workspaces/${id}/status`, { status, reason: reason?.trim() || null });
     cachedWorkspaces = null;
+    return this._toWorkspaceSummary(updated);
   },
 
   async getMembers(workspaceId: string): Promise<WorkspaceMemberDto[]> {
@@ -185,10 +204,10 @@ export const workspaceService = {
   async updateMember(
     workspaceId: string,
     memberId: string,
-    data: { role?: string; status?: string; isLeader?: boolean }
+    // No role here: a member's role is fixed once they join (BR-NEW-A, 409 ROLE_LOCKED).
+    data: { status?: string; isLeader?: boolean }
   ): Promise<WorkspaceMemberDto> {
     const payload: any = {};
-    if (data.role) payload.role = data.role.toUpperCase();
     if (data.status) payload.status = data.status.toUpperCase();
     if (data.isLeader !== undefined) payload.isLeader = data.isLeader;
 
@@ -238,6 +257,9 @@ export const workspaceService = {
       activeProjects: raw.activeProjects ?? 0,
       myRole: raw.myRole ? roleMap[raw.myRole] : undefined,
       isLeader: Boolean(raw.isLeader),
+      status: raw.status === 'INACTIVE' || raw.status === 'ARCHIVED' ? raw.status : 'ACTIVE',
+      statusReason: raw.statusReason ?? null,
+      statusChangedAt: raw.statusChangedAt ?? null,
     };
   },
 };

@@ -76,14 +76,14 @@ describe('Leader dashboard (UC-33)', () => {
 });
 
 describe('project team (UC-30, UC-32)', () => {
-  it('lets a non-member ask to join with a role', async () => {
+  it('lets a non-member ask to join with their workspace role, without picking another one (BR-NEW-A)', async () => {
     vi.spyOn(collabService, 'team').mockRejectedValue(new ApiError('Only members', 'FORBIDDEN', 403));
     vi.spyOn(collabService, 'joinRequests').mockResolvedValue([]);
     const join = vi.spyOn(collabService, 'requestJoin').mockResolvedValue({} as any);
     render(<ProjectTeamModal isOpen projectId="c1" currentUserId="u9" canManage={false} onClose={() => undefined} />);
-    fireEvent.change(await screen.findByLabelText('Vai trò xin tham gia'), { target: { value: 'PRODUCER' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Xin tham gia' }));
-    await waitFor(() => expect(join).toHaveBeenCalledWith('c1', 'PRODUCER'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Xin tham gia' }));
+    expect(screen.queryByLabelText('Vai trò xin tham gia')).toBeNull();
+    await waitFor(() => expect(join).toHaveBeenCalledWith('c1'));
   });
 
   it('shows missing roles and lets the Leader revoke a member', async () => {

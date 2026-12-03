@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PIPELINE_STAGES, canRoleOpenProject, canRoleSeeProject, pipelineStage } from './pipeline';
+import { PIPELINE_STAGES, canRoleOpenProject, canRoleSeeProject, pipelineStage, stageIndex } from './pipeline';
 
 describe('pipelineStage', () => {
   it('follows the six stages of the proposal, like ClipProject.getPipelineStatus', () => {
@@ -12,6 +12,14 @@ describe('pipelineStage', () => {
     expect(pipelineStage({ scriptStatus: 'APPROVED', videoStatus: 'IN_QA' })).toBe('CLIP_REVIEW');
     expect(pipelineStage({ scriptStatus: 'APPROVED', videoStatus: 'APPROVED' })).toBe('CLIP_REVIEW');
     expect(pipelineStage({ scriptStatus: 'APPROVED', videoStatus: 'PUBLISHED' })).toBe('PUBLISHED');
+  });
+
+  it('BR-NEW-E: a withdrawn clip reads as WITHDRAWN, past every step, and stays visible to the team', () => {
+    const withdrawn = { scriptStatus: 'APPROVED' as const, videoStatus: 'WITHDRAWN' as const };
+    expect(pipelineStage(withdrawn)).toBe('WITHDRAWN');
+    expect(stageIndex('WITHDRAWN')).toBe(PIPELINE_STAGES.length);
+    expect(canRoleSeeProject('producer', withdrawn)).toBe(true);
+    expect(canRoleSeeProject('reviewer', withdrawn)).toBe(true);
   });
 
   it('lets a reviewer open a returned script but not an unsubmitted draft', () => {

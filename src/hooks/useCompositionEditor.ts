@@ -255,7 +255,7 @@ export function useCompositionEditor({
   const editComposition = (change: (scenes: SceneData[]) => SceneData[]): boolean => {
     if (syncDurationsPending.current || producerSubmissionPending.current || saveConflict) return false;
     if (!composition) {
-      if (['IN_QA', 'APPROVED', 'PUBLISHED'].includes(script.videoStatus || '')) {
+      if (['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '')) {
         warnLocked('Bản dựng đang khóa (đang chờ Reviewer thẩm định hoặc đã hoàn tất). Không thể chỉnh sửa.');
         return false;
       }
@@ -283,7 +283,7 @@ export function useCompositionEditor({
       warnLocked('Bản dựng giữ đúng danh sách, thứ tự và template cảnh đã duyệt; Producer chỉnh thuộc tính từng cảnh.');
       return false;
     }
-    if (['IN_QA', 'APPROVED', 'PUBLISHED'].includes(script.videoStatus || '')) {
+    if (['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '')) {
       warnLocked('Video đang trong quá trình duyệt hoặc đã xuất bản, không thể thay đổi.');
       return false;
     }
@@ -368,7 +368,7 @@ export function useCompositionEditor({
     if (inProduction) {
       return editComposition((scenes) => scenes.map((sc) => (sc.id === sceneId ? updater(sc) : sc)));
     }
-    if (currentRole === 'producer' && !['IN_QA', 'APPROVED', 'PUBLISHED'].includes(script.videoStatus || '')) {
+    if (currentRole === 'producer' && !['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '')) {
       setScript((prev) => ({
         ...prev,
         scenes: prev.scenes.map((sc) => (sc.id === sceneId ? updater(sc) : sc)),
