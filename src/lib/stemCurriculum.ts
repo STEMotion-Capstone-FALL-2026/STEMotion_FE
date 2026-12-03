@@ -133,6 +133,7 @@ export function formatSubjectByGrade(subject?: string | null, grade?: string | n
     Chemistry: 'Hóa học',
     Biology: 'Sinh học',
     ComputerScience: 'Tin học',
+    CS: 'Tin học',
     Technology: 'Công nghệ',
     Science: 'Khoa học',
     NaturalScience: 'Khoa học Tự nhiên',

@@ -117,3 +117,135 @@ it('applies the timeline template to a planned scene with fields the renderer ca
     ],
   });
 });
+
+it('shows early QA duration warnings below 20s and above 180s in the scenes sidebar', () => {
+  const shortInput = props();
+  shortInput.script.totalDurationSeconds = 12;
+  const { rerender } = render(<WriterStudio {...shortInput} />);
+  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dưới ngưỡng 20s QA');
+
+  const longInput = props();
+  longInput.script.totalDurationSeconds = 184;
+  rerender(<WriterStudio {...longInput} />);
+  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Vượt ngưỡng 180s QA');
+
+  const okInput = props();
+  okInput.script.totalDurationSeconds = 60;
+  rerender(<WriterStudio {...okInput} />);
+  expect(screen.queryByTestId('qa-duration-warning')).toBeNull();
+});
+
+it('jumps from STEM_VALIDATION_FAILED finding directly to the matching StemBriefPanel sub-tab', async () => {
+  const { ApiError } = await import('../../../services/apiClient');
+  const input = props();
+  input.script.gradeLevel = 'Lớp 8';
+  input.script.subject = 'Physics';
+  vi.spyOn(scriptService, 'getStemTarget').mockResolvedValue({
+    versionId: 'v-strict',
+    scriptRevision: 0,
+    workspaceId: 'w',
+    versionNo: 1,
+  });
+  vi.spyOn(scriptService, 'getStemBrief').mockResolvedValue({
+    schemaVersion: 'stem.v1',
+    scriptVersionId: 'v-strict',
+    briefId: 'b-1',
+    revision: 0,
+    modeRevision: 0,
+    effectiveMode: 'STRICT',
+    verificationStatus: 'UNVERIFIED',
+    readiness: 'INCOMPLETE',
+    brief: {
+      policyVersionId: null,
+      topicVersionId: null,
+      gradeKey: null,
+      subjectKeys: [],
+      outcomeIds: [],
+      scopeOfClip: '',
+      context: { primary: null, secondary: [] },
+      distributionChannels: [],
+      objectives: [],
+      studentTasks: [],
+      contributions: [],
+      steps: [],
+      safetyNotes: '',
+      rawLegacy: null,
+    },
+    evidence: [],
+    findings: [],
+  });
+  vi.spyOn(scriptService, 'getCatalog').mockResolvedValue([]);
+  vi.spyOn(scriptService, 'getWorkspaceStemSettings').mockResolvedValue({
+    workspaceId: 'w',
+    modeRevision: 0,
+    mode: 'STRICT',
+    policyVersionIds: [],
+    defaultPolicyVersionId: null,
+  });
+  vi.spyOn(sceneSaveQueue, 'saveNow').mockResolvedValue(input.script);
+  vi.spyOn(sceneSaveQueue, 'flush').mockResolvedValue();
+  vi.spyOn(sceneSaveQueue, 'getDraftRevision').mockReturnValue(0);
+  vi.spyOn(scriptService, 'saveStemBrief').mockImplementation(async (_p, _v, req) => ({
+    schemaVersion: 'stem.v1',
+    scriptVersionId: 'v-strict',
+    briefId: 'b-1',
+    revision: req.baseRevision + 1,
+    modeRevision: 0,
+    effectiveMode: 'STRICT',
+    verificationStatus: 'UNVERIFIED',
+    readiness: 'INCOMPLETE',
+    brief: req.brief,
+    evidence: req.evidence,
+    findings: [],
+  }));
+  vi.spyOn(scriptService, 'validateStem').mockResolvedValue({
+    schemaVersion: 'stem.v1',
+    scriptVersionId: 'v-strict',
+    briefId: 'b-1',
+    revision: 1,
+    modeRevision: 0,
+    effectiveMode: 'STRICT',
+    verificationStatus: 'UNVERIFIED',
+    readiness: 'INCOMPLETE',
+    brief: null,
+    evidence: [],
+    findings: [],
+  });
+  vi.spyOn(projectService, 'submitForReview').mockRejectedValue(
+    new ApiError('STEM prerequisites not satisfied', 'STEM_VALIDATION_FAILED', 400, {
+      findings: [
+        { ruleId: 'TECH-CONTEXT', field: 'brief.context.primary', severity: 'ERROR', message: 'Primary context is incomplete' },
+      ],
+    })
+  );
+
+  render(<WriterStudio {...input} />);
+  await screen.findByText('(Thiếu 7 mục)');
+
+  // Submit -> opens centered popup modal without firing a duplicate warning toast
+  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  const modal = await screen.findByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' });
+  expect(modal.getAttribute('aria-modal')).toBe('true');
+  expect(screen.getByText('Cần bổ sung (1 mục bắt buộc)')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Để sau' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Mở Hồ Sơ STEM để bổ sung' })).toBeTruthy();
+  expect(input.showToast).not.toHaveBeenCalledWith(expect.stringContaining('Kiểm định STEM'), 'warn');
+
+  // Escape key closes the popup modal
+  fireEvent.keyDown(document, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
+
+  // Re-trigger and test clicking dark backdrop closes it
+  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  await screen.findByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' });
+  fireEvent.click(screen.getByTestId('stem-validation-modal-backdrop'));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
+
+  // Re-trigger and click "Điền ngay →" -> closes modal, switches to STEM_BRIEF, opens CONTEXT sub-tab
+  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  const jumpBtn = await screen.findByRole('button', { name: /Điền ngay:/ });
+  fireEvent.click(jumpBtn);
+
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
+  expect(await screen.findByRole('combobox', { name: 'Bối cảnh học tập chính' })).toBeTruthy();
+});

@@ -106,6 +106,60 @@ export function findingMessage(finding: Pick<StemValidationFinding, 'ruleId' | '
   return RULE[finding.ruleId] ?? finding.message;
 }
 
+export type StemBriefTab = 'OVERVIEW' | 'CONTEXT' | 'OBJECTIVES' | 'STEPS' | 'EVIDENCE';
+
+export interface StemFindingTarget {
+  tab: StemBriefTab;
+  fieldName?: string;
+  testId?: string;
+}
+
+/** Map a STEM validation finding to the exact sub-tab and field/section in StemBriefPanel. */
+export function resolveFindingTarget(
+  finding: Pick<StemValidationFinding, 'ruleId' | 'field'>
+): StemFindingTarget {
+  const rule = finding.ruleId || '';
+  const field = finding.field || '';
+
+  if (rule === 'TECH-LESSON-OPENING' || field.includes('OPENING_PROBLEM')) {
+    return { tab: 'STEPS', testId: 'lesson-step-OPENING_PROBLEM' };
+  }
+  if (rule === 'TECH-LESSON-CLOSING' || field.includes('CLOSING_SHARE_REFLECT')) {
+    return { tab: 'STEPS', testId: 'lesson-step-CLOSING_SHARE_REFLECT' };
+  }
+  if (rule === 'TECH-LESSON-ORDER' || rule === 'TECH-LESSON-STEPS' || field.startsWith('brief.steps')) {
+    return { tab: 'STEPS', testId: 'lesson-step-OPENING_PROBLEM' };
+  }
+  if (rule === 'TECH-CONTEXT' || field.startsWith('brief.context')) {
+    return {
+      tab: 'CONTEXT',
+      fieldName: field.includes('secondary') ? 'brief.context.secondary' : 'brief.context.primary',
+    };
+  }
+  if (rule === 'TECH-OBJECTIVE' || field.startsWith('brief.objectives')) {
+    return { tab: 'OBJECTIVES', fieldName: 'brief.objectives.learnerAction', testId: 'stem-objectives-section' };
+  }
+  if (rule === 'TECH-TASK' || field.startsWith('brief.studentTasks')) {
+    return { tab: 'OBJECTIVES', fieldName: 'brief.studentTasks.learnerAction', testId: 'stem-tasks-section' };
+  }
+  if (rule === 'TECH-CONTRIBUTION' || field.startsWith('brief.contributions')) {
+    return { tab: 'OBJECTIVES', fieldName: 'brief.contributions.explanation', testId: 'stem-contributions-section' };
+  }
+  if (rule === 'TECH-EVIDENCE' || field.startsWith('evidence')) {
+    return { tab: 'EVIDENCE', fieldName: 'evidence.sceneId' };
+  }
+  if (rule === 'TECH-SCOPE' || field.includes('scopeOfClip') || field.includes('safetyNotes')) {
+    return { tab: 'OVERVIEW', fieldName: field.includes('safetyNotes') ? 'brief.safetyNotes' : 'brief.scopeOfClip' };
+  }
+  if (rule === 'TECH-POLICY' || field.includes('policyVersionId')) {
+    return { tab: 'OVERVIEW', fieldName: 'brief.policyVersionId' };
+  }
+  if (rule === 'TECH-CATALOG' || field.includes('gradeKey') || field.includes('outcomeIds') || field.includes('subjectKeys')) {
+    return { tab: 'OVERVIEW', fieldName: 'brief.gradeKey', testId: 'stem-catalog-section' };
+  }
+  return { tab: 'OVERVIEW', fieldName: 'brief.scopeOfClip' };
+}
+
 /** One Vietnamese sentence for an API error, never a raw code or English server text. */
 export function stemErrorTitle(e: { status: number; code: string; message: string }): string {
   return friendlyErrorMessage(e.status, e.code, e.message);

@@ -15,10 +15,10 @@ const mockMembers: WorkspaceMemberDto[] = [
 ];
 
 describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
-  it('Leader view: hides add/remove/status/leader controls and does not fetch candidates', async () => {
+  it('Leader view: read-only member list (cannot edit roles, add/remove, toggle status/leader) and does not fetch candidates', async () => {
     const getMembersSpy = vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(mockMembers);
     const getCandidatesSpy = vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
-    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([]);
+    const getAllWorkspacesSpy = vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([]);
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, isLeader: true },
     ]);
@@ -36,14 +36,18 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
 
     await screen.findByText('User Writer');
     expect(getMembersSpy).toHaveBeenCalledWith('ws-1');
-    // Candidates must not be fetched for Leader (would 403 on BE)
+    // Candidates & all-workspaces must not be fetched for Leader (would 403 on BE)
     expect(getCandidatesSpy).not.toHaveBeenCalled();
+    expect(getAllWorkspacesSpy).not.toHaveBeenCalled();
 
     // Add member form must NOT be shown
     expect(screen.queryByText('Gán thành viên mới vào nhóm')).toBeNull();
 
-    // Role selector is available for leader
-    expect(screen.getByLabelText('Vai trò của User Writer')).toBeTruthy();
+    // Role selector must NOT be editable by Leader (Admin only); read-only badges shown instead
+    expect(screen.queryByLabelText('Vai trò của User Writer')).toBeNull();
+    expect(screen.getByText('Writer')).toBeTruthy();
+    expect(screen.getByText('Reviewer')).toBeTruthy();
+    expect(screen.getByText('Producer')).toBeTruthy();
 
     // Admin-only actions must be hidden
     expect(screen.queryByText('+ Làm Trưởng nhóm')).toBeNull();
@@ -245,9 +249,10 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     });
   });
 
-  it('displays backend error message when member update violates role coverage (D10)', async () => {
+  it('displays backend error message when Admin member role update violates role coverage (D10)', async () => {
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(mockMembers);
-    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
+    vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
       { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, isLeader: true },
     ]);
     const errorMsg = 'This change would leave the workspace without an active [REVIEWER]; give that role to another member first';
@@ -259,7 +264,7 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
         onClose={vi.fn()}
         workspaceId="ws-1"
         workspaceName="Tổ Toán"
-        isAdmin={false}
+        isAdmin={true}
         isCurrentUserAdminOrLeader={true}
       />
     );

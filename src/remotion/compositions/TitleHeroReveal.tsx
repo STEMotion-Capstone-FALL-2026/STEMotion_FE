@@ -7,6 +7,7 @@ import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { TitleHeroProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
 import { LegoBlock } from '../lego/LegoBlock';
+import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 
 export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
   motionVersion,
@@ -106,7 +107,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
           >
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-sm font-semibold tracking-wider uppercase text-slate-300">
-              {subject} • {gradeLevel}
+              {formatSubjectByGrade(subject, gradeLevel)} • {gradeLevel}
             </span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-mono font-medium">
               {badgeText || 'STEMotion Studio'}

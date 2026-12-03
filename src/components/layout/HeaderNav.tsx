@@ -59,7 +59,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 }) => {
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
 
-  const canManageMembers = accountRole === 'ADMIN' || isLeader;
+  const canManageMembers = accountRole === 'ADMIN';
   const showBoardButton = isInStudio || isLibraryView || currentRole === 'admin';
 
   return (

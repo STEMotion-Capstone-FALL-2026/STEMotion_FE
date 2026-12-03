@@ -1,4 +1,5 @@
 import { quizOptions } from '../../lib/quizOptions';
+import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 import type { ComposedBlock, SceneData } from '../../types/stem';
 import { layoutBlocks, timeBlocks } from '../composed/layout';
 
@@ -47,7 +48,7 @@ export function getSceneLegoPieces(
           kind: 'badge',
           defaultRect: { x: 680, y: 240, w: 560, h: 68 },
           textValue: scene.badgeText || 'STEMotion Studio',
-          subTextValue: `${scene.subject || 'Math'} • ${scene.gradeLevel || 'THPT'}`,
+          subTextValue: `${formatSubjectByGrade(scene.subject || 'Math', scene.gradeLevel)} • ${scene.gradeLevel || 'THPT'}`,
           buildTextPatch: (badgeText) => ({ badgeText }),
         },
         {
