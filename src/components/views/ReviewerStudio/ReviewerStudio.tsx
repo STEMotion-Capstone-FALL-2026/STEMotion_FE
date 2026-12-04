@@ -172,6 +172,11 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     showToast,
   });
 
+  const blockingQaFails = (qaReport?.findings || []).filter(
+    (f) => f.severity === 'FAIL' && (Boolean(script.videoUrl) || f.check !== 'RENDER_FRESHNESS')
+  );
+  const qaBlocksVideoApproval = reviewerMode === 'video' && blockingQaFails.length > 0;
+
   return (
     <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
       <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
@@ -223,7 +228,12 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         isReviewerActive={isReviewerActive} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
         decisionPending={decisionPending}
         strictMode={isStrictMode}
-        approvalBlocked={reviewerMode === 'video' && (isRendering || videoApprovalBlocked)}
+        phaseCompleted={
+          reviewerMode === 'video'
+            ? script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED'
+            : script.scriptStatus === 'APPROVED'
+        }
+        approvalBlocked={reviewerMode === 'video' && (isRendering || videoApprovalBlocked || qaBlocksVideoApproval)}
         onApproveWithAssessment={(reviewerMode === 'video' ? script.videoStatus === 'IN_QA' : script.scriptStatus === 'IN_REVIEW') ? async () => {
           const approved = await decide(reviewerMode === 'video' ? 'VIDEO_APPROVED' : 'APPROVED', undefined, undefined, true);
           if (approved) setIsStemRubricOpen(false);
@@ -428,10 +438,16 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   </button>
                   <button
                     onClick={() => void decide('VIDEO_APPROVED')}
-                    disabled={decisionPending || isRendering || videoApprovalBlocked}
-                    title={videoApprovalBlocked ? 'Cần tải bản dựng Producer thành công trước khi duyệt.' : undefined}
+                    disabled={decisionPending || isRendering || videoApprovalBlocked || qaBlocksVideoApproval}
+                    title={
+                      qaBlocksVideoApproval
+                        ? `Video còn ${blockingQaFails.length} lỗi Kiểm định kỹ thuật sẽ chặn xuất bản. Hãy trả về Producer sửa trước khi duyệt.`
+                        : videoApprovalBlocked
+                          ? 'Cần tải bản dựng Producer thành công trước khi duyệt.'
+                          : undefined
+                    }
                     aria-busy={decisionPending}
-                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-bold flex items-center space-x-1.5 shadow-xs cursor-pointer"
+                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-bold flex items-center space-x-1.5 shadow-xs cursor-pointer disabled:cursor-not-allowed"
                   >
                     {decisionPending || isRendering ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1059,7 +1075,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     </div>
                     {!qaReport.passed && (
                       <p className="text-[10px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 leading-snug">
-                        Nếu duyệt video ngay, bước Xuất bản sẽ bị chặn. Hãy trả về Producer sửa các lỗi đỏ bên dưới trước.
+                        {qaBlocksVideoApproval
+                          ? `Nút Duyệt video đã tạm khóa vì còn ${blockingQaFails.length} lỗi kỹ thuật sẽ chặn xuất bản. Hãy bấm "Yêu Cầu Producer Sửa Clip" để Producer khắc phục trước.`
+                          : 'Nếu duyệt video ngay, bước Xuất bản sẽ bị chặn. Hãy trả về Producer sửa các lỗi đỏ bên dưới trước.'}
                       </p>
                     )}
                     <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5">

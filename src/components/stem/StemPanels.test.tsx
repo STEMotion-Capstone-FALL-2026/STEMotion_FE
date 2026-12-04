@@ -161,12 +161,12 @@ describe('P4 conflict/settings UX',()=>{
    vi.mocked(scriptService.getCatalog).mockResolvedValue(rows);
    function Catalog(){const [brief,setBrief]=useState(emptyStemBrief());return <StemCatalogFields brief={brief} onChange={setBrief} workspaceId="w"/>;}
    render(<Catalog/>);
-   await screen.findByRole('option',{name:'PRIMARY'});
+   await screen.findByRole('option',{name:'Tiểu học (Lớp 1–5)'});
    fireEvent.change(screen.getByRole('combobox',{name:/Cấp học \(lọc/}),{target:{value:'PRIMARY'}});
-   fireEvent.change(screen.getByRole('combobox',{name:'Cấp/lớp từ catalog'}),{target:{value:'4'}});
-   fireEvent.change(screen.getByRole('combobox',{name:'Môn chính'}),{target:{value:'TEST_ONLY_SCIENCE'}});
+   fireEvent.change(screen.getByRole('combobox',{name:/Khối lớp/}),{target:{value:'4'}});
+   fireEvent.change(screen.getByRole('combobox',{name:/Môn chính/}),{target:{value:'TEST_ONLY_SCIENCE'}});
    expect(screen.getByText(/TEST_ONLY_OUTCOME_NOT_CURRICULUM v1 · nguồn: TEST_ONLY_SOURCE_NOT_OFFICIAL/)).toBeTruthy();
-   expect(screen.getByText('Catalog DRAFT/UNVERIFIED — chưa thẩm định chuyên môn.')).toBeTruthy();
+   expect(screen.getByText('Danh mục STEM bản nháp — chưa thẩm định chuyên môn.')).toBeTruthy();
  });
  it('409 reload requires an explicit user action',()=>{
    const reload=vi.fn();render(<StemErrorNotice error={new ApiError('stale','STEM_STALE_TARGET',409)} onReload={reload}/>);
@@ -176,27 +176,27 @@ describe('P4 conflict/settings UX',()=>{
  it('Admin can enable STRICT mode with baseRevision and idempotencyKey',async()=>{
    vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_admin',systemRole:'ADMIN'} as any);
    const save=vi.spyOn(scriptService,'saveWorkspaceStemSettings').mockResolvedValue({workspaceId:'w',modeRevision:1,mode:'STRICT',policyVersionIds:[],defaultPolicyVersionId:null});
-   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Workspace STEM — xem/gán policy DRAFT'));
+   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
    const mode=await screen.findByRole('combobox',{name:'Mode'});
-   expect(screen.getByRole('option',{name:'STRICT'})).toBeTruthy();
+   expect(screen.getByRole('option',{name:'Bắt buộc (STRICT)'})).toBeTruthy();
    fireEvent.change(mode,{target:{value:'STRICT'}});
-   fireEvent.click(screen.getByRole('button',{name:'Lưu settings workspace (CAS)'}));
+   fireEvent.click(screen.getByRole('button',{name:'Lưu cấu hình nhóm'}));
    await waitFor(()=>expect(save).toHaveBeenCalledWith('w',expect.objectContaining({modeRevision:0,baseRevision:0,mode:'STRICT',idempotencyKey:expect.any(String)})));
  });
  it('Non-admin users cannot edit workspace stem settings and see warning',async()=>{
    vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_writer',systemRole:'USER'} as any);
-   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Workspace STEM — xem/gán policy DRAFT'));
+   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
    await screen.findByRole('combobox',{name:'Mode'});
-   expect(screen.getByText(/Chỉ Admin hệ thống được ghi settings/)).toBeTruthy();
-   expect((screen.getByRole('button',{name:'Lưu settings workspace (CAS)'}) as HTMLButtonElement).closest('fieldset')?.disabled).toBe(true);
+   expect(screen.getByText(/Chỉ Quản trị viên hệ thống được thay đổi cấu hình này/)).toBeTruthy();
+   expect((screen.getByRole('button',{name:'Lưu cấu hình nhóm'}) as HTMLButtonElement).closest('fieldset')?.disabled).toBe(true);
  });
  it('Admin handling 409 stale revision during workspace mode update',async()=>{
    vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_admin',systemRole:'ADMIN'} as any);
    vi.spyOn(scriptService,'saveWorkspaceStemSettings').mockRejectedValue(new ApiError('stale','STEM_STALE_REVISION',409));
-   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Workspace STEM — xem/gán policy DRAFT'));
+   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
    const mode=await screen.findByRole('combobox',{name:'Mode'});
    fireEvent.change(mode,{target:{value:'STRICT'}});
-   fireEvent.click(screen.getByRole('button',{name:'Lưu settings workspace (CAS)'}));
+   fireEvent.click(screen.getByRole('button',{name:'Lưu cấu hình nhóm'}));
    expect(await screen.findByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();
  });
 });

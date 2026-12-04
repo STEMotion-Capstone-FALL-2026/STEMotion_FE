@@ -24,7 +24,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
-import { renderService, RenderHistoryEntry, reviewService } from '../../../services';
+import { renderService, RenderHistoryEntry, reviewService, type QaReport } from '../../../services';
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
 import { SceneListColumn } from './SceneListColumn';
 import { StemReadOnlySummary } from '../../stem/StemReadOnlySummary';
@@ -184,6 +184,60 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const [historyJobs, setHistoryJobs] = useState<RenderHistoryEntry[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState('');
+  const [qaReport, setQaReport] = useState<QaReport | null>(null);
+  const [loadingQa, setLoadingQa] = useState(false);
+  const [showQaPanel, setShowQaPanel] = useState(false);
+
+  const refreshQaReport = async () => {
+    if (!script.id) return;
+    setLoadingQa(true);
+    try {
+      const rep = await reviewService.getQaReport(script.id);
+      setQaReport(rep);
+    } catch {
+      setQaReport(null);
+    } finally {
+      setLoadingQa(false);
+    }
+  };
+
+  useEffect(() => {
+    setQaReport(null);
+    void refreshQaReport();
+  }, [script.id, production?.revision, script.videoStatus]);
+
+  const totalDurationSec = Math.round(
+    script.scenes.reduce((acc, s) => acc + (s.durationInFrames || 150), 0) / 30
+  );
+  const actionableQaFails = useMemo(() => {
+    const serverFails = (qaReport?.findings || []).filter(
+      (f) => f.severity === 'FAIL' && !(status === 'NOT_RENDERED' && f.check === 'RENDER_FRESHNESS')
+    );
+    const hasDurationFail = serverFails.some((f) => f.check === 'DURATION_BOUNDS' && !f.sceneId);
+    if (!hasDurationFail && totalDurationSec > 300) {
+      return [
+        {
+          check: 'DURATION_BOUNDS',
+          severity: 'FAIL' as const,
+          sceneId: null,
+          message: `Tổng thời lượng clip hiện tại là ${totalDurationSec}s, vượt ngưỡng tối đa 300s (5 phút). Hãy rút ngắn thời lượng một số phân cảnh xuống ≤ 300s trước khi gửi duyệt.`,
+        },
+        ...serverFails,
+      ];
+    }
+    if (!hasDurationFail && script.scenes.length > 0 && totalDurationSec < 20) {
+      return [
+        {
+          check: 'DURATION_BOUNDS',
+          severity: 'FAIL' as const,
+          sceneId: null,
+          message: `Tổng thời lượng clip hiện tại là ${totalDurationSec}s, ngắn hơn ngưỡng tối thiểu 20s. Hãy tăng thời lượng phân cảnh lên ≥ 20s.`,
+        },
+        ...serverFails,
+      ];
+    }
+    return serverFails;
+  }, [qaReport, status, totalDurationSec, script.scenes.length]);
   const activeProject = React.useRef(script.id);
   activeProject.current = script.id;
   const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
@@ -326,6 +380,22 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               Bản dựng {production.revision === 0 ? 'chưa chỉnh' : `r${production.revision}`} · từ kịch bản v{production.scriptVersionNo}
             </span>
           )}
+          {actionableQaFails.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowQaPanel((v) => !v)}
+              className="px-2.5 py-0.5 rounded-full border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+              title="Bấm để xem/ẩn danh sách lỗi Kiểm định kỹ thuật sẽ chặn xuất bản"
+            >
+              <AlertTriangle className="w-3 h-3 text-rose-600" />
+              <span>QA kỹ thuật: {actionableQaFails.length} lỗi cần sửa</span>
+            </button>
+          ) : qaReport?.passed ? (
+            <span className="px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-semibold flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" />
+              <span>Đạt QA kỹ thuật</span>
+            </span>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 [&>button]:whitespace-nowrap">
@@ -502,6 +572,98 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               <span className="font-bold text-amber-950">Chỉ đọc: </span>
               <span className="text-amber-900 font-medium">{lockReason}</span>
               {statusEditable && (lease.error || lease.heldBy) && <button type="button" onClick={lease.retry} className="ml-2 underline">Thử lại</button>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Chi Tiết Lỗi Kiểm Định Kỹ Thuật (Pre-publish QA) */}
+      {actionableQaFails.length > 0 && showQaPanel && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chi tiết lỗi kiểm định kỹ thuật"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowQaPanel(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl border border-slate-200 max-w-xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden text-xs"
+          >
+            <div className="px-5 py-4 border-b border-slate-100 bg-rose-50/80 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="font-extrabold text-sm text-slate-900">
+                    Kiểm định kỹ thuật chưa đạt ({actionableQaFails.length} lỗi)
+                  </h3>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    Các lỗi dưới đây sẽ chặn bước Xuất bản vào Thư viện. Hãy khắc phục trước khi gửi duyệt.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQaPanel(false)}
+                aria-label="Đóng danh sách lỗi QA"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-2.5">
+              {actionableQaFails.map((f, idx) => {
+                const targetSceneIdx = f.sceneId ? script.scenes.findIndex((s) => s.id === f.sceneId) : -1;
+                return (
+                  <div
+                    key={`${f.check}-${f.sceneId ?? idx}`}
+                    className="rounded-xl border border-rose-200 bg-rose-50/60 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                  >
+                    <p className="text-rose-950 leading-snug">
+                      {targetSceneIdx >= 0 && <b className="mr-1">[Cảnh #{targetSceneIdx + 1}]</b>}
+                      {f.message}
+                    </p>
+                    {targetSceneIdx >= 0 && !isLocked && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSceneId(script.scenes[targetSceneIdx].id);
+                          setShowQaPanel(false);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shrink-0 cursor-pointer"
+                      >
+                        Sửa Cảnh #{targetSceneIdx + 1} →
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+
+              {status === 'APPROVED' && (
+                <p className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+                  Clip đang ở trạng thái <b>Đã duyệt</b> nên bị khóa chỉnh sửa. Hãy yêu cầu mở lại bản dựng (trả về sản xuất) để khắc phục các lỗi trên trước khi xuất bản.
+                </p>
+              )}
+            </div>
+
+            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={loadingQa}
+                onClick={() => void refreshQaReport()}
+                className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingQa ? 'animate-spin' : ''}`} />
+                <span>Quét lại QA</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowQaPanel(false)}
+                className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs cursor-pointer"
+              >
+                Đóng
+              </button>
             </div>
           </div>
         </div>

@@ -188,3 +188,53 @@ export function stemErrorTitle(e: { status: number; code: string; message: strin
   if (e.status >= 500) return 'Máy chủ đang gặp sự cố, hãy thử lại sau ít phút.';
   return 'Không thực hiện được thao tác. Hãy kiểm tra lại dữ liệu rồi thử lại.';
 }
+
+const EDUCATION_LEVEL_VI: Record<string, string> = {
+  PRIMARY: 'Tiểu học (Lớp 1–5)',
+  LOWER_SECONDARY: 'THCS (Lớp 6–9)',
+  UPPER_SECONDARY: 'THPT (Lớp 10–12)',
+};
+
+const CATALOG_KEY_VI: Record<string, string> = {
+  'stem-policy-primary': 'Chính sách STEM Tiểu học (CV 909)',
+  'stem-policy-lower-secondary': 'Chính sách STEM THCS (CV 3089)',
+  'stem-policy-upper-secondary': 'Chính sách STEM THPT (CV 3089)',
+  'stem-rubric-primary': 'Rubric STEM Tiểu học (CV 909)',
+  'stem-rubric-lower-secondary': 'Rubric STEM THCS (CV 3089)',
+  'stem-rubric-upper-secondary': 'Rubric STEM THPT (CV 3089)',
+  'stem-source-gdpt2018': 'CT GDPT 2018',
+  'stem-source-cv909': 'Công văn 909/BGDĐT-GDTH',
+  'stem-source-cv3089': 'Công văn 3089/BGDĐT-GDTrH',
+  'stem-source-tt86': 'Thông tư 86/2026/TT-BGDĐT',
+};
+
+export function formatEducationLevelVi(level?: string | null): string {
+  if (!level) return UNKNOWN_LABEL;
+  return EDUCATION_LEVEL_VI[level] ?? level;
+}
+
+export function formatGradeKeyVi(gradeKey?: string | null): string {
+  if (!gradeKey) return UNKNOWN_LABEL;
+  const match = /^(?:GRADE_)?(\d{1,2})$/i.exec(gradeKey.trim());
+  if (match) return `Lớp ${match[1]}`;
+  return gradeKey;
+}
+
+export function formatCatalogKeyVi(logicalKey?: string | null, data?: Record<string, unknown> | null): string {
+  if (!logicalKey) return UNKNOWN_LABEL;
+  if (CATALOG_KEY_VI[logicalKey]) return CATALOG_KEY_VI[logicalKey];
+  const explicitName =
+    (typeof data?.name === 'string' && data.name.trim()) ||
+    (typeof data?.title === 'string' && data.title.trim()) ||
+    null;
+  if (explicitName) return explicitName;
+  if (/^stem-policy-/i.test(logicalKey)) return `Chính sách STEM (${logicalKey})`;
+  if (/^stem-rubric-/i.test(logicalKey)) return `Rubric STEM (${logicalKey})`;
+  return logicalKey;
+}
+
+export function formatCatalogOptionLabel(
+  entry: { logicalKey: string; version: number; data?: Record<string, unknown> | null }
+): string {
+  return `${formatCatalogKeyVi(entry.logicalKey, entry.data)} (phiên bản ${entry.version})`;
+}

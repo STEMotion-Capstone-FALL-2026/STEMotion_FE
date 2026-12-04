@@ -109,12 +109,12 @@ describe('Task 3: 3 Workspace Modes (OFF, ADVISORY, STRICT)', () => {
     });
 
     render(<StemWorkspaceSettings workspaceId="ws_test_1" />);
-    fireEvent.click(screen.getByText('Workspace STEM — xem/gán policy DRAFT'));
+    fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
 
     const modeSelect = await screen.findByRole('combobox', { name: 'Mode' });
     fireEvent.change(modeSelect, { target: { value: 'STRICT' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu settings workspace (CAS)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình nhóm' }));
 
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledWith(

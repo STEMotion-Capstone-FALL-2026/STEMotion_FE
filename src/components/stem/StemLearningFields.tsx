@@ -2,6 +2,13 @@ import React, { useEffect, useState } from 'react';
 import type { CatalogVersionEntry, StemBrief, StudentTask } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
 import { formatSubjectByGrade } from '../../lib/stemCurriculum';
+import {
+  formatCatalogKeyVi,
+  formatCatalogOptionLabel,
+  formatEducationLevelVi,
+  formatGradeKeyVi,
+  modeLabel,
+} from './stemLabels';
 import { StemErrorNotice } from './StemErrorNotice';
 
 type Props = { brief: StemBrief; onChange: (brief: StemBrief) => void };
@@ -474,7 +481,7 @@ export function StemCatalogFields({
     required = false
   ) => (
     <label className="block text-[11px] font-semibold text-slate-700">
-      {label} — DRAFT/UNVERIFIED{required && <ReqStar />}
+      {label}{required && <ReqStar />}
       <select
         className={INPUT_CLASS}
         name={kind === 'POLICY' ? 'brief.policyVersionId' : 'brief.topicVersionId'}
@@ -483,11 +490,11 @@ export function StemCatalogFields({
       >
         <option value="">Chưa chọn</option>
         {value && !catalog.some((c) => c.id === value) && (
-          <option value={value}>Đã pin, không khả dụng: {value}</option>
+          <option value={value}>Đã gắn, không khả dụng: {value}</option>
         )}
         {options(kind).map((c) => (
           <option key={c.id} value={c.id}>
-            {c.logicalKey} v{c.version} — DRAFT/UNVERIFIED
+            {formatCatalogOptionLabel(c)}
           </option>
         ))}
       </select>
@@ -500,32 +507,34 @@ export function StemCatalogFields({
       className="border border-slate-200 rounded-xl p-4 space-y-3.5 bg-slate-50/50"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pb-2 border-b border-slate-200/70">
-        <span>Catalog DRAFT/UNVERIFIED — chưa thẩm định chuyên môn.</span>
+        <span>Danh mục STEM bản nháp — chưa thẩm định chuyên môn.</span>
         <span>
-          Workspace: <b>{settings?.mode ?? 'Chưa đọc được'}</b> · modeRevision: {settings?.modeRevision ?? '—'} · policy đã pin:{' '}
-          {settings?.policyVersionIds.join(', ') || 'Chưa gán'}
+          Chế độ nhóm: <b>{modeLabel(settings?.mode)}</b>
+          {settings?.policyVersionIds.length
+            ? ` · Đã gắn ${settings.policyVersionIds.length} chính sách`
+            : ' · Chưa gắn chính sách'}
         </span>
       </div>
       <StemErrorNotice error={error} onReload={() => setReload((n) => n + 1)} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {select('Policy cho brief', 'POLICY', b.policyVersionId, (value) =>
+        {select('Chính sách STEM cho hồ sơ', 'POLICY', b.policyVersionId, (value) =>
           onChange({ ...b, policyVersionId: value }), true
         )}
-        {select('Chủ đề', 'TOPIC_VERSION', b.topicVersionId, (value) =>
+        {select('Chủ đề STEM (tùy chọn)', 'TOPIC_VERSION', b.topicVersionId, (value) =>
           onChange({ ...b, topicVersionId: value })
         )}
         <label className="block text-[11px] font-semibold text-slate-700">
-          Cấp học (lọc theo metadata catalog)
+          Cấp học (lọc theo danh mục)
           <select className={INPUT_CLASS} value={level} onChange={(e) => setLevel(e.target.value)}>
-            <option value="">Tất cả / chưa có metadata cấp học</option>
+            <option value="">Tất cả cấp học</option>
             {levels.map((l) => (
-              <option key={l}>{l}</option>
+              <option key={l} value={l}>{formatEducationLevelVi(l)}</option>
             ))}
           </select>
         </label>
         <label className="block text-[11px] font-semibold text-slate-700">
-          Cấp/lớp từ catalog<ReqStar />
+          Khối lớp<ReqStar />
           <select
             className={INPUT_CLASS}
             name="brief.gradeKey"
@@ -533,9 +542,11 @@ export function StemCatalogFields({
             onChange={(e) => onChange({ ...b, gradeKey: e.target.value || null })}
           >
             <option value="">Chưa chọn</option>
-            {b.gradeKey && !grades.includes(b.gradeKey) && <option>{b.gradeKey}</option>}
+            {b.gradeKey && !grades.includes(b.gradeKey) && (
+              <option value={b.gradeKey}>{formatGradeKeyVi(b.gradeKey)}</option>
+            )}
             {grades.map((g) => (
-              <option key={g}>{g}</option>
+              <option key={g} value={g}>{formatGradeKeyVi(g)}</option>
             ))}
           </select>
         </label>
@@ -592,7 +603,7 @@ export function StemCatalogFields({
 
       <fieldset className="bg-white border border-slate-200 rounded-lg p-3 space-y-1.5">
         <legend className="text-[11px] font-semibold text-slate-700 px-1">
-          Yêu cầu cần đạt — DRAFT/UNVERIFIED<ReqStar />
+          Yêu cầu cần đạt (YCCĐ)<ReqStar />
         </legend>
         {options('OUTCOME')
           .filter(
@@ -602,6 +613,10 @@ export function StemCatalogFields({
           )
           .map((c) => {
             const statement = text(c, 'statement') || text(c, 'title') || text(c, 'summary');
+            const sourceEntry = catalog.find((source) => source.id === c.sourceId);
+            const sourceLabel = sourceEntry
+              ? formatCatalogKeyVi(sourceEntry.logicalKey, sourceEntry.data)
+              : c.sourceId ?? 'Chưa có nguồn';
             return (
               <label
                 key={c.id}
@@ -620,10 +635,7 @@ export function StemCatalogFields({
                     })
                   }
                 />{' '}
-                {c.logicalKey} v{c.version} · nguồn:{' '}
-                {catalog.find((source) => source.id === c.sourceId)?.logicalKey ??
-                  c.sourceId ??
-                  'Chưa có nguồn'}
+                {c.logicalKey} v{c.version} · nguồn: {sourceLabel}
                 {statement && <span className="block pl-5 text-slate-600 mt-0.5">{statement}</span>}
               </label>
             );

@@ -60,7 +60,7 @@ it('real BE flow: incomplete draft → reference400 → corrected UI save → Su
   const input=await screen.findByLabelText('Phạm vi clip');
   await waitFor(()=>expect(input.closest('fieldset')?.disabled).toBe(false));
   fireEvent.change(input,{target:{value:'TEST_ONLY corrected scope; not expert-reviewed'}});
-  const policy=await screen.findByRole('combobox',{name:'Policy cho brief — DRAFT/UNVERIFIED'});
+  const policy=await screen.findByRole('combobox',{name:/Chính sách STEM cho hồ sơ/});
   await waitFor(()=>expect(screen.getByRole('option',{name:/TEST_ONLY_UNASSIGNED_POLICY/})).toBeTruthy());
   fireEvent.change(policy,{target:{value:'40000000-0000-4000-8000-000000000007'}});
   fireEvent.click(screen.getByRole('button',{name:/Lưu hồ sơ/}));

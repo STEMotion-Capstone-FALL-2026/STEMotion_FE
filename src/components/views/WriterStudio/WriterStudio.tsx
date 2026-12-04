@@ -155,8 +155,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
   const qaDurationWarning =
     totalDurationSec < 20
       ? 'Dưới ngưỡng 20s QA'
-      : totalDurationSec > 180
-      ? 'Vượt ngưỡng 180s QA'
+      : totalDurationSec > 300
+      ? 'Vượt ngưỡng 300s QA'
       : null;
 
   return (
@@ -363,7 +363,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               {qaDurationWarning && (
                 <span
                   data-testid="qa-duration-warning"
-                  title="Ngưỡng thời lượng kiểm định xuất bản (QA) là từ 20s đến 180s. Hãy điều chỉnh nội dung hoặc thời lượng các phân cảnh để nằm trong khoảng 20s–180s."
+                  title="Ngưỡng thời lượng kiểm định xuất bản (QA) là từ 20s đến 300s (5 phút). Hãy điều chỉnh nội dung hoặc thời lượng các phân cảnh để nằm trong khoảng 20s–300s."
                   className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-semibold truncate"
                 >
                   · {qaDurationWarning}
