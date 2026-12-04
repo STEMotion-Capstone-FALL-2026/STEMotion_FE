@@ -56,7 +56,8 @@ test.describe.serial('WF-04 clip review and publishing', () => {
       await page.getByRole('button', { name: 'Ghim Vào Clip' }).click();
       await expect(page.getByText(text).first()).toBeVisible();
     }
-    expect(await openNotes(request, ws.tokens.REVIEWER, projectId)).toHaveLength(2);
+    // The note shows on screen before the server confirms it; wait for both to be saved.
+    await expect.poll(async () => (await openNotes(request, ws.tokens.REVIEWER, projectId)).length).toBe(2);
 
     await page.getByRole('button', { name: 'Yêu Cầu Producer Sửa Clip' }).click();
     await page.getByRole('dialog').getByRole('textbox').fill('Sửa hai ghi chú rồi gửi lại.');
