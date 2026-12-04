@@ -36,6 +36,7 @@ import type { PendingDraft } from './components/modals/DraftReviewModal';
 import { clearYouTubeReturn, peekYouTubeReturn } from './services/youtubeService';
 import { canRoleOpenProject } from './lib/pipeline';
 import { WithdrawPublicationBar } from './components/production/WithdrawPublicationBar';
+import { describeWithdrawal } from './components/production/withdrawalText';
 
 /** Shape the studio renders before the first script arrives. */
 const EMPTY_SCRIPT: STEMScript = {
@@ -624,10 +625,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           onWithdrawn={(result) => {
             setScript((prev) => (prev.id === result.projectId ? { ...prev, videoStatus: 'WITHDRAWN' } : prev));
             void refreshProjectsList();
-            const manual = result.publications.some((p) => p.manualActionRequired);
-            showToast(manual
-              ? 'Đã gỡ xuất bản. Video trên YouTube cần được gỡ thủ công trên kênh.'
-              : 'Đã gỡ xuất bản. Clip không còn trong thư viện.', manual ? 'warn' : 'info');
+            const summary = describeWithdrawal(result);
+            showToast(summary.text, summary.warn ? 'warn' : 'info');
           }}
         />
       )}

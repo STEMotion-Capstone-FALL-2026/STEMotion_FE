@@ -83,6 +83,25 @@ describe('YouTubeChannelPanel', () => {
     await waitFor(() => expect(disconnect).toHaveBeenCalledWith('ws'));
   });
 
+  it('a channel connected without the permission to hide videos asks to be connected again (BR-NEW-E)', async () => {
+    vi.spyOn(youtubeService, 'getConnection').mockResolvedValue({ connected: true, channelTitle: 'Kênh STEM', canHideVideos: false });
+    vi.spyOn(youtubeService, 'startConnect').mockResolvedValue('https://accounts.google.com/consent');
+    const navigate = vi.fn();
+    const { rerender } = render(<YouTubeChannelPanel workspaceId="ws" canManage={false} navigate={navigate} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Kết nối lại kênh một lần');
+    expect(screen.queryByRole('button', { name: 'Kết nối lại kênh' })).toBeNull();
+    rerender(<YouTubeChannelPanel workspaceId="ws" canManage navigate={navigate} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Kết nối lại kênh' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.google.com/consent'));
+  });
+
+  it('a channel that may hide videos shows no reconnect hint', async () => {
+    vi.spyOn(youtubeService, 'getConnection').mockResolvedValue({ connected: true, channelTitle: 'Kênh STEM', canHideVideos: true });
+    render(<YouTubeChannelPanel workspaceId="ws" canManage />);
+    expect(await screen.findByText('Đã kết nối: Kênh STEM')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kết nối lại kênh' })).toBeNull();
+  });
+
   it('announces the result once after Google returns', async () => {
     vi.spyOn(youtubeService, 'getConnection').mockResolvedValue({ connected: true, channelTitle: 'Kênh STEM' });
     const notify = vi.fn();
