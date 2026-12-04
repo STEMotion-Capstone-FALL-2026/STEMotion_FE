@@ -228,6 +228,11 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         isReviewerActive={isReviewerActive} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
         decisionPending={decisionPending}
         strictMode={isStrictMode}
+        phaseCompleted={
+          reviewerMode === 'video'
+            ? script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED'
+            : script.scriptStatus === 'APPROVED'
+        }
         approvalBlocked={reviewerMode === 'video' && (isRendering || videoApprovalBlocked || qaBlocksVideoApproval)}
         onApproveWithAssessment={(reviewerMode === 'video' ? script.videoStatus === 'IN_QA' : script.scriptStatus === 'IN_REVIEW') ? async () => {
           const approved = await decide(reviewerMode === 'video' ? 'VIDEO_APPROVED' : 'APPROVED', undefined, undefined, true);

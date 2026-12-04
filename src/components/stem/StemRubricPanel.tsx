@@ -63,6 +63,8 @@ export interface StemRubricPanelProps {
   onApproveWithAssessment?: () => Promise<void | boolean>;
   strictMode?: boolean;
   approvalBlocked?: boolean;
+  /** True when the current review phase (SCRIPT or VIDEO) has already been approved/published. */
+  phaseCompleted?: boolean;
   decisionPending?: boolean;
   /** Stale fingerprint error (STEM_FINGERPRINT_STALE) displayed inline right inside the rubric drawer. */
   staleFingerprintError?: unknown;
@@ -196,6 +198,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   onApproveWithAssessment,
   strictMode = false,
   approvalBlocked = false,
+  phaseCompleted = false,
   decisionPending = false,
   staleFingerprintError = null,
   staleNoticeDismissed = false,
@@ -222,6 +225,41 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   const [unmatchedPreservedRationales, setUnmatchedPreservedRationales] = useState<
     { key: string; rationale: string }[]
   >([]);
+  const [carriedNotice, setCarriedNotice] = useState<string | null>(null);
+
+  const storageKeyFor = (targetPhase: 'SCRIPT' | 'VIDEO') =>
+    `stemotion_rubric_cache:${scriptId}:${versionId}:${targetPhase}`;
+
+  const readCachedCriteria = (targetPhase: 'SCRIPT' | 'VIDEO'): StemCriterion[] | null => {
+    try {
+      const raw = window.localStorage.getItem(storageKeyFor(targetPhase));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const writeCachedCriteria = (targetPhase: 'SCRIPT' | 'VIDEO', criteria: StemCriterion[]) => {
+    try {
+      const hasAny = criteria.some((c) => c.rationale?.trim() || c.judgment !== 'NOT_ASSESSED');
+      if (hasAny) {
+        window.localStorage.setItem(storageKeyFor(targetPhase), JSON.stringify(criteria));
+      }
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  };
+
+  useEffect(() => {
+    if (!assessment?.criteria?.length) return;
+    writeCachedCriteria(phase, assessment.criteria);
+  }, [assessment?.criteria, phase, scriptId, versionId]);
+
+  const savedScriptCriteria = phase === 'VIDEO' && !phaseCompleted ? readCachedCriteria('SCRIPT') : null;
+  const savedCompletedCriteria = phaseCompleted ? readCachedCriteria(phase) : null;
+  const isReadOnly = !isReviewerActive || phaseCompleted;
 
   const [apiError,setApiError]=useState<unknown>(null);
   const [reload,setReload]=useState(0);
@@ -342,8 +380,34 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   )).length;
   const evidenceList = stemData?.evidence || [];
 
+  const handleCarryFromScriptReview = () => {
+    if (!assessment || !savedScriptCriteria || isReadOnly || decisionPending || loadingStem || Boolean(apiError) || !stemData) return;
+    const byKey = new Map(savedScriptCriteria.map((c) => [c.key, c]));
+    let copied = 0;
+    const nextCriteria = criteriaDefs.map((d) => {
+      const prev = byKey.get(d.key);
+      if (prev && (prev.rationale?.trim() || prev.judgment !== 'NOT_ASSESSED')) {
+        copied += 1;
+        return {
+          key: d.key,
+          judgment: prev.judgment,
+          rationale: prev.rationale || '',
+          evidenceIds: [],
+        };
+      }
+      const existing = assessment.criteria.find((c) => c.key === d.key);
+      return existing ?? { key: d.key, judgment: 'NOT_ASSESSED' as const, rationale: '', evidenceIds: [] };
+    });
+    onAssessmentChange({
+      ...assessment,
+      idempotencyKey: stemMutationKey(),
+      criteria: nextCriteria,
+    });
+    setCarriedNotice(`Đã tải lại nhận xét từ vòng duyệt Kịch bản cho ${copied} tiêu chí. Hãy đối chiếu với video thực tế trước khi gửi duyệt.`);
+  };
+
   const handleMarkAllAdequate = () => {
-    if (!assessment || !isReviewerActive || decisionPending || loadingStem || Boolean(apiError) || !stemData) return;
+    if (!assessment || isReadOnly || decisionPending || loadingStem || Boolean(apiError) || !stemData) return;
     const byKey = new Map(assessment.criteria.map((c) => [c.key, c]));
     onAssessmentChange({
       ...assessment,
@@ -360,8 +424,13 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   const progressPct = criteriaDefs.length > 0 ? Math.round((completed / criteriaDefs.length) * 100) : 0;
 
   return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4"
+      onClick={onClose}
+    >
     <aside
-      className="fixed top-14 bottom-0 right-0 w-[460px] max-w-[95vw] bg-slate-50 shadow-2xl border-l border-slate-200 z-40 flex flex-col transition-transform duration-200 ease-in-out text-xs"
+      onClick={(e) => e.stopPropagation()}
+      className="w-full max-w-2xl max-h-[88vh] rounded-2xl bg-slate-50 shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs"
       aria-label="STEM Rubric QA Drawer"
     >
       {/* Header */}
@@ -392,7 +461,20 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       </div>
 
       {/* Ranh giới phân quyền / Check ghế REVIEWER active (P4-Q04) */}
-      {!isReviewerActive && (
+      {phaseCompleted && (
+        <div role="status" className="bg-emerald-50 border-b border-emerald-200 px-5 py-2.5 text-emerald-900 flex items-center gap-2.5 shrink-0">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div>
+            <span className="font-bold text-xs">
+              Đã hoàn tất thẩm định Rubric cho vòng {phase === 'VIDEO' ? 'Duyệt Video' : 'Duyệt Kịch Bản'}
+            </span>
+            <p className="text-[11px] text-emerald-800">
+              {phase === 'VIDEO' ? 'Video này đã được phê duyệt' : 'Kịch bản này đã được phê duyệt'}. Bảng dưới đây chỉ hiển thị để đối chiếu, không cần chấm lại.
+            </p>
+          </div>
+        </div>
+      )}
+      {!isReviewerActive && !phaseCompleted && (
         <div className="bg-rose-50 border-b border-rose-200 px-4 py-2.5 text-rose-900 flex items-start gap-2 shrink-0">
           <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           <div>
@@ -547,27 +629,50 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       <div className="flex-1 overflow-y-auto p-4 space-y-3.5 custom-scrollbar">
         {activeTab === 'RUBRIC' ? (
           <>
-            {isReviewerActive && stemData && !apiError && criteriaDefs.length > 0 && (
-              <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2">
-                <span className="text-[11px] text-slate-600 font-medium">
-                  Tiến độ chấm: <b className="text-slate-900">{completed}/{criteriaDefs.length}</b> tiêu chí
-                </span>
-                <button
-                  type="button"
-                  disabled={decisionPending || loadingStem}
-                  onClick={handleMarkAllAdequate}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  ✓ Chọn tất cả "Đạt yêu cầu"
-                </button>
+            {!isReadOnly && stemData && !apiError && criteriaDefs.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2">
+                  <span className="text-[11px] text-slate-600 font-medium">
+                    Tiến độ chấm: <b className="text-slate-900">{completed}/{criteriaDefs.length}</b> tiêu chí
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {savedScriptCriteria && savedScriptCriteria.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={decisionPending || loadingStem}
+                        onClick={handleCarryFromScriptReview}
+                        className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        ↻ Lấy nhận xét từ vòng Kịch bản
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={decisionPending || loadingStem}
+                      onClick={handleMarkAllAdequate}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      ✓ Chọn tất cả "Đạt yêu cầu"
+                    </button>
+                  </div>
+                </div>
+                {carriedNotice && (
+                  <p role="status" className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-900">
+                    {carriedNotice}
+                  </p>
+                )}
               </div>
             )}
             {/* Criteria Evaluation List */}
             <div className="space-y-3">
               {criteriaDefs.map((crit, idx) => {
-                const current = assessment?.criteria?.find((c) => c.key === crit.key);
-                const currentJudgment = current?.judgment || 'NOT_ASSESSED';
-                const currentRationale = current?.rationale || '';
+                const cachedDone = savedCompletedCriteria?.find((c) => c.key === crit.key);
+                const current = assessment?.criteria?.find((c) => c.key === crit.key) ?? cachedDone;
+                const currentJudgment =
+                  current?.judgment && current.judgment !== 'NOT_ASSESSED'
+                    ? current.judgment
+                    : cachedDone?.judgment || (phaseCompleted ? 'ADEQUATE' : 'NOT_ASSESSED');
+                const currentRationale = current?.rationale || cachedDone?.rationale || '';
                 const hasRationale = currentRationale.trim().length > 0;
                 const judgmentMeta = JUDGMENT_LABELS[currentJudgment];
 
@@ -609,7 +714,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                               name={`judgment_${crit.key}`}
                               value={judgmentOption}
                               checked={currentJudgment === judgmentOption}
-                              disabled={!isReviewerActive || loadingStem || Boolean(apiError) || !stemData || decisionPending}
+                              disabled={isReadOnly || loadingStem || Boolean(apiError) || !stemData || decisionPending}
                               onChange={() => handleJudgmentChange(crit.key, judgmentOption)}
                               className="text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 shrink-0"
                             />
@@ -676,7 +781,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         type="text"
                         maxLength={4000} aria-label={`Lý do ${crit.key}`} placeholder="Nhận xét / lý do đánh giá tiêu chí này..."
                         value={currentRationale}
-                        disabled={!isReviewerActive || loadingStem || Boolean(apiError) || !stemData || decisionPending}
+                        disabled={isReadOnly || loadingStem || Boolean(apiError) || !stemData || decisionPending}
                         onChange={(e) => handleRationaleChange(crit.key, e.target.value)}
                         className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 disabled:bg-slate-100 transition-colors ${
                           hasRationale ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200 bg-white'
@@ -765,6 +870,22 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
 
       {/* Footer / Actions */}
       <div className="p-4 bg-white border-t border-slate-200 shrink-0 space-y-2.5 shadow-xs">
+        {phaseCompleted ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Đã thẩm định đạt cho vòng {phase === 'VIDEO' ? 'Video' : 'Kịch bản'}</span>
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        ) : (
+        <>
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
             <span className="font-semibold text-slate-700">
@@ -804,6 +925,8 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
             <span>Yêu cầu chỉnh sửa theo tiêu chí</span>
           </button>
+        )}
+        </>
         )}
       </div>
 
@@ -859,5 +982,6 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         </div>
       )}
     </aside>
+    </div>
   );
 };
