@@ -95,7 +95,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
-              Danh Mục Mẫu Hoạt Họa Remotion STEM (Template Registry — FE-16)
+              Danh Mục Mẫu Hoạt Họa Remotion STEM
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Quản lý metadata, cấu hình schema JSON và trạng thái kích hoạt của các mẫu phân cảnh đồ họa Remotion STEM.
