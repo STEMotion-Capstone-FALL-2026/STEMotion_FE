@@ -11,9 +11,28 @@
     min-height: 100vh;
     overflow-x: hidden;
   }
+  .dark body {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
   .font-mono {
     font-family: 'JetBrains Mono', monospace;
   }
+}
+
+@keyframes bentoFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bento-enter {
+  animation: bentoFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .custom-scrollbar::-webkit-scrollbar {

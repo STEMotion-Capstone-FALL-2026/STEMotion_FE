@@ -1,12 +1,11 @@
 import React from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Film } from 'lucide-react';
 import { TablePagination } from './TablePagination';
 import { SUBJECT_LABELS } from './adminConstants';
 import type { AdminPortalState } from './useAdminPortal';
 
 export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ portal }) => {
   const {
-    overview,
     loadingOverview,
     renderJobs,
     jobSortField,
@@ -22,117 +21,118 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
   } = portal;
 
   return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              Giám Sát Hàng Đợi Kết Xuất Video (RenderJob Queue — FE-17)
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Danh sách các tiến trình kết xuất MP4 từ Remotion Worker Pool.
-            </p>
-          </div>
-          <span className="text-xs font-mono text-slate-500">
-            Hiển thị {renderJobs.length} job gần nhất
-          </span>
+    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4 transition-colors">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Film className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <span>Giám Sát Hàng Đợi Kết Xuất Video</span>
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Danh sách các tiến trình kết xuất MP4 từ Remotion Worker Pool.
+          </p>
         </div>
+        <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+          Hiển thị {renderJobs.length} job gần nhất
+        </span>
+      </div>
 
-        {loadingOverview ? (
-          <p className="text-xs text-slate-400 py-4">Đang tải danh sách Render Jobs...</p>
-        ) : renderJobs.length === 0 ? (
-          <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
-            Chưa có tiến trình Render MP4 nào được ghi nhận. Khi Producer bấm "Xuất Video MP4", tiến trình sẽ hiển thị trực tiếp tại đây.
-          </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 font-semibold">
-                    <th className="py-2.5 pr-4">
-                      <button
-                        type="button"
-                        onClick={() => handleJobSort('title')}
-                        className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
-                      >
-                        <span>Dự án bài giảng</span>
-                        {jobSortField === 'title' ? (
-                          jobSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
-                          ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
-                          )
+      {loadingOverview ? (
+        <p className="text-xs text-slate-400 py-4">Đang tải danh sách Render Jobs...</p>
+      ) : renderJobs.length === 0 ? (
+        <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+          Chưa có tiến trình Render MP4 nào được ghi nhận. Khi Producer bấm "Xuất Video MP4", tiến trình sẽ hiển thị trực tiếp tại đây.
+        </div>
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold bg-slate-50/70 dark:bg-slate-800/50">
+                  <th className="py-2.5 px-3">
+                    <button
+                      type="button"
+                      onClick={() => handleJobSort('title')}
+                      className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white focus:outline-none cursor-pointer"
+                    >
+                      <span>Dự án bài giảng</span>
+                      {jobSortField === 'title' ? (
+                        jobSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
-                        )}
-                      </button>
-                    </th>
-                    <th className="py-2.5 px-3">
-                      <button
-                        type="button"
-                        onClick={() => handleJobSort('subject')}
-                        className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
-                      >
-                        <span>Môn STEM</span>
-                        {jobSortField === 'subject' ? (
-                          jobSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
-                          ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
-                          )
+                          <ArrowDown className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                      )}
+                    </button>
+                  </th>
+                  <th className="py-2.5 px-3">
+                    <button
+                      type="button"
+                      onClick={() => handleJobSort('subject')}
+                      className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white focus:outline-none cursor-pointer"
+                    >
+                      <span>Môn STEM</span>
+                      {jobSortField === 'subject' ? (
+                        jobSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
-                        )}
-                      </button>
-                    </th>
-                    <th className="py-2.5 px-3">
-                      <button
-                        type="button"
-                        onClick={() => handleJobSort('requester')}
-                        className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
-                      >
-                        <span>Người yêu cầu</span>
-                        {jobSortField === 'requester' ? (
-                          jobSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
-                          ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
-                          )
+                          <ArrowDown className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                      )}
+                    </button>
+                  </th>
+                  <th className="py-2.5 px-3">
+                    <button
+                      type="button"
+                      onClick={() => handleJobSort('requester')}
+                      className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white focus:outline-none cursor-pointer"
+                    >
+                      <span>Người yêu cầu</span>
+                      {jobSortField === 'requester' ? (
+                        jobSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
-                        )}
-                      </button>
-                    </th>
-                    <th className="py-2.5 px-3">Cấu hình</th>
-                    <th className="py-2.5 px-3">
-                      <button
-                        type="button"
-                        onClick={() => handleJobSort('status')}
-                        className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
-                      >
-                        <span>Trạng thái & Tiến độ</span>
-                        {jobSortField === 'status' ? (
-                          jobSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
-                          ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
-                          )
+                          <ArrowDown className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                      )}
+                    </button>
+                  </th>
+                  <th className="py-2.5 px-3">Cấu hình</th>
+                  <th className="py-2.5 px-3">
+                    <button
+                      type="button"
+                      onClick={() => handleJobSort('status')}
+                      className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white focus:outline-none cursor-pointer"
+                    >
+                      <span>Trạng thái &amp; Tiến độ</span>
+                      {jobSortField === 'status' ? (
+                        jobSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
-                        )}
-                      </button>
-                    </th>
-                    <th className="py-2.5 pl-3 text-right">Kết quả</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+                          <ArrowDown className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                      )}
+                    </button>
+                  </th>
+                  <th className="py-2.5 px-3 text-right">Kết quả</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {paginatedJobs.map((job) => {
                   const subjMeta = SUBJECT_LABELS[job.subject] || SUBJECT_LABELS.Physics;
                   return (
-                    <tr key={job.id} className="hover:bg-slate-50/80">
-                      <td className="py-3 pr-4">
-                        <div className="font-bold text-slate-900">{job.projectTitle}</div>
-                        <div className="text-[10px] font-mono text-slate-400">
+                    <tr key={job.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className="py-3 px-3">
+                        <div className="font-bold text-slate-900 dark:text-white">{job.projectTitle}</div>
+                        <div className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
                           Job ID: {job.externalJobId || job.id.slice(0, 8)}
                         </div>
                       </td>
@@ -143,50 +143,50 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                           {subjMeta.label}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-slate-700 font-medium">
+                      <td className="py-3 px-3 text-slate-700 dark:text-slate-300 font-medium">
                         {job.requestedByName}
                       </td>
-                      <td className="py-3 px-3 font-mono text-[11px] text-slate-600">
+                      <td className="py-3 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
                         {job.resolution.replace('RES_', '')} • {job.fps}fps
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold tabular-nums ${
                               job.status === 'COMPLETED'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70'
                                 : job.status === 'FAILED'
-                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                : 'bg-blue-50 text-blue-700 border border-blue-200'
+                                ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70'
+                                : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70'
                             }`}
                           >
                             {job.status} ({job.progress}%)
                           </span>
                           {job.stage && (
-                            <span className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                            <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[180px]">
                               {job.stage}
                             </span>
                           )}
                         </div>
                         {job.errorMessage && (
-                          <div className="text-[10px] text-rose-600 mt-1 flex items-center gap-1">
+                          <div className="text-[10px] text-rose-600 dark:text-rose-400 mt-1 flex items-center gap-1">
                             <AlertTriangle className="w-3 h-3 shrink-0" />
                             <span className="truncate max-w-xs">{job.errorMessage}</span>
                           </div>
                         )}
                       </td>
-                      <td className="py-3 pl-3 text-right">
+                      <td className="py-3 px-3 text-right">
                         {job.videoUrl ? (
                           <a
                             href={job.videoUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-indigo-600 hover:underline font-bold"
+                            className="text-indigo-600 dark:text-indigo-400 hover:underline font-bold"
                           >
                             Xem MP4 ↗
                           </a>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-slate-400 dark:text-slate-600">—</span>
                         )}
                       </td>
                     </tr>
