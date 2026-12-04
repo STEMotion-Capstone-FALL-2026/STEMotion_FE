@@ -80,6 +80,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     reviewNote,
     setReviewNote,
     qaReport,
+    qaRefusal,
     qaError,
     loadingQa,
     fetchQaReport,
@@ -176,10 +177,35 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     (f) => f.severity === 'FAIL' && (Boolean(script.videoUrl) || f.check !== 'RENDER_FRESHNESS')
   );
   const qaBlocksVideoApproval = reviewerMode === 'video' && blockingQaFails.length > 0;
+  const approvedRenderRunning = ['QUEUED', 'PROCESSING', 'RENDERING'].includes(bgRenderStatus || '') || isRendering;
+  const canSendBackApproved = script.videoStatus === 'APPROVED';
 
   return (
     <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
       <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
+      {reviewerMode === 'video' && qaRefusal && (script.videoStatus === 'IN_QA' || script.videoStatus === 'APPROVED') && (
+        <div role="alert" aria-label="Clip chưa qua kiểm tra tự động" className="mx-4 mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+          <p className="font-bold">Clip chưa qua kiểm tra tự động</p>
+          <p className="mt-0.5">Máy chủ không cho duyệt vì clip sẽ bị chặn ở bước xuất bản. Hãy trả về Producer sửa các lỗi sau:</p>
+          {qaRefusal.length > 0 && (
+            <ul className="mt-1.5 list-disc space-y-1 pl-5">
+              {qaRefusal.map((f, i) => (
+                <li key={i}>
+                  <span>{f.message}</span>
+                  {f.suggestion && <span className="block text-rose-700">Gợi ý: {f.suggestion}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <button
+            onClick={() => handleOpenRejectModal('VIDEO')}
+            disabled={decisionPending}
+            className="mt-2 px-3 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-amber-800 font-bold cursor-pointer disabled:opacity-50"
+          >
+            Trả về sản xuất
+          </button>
+        </div>
+      )}
       {Boolean(staleFingerprintError) && !isStemRubricOpen && (
         <div
           role="status"
@@ -383,7 +409,23 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Video đã được duyệt</span>
                   </span>
-                  {(['QUEUED', 'PROCESSING', 'RENDERING'].includes(bgRenderStatus || '') || isRendering) && (
+                  {canSendBackApproved && (
+                    <button
+                      onClick={() => handleOpenRejectModal('VIDEO')}
+                      disabled={decisionPending || approvedRenderRunning}
+                      title={approvedRenderRunning
+                        ? 'Đợi kết xuất MP4 xong để trả về'
+                        : 'Clip đã duyệt nhưng chưa xuất bản (ví dụ còn lỗi kiểm tra kỹ thuật): trả về Producer sửa'}
+                      className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Trả về sản xuất</span>
+                    </button>
+                  )}
+                  {canSendBackApproved && approvedRenderRunning && (
+                    <span className="text-[11px] text-slate-500 italic">Đợi kết xuất MP4 xong để trả về</span>
+                  )}
+                  {approvedRenderRunning && (
                     <span className="px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg font-bold text-xs flex items-center gap-1.5 animate-pulse">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>{bgRenderStatus === 'QUEUED' ? 'Đang chờ kết xuất MP4…' : 'Đang render MP4 ngầm…'}</span>
