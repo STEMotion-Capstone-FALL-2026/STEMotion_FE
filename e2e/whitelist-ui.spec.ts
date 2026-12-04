@@ -7,7 +7,7 @@ test('admin opens the default whitelist, adds Gmail, searches, revokes and resto
   page.on('console',message=>{if(message.type()==='error')problems.push(message.text());});
   page.on('pageerror',error=>problems.push(error.message));
   await signIn(page,ADMIN.username,ADMIN.password);
-  await page.getByRole('button',{name:/FE-15:/}).click();
+  await page.getByRole('button',{name:/Người Dùng & Phân Quyền/}).click();
   const username=page.getByRole('textbox',{name:/^Tài khoản/});
   await expect(username).toBeVisible();
   expect(await username.evaluate((input:HTMLInputElement)=>new RegExp(input.pattern,'v').test('writer-one'))).toBe(true);
