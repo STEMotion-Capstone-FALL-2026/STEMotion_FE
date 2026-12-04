@@ -75,8 +75,8 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await expect(rubricSelect).toBeVisible();
     await rubricSelect.selectOption(STEM_PRIMARY_RUBRIC_ID);
 
-    await expect(drawer.getByText('Script Fingerprint:')).toBeVisible();
-    await expect(drawer.locator('code')).not.toHaveText('Chờ server cấp');
+    await expect(drawer.getByText('Mã kiểm tra kịch bản:')).toBeVisible();
+    await expect(drawer.locator('code')).not.toHaveText('Chờ máy chủ cấp');
 
     // The drawer asks the chosen rubric's own criteria.
     const scriptCriteria = await rubricCriterionKeys(request, ws.tokens.REVIEWER);
@@ -135,8 +135,8 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await expect(rubricSelect).toBeVisible();
     await rubricSelect.selectOption(STEM_PRIMARY_RUBRIC_ID);
 
-    await expect(drawer.getByText('Composition Fingerprint:')).toBeVisible();
-    await expect(drawer.locator('code')).not.toHaveText('Chờ server cấp');
+    await expect(drawer.getByText('Mã kiểm tra bản dựng:')).toBeVisible();
+    await expect(drawer.locator('code')).not.toHaveText('Chờ máy chủ cấp');
 
     const videoCriteria = await rubricCriterionKeys(request, ws.tokens.REVIEWER);
     await expect(drawer.locator('input[type="radio"][value="ADEQUATE"]')).toHaveCount(videoCriteria.length);

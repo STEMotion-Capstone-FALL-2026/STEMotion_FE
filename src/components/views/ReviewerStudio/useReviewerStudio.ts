@@ -29,6 +29,21 @@ export interface UseReviewerStudioParams {
   showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
 }
 
+
+/** One QA failure from a QA_FAILED refusal, as the user reads it. */
+export interface QaRefusalFinding {
+  message: string;
+  suggestion?: string | null;
+}
+
+export function qaRefusalFindings(error: unknown): QaRefusalFinding[] {
+  const findings = (error as { details?: { findings?: unknown } } | null)?.details?.findings;
+  if (!Array.isArray(findings)) return [];
+  return findings
+    .filter((f): f is { message: string; suggestion?: string | null } => typeof f?.message === 'string' && f.message.trim() !== '')
+    .map((f) => ({ message: f.message, suggestion: typeof f.suggestion === 'string' ? f.suggestion : null }));
+}
+
 export function useReviewerStudio({
   script,
   setScript,
@@ -45,6 +60,8 @@ export function useReviewerStudio({
   const [compareOpen, setCompareOpen] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
   const [qaReport, setQaReport] = useState<QaReport | null>(null);
+  /** QA failures the server gave when it refused a video approval (code QA_FAILED). */
+  const [qaRefusal, setQaRefusal] = useState<QaRefusalFinding[] | null>(null);
   const [qaError, setQaError] = useState('');
   const [loadingQa, setLoadingQa] = useState(false);
   const [showQueueModal, setShowQueueModal] = useState(false);
@@ -249,6 +266,7 @@ export function useReviewerStudio({
   useEffect(() => {
     setQaReport(null);
     setQaError('');
+    setQaRefusal(null);
     void fetchQaReport();
   }, [script.id]);
 
@@ -447,6 +465,7 @@ export function useReviewerStudio({
       else await reviewService.submitReviewDecision(script.id, decision, noteToSubmit, decision === 'APPROVED' ? assessment : undefined, changeTarget);
       const updated = await projectService.getProjectById(script.id);
       if (activeProject.current !== projectId) return false;
+      setQaRefusal(null);
       setScript(updated);
       setActiveSceneId(updated.scenes[0]?.id || '');
       showToast(
@@ -467,6 +486,19 @@ export function useReviewerStudio({
         setStaleReloadError(null);
         setRecheckAfterReloadNotice(false);
         setIsStemRubricOpen(true);
+        return false;
+      }
+      if (error?.code === 'QA_FAILED') {
+        // The server ran pre-publish QA and refused: list what failed and offer the send-back.
+        if (activeProject.current === projectId) {
+          setQaRefusal(qaRefusalFindings(error));
+          void fetchQaReport();
+        }
+        showToast('Clip chưa qua kiểm tra tự động nên chưa duyệt được. Hãy trả về Producer sửa.', 'warn');
+        return false;
+      }
+      if (error?.code === 'RENDER_IN_PROGRESS') {
+        showToast('Đang kết xuất MP4; đợi xong rồi trả về sản xuất.', 'warn');
         return false;
       }
       setStemDecisionError(error);
@@ -574,6 +606,7 @@ export function useReviewerStudio({
     reviewNote,
     setReviewNote,
     qaReport,
+    qaRefusal,
     qaError,
     loadingQa,
     fetchQaReport,
