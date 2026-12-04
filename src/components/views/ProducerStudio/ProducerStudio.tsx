@@ -34,6 +34,9 @@ import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../..
 import { SceneInspector } from './SceneInspector';
 import { useTtsPreview } from './useTtsPreview';
 
+/** BR-08: recommended maximum clip length in seconds; longer clips only get a warning. */
+const RECOMMENDED_MAX_CLIP_SECONDS = 180;
+
 export type VisualTheme =
   | 'default'
   | 'cyber'
@@ -214,17 +217,6 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       (f) => f.severity === 'FAIL' && !(status === 'NOT_RENDERED' && f.check === 'RENDER_FRESHNESS')
     );
     const hasDurationFail = serverFails.some((f) => f.check === 'DURATION_BOUNDS' && !f.sceneId);
-    if (!hasDurationFail && totalDurationSec > 300) {
-      return [
-        {
-          check: 'DURATION_BOUNDS',
-          severity: 'FAIL' as const,
-          sceneId: null,
-          message: `Tổng thời lượng clip hiện tại là ${totalDurationSec}s, vượt ngưỡng tối đa 300s (5 phút). Hãy rút ngắn thời lượng một số phân cảnh xuống ≤ 300s trước khi gửi duyệt.`,
-        },
-        ...serverFails,
-      ];
-    }
     if (!hasDurationFail && script.scenes.length > 0 && totalDurationSec < 20) {
       return [
         {
@@ -238,6 +230,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     }
     return serverFails;
   }, [qaReport, status, totalDurationSec, script.scenes.length]);
+  // BR-08: 180 s is a recommended maximum. A longer clip gets a warning, never a blocking error.
+  const overRecommendedLength = totalDurationSec > RECOMMENDED_MAX_CLIP_SECONDS;
   const activeProject = React.useRef(script.id);
   activeProject.current = script.id;
   const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
@@ -366,6 +360,16 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           <span className="text-slate-500 whitespace-nowrap">
             {script.scenes.length} cảnh · {script.totalDurationSeconds}s
           </span>
+          {overRecommendedLength && (
+            <span
+              data-testid="qa-length-recommendation"
+              className="px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-800 text-[11px] font-semibold flex items-center gap-1"
+              title={`Clip dài ${totalDurationSec}s, vượt mức khuyến nghị ${RECOMMENDED_MAX_CLIP_SECONDS}s. Đây chỉ là cảnh báo: clip vẫn gửi duyệt và xuất bản được.`}
+            >
+              <AlertTriangle className="w-3 h-3 text-amber-600" />
+              <span>Dài hơn khuyến nghị {RECOMMENDED_MAX_CLIP_SECONDS}s</span>
+            </span>
+          )}
           {production && (
             <span
               className={`px-2 py-0.5 rounded border text-[11px] font-semibold flex items-center gap-1 ${
