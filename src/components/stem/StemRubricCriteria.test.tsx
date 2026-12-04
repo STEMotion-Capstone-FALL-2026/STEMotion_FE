@@ -93,6 +93,6 @@ describe('StemRubricPanel questions', () => {
       ['CRIT_OUTCOME_ALIGNMENT', 'Bám sát YCCĐ lớp 8'],
       ['CRIT_SCIENTIFIC_ACCURACY', ''],
     ]);
-    expect(screen.getByRole('option', { name: 'Tiêu chí đánh giá STEM cấp THCS (v1)' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Tiêu chí đánh giá STEM cấp THCS (phiên bản 1)' })).toBeTruthy();
   });
 });
