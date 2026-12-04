@@ -7,6 +7,11 @@ export interface YouTubeConnection {
   channelTitle?: string | null;
   connectedBy?: string | null;
   connectedAt?: string | null;
+  /**
+   * BR-NEW-E: the channel granted the permission to change a video's privacy, so withdrawing a clip
+   * sets its video to private. false: connected before the app asked for it; connect again.
+   */
+  canHideVideos?: boolean;
 }
 
 const base = (workspaceId: string) => `/workspaces/${encodeURIComponent(workspaceId)}/youtube`;

@@ -1,8 +1,9 @@
 import { apiClient } from './apiClient';
 
 /**
- * WITHDRAW_MANUAL_REQUIRED / WITHDRAWN (BR-NEW-E): the clip was withdrawn; a video on the channel
- * must be removed by hand (the connected scope cannot), or nothing reached the channel.
+ * WITHDRAW_MANUAL_REQUIRED / WITHDRAWN (BR-NEW-E): the clip was withdrawn; its video on the channel
+ * is still public because setting it to private failed (see uploadError), or it is private now /
+ * nothing reached the channel.
  */
 export type YouTubeUploadStatus = 'PENDING' | 'UPLOADING' | 'UPLOADED' | 'FAILED' | 'WITHDRAW_MANUAL_REQUIRED' | 'WITHDRAWN';
 export type YouTubePrivacy = 'private' | 'unlisted' | 'public';
@@ -16,14 +17,43 @@ export interface PublicationResponse {
   uploadStatus?: YouTubeUploadStatus | null;
   uploadError?: string | null;
   externalId?: string | null;
+  /** BR-NEW-E: set once the clip was withdrawn (who, when, why); null before. */
+  withdrawnAt?: string | null;
+  withdrawnByName?: string | null;
+  withdrawReason?: string | null;
 }
+
+/** Prefix of uploadError when the YouTube channel must be connected again to hide the video. */
+export const RECONNECT_REQUIRED = 'RECONNECT_REQUIRED';
 
 /** One publication after a withdrawal (BR-NEW-E). */
 export interface WithdrawnPublication {
   platform: 'INTERNAL_LIBRARY' | 'YOUTUBE';
   uploadStatus: YouTubeUploadStatus | null;
   externalUrl: string | null;
+  /** The YouTube video is still public (or may still appear from an upload in flight). */
   manualActionRequired: boolean;
+  uploadError?: string | null;
+  /** The channel lacks the permission to change a video's privacy: connect it again. */
+  reconnectRequired?: boolean;
+}
+
+/**
+ * What became of one rendered file on the render worker: BLOCKED / NOT_FOUND (not served), SHARED
+ * (kept: another clip uses it), EXTERNAL (object storage), NOT_CONFIGURED / FAILED (retry).
+ */
+export interface VideoFileResult {
+  file: string;
+  outcome: 'BLOCKED' | 'NOT_FOUND' | 'SHARED' | 'EXTERNAL' | 'NOT_CONFIGURED' | 'FAILED';
+}
+
+/** BR-NEW-E: the effects of a withdrawal outside the database (YouTube, render worker files). */
+export interface WithdrawalEffects {
+  projectId: string;
+  /** No file is left to retry. */
+  videoFilesSettled: boolean;
+  videoFiles: VideoFileResult[];
+  publications: WithdrawnPublication[];
 }
 
 export interface WithdrawResponse {
@@ -32,6 +62,9 @@ export interface WithdrawResponse {
   withdrawnAt: string;
   reason: string;
   publications: WithdrawnPublication[];
+  /** Null when the effects could not run; they can be applied again. */
+  videoFilesSettled?: boolean | null;
+  videoFiles?: VideoFileResult[] | null;
 }
 
 export interface YouTubeMetadata {
@@ -83,5 +116,10 @@ export const publicationService = {
   /** BR-NEW-E: withdraw a published clip; final; reason required (Reviewer of the project, Leader, Admin). */
   withdraw(projectId: string, reason: string): Promise<WithdrawResponse> {
     return apiClient.post(`/scripts/${projectId}/withdraw`, { reason: reason.trim() });
+  },
+
+  /** BR-NEW-E: apply a withdrawn clip's effects again (hide the YouTube video, block the worker files). */
+  applyWithdrawalEffects(projectId: string): Promise<WithdrawalEffects> {
+    return apiClient.post(`/scripts/${projectId}/withdraw/effects`, {});
   },
 };

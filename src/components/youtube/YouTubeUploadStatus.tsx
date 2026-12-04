@@ -59,10 +59,10 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
         <p role="alert" className="text-rose-700">YouTube: tải lên thất bại{state.uploadError ? `: ${state.uploadError}` : '.'}</p>
         {onRetry && <button type="button" onClick={onRetry} disabled={retryDisabled} className="rounded-lg border border-rose-300 px-3 py-1.5 text-rose-700 disabled:opacity-50">Đăng lại lên YouTube</button>}
       </>}
-      {status === 'WITHDRAW_MANUAL_REQUIRED' && <p role="alert" className="text-rose-700">YouTube: clip đã bị gỡ xuất bản, cần gỡ video thủ công trên kênh.{' '}
+      {status === 'WITHDRAW_MANUAL_REQUIRED' && <p role="alert" className="text-rose-700">YouTube: clip đã bị gỡ xuất bản nhưng video trên kênh vẫn công khai (chưa chuyển được sang riêng tư); thử lại từ thanh gỡ xuất bản hoặc gỡ thủ công trên kênh.{' '}
         {state.youtubeUrl && /^https:\/\//.test(state.youtubeUrl) && <a href={state.youtubeUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Mở video trên YouTube</a>}
       </p>}
-      {status === 'WITHDRAWN' && <p className="text-slate-600">YouTube: clip đã bị gỡ xuất bản; không có video nào trên kênh.</p>}
+      {status === 'WITHDRAWN' && <p className="text-slate-600">YouTube: clip đã bị gỡ xuất bản; video trên kênh đã chuyển sang riêng tư (hoặc không có trên kênh).</p>}
       {readError && <p className="text-xs text-amber-700">Mất kết nối khi đọc trạng thái, đang thử lại…</p>}
     </div>
   );

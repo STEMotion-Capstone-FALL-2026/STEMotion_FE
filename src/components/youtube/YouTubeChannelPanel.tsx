@@ -88,6 +88,17 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
       ) : (
         <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">Chưa kết nối kênh YouTube.</p>
       ))}
+      {connection?.connected && connection.canHideVideos === false && (
+        <div role="alert" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+          <p>Kênh được kết nối khi ứng dụng chưa xin quyền đổi chế độ hiển thị video: khi gỡ xuất bản, video trên kênh
+            không tự chuyển sang riêng tư được. Kết nối lại kênh một lần để cấp quyền này.</p>
+          {canManage && (
+            <button type="button" onClick={connect} disabled={busy} className="rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+              {busy ? 'Đang chuyển sang Google…' : 'Kết nối lại kênh'}
+            </button>
+          )}
+        </div>
+      )}
       {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">{error}</p>}
       {connection && canManage && !connection.connected && (
         <button type="button" onClick={connect} disabled={busy} className="rounded-lg bg-rose-600 px-4 py-2 font-semibold text-white disabled:opacity-50">

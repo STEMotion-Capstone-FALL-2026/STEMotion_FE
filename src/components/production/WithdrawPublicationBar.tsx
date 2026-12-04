@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { publicationService, type PublicationResponse, type WithdrawResponse } from '../../services/publicationService';
+import { publicationService, type PublicationResponse, type VideoFileResult, type WithdrawResponse } from '../../services/publicationService';
 import { ApiError } from '../../services/apiClient';
+import { describeVideoFiles, needsReconnect } from './withdrawalText';
 
 interface Props {
   projectId: string;
@@ -12,10 +13,20 @@ interface Props {
 
 const safeUrl = (url?: string | null) => (url && /^https:\/\//.test(url) ? url : null);
 
+const formatTime = (iso?: string | null) => {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
+type Withdrawal = { at?: string | null; byName?: string | null; reason: string };
+type Files = { settled: boolean; files: VideoFileResult[] };
+
 /**
  * BR-NEW-E: the "withdraw publication" control of an open project. On a PUBLISHED clip it offers
- * the withdrawal (reason required, with what it does and does not reach); on a WITHDRAWN clip it
- * says so, and points at a YouTube video that still has to be removed by hand.
+ * the withdrawal (reason required, with what it reaches); on a WITHDRAWN clip it says so, reports
+ * the YouTube video (private now, or still public and why) and the video files on the render
+ * worker, and lets the people who may withdraw apply those effects again.
  */
 export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, onWithdrawn }: Props) {
   const [open, setOpen] = useState(false);
@@ -23,12 +34,24 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [youtube, setYoutube] = useState<PublicationResponse | null>(null);
+  const [withdrawal, setWithdrawal] = useState<Withdrawal | null>(null);
+  // Known after a withdrawal or a retry in this session; the server keeps no record of the files.
+  const [files, setFiles] = useState<Files | null>(null);
+  const [reload, setReload] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFiles(null);
+    setRetryError(null);
+  }, [projectId]);
 
   useEffect(() => {
     setOpen(false);
     setReason('');
     setError(null);
     setYoutube(null);
+    setWithdrawal(null);
     if (videoStatus !== 'WITHDRAWN' || !projectId) return;
     let current = true;
     publicationService.listPublications(projectId)
@@ -36,24 +59,69 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
         if (!current) return;
         setYoutube(rows.find((row) => row.uploadStatus === 'WITHDRAW_MANUAL_REQUIRED'
           || row.uploadStatus === 'PENDING' || row.uploadStatus === 'UPLOADING') ?? null);
+        const withdrawn = rows.find((row) => row.withdrawReason);
+        setWithdrawal(withdrawn?.withdrawReason
+          ? { at: withdrawn.withdrawnAt, byName: withdrawn.withdrawnByName, reason: withdrawn.withdrawReason }
+          : null);
       })
       .catch(() => undefined);
     return () => { current = false; };
-  }, [projectId, videoStatus]);
+  }, [projectId, videoStatus, reload]);
+
+  const retry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      const effects = await publicationService.applyWithdrawalEffects(projectId);
+      setFiles({ settled: effects.videoFilesSettled, files: effects.videoFiles });
+      setReload((n) => n + 1);
+    } catch (e) {
+      setRetryError(e instanceof ApiError || e instanceof Error ? e.message : 'Không áp lại được.');
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   if (videoStatus === 'WITHDRAWN') {
     const url = safeUrl(youtube?.youtubeUrl);
+    const inFlight = youtube?.uploadStatus === 'PENDING' || youtube?.uploadStatus === 'UPLOADING';
+    const reconnect = !inFlight && needsReconnect(youtube?.uploadError);
+    const canRetry = canWithdraw && (!!youtube || !files || !files.settled);
     return (
       <div role="status" className="px-4 py-2 bg-rose-50 border-b border-rose-200 text-xs text-rose-900 space-y-1">
         <p>
           <span className="font-bold">Đã gỡ xuất bản.</span> Clip không còn trong thư viện và không được render,
           duyệt hay xuất bản lại. Muốn sửa: lưu trữ dự án này và tạo dự án mới.
         </p>
+        {withdrawal && (
+          <p>
+            <span className="font-semibold">Lý do gỡ:</span> {withdrawal.reason}
+            {(withdrawal.byName || withdrawal.at) && (
+              <span className="text-rose-700">
+                {' '}({[withdrawal.byName && `bởi ${withdrawal.byName}`, formatTime(withdrawal.at) && `lúc ${formatTime(withdrawal.at)}`]
+                  .filter(Boolean).join(', ')})
+              </span>
+            )}
+          </p>
+        )}
         {youtube && (
           <p role="alert">
-            Video trên YouTube vẫn còn (hoặc đang được tải lên): cần gỡ thủ công trên kênh.{' '}
+            {inFlight
+              ? 'Video đang được tải lên YouTube: tải xong sẽ tự chuyển sang riêng tư nếu kênh đã cấp quyền; nếu không, cần gỡ thủ công.'
+              : reconnect
+                ? 'Video trên YouTube vẫn công khai: kênh được kết nối khi chưa cấp quyền đổi chế độ hiển thị. Leader kết nối lại kênh trong cài đặt không gian làm việc rồi bấm "Thử lại", hoặc gỡ thủ công trên kênh.'
+                : 'Video trên YouTube vẫn công khai: chưa chuyển được sang riêng tư. Bấm "Thử lại" hoặc gỡ thủ công trên kênh.'}{' '}
             {url && <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Mở video trên YouTube</a>}
           </p>
+        )}
+        {files && <p role={files.settled ? undefined : 'alert'}>{describeVideoFiles(files.settled, files.files)}</p>}
+        {retryError && <p role="alert" className="text-rose-700">{retryError}</p>}
+        {canRetry && (
+          <button type="button" onClick={retry} disabled={retrying}
+            className="px-3 py-1 rounded-lg border border-rose-300 text-rose-700 font-bold hover:bg-rose-100 disabled:opacity-50">
+            {retrying ? 'Đang áp lại…' : 'Thử lại: ẩn video YouTube và chặn file video'}
+          </button>
         )}
       </div>
     );
@@ -70,6 +138,8 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
       const result = await publicationService.withdraw(projectId, trimmed);
       setOpen(false);
       setReason('');
+      setFiles(result.videoFilesSettled == null ? null
+        : { settled: result.videoFilesSettled, files: result.videoFiles ?? [] });
       onWithdrawn(result);
     } catch (e) {
       setError(e instanceof ApiError || e instanceof Error ? e.message : 'Không gỡ được xuất bản.');
@@ -93,8 +163,8 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
           <p className="font-bold text-rose-800">Gỡ xuất bản là thao tác cuối, không hoàn tác được.</p>
           <ul className="list-disc pl-5 space-y-0.5">
             <li>Clip rời thư viện nội bộ ngay; không render, duyệt hay xuất bản lại được.</li>
-            <li>Video đã đăng YouTube <strong>không</strong> tự gỡ: bạn sẽ nhận đường dẫn để gỡ thủ công trên kênh.</li>
-            <li>Mã nhúng LMS đã dán ở nơi khác <strong>vẫn phát</strong> được; hãy gỡ chúng khỏi LMS.</li>
+            <li>Video đã đăng YouTube được tự chuyển sang <strong>riêng tư</strong> (không xoá). Nếu kênh chưa cấp quyền đổi chế độ hiển thị, bạn sẽ được nhắc kết nối lại kênh hoặc gỡ thủ công.</li>
+            <li>File video trên máy render bị chặn: mã nhúng LMS đã dán ở nơi khác <strong>ngừng phát</strong>. Nên gỡ cả khung nhúng khỏi LMS.</li>
           </ul>
           <textarea aria-label="Lý do gỡ xuất bản" value={reason} onChange={(e) => setReason(e.target.value)}
             maxLength={2000} rows={2} placeholder="Lý do (bắt buộc), ví dụ: sai công thức ở cảnh 3"
