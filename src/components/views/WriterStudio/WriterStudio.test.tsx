@@ -118,19 +118,19 @@ it('applies the timeline template to a planned scene with fields the renderer ca
   });
 });
 
-it('shows early QA duration warnings below 20s and above 300s in the scenes sidebar', () => {
+it('shows early QA duration warnings below 20s and above the recommended 180s in the scenes sidebar', () => {
   const shortInput = props();
   shortInput.script.totalDurationSeconds = 12;
   const { rerender } = render(<WriterStudio {...shortInput} />);
   expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dưới ngưỡng 20s QA');
 
   const longInput = props();
-  longInput.script.totalDurationSeconds = 305;
+  longInput.script.totalDurationSeconds = 200;
   rerender(<WriterStudio {...longInput} />);
-  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Vượt ngưỡng 300s QA');
+  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dài hơn khuyến nghị 180s');
 
   const okInput = props();
-  okInput.script.totalDurationSeconds = 186;
+  okInput.script.totalDurationSeconds = 120;
   rerender(<WriterStudio {...okInput} />);
   expect(screen.queryByTestId('qa-duration-warning')).toBeNull();
 });

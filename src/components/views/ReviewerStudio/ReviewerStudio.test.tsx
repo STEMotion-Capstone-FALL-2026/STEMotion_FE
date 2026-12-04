@@ -216,14 +216,14 @@ describe('an approved clip that cannot be published', () => {
     const { ApiError } = await import('../../../services/apiClient');
     vi.spyOn(reviewService, 'approveVideo').mockRejectedValue(new ApiError(
       'Kiểm tra tự động chưa đạt (1 lỗi).', 'QA_FAILED', 400,
-      { failCount: 1, findings: [{ check: 'DURATION_BOUNDS', sceneId: null, message: 'Clip dài 184s, vượt mức tối đa 180s.', suggestion: 'Rút ngắn các phân cảnh.' }] }));
+      { failCount: 1, findings: [{ check: 'DURATION_BOUNDS', sceneId: null, message: 'Clip chỉ dài 12s, ngắn hơn mức tối thiểu 20s.', suggestion: 'Kéo dài các phân cảnh.' }] }));
     const input = props();
     render(<ReviewerStudio {...input} />);
     await screen.findByTestId('review-player');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Duyệt Video ➔/ })); });
     const alert = await screen.findByRole('alert', { name: 'Clip chưa qua kiểm tra tự động' });
-    expect(alert.textContent).toContain('Clip dài 184s, vượt mức tối đa 180s.');
-    expect(alert.textContent).toContain('Gợi ý: Rút ngắn các phân cảnh.');
+    expect(alert.textContent).toContain('Clip chỉ dài 12s, ngắn hơn mức tối thiểu 20s.');
+    expect(alert.textContent).toContain('Gợi ý: Kéo dài các phân cảnh.');
     expect(alert.textContent).not.toContain('DURATION_BOUNDS');
     expect(input.showToast).toHaveBeenCalledWith(expect.stringContaining('chưa qua kiểm tra tự động'), 'warn');
     expect(screen.getAllByRole('button', { name: 'Trả về sản xuất' }).length).toBe(1);
