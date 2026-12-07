@@ -20,6 +20,7 @@ import { CinematicScene } from '../director/CinematicScene';
 import { SceneSeedContext, VideoSeedContext } from '../flat/variation';
 import { LegoSceneProvider } from '../lego/LegoBlock';
 import { CaptionTrack } from '../captions/CaptionTrack';
+import { getSceneDirector } from '../flat/sceneDirector';
 import { StemLayer, StemStage } from '../stem/StemLayer';
 import { readStemOverlay } from '../stem/stemOverlay';
 
@@ -165,7 +166,7 @@ export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
                 subject={script?.subject}
               />
               {/* Word-timed captions, present when the worker aligned this scene with Whisper. */}
-              <CaptionTrack words={scene.captionWords} />
+              <CaptionTrack words={scene.captionWords} styleMode={getSceneDirector(scene).captionStyle} />
             </SceneErrorBoundary>
           </Series.Sequence>
         );

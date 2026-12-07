@@ -7,21 +7,24 @@ import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DiagramExplainerProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
+import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
-export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
-  motionVersion,
-  durationInFrames = 150,
-  title = 'Sơ đồ cơ chế khoa học',
-  diagramTitle = 'Mô hình trực quan',
-  labels,
-  svgType,
-  circuits,
-  customFontSize,
-  cardScale,
-  cardTheme = 'dark',
-  cardWidth = 'standard',
-}) => {
+export const DiagramExplainer: React.FC<DiagramExplainerProps> = (props) => {
+  const {
+    motionVersion,
+    durationInFrames = 150,
+    title = 'Sơ đồ cơ chế khoa học',
+    diagramTitle = 'Mô hình trực quan',
+    labels,
+    svgType,
+    circuits,
+    customFontSize,
+    cardScale,
+    cardTheme = 'dark',
+    cardWidth = 'standard',
+  } = props;
+  const isDiagramRight = resolveLayoutVariant(props) === 'diagram-right';
   const safeLabels = Array.isArray(labels) && labels.length > 0 ? labels : [
     { name: 'Cấu trúc trọng tâm', description: 'Phần tử tương tác chính của hệ thống' },
     { name: 'Trường lực / Môi trường', description: 'Tác nhân kích hoạt phản ứng hoặc chuyển động' },
@@ -89,7 +92,7 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = ({
         className={`my-auto ${cardWidthClass('medium', cardWidth)} w-full mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center relative z-10`}
       >
         {/* SVG Schematic Area */}
-        <LegoBlock id="center-diagram" label={`Khung Sơ đồ (${diagramTitle})`} kind="diagram">
+        <LegoBlock id="center-diagram" label={`Khung Sơ đồ (${diagramTitle})`} kind="diagram" className={isDiagramRight ? 'md:order-2' : undefined}>
           <div 
             style={{ transform: `scale(${diagramScale})` }}
             className={`w-full h-80 ${getThemeClass()} rounded-2xl relative flex items-center justify-center p-6 shadow-2xl overflow-hidden`}

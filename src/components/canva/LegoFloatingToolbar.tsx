@@ -1,5 +1,11 @@
 import React from 'react';
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  ArrowDown,
+  ArrowUp,
+  Clock,
+  Copy,
   Layers,
   Lock,
   Edit3,
@@ -22,8 +28,12 @@ interface LegoFloatingToolbarProps {
   curScale: number;
   disabled: boolean;
   canDelete: boolean;
+  canDuplicate?: boolean;
   onOpenTextEdit: (piece: LegoPieceDescriptor) => void;
   onUpdateLayout: (patch: Partial<LegoComponentLayout>) => void;
+  onAlignCenterH?: () => void;
+  onAlignCenterV?: () => void;
+  onDuplicatePiece?: () => void;
   onResetPiece: () => void;
   onHidePiece: () => void;
   onDeletePiece: () => void;
@@ -37,22 +47,29 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
   curScale,
   disabled,
   canDelete,
+  canDuplicate = false,
   onOpenTextEdit,
   onUpdateLayout,
+  onAlignCenterH,
+  onAlignCenterV,
+  onDuplicatePiece,
   onResetPiece,
   onHidePiece,
   onDeletePiece,
   onClose,
 }) => {
+  const curDelay = selectedLayout.enterDelaySec ?? 0;
+  const curZ = selectedLayout.zIndex ?? 20;
+
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
-      className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[96%] bg-slate-950/95 border border-blue-500/60 rounded-2xl shadow-2xl px-3 py-2 flex flex-wrap items-center gap-2 text-xs text-white z-40 backdrop-blur-md"
+      className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[97%] bg-slate-950/95 border border-blue-500/60 rounded-2xl shadow-2xl px-3 py-2 flex flex-wrap items-center gap-2 text-xs text-white z-40 backdrop-blur-md"
     >
       {/* Piece Name */}
       <div className="flex items-center gap-1.5 pr-2 border-r border-slate-800">
         <Layers className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-        <span className="font-bold text-blue-300 text-[11px] max-w-[180px] truncate">{selectedPiece.label}</span>
+        <span className="font-bold text-blue-300 text-[11px] max-w-[165px] truncate">{selectedPiece.label}</span>
       </div>
 
       {disabled ? (
@@ -120,6 +137,68 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
             </button>
           </div>
 
+          {/* Quick Align & Z-Index Layering */}
+          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
+            {onAlignCenterH && (
+              <button
+                type="button"
+                onClick={onAlignCenterH}
+                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                title="Căn giữa theo chiều ngang màn hình (X = 960)"
+              >
+                <AlignCenterHorizontal className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {onAlignCenterV && (
+              <button
+                type="button"
+                onClick={onAlignCenterV}
+                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                title="Căn giữa theo chiều dọc màn hình (Y = 540)"
+              >
+                <AlignCenterVertical className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onUpdateLayout({ zIndex: Math.min(60, curZ + 2) })}
+              className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
+              title="Đưa khối lên lớp trên"
+            >
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpdateLayout({ zIndex: Math.max(1, curZ - 2) })}
+              className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
+              title="Đưa khối xuống lớp dưới"
+            >
+              <ArrowDown className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Quick Entrance Delay (Cue Timing) for template pieces */}
+          {!selectedPiece.isComposedBlock && !selectedPiece.isExtraBlock && (
+            <div className="flex items-center gap-1 border-r border-slate-800 pr-2" title="Hẹn giờ xuất hiện trễ cho khối này">
+              <Clock className="w-3.5 h-3.5 text-emerald-400" />
+              <button
+                type="button"
+                onClick={() => onUpdateLayout({ enterDelaySec: Number(Math.max(0, curDelay - 0.5).toFixed(1)) })}
+                className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
+              >
+                -
+              </button>
+              <span className="font-mono text-[10px] text-emerald-300 min-w-[32px] text-center">{curDelay.toFixed(1)}s</span>
+              <button
+                type="button"
+                onClick={() => onUpdateLayout({ enterDelaySec: Number(Math.min(15, curDelay + 0.5).toFixed(1)) })}
+                className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          )}
+
           {/* Theme Color Dots */}
           <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
             <Palette className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
@@ -152,35 +231,48 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
             ))}
           </div>
 
-          {/* Reset / Hide / Delete */}
+          {/* Duplicate / Reset / Hide / Delete */}
           <div className="flex items-center gap-1">
+            {canDuplicate && onDuplicatePiece && (
+              <button
+                type="button"
+                onClick={onDuplicatePiece}
+                className="px-2 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-600/50 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] flex items-center gap-1 cursor-pointer"
+                title="Nhân bản khối tự do này"
+              >
+                <Copy className="w-3 h-3" />
+                <span>Nhân bản</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onResetPiece}
               className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] flex items-center gap-1 cursor-pointer"
-              title="Đặt lại vị trí & kích thước mặc định cho khối này"
+              title="Đặt lại khối này về vị trí & cỡ mặc định"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Đặt lại</span>
+              <span>Reset</span>
             </button>
 
             <button
               type="button"
               onClick={onHidePiece}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-amber-600/30 text-slate-300 hover:text-amber-300 cursor-pointer"
-              title="Ẩn khối Lego này khỏi video"
+              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-amber-600/30 text-slate-300 hover:text-amber-300 text-[11px] flex items-center gap-1 cursor-pointer"
+              title="Ẩn khối này khỏi video"
             >
-              <EyeOff className="w-3.5 h-3.5" />
+              <EyeOff className="w-3 h-3" />
+              <span>Ẩn</span>
             </button>
 
             {canDelete && (
               <button
                 type="button"
                 onClick={onDeletePiece}
-                className="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white cursor-pointer"
-                title="Xóa khối Lego này"
+                className="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px] flex items-center gap-1 cursor-pointer"
+                title="Xóa hẳn khối này khỏi cảnh"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3 h-3" />
+                <span>Xóa</span>
               </button>
             )}
           </div>
@@ -190,8 +282,8 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
       <button
         type="button"
         onClick={onClose}
-        className="p-1 text-slate-400 hover:text-white cursor-pointer ml-1"
-        title="Đóng thanh công cụ"
+        className="ml-auto p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+        title="Đóng thanh công cụ (Esc)"
       >
         <X className="w-3.5 h-3.5" />
       </button>

@@ -4,6 +4,7 @@ import type { LegoComponentLayout, SceneData } from '../types/stem';
 import {
   getSceneLegoPieces,
   createLegoBlockPreset,
+  type LegoBlockPresetId,
   type LegoPieceDescriptor,
 } from '../remotion/lego/catalog';
 import { Move, Lock } from 'lucide-react';
@@ -17,6 +18,7 @@ import {
   getSelectedPieceLayout,
   hasComposedLayoutChanges,
 } from './canva/legoPatchHelpers';
+import { computeSnapPosition, type SnapGuideLine } from './canva/snapHelpers';
 import { LegoTopBar } from './canva/LegoTopBar';
 import { LegoFloatingToolbar } from './canva/LegoFloatingToolbar';
 import { LegoTextEditModal } from './canva/LegoTextEditModal';
@@ -88,6 +90,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     Record<string, { label: string; kind: LegoPieceDescriptor['kind'] }>
   >({});
   const [dragState, setDragState] = useState<DragInteractionState | null>(null);
+  const [snapGuides, setSnapGuides] = useState<SnapGuideLine[]>([]);
 
   const catalogPieces = useMemo(
     () => getSceneLegoPieces(scene, { currentFrame }),
@@ -271,6 +274,9 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
       const dyCanvas = Math.round((deltaScreenY / dragState.overlayHeight) * 1080);
 
       const { piece, mode, handle, initialLayout, initialRect } = dragState;
+      const siblingRects = visiblePieces
+        .filter((p) => p.id !== piece.id)
+        .map((p) => getEffectiveRect(p));
 
       // Case 1: Native COMPOSED block or Extra freeform block -> update x, y, w, h directly
       if (piece.isComposedBlock || piece.isExtraBlock) {
@@ -280,9 +286,23 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
         let nextH = initialRect.h;
 
         if (mode === 'move') {
-          nextX = Math.max(0, Math.min(1840, initialRect.x + dxCanvas));
-          nextY = Math.max(0, Math.min(1020, initialRect.y + dyCanvas));
+          const rawX = Math.max(0, Math.min(1840, initialRect.x + dxCanvas));
+          const rawY = Math.max(0, Math.min(1020, initialRect.y + dyCanvas));
+          if (e.altKey) {
+            nextX = rawX;
+            nextY = rawY;
+            setSnapGuides([]);
+          } else {
+            const snapped = computeSnapPosition(
+              { x: rawX, y: rawY, w: initialRect.w, h: initialRect.h },
+              siblingRects
+            );
+            nextX = Math.max(0, Math.min(1840, snapped.x));
+            nextY = Math.max(0, Math.min(1020, snapped.y));
+            setSnapGuides(snapped.guides);
+          }
         } else if (mode === 'resize' && handle) {
+          setSnapGuides([]);
           if (handle.includes('e')) nextW = Math.max(140, initialRect.w + dxCanvas);
           if (handle.includes('s')) nextH = Math.max(70, initialRect.h + dyCanvas);
           if (handle.includes('w')) {
@@ -333,8 +353,24 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
 
       // Case 2: Template sub-component -> update componentLayouts[piece.id]
       if (mode === 'move') {
-        const nextDx = (initialLayout.dx ?? 0) + dxCanvas;
-        const nextDy = (initialLayout.dy ?? 0) + dyCanvas;
+        let nextDx = (initialLayout.dx ?? 0) + dxCanvas;
+        let nextDy = (initialLayout.dy ?? 0) + dyCanvas;
+        if (e.altKey) {
+          setSnapGuides([]);
+        } else {
+          const snapped = computeSnapPosition(
+            {
+              x: initialRect.x + dxCanvas,
+              y: initialRect.y + dyCanvas,
+              w: initialRect.w,
+              h: initialRect.h,
+            },
+            siblingRects
+          );
+          nextDx += snapped.snappedDx;
+          nextDy += snapped.snappedDy;
+          setSnapGuides(snapped.guides);
+        }
         updateSceneProperty((s: SceneData) => ({
           ...s,
           componentLayouts: {
@@ -347,6 +383,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
           },
         }));
       } else if (mode === 'resize' && handle) {
+        setSnapGuides([]);
         const baseW = Math.max(80, initialRect.w);
         const baseH = Math.max(50, initialRect.h);
         const startSx = initialLayout.scaleX ?? 1;
@@ -396,6 +433,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
 
     const handlePointerUp = () => {
       setDragState(null);
+      setSnapGuides([]);
       setTimeout(measureDomBoxes, 40);
     };
 
@@ -409,7 +447,95 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
       window.removeEventListener('pointercancel', handlePointerUp);
       window.removeEventListener('blur', handlePointerUp);
     };
-  }, [dragState, disabled, updateSceneProperty, measureDomBoxes]);
+  }, [dragState, disabled, updateSceneProperty, measureDomBoxes, visiblePieces, getEffectiveRect]);
+
+  // Keyboard shortcuts for selected piece (Arrow nudge, Escape deselect, Delete/Backspace)
+  useEffect(() => {
+    if (isPlaying || disabled || !selectedPiece || !updateSceneProperty || isEditingText) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSelectedId(null);
+        return;
+      }
+
+      const step = e.shiftKey ? 20 : 4;
+      let moveX = 0;
+      let moveY = 0;
+      if (e.key === 'ArrowLeft') moveX = -step;
+      else if (e.key === 'ArrowRight') moveX = step;
+      else if (e.key === 'ArrowUp') moveY = -step;
+      else if (e.key === 'ArrowDown') moveY = step;
+
+      if (moveX !== 0 || moveY !== 0) {
+        e.preventDefault();
+        const curRect = getEffectiveRect(selectedPiece);
+        if (selectedPiece.isComposedBlock || selectedPiece.isExtraBlock) {
+          const nx = Math.max(0, Math.min(1840, curRect.x + moveX));
+          const ny = Math.max(0, Math.min(1020, curRect.y + moveY));
+          updateSceneProperty((s: SceneData) => {
+            if (selectedPiece.isComposedBlock && s.type === 'COMPOSED') {
+              const nextBlocks = [...s.blocks];
+              const idx = selectedPiece.blockIndex!;
+              if (nextBlocks[idx]) {
+                nextBlocks[idx] = { ...nextBlocks[idx], x: nx, y: ny, w: curRect.w, h: curRect.h };
+              }
+              return { ...s, blocks: nextBlocks };
+            }
+            if (selectedPiece.isExtraBlock && s.extraBlocks) {
+              const nextExtra = [...s.extraBlocks];
+              const idx = selectedPiece.blockIndex!;
+              if (nextExtra[idx]) {
+                nextExtra[idx] = { ...nextExtra[idx], x: nx, y: ny, w: curRect.w, h: curRect.h };
+              }
+              return { ...s, extraBlocks: nextExtra };
+            }
+            return s;
+          });
+        } else {
+          updateSceneProperty((s: SceneData) => {
+            const prev = s.componentLayouts?.[selectedPiece.id] || {};
+            return {
+              ...s,
+              componentLayouts: {
+                ...(s.componentLayouts || {}),
+                [selectedPiece.id]: {
+                  ...prev,
+                  dx: (prev.dx ?? 0) + moveX,
+                  dy: (prev.dy ?? 0) + moveY,
+                },
+              },
+            };
+          });
+        }
+        setTimeout(measureDomBoxes, 40);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    isPlaying,
+    disabled,
+    selectedPiece,
+    updateSceneProperty,
+    isEditingText,
+    setSelectedId,
+    getEffectiveRect,
+    measureDomBoxes,
+  ]);
 
   // Every hook runs before the early return below: a hook after it would change the hook
   // count when playback starts and crash React (error #300, blank page).
@@ -600,9 +726,10 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     setSelectedId(`icon-${nextIdx}`);
   };
 
-  const handleAddLegoBlock = (preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide') => {
-    if (isComposedFull) return;
-    const seed = (scene.type === 'COMPOSED' ? scene.blocks.length : scene.extraBlocks?.length || 0) + 1;
+  const handleAddLegoBlock = (preset: LegoBlockPresetId) => {
+    const currentCount = scene.type === 'COMPOSED' ? (scene.blocks?.length || 0) : (scene.extraBlocks?.length || 0);
+    if (currentCount >= MAX_COMPOSED_BLOCKS) return;
+    const seed = currentCount + 1;
     const newBlock = createLegoBlockPreset(preset, seed);
 
     updateSceneProperty((s: SceneData) => {
@@ -613,6 +740,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
           blocks: [...(s.blocks || []), newBlock],
         };
       }
+      if ((s.extraBlocks?.length || 0) >= MAX_COMPOSED_BLOCKS) return s;
       return {
         ...s,
         extraBlocks: [...(s.extraBlocks || []), newBlock],
@@ -620,6 +748,119 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     });
     setShowAddMenu(false);
     setSelectedId(newBlock.id);
+  };
+
+  const canDuplicateSelected = Boolean(
+    selectedPiece &&
+      (selectedPiece.isComposedBlock || selectedPiece.isExtraBlock) &&
+      (scene.type === 'COMPOSED'
+        ? (scene.blocks?.length || 0) < MAX_COMPOSED_BLOCKS
+        : (scene.extraBlocks?.length || 0) < MAX_COMPOSED_BLOCKS)
+  );
+
+  const handleDuplicateSelectedPiece = () => {
+    if (!selectedPiece || !canDuplicateSelected) return;
+    const dupSuffix = `${Date.now().toString(36).slice(-4)}`;
+    let createdId: string | null = null;
+
+    updateSceneProperty((s: SceneData) => {
+      if (selectedPiece.isComposedBlock && s.type === 'COMPOSED') {
+        if ((s.blocks?.length || 0) >= MAX_COMPOSED_BLOCKS) return s;
+        const src = s.blocks[selectedPiece.blockIndex!];
+        if (!src) return s;
+        const rect = getEffectiveRect(selectedPiece);
+        const newId = `${src.id}_copy_${dupSuffix}`;
+        createdId = newId;
+        const copy = {
+          ...JSON.parse(JSON.stringify(src)),
+          id: newId,
+          x: Math.min(1760, rect.x + 36),
+          y: Math.min(960, rect.y + 36),
+          w: rect.w,
+          h: rect.h,
+        };
+        return { ...s, blocks: [...s.blocks, copy] };
+      }
+      if (selectedPiece.isExtraBlock && s.extraBlocks) {
+        if ((s.extraBlocks?.length || 0) >= MAX_COMPOSED_BLOCKS) return s;
+        const src = s.extraBlocks[selectedPiece.blockIndex!];
+        if (!src) return s;
+        const rect = getEffectiveRect(selectedPiece);
+        const newId = `${src.id}_copy_${dupSuffix}`;
+        createdId = newId;
+        const copy = {
+          ...JSON.parse(JSON.stringify(src)),
+          id: newId,
+          x: Math.min(1760, rect.x + 36),
+          y: Math.min(960, rect.y + 36),
+          w: rect.w,
+          h: rect.h,
+        };
+        return { ...s, extraBlocks: [...s.extraBlocks, copy] };
+      }
+      return s;
+    });
+
+    if (createdId) {
+      setSelectedId(createdId);
+    }
+  };
+
+  const handleAlignSelectedCenter = (axis: 'h' | 'v') => {
+    if (!selectedPiece) return;
+    const rect = getEffectiveRect(selectedPiece);
+    const deltaX = Math.round(960 - (rect.x + rect.w / 2));
+    const deltaY = Math.round(540 - (rect.y + rect.h / 2));
+
+    if (selectedPiece.isComposedBlock || selectedPiece.isExtraBlock) {
+      updateSceneProperty((s: SceneData) => {
+        if (selectedPiece.isComposedBlock && s.type === 'COMPOSED') {
+          const nextBlocks = [...s.blocks];
+          const idx = selectedPiece.blockIndex!;
+          if (nextBlocks[idx]) {
+            nextBlocks[idx] = {
+              ...nextBlocks[idx],
+              x: axis === 'h' ? Math.round(960 - rect.w / 2) : rect.x,
+              y: axis === 'v' ? Math.round(540 - rect.h / 2) : rect.y,
+              w: rect.w,
+              h: rect.h,
+            };
+          }
+          return { ...s, blocks: nextBlocks };
+        }
+        if (selectedPiece.isExtraBlock && s.extraBlocks) {
+          const nextExtra = [...s.extraBlocks];
+          const idx = selectedPiece.blockIndex!;
+          if (nextExtra[idx]) {
+            nextExtra[idx] = {
+              ...nextExtra[idx],
+              x: axis === 'h' ? Math.round(960 - rect.w / 2) : rect.x,
+              y: axis === 'v' ? Math.round(540 - rect.h / 2) : rect.y,
+              w: rect.w,
+              h: rect.h,
+            };
+          }
+          return { ...s, extraBlocks: nextExtra };
+        }
+        return s;
+      });
+    } else {
+      updateSceneProperty((s: SceneData) => {
+        const prev = s.componentLayouts?.[selectedPiece.id] || {};
+        return {
+          ...s,
+          componentLayouts: {
+            ...(s.componentLayouts || {}),
+            [selectedPiece.id]: {
+              ...prev,
+              ...(axis === 'h' ? { dx: (prev.dx ?? 0) + deltaX } : {}),
+              ...(axis === 'v' ? { dy: (prev.dy ?? 0) + deltaY } : {}),
+            },
+          },
+        };
+      });
+    }
+    setTimeout(measureDomBoxes, 40);
   };
 
   const canResetAll =
@@ -677,6 +918,29 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     >
       {/* Top Lego Studio Bar: portaled above the video stage when toolbarHost is provided */}
       {toolbarHost ? createPortal(topLegoBar, toolbarHost) : topLegoBar}
+
+      {/* Magnetic Alignment Snap Guides while Dragging */}
+      {snapGuides.map((g, idx) => {
+        const isCenter = g.kind === 'center';
+        const colorCls = isCenter
+          ? 'bg-fuchsia-400 shadow-[0_0_10px_rgba(232,121,249,0.9)]'
+          : g.kind === 'sibling'
+          ? 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)]'
+          : 'bg-amber-400/80';
+        return g.orientation === 'vertical' ? (
+          <div
+            key={`v-${g.position}-${idx}`}
+            style={{ left: `${(g.position / 1920) * 100}%` }}
+            className={`absolute top-0 bottom-0 w-[1.5px] pointer-events-none z-40 ${colorCls}`}
+          />
+        ) : (
+          <div
+            key={`h-${g.position}-${idx}`}
+            style={{ top: `${(g.position / 1080) * 100}%` }}
+            className={`absolute left-0 right-0 h-[1.5px] pointer-events-none z-40 ${colorCls}`}
+          />
+        );
+      })}
 
       {/* Interactive Bounding Boxes for Every Lego Piece (Sorted Largest -> Smallest so inner pieces sit on top) */}
       {layeredVisiblePieces.map((piece, orderIdx) => {
@@ -783,8 +1047,12 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
           curScale={curScale}
           disabled={disabled}
           canDelete={canDeleteSelectedPiece}
+          canDuplicate={canDuplicateSelected}
           onOpenTextEdit={handleOpenTextEdit}
           onUpdateLayout={updateSelectedPieceLayout}
+          onAlignCenterH={() => handleAlignSelectedCenter('h')}
+          onAlignCenterV={() => handleAlignSelectedCenter('v')}
+          onDuplicatePiece={handleDuplicateSelectedPiece}
           onResetPiece={resetSelectedPiece}
           onHidePiece={() => {
             updateSelectedPieceLayout({ hidden: true });

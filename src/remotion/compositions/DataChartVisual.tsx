@@ -4,24 +4,28 @@ import { ChartPlot } from './ChartPlot';
 import { sceneBeat } from './sceneBeat';
 import { cardWidthClass } from './cardWidth';
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { DataChartProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
+import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
-export const DataChartVisual: React.FC<DataChartProps> = ({
-  motionVersion,
-  chartType = 'bar',
-  durationInFrames = 150,
-  title = 'Biểu Đồ Số Liệu Trực Quan',
-  xAxisLabel = 'Biến số độc lập (X)',
-  yAxisLabel = 'Giá trị đo lường (Y)',
-  dataPoints,
-  customFontSize,
-  cardScale,
-  cardTheme = 'dark',
-  cardWidth = 'standard',
-}) => {
+export const DataChartVisual: React.FC<DataChartProps> = (props) => {
+  const {
+    motionVersion,
+    chartType = 'bar',
+    durationInFrames = 150,
+    title = 'Biểu Đồ Số Liệu Trực Quan',
+    xAxisLabel = 'Biến số độc lập (X)',
+    yAxisLabel = 'Giá trị đo lường (Y)',
+    dataPoints,
+    customFontSize,
+    cardScale,
+    cardTheme = 'dark',
+    cardWidth = 'standard',
+  } = props;
+  const variant = resolveLayoutVariant(props);
+
   const baseSize = customFontSize || 30;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -32,10 +36,14 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
     { label: 'Mẫu C', value: 38, color: 'linear-gradient(to top, #10b981, #34d399)' },
   ];
 
-  const rawMax = Math.max(...safeDataPoints.map((d) => (Number.isFinite(d.value) ? d.value : 0)), 0);
+  const numericValues = safeDataPoints.map((d) => (Number.isFinite(d.value) ? d.value : 0));
+  const rawMax = Math.max(...numericValues.map((v) => Math.abs(v)), 0);
   const maxValue = rawMax > 0 ? rawMax : 1;
+  const highestVal = Math.max(...numericValues);
+  const lowestVal = Math.min(...numericValues);
+  const avgVal = numericValues.reduce((sum, v) => sum + v, 0) / Math.max(1, numericValues.length);
+  const highestPoint = safeDataPoints.find((d) => d.value === highestVal) || safeDataPoints[0];
 
-  // Dynamic theme styling for the inner card
   const getThemeClass = () => {
     switch (cardTheme) {
       case 'contrast':
@@ -58,30 +66,179 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
     }
   };
 
+  const headerNode = (
+    <LegoBlock id="header" label="Tiêu đề Biểu đồ" kind="title" className="relative z-10">
+      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center gap-3">
+          <span className="px-3 py-1 rounded bg-emerald-600/20 text-emerald-400 font-mono text-xs font-bold uppercase tracking-wider border border-emerald-500/30">
+            DATA CHART VISUAL
+          </span>
+          <h2 className="text-2xl font-bold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
+        </div>
+        <span className="text-sm text-slate-400 font-mono">Dynamic Bar & Trend Simulation</span>
+      </div>
+    </LegoBlock>
+  );
+
+  const renderChartBody = () =>
+    motionVersion === 1 && (chartType === 'line' || safeDataPoints.some((point) => point.value < 0)) ? (
+      <ChartPlot chartType={chartType} dataPoints={safeDataPoints} frame={frame} durationInFrames={durationInFrames} baseSize={baseSize} />
+    ) : (
+      <div className="h-72 flex items-end justify-around gap-6 border-b border-l border-slate-700 p-4">
+        {safeDataPoints.map((point, idx) => {
+          const barDelay = 15 + idx * 8;
+          const barSpring = motionVersion === 1
+            ? sceneBeat(frame, durationInFrames, idx, safeDataPoints.length)
+            : spring({ frame: frame - barDelay, fps, config: { damping: 12, stiffness: 100 } });
+
+          const heightPercent = Math.min((Math.abs(point.value) / maxValue) * 100, 100);
+          const animatedHeight = Math.max(0, barSpring * heightPercent);
+
+          return (
+            <LegoBlock
+              key={idx}
+              id={`data-point-${idx}`}
+              label={`Cột dữ liệu #${idx + 1}: ${point.label}`}
+              kind="step"
+              className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
+            >
+              <div
+                style={{ opacity: barSpring, fontSize: `var(--lego-font-size, ${Math.max(11, Math.round(baseSize * 0.45))}px)` }}
+                className="text-xs font-mono font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40"
+              >
+                {point.value}
+              </div>
+              <div
+                style={{
+                  height: `${animatedHeight}%`,
+                  background: point.color || 'linear-gradient(to top, #059669, #34d399)',
+                }}
+                className="w-full max-w-[64px] rounded-t-lg shadow-lg relative"
+              />
+              <span className="text-xs font-medium text-slate-300 font-mono mt-2 text-center truncate w-full" style={{ fontSize: `var(--lego-font-size, ${Math.max(12, Math.round(baseSize * 0.45))}px)` }}>
+                {point.label}
+              </span>
+            </LegoBlock>
+          );
+        })}
+      </div>
+    );
+
+  if (variant === 'horizontal-bars') {
+    return (
+      <FlatStage ambience="ocean" className="flex flex-col justify-between p-16">
+        {headerNode}
+
+        <LegoBlock id="chart-canvas" label="Khung Biểu đồ Thanh ngang" kind="chart" className={`my-auto ${cardWidthClass('medium', cardWidth)} w-full mx-auto relative z-10`}>
+          <div
+            style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
+            className={`w-full ${getThemeClass()} rounded-2xl p-8 space-y-5`}
+          >
+            <div className="flex justify-between items-center text-xs text-slate-400 font-mono">
+              <span>Đối tượng: {xAxisLabel}</span>
+              <span>Đơn vị đo: {yAxisLabel}</span>
+            </div>
+
+            <div className="space-y-4">
+              {safeDataPoints.map((point, idx) => {
+                const barDelay = 12 + idx * 8;
+                const barSpring = motionVersion === 1
+                  ? sceneBeat(frame, durationInFrames, idx, safeDataPoints.length)
+                  : spring({ frame: frame - barDelay, fps, config: { damping: 14, stiffness: 95 } });
+                const widthPct = Math.min(100, (Math.abs(point.value) / maxValue) * 100);
+                const animatedWidth = Math.max(4, barSpring * widthPct);
+
+                return (
+                  <LegoBlock key={idx} id={`data-point-${idx}`} label={`Thanh dữ liệu #${idx + 1}: ${point.label}`} kind="step">
+                    <div className="grid grid-cols-12 gap-4 items-center">
+                      <span
+                        style={{ fontSize: `var(--lego-font-size, ${Math.max(13, Math.round(baseSize * 0.52))}px)` }}
+                        className="col-span-3 font-semibold text-slate-200 truncate text-right"
+                      >
+                        {point.label}
+                      </span>
+                      <div className="col-span-7 h-9 rounded-xl bg-slate-950/55 border border-slate-800 overflow-hidden p-1">
+                        <div
+                          style={{
+                            width: `${animatedWidth}%`,
+                            background: point.color || 'linear-gradient(90deg, #059669, #34d399)',
+                          }}
+                          className="h-full rounded-lg shadow-md"
+                        />
+                      </div>
+                      <span
+                        style={{ fontSize: `var(--lego-font-size, ${Math.max(13, Math.round(baseSize * 0.52))}px)` }}
+                        className="col-span-2 font-mono font-black text-emerald-300"
+                      >
+                        {point.value}
+                      </span>
+                    </div>
+                  </LegoBlock>
+                );
+              })}
+            </div>
+          </div>
+        </LegoBlock>
+      </FlatStage>
+    );
+  }
+
+  if (variant === 'chart-with-summary') {
+    return (
+      <FlatStage ambience="ocean" className="flex flex-col justify-between p-14">
+        {headerNode}
+
+        <div
+          style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
+          className={`my-auto ${cardWidthClass('broad', cardWidth)} w-full mx-auto relative z-10 grid grid-cols-12 gap-7 items-stretch`}
+        >
+          <LegoBlock id="chart-canvas" label="Khung Biểu đồ Chính" kind="chart" className="col-span-8">
+            <div className={`w-full h-full ${getThemeClass()} rounded-2xl p-7 flex flex-col justify-between`}>
+              <div className="flex justify-between items-center mb-4 text-xs text-slate-400 font-mono">
+                <span>Y-Axis: {yAxisLabel}</span>
+                <span>X-Axis: {xAxisLabel}</span>
+              </div>
+              {renderChartBody()}
+            </div>
+          </LegoBlock>
+
+          {/* Right 4 cols: Auto-computed STEM Summary Cards */}
+          <div className="col-span-4 flex flex-col justify-between gap-4">
+            <div className={`${getThemeClass()} rounded-2xl p-5`}>
+              <span className="text-[11px] font-mono uppercase text-emerald-400 block mb-1">Giá trị Cao nhất (Max)</span>
+              <div className="text-3xl font-black text-emerald-200 font-mono">{highestVal}</div>
+              <span className="text-xs text-slate-300 mt-1 block truncate">Mẫu: {highestPoint?.label}</span>
+            </div>
+
+            <div className={`${getThemeClass()} rounded-2xl p-5`}>
+              <span className="text-[11px] font-mono uppercase text-cyan-400 block mb-1">Trung bình Thực nghiệm (Avg)</span>
+              <div className="text-3xl font-black text-cyan-200 font-mono">{Number.isInteger(avgVal) ? avgVal : avgVal.toFixed(2)}</div>
+              <span className="text-xs text-slate-300 mt-1 block">Trên {safeDataPoints.length} mẫu khảo sát</span>
+            </div>
+
+            <div className={`${getThemeClass()} rounded-2xl p-5`}>
+              <span className="text-[11px] font-mono uppercase text-amber-400 block mb-1">Biên độ Chênh lệch (Δ)</span>
+              <div className="text-3xl font-black text-amber-200 font-mono">
+                {Number.isInteger(highestVal - lowestVal) ? highestVal - lowestVal : (highestVal - lowestVal).toFixed(2)}
+              </div>
+              <span className="text-xs text-slate-300 mt-1 block">Min: {lowestVal} ➔ Max: {highestVal}</span>
+            </div>
+          </div>
+        </div>
+      </FlatStage>
+    );
+  }
 
   return (
     <FlatStage ambience="ocean" className="flex flex-col justify-between p-16">
-
-      {/* Header */}
-      <LegoBlock id="header" label="Tiêu đề Biểu đồ" kind="title" className="relative z-10">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="px-3 py-1 rounded bg-emerald-600/20 text-emerald-400 font-mono text-xs font-bold uppercase tracking-wider border border-emerald-500/30">
-              DATA CHART VISUAL
-            </span>
-            <h2 className="text-2xl font-bold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
-          </div>
-          <span className="text-sm text-slate-400 font-mono">Dynamic Bar & Trend Simulation</span>
-        </div>
-      </LegoBlock>
+      {headerNode}
 
       {/* Main Chart Graphic - Inner Component Card */}
       <LegoBlock id="chart-canvas" label="Khung Biểu đồ Chính" kind="chart" className={`my-auto ${cardWidthClass('narrow', cardWidth)} w-full mx-auto relative z-10`}>
-        <div 
+        <div
           style={{
             transform: `scale(${cardScale || 1.0})`,
             transformOrigin: 'center center',
-            transition: 'transform 0.2s ease',
           }}
           className={`w-full ${getThemeClass()} rounded-2xl p-8`}
         >
@@ -90,58 +247,9 @@ export const DataChartVisual: React.FC<DataChartProps> = ({
             <span>X-Axis: {xAxisLabel}</span>
           </div>
 
-          {motionVersion === 1 && (chartType === 'line' || safeDataPoints.some(point => point.value < 0)) ? (
-            <ChartPlot chartType={chartType} dataPoints={safeDataPoints} frame={frame} durationInFrames={durationInFrames} baseSize={baseSize} />
-          ) : (
-          <div className="h-72 flex items-end justify-around gap-6 border-b border-l border-slate-700 p-4">
-            {safeDataPoints.map((point, idx) => {
-              const barDelay = 15 + idx * 8;
-              const barSpring = motionVersion === 1 ? sceneBeat(frame, durationInFrames, idx, safeDataPoints.length) : spring({
-                frame: frame - barDelay,
-                fps,
-                config: { damping: 12, stiffness: 100 },
-              });
-
-              const heightPercent = Math.min((point.value / maxValue) * 100, 100);
-              const animatedHeight = Math.max(0, barSpring * heightPercent);
-
-              return (
-                <LegoBlock
-                  key={idx}
-                  id={`data-point-${idx}`}
-                  label={`Cột dữ liệu #${idx + 1}: ${point.label}`}
-                  kind="step"
-                  className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
-                >
-                  {/* Value tooltip on top */}
-                  <div 
-                    style={{ opacity: barSpring, fontSize: `var(--lego-font-size, ${Math.max(11, Math.round(baseSize * 0.45))}px)` }}
-                    className="text-xs font-mono font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40"
-                  >
-                    {point.value}
-                  </div>
-
-                  {/* Bar */}
-                  <div 
-                    style={{
-                      height: `${animatedHeight}%`,
-                      background: point.color || 'linear-gradient(to top, #059669, #34d399)',
-                    }}
-                    className={`w-full max-w-[64px] rounded-t-lg shadow-lg relative group ${motionVersion === 1 ? '' : 'transition-all'}`}
-                  />
-
-                  {/* Label */}
-                  <span className="text-xs font-medium text-slate-300 font-mono mt-2 text-center truncate w-full" style={{ fontSize: `var(--lego-font-size, ${Math.max(12, Math.round(baseSize * 0.45))}px)` }}>
-                    {point.label}
-                  </span>
-                </LegoBlock>
-              );
-            })}
-          </div>
-          )}
+          {renderChartBody()}
         </div>
       </LegoBlock>
-
     </FlatStage>
   );
 };

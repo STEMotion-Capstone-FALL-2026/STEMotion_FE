@@ -7,22 +7,25 @@ import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { GeometrySpaceProps } from '@/types/stem';
 import { renderLatexToString } from '@/utils/latex';
 import { FlatStage } from '../flat/FlatStage';
+import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
-export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
-  motionVersion,
-  durationInFrames = 150,
-  title,
-  shapeType = 'pythagoras_triangle',
-  theoremName = 'Định Lý Pytago (Pythagorean Theorem)',
-  formulaLatex = 'a^2 + b^2 = c^2',
-  dimensions = { a: 3, b: 4, c: 5 },
-  explanation = 'Trong tam giác vuông, bình phương độ dài cạnh huyền bằng tổng bình phương hai cạnh góc vuông.',
-  customFontSize,
-  cardScale,
-  cardTheme = 'dark',
-  cardWidth = 'standard',
-}) => {
+export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
+  const {
+    motionVersion,
+    durationInFrames = 150,
+    title,
+    shapeType = 'pythagoras_triangle',
+    theoremName = 'Định Lý Pytago (Pythagorean Theorem)',
+    formulaLatex = 'a^2 + b^2 = c^2',
+    dimensions = { a: 3, b: 4, c: 5 },
+    explanation = 'Trong tam giác vuông, bình phương độ dài cạnh huyền bằng tổng bình phương hai cạnh góc vuông.',
+    customFontSize,
+    cardScale,
+    cardTheme = 'dark',
+    cardWidth = 'standard',
+  } = props;
+  const isShapeRight = resolveLayoutVariant(props) === 'shape-right';
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -118,7 +121,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = ({
         className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full grid grid-cols-12 gap-8 items-center relative z-10`}
       >
         {/* Left Column: Geometric SVG Diagram */}
-        <LegoBlock id="shape-stage" label="Mô hình Hình học trực quan (SVG)" kind="diagram" className="col-span-5 h-full">
+        <LegoBlock id="shape-stage" label="Mô hình Hình học trực quan (SVG)" kind="diagram" className={`col-span-5 h-full ${isShapeRight ? 'order-2' : ''}`}>
           <div className={`${getThemeClass()} rounded-2xl p-6 flex flex-col items-center justify-center relative shadow-2xl backdrop-blur-md h-full`}>
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 font-mono">
               {shapeMeta.stageTitle}

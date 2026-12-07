@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from 'react';
-import { AbsoluteFill } from 'remotion';
-import type { ComposedBlock, LegoComponentLayout, LegoTheme, SceneData } from '../../types/stem';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import type { ComposedBlock, LegoComponentLayout, LegoMotionPreset, LegoTheme, SceneData } from '../../types/stem';
 import { accentAt, paletteFor } from '../flat/theme';
 import { useVisualTheme } from '../flat/variation';
 import { OVERLAY_KINDS, layoutBlocks, timeBlocks } from '../composed/layout';
@@ -141,6 +141,68 @@ export const LegoPieceContext = createContext<LegoPieceContextValue>({});
 
 export const useCurrentLegoPiece = () => useContext(LegoPieceContext);
 
+const LegoMotionShell: React.FC<{
+  enterDelaySec?: number;
+  motionPreset?: LegoMotionPreset;
+  children: React.ReactNode;
+}> = ({ enterDelaySec = 0, motionPreset = 'default', children }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const delayFrames = Math.max(0, Math.round(enterDelaySec * fps));
+
+  if (delayFrames > 0 && frame < delayFrames) {
+    return <div style={{ opacity: 0, pointerEvents: 'none', width: '100%', height: '100%' }}>{children}</div>;
+  }
+
+  const p = spring({
+    frame: Math.max(0, frame - delayFrames),
+    fps,
+    config: { damping: 14, stiffness: 120, mass: 0.8 },
+  });
+  const since = Math.max(0, frame - delayFrames);
+  const opacity = delayFrames > 0 || (motionPreset !== 'default' && motionPreset !== 'pulse' && motionPreset !== 'float')
+    ? interpolate(p, [0, 0.45], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    : 1;
+
+  let animTransform = '';
+  switch (motionPreset) {
+    case 'pop':
+      animTransform = `scale(${(0.45 + 0.55 * p).toFixed(4)})`;
+      break;
+    case 'rise':
+      animTransform = `translateY(${Math.round((1 - p) * 44)}px)`;
+      break;
+    case 'slide':
+      animTransform = `translateX(${Math.round((1 - p) * -72)}px)`;
+      break;
+    case 'pulse':
+      animTransform = `scale(${(1 + 0.035 * Math.sin(since * 0.16)).toFixed(4)})`;
+      break;
+    case 'float':
+      animTransform = `translateY(${Math.round(Math.sin(since * 0.1) * 7)}px)`;
+      break;
+    default:
+      if (delayFrames > 0) {
+        animTransform = `translateY(${Math.round((1 - p) * 24)}px)`;
+      }
+      break;
+  }
+
+  return (
+    <div
+      style={{
+        opacity,
+        transform: animTransform || undefined,
+        transformOrigin: 'center center',
+        width: '100%',
+        height: '100%',
+      }}
+    >
+      {children}
+    </div>
+  );
+};
+
 /**
  * Wraps any sub-component in a Remotion scene so it becomes an addressable,
  * draggable, resizable, themeable "Lego piece" on the video canvas.
@@ -167,6 +229,9 @@ export const LegoBlock: React.FC<LegoBlockProps> = ({
   const sx = (layout?.scaleX ?? 1) * uniformScale;
   const sy = (layout?.scaleY ?? 1) * uniformScale;
   const hasTransform = dx !== 0 || dy !== 0 || sx !== 1 || sy !== 1;
+  const hasCustomTimingOrMotion =
+    (typeof layout?.enterDelaySec === 'number' && layout.enterDelaySec > 0) ||
+    Boolean(layout?.motionPreset && layout.motionPreset !== 'default');
 
   const themePalette = layout?.theme ? THEME_ACCENTS[layout.theme] : undefined;
 
@@ -212,7 +277,13 @@ export const LegoBlock: React.FC<LegoBlockProps> = ({
         className={className}
         style={mergedStyle}
       >
-        {children}
+        {hasCustomTimingOrMotion ? (
+          <LegoMotionShell enterDelaySec={layout?.enterDelaySec} motionPreset={layout?.motionPreset}>
+            {children}
+          </LegoMotionShell>
+        ) : (
+          children
+        )}
       </div>
     </LegoPieceContext.Provider>
   );

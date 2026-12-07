@@ -1,6 +1,7 @@
 import React from 'react';
 import { Lock, Puzzle, Plus, RotateCcw } from 'lucide-react';
 import type { SceneData } from '../../types/stem';
+import { LEGO_BLOCK_PRESET_CATALOG, type LegoBlockPresetId } from '../../remotion/lego/catalog';
 import { MAX_COMPOSED_BLOCKS, MAX_STAGE_ICONS } from './legoPatchHelpers';
 
 interface LegoTopBarProps {
@@ -16,18 +17,9 @@ interface LegoTopBarProps {
   isComposedFull: boolean;
   canResetAll: boolean;
   onAddStageIcon: () => void;
-  onAddLegoBlock: (preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide') => void;
+  onAddLegoBlock: (preset: LegoBlockPresetId) => void;
   onResetAllLayouts: () => void;
 }
-
-const LEGO_BLOCK_PRESETS = [
-  { id: 'text', label: '📝 Thẻ Ghi chú / Giải thích' },
-  { id: 'formula', label: '∑ Công thức Toán / KaTeX' },
-  { id: 'number', label: '🔢 Chỉ số Khoa học Nổi bật' },
-  { id: 'icon', label: '⚛️ Biểu tượng STEM Tự do' },
-  { id: 'list', label: '📋 Danh sách Ý chính' },
-  { id: 'guide', label: '🦉 Trợ giảng Cú Mèo (Guide)' },
-] as const;
 
 export const LegoTopBar: React.FC<LegoTopBarProps> = ({
   scene,
@@ -45,6 +37,9 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
   onAddLegoBlock,
   onResetAllLayouts,
 }) => {
+  const extraCount = scene.type === 'COMPOSED' ? composedBlockCount : (scene.extraBlocks?.length || 0);
+  const isBlocksFull = scene.type === 'COMPOSED' ? isComposedFull : extraCount >= MAX_COMPOSED_BLOCKS;
+
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
@@ -74,7 +69,7 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
           {disabled ? `Chỉ đọc (${visibleCount} khối)` : `Lego Mode (${visibleCount} khối độc lập)`}
         </span>
         <span className="text-[10px] text-slate-400 hidden lg:inline truncate min-w-0">
-          {disabled ? '' : '• Kéo từng khối để di chuyển, kéo góc co giãn, đúp chuột sửa nội dung'}
+          {disabled ? '' : '• Kéo để gióng căn giữa (giữ Alt tắt hút), phím mũi tên dịch chuyển, đúp chuột sửa chữ'}
         </span>
       </div>
 
@@ -92,14 +87,12 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
             </button>
 
             {showAddMenu && (
-              <div className="absolute right-0 mt-1.5 w-60 max-h-[min(16rem,55vh)] overflow-y-auto bg-slate-950/95 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50 backdrop-blur-md space-y-1">
+              <div className="absolute right-0 mt-1.5 w-64 max-h-[min(20rem,60vh)] overflow-y-auto bg-slate-950/95 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50 backdrop-blur-md space-y-1">
                 <div className="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800 flex items-center justify-between">
-                  <span>Chọn loại khối Lego mới</span>
-                  {scene.type === 'COMPOSED' && (
-                    <span className={isComposedFull ? 'text-amber-400 font-bold' : 'text-slate-400'}>
-                      {composedBlockCount}/{MAX_COMPOSED_BLOCKS}
-                    </span>
-                  )}
+                  <span>Chọn loại khối STEM mới</span>
+                  <span className={isBlocksFull ? 'text-amber-400 font-bold' : 'text-slate-400'}>
+                    {extraCount}/{MAX_COMPOSED_BLOCKS}
+                  </span>
                 </div>
                 {scene.type === 'ILLUSTRATED_EXPLAINER' && (
                   <button
@@ -122,19 +115,19 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
                       : `✨ Thêm Icon Vệ tinh (${stageIconCount}/${MAX_STAGE_ICONS})`}
                   </button>
                 )}
-                {isComposedFull && (
+                {isBlocksFull && (
                   <div className="px-2 py-1 rounded bg-amber-950/70 border border-amber-500/40 text-amber-300 text-[10px]">
-                    Đã đạt tối đa {MAX_COMPOSED_BLOCKS}/{MAX_COMPOSED_BLOCKS} khối trong cảnh COMPOSED.
+                    Đã đạt tối đa {MAX_COMPOSED_BLOCKS}/{MAX_COMPOSED_BLOCKS} khối bổ sung trong một cảnh.
                   </div>
                 )}
-                {LEGO_BLOCK_PRESETS.map((item) => (
+                {LEGO_BLOCK_PRESET_CATALOG.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    disabled={isComposedFull}
+                    disabled={isBlocksFull}
                     onClick={() => onAddLegoBlock(item.id)}
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
-                      isComposedFull
+                      isBlocksFull
                         ? 'text-slate-500 cursor-not-allowed'
                         : 'text-slate-200 hover:bg-blue-600/30 hover:text-white cursor-pointer'
                     }`}

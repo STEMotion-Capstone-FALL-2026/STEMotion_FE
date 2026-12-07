@@ -1440,11 +1440,36 @@ export function applyBlockEditableText(
   }
 }
 
+export type LegoBlockPresetId =
+  | 'text'
+  | 'formula'
+  | 'safety'
+  | 'callout'
+  | 'number'
+  | 'chart'
+  | 'choice'
+  | 'icon'
+  | 'list'
+  | 'guide';
+
+export const LEGO_BLOCK_PRESET_CATALOG: readonly { id: LegoBlockPresetId; label: string }[] = [
+  { id: 'text', label: '📝 Thẻ Ghi chú / Giải thích' },
+  { id: 'formula', label: '∑ Công thức Toán / KaTeX' },
+  { id: 'safety', label: '⚠️ Hộp Lưu ý An toàn Thí nghiệm' },
+  { id: 'callout', label: '💡 Hộp Kết luận / Mẹo Trọng tâm' },
+  { id: 'number', label: '🔢 Chỉ số Khoa học Nổi bật' },
+  { id: 'chart', label: '📊 Biểu đồ Mini Đối chiếu' },
+  { id: 'choice', label: '❓ Câu hỏi Tương tác Nhanh' },
+  { id: 'icon', label: '⚛️ Biểu tượng STEM Tự do' },
+  { id: 'list', label: '📋 Danh sách Ý chính' },
+  { id: 'guide', label: '🦉 Trợ giảng Cú Mèo (Guide)' },
+] as const;
+
 /**
  * Factory to create a new freeform `ComposedBlock` when the user clicks "+ Thêm Khối Lego".
  */
 export function createLegoBlockPreset(
-  preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide',
+  preset: LegoBlockPresetId,
   indexSeed: number,
 ): ComposedBlock {
   const id = `lego_${preset}_${Date.now().toString(36).slice(-4)}_${indexSeed}`;
@@ -1464,6 +1489,29 @@ export function createLegoBlockPreset(
         tone: 'accent',
         motion: 'pop',
         ...baseRect,
+      };
+    case 'safety':
+      return {
+        id,
+        kind: 'text',
+        text: 'Lưu ý an toàn: Kiểm tra kỹ dụng cụ và tuân thủ quy tắc phòng thí nghiệm.',
+        tone: 'bad',
+        emphasis: 'pulse',
+        motion: 'pop',
+        ...baseRect,
+        w: 820,
+        h: 210,
+      };
+    case 'callout':
+      return {
+        id,
+        kind: 'text',
+        text: 'Ghi nhớ trọng tâm: Xác định đúng đại lượng biến thiên và điều kiện áp dụng.',
+        tone: 'good',
+        motion: 'rise',
+        ...baseRect,
+        w: 820,
+        h: 210,
       };
     case 'formula':
       return {
@@ -1485,6 +1533,33 @@ export function createLegoBlockPreset(
         ...baseRect,
         w: 520,
         h: 240,
+      };
+    case 'chart':
+      return {
+        id,
+        kind: 'chart',
+        points: [
+          { label: 'Lần 1', value: 18 },
+          { label: 'Lần 2', value: 32 },
+          { label: 'Lần 3', value: 46 },
+        ],
+        unit: 'đơn vị',
+        motion: 'draw',
+        ...baseRect,
+        w: 760,
+        h: 360,
+      };
+    case 'choice':
+      return {
+        id,
+        kind: 'choice',
+        question: 'Dự đoán hiện tượng nào sẽ xảy ra tiếp theo?',
+        options: ['Tăng gấp đôi', 'Giảm một nửa', 'Giữ nguyên không đổi'],
+        answer: 0,
+        motion: 'rise',
+        ...baseRect,
+        w: 840,
+        h: 360,
       };
     case 'icon':
       return {

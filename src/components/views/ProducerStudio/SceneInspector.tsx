@@ -4,6 +4,7 @@ import { SceneData } from '../../../types/stem';
 import { IllustratedExplainerInspector } from './IllustratedExplainerInspector';
 import { LegoInspectorSection } from './LegoInspectorSection';
 import { SceneAppearanceControls } from './SceneAppearanceControls';
+import { SceneDirectorControls } from './SceneDirectorControls';
 import { MathFormulaInspector } from './inspectors/MathFormulaInspector';
 import { DataChartInspector } from './inspectors/DataChartInspector';
 import { AlgorithmInspector } from './inspectors/AlgorithmInspector';
@@ -136,6 +137,11 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
             className="w-full p-2 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-brand-500"
           />
         </div>
+
+        <SceneDirectorControls
+          selectedScene={selectedScene}
+          updateSceneProperty={updateSceneProperty}
+        />
 
         <LegoInspectorSection
           selectedScene={selectedScene}

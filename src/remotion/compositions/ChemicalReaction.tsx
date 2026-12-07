@@ -7,23 +7,26 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ChemicalReactionProps } from '@/types/stem';
 import { renderLatexToString } from '@/utils/latex';
 import { FlatStage } from '../flat/FlatStage';
+import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
-export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
-  motionVersion,
-  durationInFrames = 150,
-  title,
-  equation = '2H_2 + O_2 \\xrightarrow{t^\\circ} 2H_2O',
-  reactants = 'Khí Hydro (H2) + Khí Oxy (O2)',
-  products = 'Nước (H2O)',
-  condition = 'Đốt nóng (t° > 500°C)',
-  observation = 'Hỗn hợp phát nổ kèm nhiệt lượng lớn, thành bình xuất hiện hơi nước ngưng tụ.',
-  flaskColor = '#38bdf8',
-  customFontSize,
-  cardScale: userCardScale = 1.0,
-  cardTheme = 'dark',
-  cardWidth = 'standard',
-}) => {
+export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
+  const {
+    motionVersion,
+    durationInFrames = 150,
+    title,
+    equation = '2H_2 + O_2 \\xrightarrow{t^\\circ} 2H_2O',
+    reactants = 'Khí Hydro (H2) + Khí Oxy (O2)',
+    products = 'Nước (H2O)',
+    condition = 'Đốt nóng (t° > 500°C)',
+    observation = 'Hỗn hợp phát nổ kèm nhiệt lượng lớn, thành bình xuất hiện hơi nước ngưng tụ.',
+    flaskColor = '#38bdf8',
+    customFontSize,
+    cardScale: userCardScale = 1.0,
+    cardTheme = 'dark',
+    cardWidth = 'standard',
+  } = props;
+  const variant = resolveLayoutVariant(props);
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -59,7 +62,6 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
 
   const renderLatex = renderLatexToString;
 
-  // Entry animation
   const cardScale = spring({
     frame,
     fps,
@@ -67,7 +69,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
   });
 
   const flaskBubble = (offset: number) => {
-    const y = ((frame * 2.5 + offset * 30) % 90);
+    const y = (frame * 2.5 + offset * 30) % 90;
     const opacity = interpolate(y, [0, 20, 70, 90], [0, 0.9, 0.8, 0], {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
@@ -75,68 +77,123 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
     return { y, opacity };
   };
 
+  const flaskSvg = (compact = false) => (
+    <svg width={compact ? 170 : 220} height={compact ? 190 : 240} viewBox="0 0 200 240" className="overflow-visible">
+      <path
+        d="M85 30 L85 80 L35 190 A25 25 0 0 0 55 220 L145 220 A25 25 0 0 0 165 190 L115 80 L115 30 Z"
+        fill="rgba(15, 23, 42, 0.7)"
+        stroke="#64748b"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M50 170 L62 195 A15 15 0 0 0 75 208 L125 208 A15 15 0 0 0 138 195 L150 170 Z"
+        fill={flaskColor}
+        fillOpacity="0.45"
+      />
+      <ellipse cx="100" cy="30" rx="18" ry="6" fill="none" stroke="#94a3b8" strokeWidth="3" />
+      {[15, 45, 75, 105].map((seed, i) => {
+        const { y, opacity } = flaskBubble(seed);
+        return <circle key={i} cx={75 + i * 18} cy={200 - y} r={4 + (i % 3)} fill="#ffffff" opacity={opacity} />;
+      })}
+    </svg>
+  );
+
+  const headerNode = (
+    <LegoBlock id="header" label="Tiêu đề Phản ứng" kind="title" className="relative z-10">
+      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="flex items-center gap-3">
+          <span className="px-3 py-1 rounded bg-rose-500/20 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider border border-rose-500/30">
+            HÓA HỌC • PHẢN ỨNG THỰC NGHIỆM
+          </span>
+          <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
+        </div>
+        <span className="text-xs text-rose-300/80 font-mono">STEM Chemistry Lab 4.0</span>
+      </div>
+    </LegoBlock>
+  );
+
+  if (variant === 'equation-hero') {
+    return (
+      <FlatStage ambience="cell" className="flex flex-col justify-between p-14">
+        {headerNode}
+
+        <div
+          style={{ transform: `scale(${cardScale * userCardScale})`, transformOrigin: 'center center' }}
+          className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full flex flex-col justify-between gap-5 relative z-10`}
+        >
+          {/* Top Full-Width Hero Equation */}
+          <LegoBlock id="equation-card" label="Khung Phương trình Hóa học" kind="formula">
+            <div className={`${getSubCardThemeClass('bg-gradient-to-r from-slate-900 via-indigo-950/70 to-slate-900 border border-indigo-500/40 shadow-2xl', 'border-indigo-400')} rounded-2xl px-8 py-5 text-center`}>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-mono text-indigo-300 uppercase tracking-widest">Phương Trình Phản Ứng Trung Tâm</span>
+                <span className="px-3 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-mono">
+                  Điều kiện: {condition}
+                </span>
+              </div>
+              <div
+                style={{ fontSize: `var(--lego-font-size, ${Math.round(equationFontSize * 1.1)}px)` }}
+                className="text-indigo-100 font-bold py-2 font-serif overflow-x-auto"
+                dangerouslySetInnerHTML={renderLatex(equation)}
+              />
+            </div>
+          </LegoBlock>
+
+          {/* 3-Column Bottom Pipeline: Reactants -> Flask -> Products */}
+          <div className="grid grid-cols-12 gap-5 items-stretch flex-1">
+            <LegoBlock id="reactants-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 0, 2) } : undefined} label="Thẻ Chất tham gia" kind="card" className="col-span-4">
+              <div className={`${getSubCardThemeClass('bg-slate-900/85 border border-amber-500/30', 'border-amber-400')} rounded-2xl p-5 h-full flex flex-col justify-center`}>
+                <span className="text-xs font-bold text-amber-400 block mb-2 font-mono uppercase">1. Chất Tham Gia</span>
+                <p style={{ fontSize: `var(--lego-font-size, ${Math.round(textFontSize * 1.1)}px)` }} className="text-slate-100 font-semibold leading-relaxed">
+                  {reactants}
+                </p>
+              </div>
+            </LegoBlock>
+
+            <LegoBlock id="flask-card" label="Mô phỏng Bình phản ứng" kind="diagram" className="col-span-4">
+              <div className={`${getThemeClass()} rounded-2xl p-4 h-full flex flex-col items-center justify-center`}>
+                {flaskSvg(true)}
+              </div>
+            </LegoBlock>
+
+            <LegoBlock id="products-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 1, 2) } : undefined} label="Thẻ Sản phẩm" kind="card" className="col-span-4">
+              <div className={`${getSubCardThemeClass('bg-slate-900/85 border border-emerald-500/30', 'border-emerald-400')} rounded-2xl p-5 h-full flex flex-col justify-center`}>
+                <span className="text-xs font-bold text-emerald-400 block mb-2 font-mono uppercase">2. Sản Phẩm Tạo Thành</span>
+                <p style={{ fontSize: `var(--lego-font-size, ${Math.round(textFontSize * 1.1)}px)` }} className="text-slate-100 font-semibold leading-relaxed">
+                  {products}
+                </p>
+              </div>
+            </LegoBlock>
+          </div>
+
+          <LegoBlock id="observation-banner" label="Khung Hiện tượng Quan sát" kind="subtitle">
+            <div className={`${getSubCardThemeClass('bg-rose-950/30 border border-rose-500/30', 'border-rose-400')} rounded-xl px-5 py-3 flex items-center gap-3`}>
+              <span className="text-base shrink-0">🧪</span>
+              <span className="text-xs font-bold text-rose-300 shrink-0 uppercase font-mono">Hiện tượng:</span>
+              <p style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }} className="text-slate-200 leading-snug">
+                {observation}
+              </p>
+            </div>
+          </LegoBlock>
+        </div>
+      </FlatStage>
+    );
+  }
+
   return (
     <FlatStage ambience="cell" className="flex flex-col justify-between p-14">
+      {headerNode}
 
-      {/* Header */}
-      <LegoBlock id="header" label="Tiêu đề Phản ứng" kind="title" className="relative z-10">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-3">
-            <span className="px-3 py-1 rounded bg-rose-500/20 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider border border-rose-500/30">
-              HÓA HỌC • PHẢN ỨNG THỰC NGHIỆM
-            </span>
-            <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
-          </div>
-          <span className="text-xs text-rose-300/80 font-mono">STEM Chemistry Lab 4.0</span>
-        </div>
-      </LegoBlock>
-
-      {/* Main Content Area */}
       <div
         style={{ transform: `scale(${cardScale * userCardScale})`, transformOrigin: 'center center' }}
         className={`flex-1 my-5 ${cardWidthClass('medium', cardWidth)} mx-auto w-full grid grid-cols-12 gap-8 items-center relative z-10`}
       >
-        {/* Left Column: Animated Flask Graphic */}
         <LegoBlock id="flask-card" label="Mô phỏng Bình phản ứng" kind="diagram" className="col-span-5 h-full">
           <div className={`${getThemeClass()} rounded-2xl p-6 flex flex-col items-center justify-center relative shadow-2xl backdrop-blur-md h-full`}>
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 font-mono">
               Mô Phỏng Ống Nghiệm / Bình Phản Ứng
             </span>
-
-            <svg width="220" height="240" viewBox="0 0 200 240" className="overflow-visible">
-              {/* Flask Glass Body */}
-              <path
-                d="M85 30 L85 80 L35 190 A25 25 0 0 0 55 220 L145 220 A25 25 0 0 0 165 190 L115 80 L115 30 Z"
-                fill="rgba(15, 23, 42, 0.7)"
-                stroke="#64748b"
-                strokeWidth="4"
-                strokeLinejoin="round"
-              />
-              {/* Liquid Fill */}
-              <path
-                d="M50 170 L62 195 A15 15 0 0 0 75 208 L125 208 A15 15 0 0 0 138 195 L150 170 Z"
-                fill={flaskColor}
-                fillOpacity="0.45"
-              />
-              {/* Flask Rim Top */}
-              <ellipse cx="100" cy="30" rx="18" ry="6" fill="none" stroke="#94a3b8" strokeWidth="3" />
-
-              {/* Rising Bubbles */}
-              {[15, 45, 75, 105].map((seed, i) => {
-                const { y, opacity } = flaskBubble(seed);
-                return (
-                  <circle
-                    key={i}
-                    cx={75 + (i * 18)}
-                    cy={200 - y}
-                    r={4 + (i % 3)}
-                    fill="#ffffff"
-                    opacity={opacity}
-                  />
-                );
-              })}
-            </svg>
-
+            {flaskSvg(false)}
             <div className="mt-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono font-semibold flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
               <span>Điều kiện: {condition}</span>
@@ -144,9 +201,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
           </div>
         </LegoBlock>
 
-        {/* Right Column: Chemical Equation & Observation Data */}
         <div className="col-span-7 flex flex-col justify-between h-full space-y-4">
-          {/* Reaction Equation Box with KaTeX */}
           <LegoBlock id="equation-card" label="Khung Phương trình Hóa học" kind="formula">
             <div className={`${getSubCardThemeClass('bg-gradient-to-r from-slate-900 to-indigo-950/60 border border-indigo-500/30 shadow-xl', 'border-indigo-400')} rounded-2xl p-6 text-center`}>
               <span className="text-[11px] font-mono text-indigo-300 uppercase tracking-widest block mb-1">
@@ -154,23 +209,19 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
               </span>
               <div
                 style={{ fontSize: `var(--lego-font-size, ${equationFontSize}px)` }}
-                className="text-indigo-100 font-bold py-2 font-serif overflow-x-auto transition-all"
+                className="text-indigo-100 font-bold py-2 font-serif overflow-x-auto"
                 dangerouslySetInnerHTML={renderLatex(equation)}
               />
             </div>
           </LegoBlock>
 
-          {/* Reactants vs Products */}
           <div className="grid grid-cols-2 gap-4">
             <LegoBlock id="reactants-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 0, 2) } : undefined} label="Thẻ Chất tham gia" kind="card">
               <div className={`${getSubCardThemeClass('bg-slate-900/80 border border-slate-800', 'border-amber-400')} rounded-xl p-4 h-full`}>
                 <span className="text-[11px] font-bold text-amber-400 block mb-1 font-mono uppercase">
                   Chất Tham Gia (Reactants)
                 </span>
-                <p
-                  style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }}
-                  className="text-slate-200 font-medium leading-snug transition-all"
-                >
+                <p style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }} className="text-slate-200 font-medium leading-snug">
                   {reactants}
                 </p>
               </div>
@@ -180,17 +231,13 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
                 <span className="text-[11px] font-bold text-emerald-400 block mb-1 font-mono uppercase">
                   Sản Phẩm Thu Được (Products)
                 </span>
-                <p
-                  style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }}
-                  className="text-slate-200 font-medium leading-snug transition-all"
-                >
+                <p style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }} className="text-slate-200 font-medium leading-snug">
                   {products}
                 </p>
               </div>
             </LegoBlock>
           </div>
 
-          {/* Observation Callout */}
           <LegoBlock id="observation-banner" label="Khung Hiện tượng Quan sát" kind="subtitle">
             <div className={`${getSubCardThemeClass('bg-rose-950/30 border border-rose-500/30', 'border-rose-400')} rounded-xl p-4 flex items-start gap-3`}>
               <div className="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm font-bold shrink-0">
@@ -198,10 +245,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
               </div>
               <div>
                 <span className="text-xs font-bold text-rose-300 block">Hiện tượng thực nghiệm quan sát:</span>
-                <p
-                  style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }}
-                  className="text-slate-300 mt-0.5 leading-relaxed transition-all"
-                >
+                <p style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }} className="text-slate-300 mt-0.5 leading-relaxed">
                   {observation}
                 </p>
               </div>
@@ -209,7 +253,6 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = ({
           </LegoBlock>
         </div>
       </div>
-
     </FlatStage>
   );
 };

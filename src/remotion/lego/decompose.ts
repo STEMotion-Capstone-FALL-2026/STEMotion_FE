@@ -468,6 +468,111 @@ export function decomposeSceneToComposed(scene: SceneData): ComposedProps {
     narration: scene.narration || '',
     frame: 'split',
     ambience: 'space',
-    blocks,
+    blocks: sanitizeComposedBlocks(blocks, scene.title),
   };
+}
+
+const MAX_BACKEND_TEXT = 220;
+const MAX_BACKEND_BLOCKS = 12;
+
+function clampText(raw: string | undefined, fallback: string): string {
+  const trimmed = (raw ?? '').trim();
+  const base = trimmed.length > 0 ? trimmed : fallback;
+  return base.length > MAX_BACKEND_TEXT ? `${base.slice(0, MAX_BACKEND_TEXT - 1)}…` : base;
+}
+
+/**
+ * Ensures every decomposed block satisfies ComposedSceneValidator.java:
+ * 1..12 unique blocks, text/latex 1..220 chars, list 1..6 items, choice 2..4 options, chart 1..8 points.
+ */
+export function sanitizeComposedBlocks(rawBlocks: ComposedBlock[], fallbackTitle = 'Nội dung STEM'): ComposedBlock[] {
+  const seenIds = new Set<string>();
+  const sanitized: ComposedBlock[] = [];
+
+  for (const raw of rawBlocks) {
+    if (sanitized.length >= MAX_BACKEND_BLOCKS) break;
+    let id = (raw.id || `blk_${sanitized.length + 1}`).trim();
+    if (seenIds.has(id)) {
+      id = `${id}_${sanitized.length + 1}`;
+    }
+    seenIds.add(id);
+
+    const b: ComposedBlock = { ...raw, id };
+
+    switch (b.kind) {
+      case 'title':
+      case 'text':
+        b.text = clampText(b.text, fallbackTitle);
+        break;
+      case 'formula':
+        b.latex = clampText(b.latex, 'x = y');
+        if (b.text !== undefined) b.text = clampText(b.text, 'Công thức');
+        break;
+      case 'list': {
+        const validItems = (b.items || [])
+          .map((item) => clampText(item, ''))
+          .filter((item) => item.length > 0)
+          .slice(0, 6);
+        b.items = validItems.length > 0 ? validItems : [clampText(b.text, fallbackTitle)];
+        if (b.text !== undefined) b.text = clampText(b.text, 'Danh sách');
+        break;
+      }
+      case 'choice': {
+        const opts = (b.options || [])
+          .map((o) => clampText(o, ''))
+          .filter((o) => o.length > 0)
+          .slice(0, 4);
+        while (opts.length < 2) {
+          opts.push(`Phương án ${opts.length + 1}`);
+        }
+        b.options = opts;
+        const ans = typeof b.answer === 'number' && Number.isFinite(b.answer) ? Math.trunc(b.answer) : 0;
+        b.answer = Math.max(0, Math.min(opts.length - 1, ans));
+        if (b.question !== undefined) b.question = clampText(b.question, fallbackTitle);
+        break;
+      }
+      case 'chart': {
+        const pts = (b.points || [])
+          .filter((p) => p && Number.isFinite(p.value))
+          .slice(0, 8)
+          .map((p, idx) => ({
+            label: clampText(p.label, `Mẫu ${idx + 1}`),
+            value: p.value,
+          }));
+        b.points = pts.length > 0 ? pts : [{ label: 'Mẫu 1', value: 10 }];
+        break;
+      }
+      case 'number': {
+        if (typeof b.value !== 'number' || !Number.isFinite(b.value)) {
+          b.value = 0;
+        }
+        if (b.text !== undefined) b.text = clampText(b.text, 'Chỉ số');
+        break;
+      }
+      case 'guide': {
+        if (b.text !== undefined) {
+          const t = b.text.trim();
+          if (t.length === 0) delete b.text;
+          else b.text = clampText(t, fallbackTitle);
+        }
+        break;
+      }
+      default:
+        break;
+    }
+
+    sanitized.push(b);
+  }
+
+  if (sanitized.length === 0) {
+    sanitized.push({
+      id: 'fallback_title',
+      kind: 'title',
+      slot: 'main',
+      text: clampText(fallbackTitle, 'Phân cảnh STEM'),
+      motion: 'rise',
+    });
+  }
+
+  return sanitized;
 }

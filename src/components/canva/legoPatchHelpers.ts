@@ -46,6 +46,12 @@ export function applyLayoutPatch(
   if ('theme' in patch && !patch.theme) {
     delete current.theme;
   }
+  if ('enterDelaySec' in patch && (!patch.enterDelaySec || patch.enterDelaySec <= 0)) {
+    delete current.enterDelaySec;
+  }
+  if ('motionPreset' in patch && (!patch.motionPreset || patch.motionPreset === 'default')) {
+    delete current.motionPreset;
+  }
   return {
     ...(layouts || {}),
     [pieceId]: current,

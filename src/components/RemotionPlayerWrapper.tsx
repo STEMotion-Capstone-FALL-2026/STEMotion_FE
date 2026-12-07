@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Player, PlayerRef } from '@remotion/player';
 import { CaptionTrack } from '../remotion/captions/CaptionTrack';
+import { getSceneDirector } from '../remotion/flat/sceneDirector';
 import { STEMScript, SceneData, StemVideoOverlay } from '../types/stem';
 import { FullSTEMVideo, SceneErrorBoundary, renderSceneComponent, SafeAudio } from '../remotion/compositions/FullSTEMVideo';
 import { SceneSeedContext, VideoSeedContext } from '../remotion/flat/variation';
@@ -17,7 +18,7 @@ const SingleSceneRenderer: React.FC<{ scene: SceneData; workspaceId?: string }> 
           {renderSceneComponent(scene)}
         </SceneSeedContext.Provider>
         {narrationUrl && <SafeAudio src={narrationUrl} />}
-        <CaptionTrack words={scene.captionWords} />
+        <CaptionTrack words={scene.captionWords} styleMode={getSceneDirector(scene).captionStyle} />
       </SceneErrorBoundary>
     </VideoSeedContext.Provider>
   );

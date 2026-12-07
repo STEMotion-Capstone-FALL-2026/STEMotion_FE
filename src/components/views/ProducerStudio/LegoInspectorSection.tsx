@@ -10,13 +10,24 @@ import {
   Move,
   Maximize2,
   Type,
+  Clock,
   ChevronDown,
   ChevronRight,
 } from 'lucide-react';
-import type { ComposedBlock, LegoComponentLayout, LegoTheme, SceneData } from '../../../types/stem';
+import type {
+  ComposedBlock,
+  ComposedEmphasis,
+  ComposedMotion,
+  LegoComponentLayout,
+  LegoMotionPreset,
+  LegoTheme,
+  SceneData,
+} from '../../../types/stem';
 import {
   getSceneLegoPieces,
   createLegoBlockPreset,
+  LEGO_BLOCK_PRESET_CATALOG,
+  type LegoBlockPresetId,
   type LegoPieceDescriptor,
 } from '../../../remotion/lego/catalog';
 
@@ -93,6 +104,12 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     const current = { ...(layouts?.[pieceId] || {}), ...patch };
     if ('theme' in patch && !patch.theme) {
       delete current.theme;
+    }
+    if ('enterDelaySec' in patch && (!patch.enterDelaySec || patch.enterDelaySec <= 0)) {
+      delete current.enterDelaySec;
+    }
+    if ('motionPreset' in patch && (!patch.motionPreset || patch.motionPreset === 'default')) {
+      delete current.motionPreset;
     }
     return {
       ...(layouts || {}),
@@ -221,8 +238,11 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     (selectedScene.layout === 'exchange' || selectedScene.layout === 'zoom')
       ? 2
       : 1;
-  const composedBlockCount = selectedScene.type === 'COMPOSED' ? (selectedScene.blocks?.length || 0) : 0;
-  const isComposedFull = selectedScene.type === 'COMPOSED' && composedBlockCount >= MAX_COMPOSED_BLOCKS;
+  const composedBlockCount =
+    selectedScene.type === 'COMPOSED'
+      ? (selectedScene.blocks?.length || 0)
+      : (selectedScene.extraBlocks?.length || 0);
+  const isComposedFull = composedBlockCount >= MAX_COMPOSED_BLOCKS;
 
   const canDeletePiece = (piece: LegoPieceDescriptor) => {
     if (piece.buildDeletePatch) return true;
@@ -293,24 +313,51 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     }
   };
 
-  const handleAddPreset = (
-    preset: 'text' | 'formula' | 'number' | 'icon' | 'list' | 'guide'
-  ) => {
+  const handleAddPreset = (preset: LegoBlockPresetId) => {
     if (isComposedFull) return;
-    const seed =
-      (selectedScene.type === 'COMPOSED'
-        ? selectedScene.blocks.length
-        : selectedScene.extraBlocks?.length || 0) + 1;
+    const seed = composedBlockCount + 1;
     const block = createLegoBlockPreset(preset, seed);
     updateSceneProperty((s: SceneData) => {
       if (s.type === 'COMPOSED') {
         if ((s.blocks?.length || 0) >= MAX_COMPOSED_BLOCKS) return s;
         return { ...s, blocks: [...(s.blocks || []), block] };
       }
+      if ((s.extraBlocks?.length || 0) >= MAX_COMPOSED_BLOCKS) return s;
       return { ...s, extraBlocks: [...(s.extraBlocks || []), block] };
     });
     setIsAddingBlock(false);
     onSelectLegoPiece?.(block.id);
+  };
+
+  const getFreeformBlock = (piece: LegoPieceDescriptor): ComposedBlock | undefined => {
+    if (piece.isComposedBlock && selectedScene.type === 'COMPOSED') {
+      return selectedScene.blocks?.[piece.blockIndex!];
+    }
+    if (piece.isExtraBlock) {
+      return selectedScene.extraBlocks?.[piece.blockIndex!];
+    }
+    return undefined;
+  };
+
+  const patchFreeformBlock = (
+    piece: LegoPieceDescriptor,
+    updater: (blk: ComposedBlock) => ComposedBlock
+  ) => {
+    updateSceneProperty((s: SceneData) => {
+      if (piece.isComposedBlock && s.type === 'COMPOSED') {
+        const next = [...(s.blocks || [])];
+        const cur = next[piece.blockIndex!];
+        if (cur) next[piece.blockIndex!] = updater(cur);
+        return { ...s, blocks: next };
+      }
+      if (piece.isExtraBlock) {
+        const next = [...(s.extraBlocks || [])];
+        const cur = next[piece.blockIndex!];
+        if (cur) next[piece.blockIndex!] = updater(cur);
+        return { ...s, extraBlocks: next };
+      }
+      return s;
+    });
   };
 
   return (
@@ -338,12 +385,10 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
       {isAddingBlock && (
         <div className="p-2 bg-white border border-emerald-200 rounded-lg space-y-1.5 shadow-xs">
           <div className="flex items-center justify-between text-[10px] font-bold text-slate-600">
-            <span>Chọn khối Lego muốn gắn thêm vào video:</span>
-            {selectedScene.type === 'COMPOSED' && (
-              <span className={isComposedFull ? 'text-amber-600' : 'text-slate-400'}>
-                {composedBlockCount}/{MAX_COMPOSED_BLOCKS}
-              </span>
-            )}
+            <span>Chọn khối STEM muốn gắn thêm vào video:</span>
+            <span className={isComposedFull ? 'text-amber-600' : 'text-slate-400'}>
+              {composedBlockCount}/{MAX_COMPOSED_BLOCKS}
+            </span>
           </div>
           {selectedScene.type === 'ILLUSTRATED_EXPLAINER' && (
             <button
@@ -392,24 +437,18 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
             </div>
           )}
           <div className="grid grid-cols-2 gap-1">
-            {[
-              { id: 'text', label: '📝 Thẻ Ghi chú' },
-              { id: 'formula', label: '∑ Công thức' },
-              { id: 'number', label: '🔢 Con số' },
-              { id: 'icon', label: '⚛️ Icon STEM' },
-              { id: 'list', label: '📋 Danh sách' },
-              { id: 'guide', label: '🦉 Trợ giảng' },
-            ].map((item) => (
+            {LEGO_BLOCK_PRESET_CATALOG.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 disabled={isComposedFull}
-                onClick={() => handleAddPreset(item.id as any)}
-                className={`px-2 py-1 rounded border text-left text-[10px] font-semibold transition-colors ${
+                onClick={() => handleAddPreset(item.id)}
+                className={`px-2 py-1 rounded border text-left text-[10px] font-semibold transition-colors truncate ${
                   isComposedFull
                     ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
                     : 'bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 border-slate-200 cursor-pointer'
                 }`}
+                title={item.label}
               >
                 {item.label}
               </button>
@@ -604,6 +643,148 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                       ))}
                     </div>
                   </div>
+
+                  {/* Cue / Beat Timing & Entrance Motion */}
+                  {(() => {
+                    const freeBlock = getFreeformBlock(piece);
+                    const sceneSec = Math.max(2, Math.round((selectedScene.durationInFrames || 150) / 30));
+                    if (freeBlock) {
+                      const secMatch = freeBlock.at?.trim().match(/^@?\s*(\d+(?:\.\d+)?)\s*s$/i);
+                      const sliderSec = secMatch ? Number.parseFloat(secMatch[1]) : 0;
+                      return (
+                        <div className="pt-1.5 border-t border-slate-200/70 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-slate-600 flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-emerald-600" />
+                              <span>Nhịp xuất hiện & Chuyển động:</span>
+                            </span>
+                            <span className="text-[10px] font-mono text-emerald-700 font-bold">
+                              {freeBlock.at ? freeBlock.at : 'Tự động'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5 items-center">
+                            <input
+                              type="range"
+                              min={0}
+                              max={Math.max(1, sceneSec - 1)}
+                              step={0.5}
+                              value={sliderSec}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                patchFreeformBlock(piece, (b) => {
+                                  const next = { ...b };
+                                  if (val <= 0) delete next.at;
+                                  else next.at = `${val}s`;
+                                  return next;
+                                });
+                              }}
+                              className="w-full h-1.5 bg-emerald-200 rounded-lg accent-emerald-600 cursor-pointer"
+                              title="Kéo chọn giây xuất hiện trong cảnh"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Từ khóa hoặc 2.5s"
+                              value={freeBlock.at || ''}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                patchFreeformBlock(piece, (b) => {
+                                  const next = { ...b };
+                                  if (!raw.trim()) delete next.at;
+                                  else next.at = raw;
+                                  return next;
+                                });
+                              }}
+                              className="w-full px-2 py-0.5 bg-white border border-slate-200 rounded text-[10px] font-mono"
+                              title="Gõ từ khóa trong lời thoại (VD: bóng đèn) hoặc mốc giây (VD: 2.5s)"
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <select
+                              aria-label="Hiệu ứng vào khối"
+                              value={freeBlock.motion || 'pop'}
+                              onChange={(e) =>
+                                patchFreeformBlock(piece, (b) => ({
+                                  ...b,
+                                  motion: e.target.value as ComposedMotion,
+                                }))
+                              }
+                              className="w-full p-1 bg-white border border-slate-200 rounded text-[10px] font-medium"
+                            >
+                              <option value="pop">Bật nảy (pop)</option>
+                              <option value="rise">Trồi lên (rise)</option>
+                              <option value="slide">Trượt ngang (slide)</option>
+                              <option value="draw">Vẽ nét (draw)</option>
+                              <option value="type">Gõ chữ (type)</option>
+                              <option value="count">Đếm số (count)</option>
+                            </select>
+                            <select
+                              aria-label="Hiệu ứng nhấn mạnh"
+                              value={freeBlock.emphasis || 'none'}
+                              onChange={(e) =>
+                                patchFreeformBlock(piece, (b) => ({
+                                  ...b,
+                                  emphasis: e.target.value as ComposedEmphasis,
+                                }))
+                              }
+                              className="w-full p-1 bg-white border border-slate-200 rounded text-[10px] font-medium"
+                            >
+                              <option value="none">Không lặp</option>
+                              <option value="pulse">Nhịp đập (pulse)</option>
+                              <option value="float">Lơ lửng (float)</option>
+                              <option value="shake">Rung nhấn (shake)</option>
+                            </select>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const delayVal = layout.enterDelaySec ?? 0;
+                    return (
+                      <div className="pt-1.5 border-t border-slate-200/70 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-slate-600 flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-emerald-600" />
+                            <span>Hẹn giờ xuất hiện & Hiệu ứng:</span>
+                          </span>
+                          <span className="text-[10px] font-mono text-emerald-700 font-bold">
+                            {delayVal > 0 ? `+${delayVal.toFixed(1)}s` : 'Ngay đầu cảnh'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 items-center">
+                          <input
+                            type="range"
+                            min={0}
+                            max={Math.max(1, sceneSec - 1)}
+                            step={0.5}
+                            value={delayVal}
+                            onChange={(e) =>
+                              updatePieceLayout(piece, {
+                                enterDelaySec: Number(e.target.value) || undefined,
+                              })
+                            }
+                            className="w-full h-1.5 bg-emerald-200 rounded-lg accent-emerald-600 cursor-pointer"
+                          />
+                          <select
+                            aria-label="Hiệu ứng khối mẫu"
+                            value={layout.motionPreset || 'default'}
+                            onChange={(e) =>
+                              updatePieceLayout(piece, {
+                                motionPreset: e.target.value as LegoMotionPreset,
+                              })
+                            }
+                            className="w-full p-1 bg-white border border-slate-200 rounded text-[10px] font-medium"
+                          >
+                            <option value="default">Mặc định mẫu</option>
+                            <option value="pop">Bật nảy (Pop)</option>
+                            <option value="rise">Trồi lên (Rise)</option>
+                            <option value="slide">Trượt ngang (Slide)</option>
+                            <option value="pulse">Nhịp đập (Pulse)</option>
+                            <option value="float">Lơ lửng (Float)</option>
+                          </select>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Quick Inline Text Edit */}
                   {piece.buildTextPatch && piece.textValue !== undefined && (

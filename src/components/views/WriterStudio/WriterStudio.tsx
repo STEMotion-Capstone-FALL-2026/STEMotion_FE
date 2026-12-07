@@ -33,6 +33,7 @@ import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
 import { renderLatexToString } from '../../../utils/latex';
 import { MetaphorPanel } from './MetaphorPanel';
 import { ComposedBlocksEditor } from './ComposedBlocksEditor';
+import { decomposeSceneToComposed } from '../../../remotion/lego/decompose';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
 import { StemBriefPanel, type StemProgressSummary } from '../../stem/StemBriefPanel';
 import { scriptService } from '../../../services/scriptService';
@@ -605,12 +606,29 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             {/* 1. Tiêu Đề Cảnh (Cho Phép Writer Sửa Trực Tiếp) */}
             <fieldset disabled={!canEdit} className="min-w-0 flex flex-col space-y-5 border-0 p-0 m-0">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                <span>Tiêu Đề Phân Cảnh (Scene Title):</span>
-                <span className="font-mono text-[10px] text-brand-600 font-bold">
-                  {selectedScene.type}
-                </span>
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
+                <label className="text-xs font-bold text-slate-700">
+                  Tiêu Đề Phân Cảnh (Scene Title):
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] text-brand-600 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                    {selectedScene.type}
+                  </span>
+                  {selectedScene.type !== 'COMPOSED' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateSceneProperty((s) => decomposeSceneToComposed(s));
+                        showToast('Đã tách mẫu cố định thành Cảnh Lắp Ghép Tự Do (COMPOSED) để thêm/sửa từng khối độc lập!', 'info');
+                      }}
+                      className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 transition-colors cursor-pointer"
+                      title="Tách cảnh cố định này thành các khối rời tự do (COMPOSED) để thêm mũi tên, ghi chú, công thức, biểu đồ tùy ý"
+                    >
+                      🧩 Phá khung ➔ Cảnh Tự Do
+                    </button>
+                  )}
+                </div>
+              </div>
               <input
                 type="text"
                 value={selectedScene.title}

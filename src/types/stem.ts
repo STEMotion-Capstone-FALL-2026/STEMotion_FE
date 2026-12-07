@@ -37,7 +37,31 @@ export type LegoTheme =
   | 'rose'
   | 'slate';
 
-export interface LegoComponentLayout {
+export type LegoMotionPreset = 'default' | 'pop' | 'rise' | 'slide' | 'pulse' | 'float';
+export type BackdropPatternId = 'none' | 'grid' | 'dots' | 'blueprint' | 'chalk' | 'ruled';
+export type SceneCameraSetting = 'auto' | 'static' | 'push-left' | 'push-right' | 'pull-back' | 'rise';
+export type SceneArrivalSetting = 'auto' | 'none' | 'pull' | 'push' | 'slide';
+export type SceneTransitionId = 'none' | 'fade' | 'slide-left' | 'slide-up' | 'zoom' | 'wipe';
+export type SceneCaptionStyle = 'default' | 'karaoke-pill' | 'cinema-bar' | 'top-banner' | 'hidden';
+
+export interface SceneDirectorConfig {
+  /** Template-specific layout variant (e.g. 'sidebar-derivation', 'kahoot-tiles', 'circular-cycle'). */
+  layoutVariant?: string;
+  /** Override per-scene backdrop ambience instead of template default. */
+  ambienceOverride?: FlatAmbience;
+  /** Classroom / STEM decorative pattern overlaid on the backdrop. */
+  backdropPattern?: BackdropPatternId;
+  /** Override camera drift motion for this scene ('static' locks camera steady). */
+  cameraOverride?: SceneCameraSetting;
+  /** Override arrival animation when scene starts. */
+  arrivalOverride?: SceneArrivalSetting;
+  /** Visual transition at the start of this scene. */
+  transitionIn?: SceneTransitionId;
+  /** Per-scene caption appearance mode. */
+  captionStyle?: SceneCaptionStyle;
+}
+
+export interface LegoComponentLayout extends SceneDirectorConfig {
   /** Horizontal offset in 1920x1080 canvas pixels */
   dx?: number;
   /** Vertical offset in 1920x1080 canvas pixels */
@@ -56,6 +80,10 @@ export interface LegoComponentLayout {
   hidden?: boolean;
   /** Z-index stacking order */
   zIndex?: number;
+  /** Optional delay in seconds before this piece animates in */
+  enterDelaySec?: number;
+  /** Optional entrance / emphasis animation preset for this piece */
+  motionPreset?: LegoMotionPreset;
 }
 
 export interface SceneBase {

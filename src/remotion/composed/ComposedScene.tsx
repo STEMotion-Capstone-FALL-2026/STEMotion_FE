@@ -4,7 +4,9 @@ import React, { useMemo } from 'react';
 import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { ComposedProps } from '@/types/stem';
 import { Backdrop } from '../flat/Backdrop';
+import { BackdropPatternOverlay, computeSceneTransitionStyle } from '../flat/BackdropPatternOverlay';
 import { CameraDrift } from '../flat/motion';
+import { getSceneDirector } from '../flat/sceneDirector';
 import { FLAT_FONT, accentAt, paletteFor } from '../flat/theme';
 import { arrivalTransform, useVariation, useVisualTheme } from '../flat/variation';
 import { BlockContext, Overlay, SlottedBlock } from './blocks';
@@ -18,24 +20,43 @@ export const MAX_COMPOSED_BLOCKS = 12;
  * the screen into slots, each block sits in a slot and enters on a word of
  * the narration. Arrows and highlights are drawn over the blocks they refer to.
  */
-export const ComposedScene: React.FC<ComposedProps> = ({
-  id,
-  frame: screenFrame = 'center',
-  ambience = 'space',
-  blocks,
-  narration = '',
-  durationInFrames = 240,
-  customFontSize,
-  cardScale,
-  cardTheme = 'dark',
-  cardWidth = 'standard',
-}) => {
+export const ComposedScene: React.FC<ComposedProps> = (props) => {
+  const {
+    id,
+    frame: screenFrame = 'center',
+    ambience = 'space',
+    blocks,
+    narration = '',
+    durationInFrames = 240,
+    customFontSize,
+    cardScale,
+    cardTheme = 'dark',
+    cardWidth = 'standard',
+  } = props;
+
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const variation = useVariation(id);
   const theme = useVisualTheme();
-  const palette = paletteFor(ambience, variation.hueShift, theme);
+  const director = getSceneDirector(props);
+
+  const effectiveAmbience = director.ambienceOverride || ambience;
+  const palette = paletteFor(effectiveAmbience, variation.hueShift, theme);
   const arrive = spring({ frame, fps, config: { damping: 200 }, durationInFrames: 22 });
+
+  const arrivalMode =
+    director.arrivalOverride === 'none'
+      ? null
+      : director.arrivalOverride && director.arrivalOverride !== 'auto'
+      ? director.arrivalOverride
+      : variation.arrival;
+
+  const isStaticCamera = director.cameraOverride === 'static';
+  const cameraMove =
+    director.cameraOverride && director.cameraOverride !== 'auto' && director.cameraOverride !== 'static'
+      ? director.cameraOverride
+      : variation.camera;
+  const transitionStyle = computeSceneTransitionStyle(director.transitionIn, frame, fps);
 
   const list = useMemo(() => (Array.isArray(blocks) ? blocks.slice(0, MAX_COMPOSED_BLOCKS) : []), [blocks]);
   const timed = useMemo(() => timeBlocks(list, narration, durationInFrames), [list, narration, durationInFrames]);
@@ -52,14 +73,30 @@ export const ComposedScene: React.FC<ComposedProps> = ({
   };
 
   return (
-    <AbsoluteFill style={{ overflow: 'hidden', fontFamily: FLAT_FONT }}>
-      <AbsoluteFill style={{ transform: arrivalTransform(variation.arrival, arrive, 0.08) }}>
-        <CameraDrift durationInFrames={durationInFrames} zoom={0.03} pan={10} move={variation.camera}>
-          <Backdrop ambience={ambience} seed={variation.backdropSeed || ambience} hueShift={variation.hueShift} theme={theme} />
+    <AbsoluteFill style={{ overflow: 'hidden', fontFamily: FLAT_FONT, ...transitionStyle }}>
+      <AbsoluteFill style={{ transform: arrivalMode ? arrivalTransform(arrivalMode, arrive, 0.08) : undefined }}>
+        <CameraDrift
+          durationInFrames={durationInFrames}
+          zoom={isStaticCamera ? 0 : 0.03}
+          pan={isStaticCamera ? 0 : 10}
+          move={cameraMove}
+        >
+          <Backdrop
+            ambience={effectiveAmbience}
+            seed={variation.backdropSeed || effectiveAmbience}
+            hueShift={variation.hueShift}
+            theme={theme}
+          />
+          <BackdropPatternOverlay pattern={director.backdropPattern} light={palette.light} />
         </CameraDrift>
       </AbsoluteFill>
-      <AbsoluteFill style={{ transform: arrivalTransform(variation.arrival, arrive, 0.06) }}>
-        <CameraDrift durationInFrames={durationInFrames} zoom={0.025} pan={0} move={variation.camera}>
+      <AbsoluteFill style={{ transform: arrivalMode ? arrivalTransform(arrivalMode, arrive, 0.06) : undefined }}>
+        <CameraDrift
+          durationInFrames={durationInFrames}
+          zoom={isStaticCamera ? 0 : 0.025}
+          pan={0}
+          move={cameraMove}
+        >
           {timed
             .filter((t) => !OVERLAY_KINDS.includes(t.block.kind))
             .map((t) => {

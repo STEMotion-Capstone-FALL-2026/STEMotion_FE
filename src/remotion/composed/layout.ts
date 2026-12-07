@@ -95,6 +95,14 @@ const LEAD = 6;
 const SPEECH_END = 0.94;
 
 export const cueToFrame = (narrationWords: string[], cue: string | undefined, duration: number): number | null => {
+  if (!cue) return null;
+  const secMatch = cue.trim().match(/^@?\s*(\d+(?:\.\d+)?)\s*s$/i);
+  if (secMatch) {
+    const sec = Number.parseFloat(secMatch[1]);
+    if (Number.isFinite(sec) && sec >= 0) {
+      return Math.max(0, Math.min(Math.max(0, duration - 6), Math.round(sec * 30)));
+    }
+  }
   const index = findCue(narrationWords, cue);
   if (index < 0 || narrationWords.length === 0) return null;
   return Math.round(LEAD + (index / narrationWords.length) * (duration * SPEECH_END - LEAD));

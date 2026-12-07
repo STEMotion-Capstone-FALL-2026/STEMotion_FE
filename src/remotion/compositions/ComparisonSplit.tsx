@@ -3,9 +3,10 @@
 import { sceneBeat } from './sceneBeat';
 import { cardWidthClass } from './cardWidth';
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ComparisonSplitProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
+import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
@@ -22,6 +23,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
     cardTheme = 'dark',
     cardWidth = 'standard',
   } = props;
+  const variant = resolveLayoutVariant(props);
 
   const safeTopicA: { title: string; badge: string; points: string[]; color: string } = {
     title: topicA?.title || (props as any).leftTitle || 'Khái Niệm A (Mô Hình 1)',
@@ -56,7 +58,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   const getThemeClass = (isTopicA: boolean) => {
     switch (cardTheme) {
       case 'contrast':
-        return isTopicA 
+        return isTopicA
           ? 'bg-slate-950/95 border-2 border-blue-400 shadow-[0_0_35px_rgba(59,130,246,0.25)]'
           : 'bg-slate-950/95 border-2 border-amber-400 shadow-[0_0_35px_rgba(245,158,11,0.25)]';
       case 'glass':
@@ -84,31 +86,18 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   };
 
   const frame = useCurrentFrame();
-  const pointStyle = (index: number) => motionVersion === 1
-    ? { opacity: sceneBeat(frame, durationInFrames, index, Math.max(safeTopicA.points.length, safeTopicB.points.length)) }
-    : undefined;
+  const maxPoints = Math.max(safeTopicA.points.length, safeTopicB.points.length);
+  const pointStyle = (index: number) =>
+    motionVersion === 1
+      ? { opacity: sceneBeat(frame, durationInFrames, index, maxPoints) }
+      : undefined;
   const { fps } = useVideoConfig();
 
-  const slideLeft = spring({
-    frame,
-    fps,
-    config: { damping: 15, stiffness: 85 },
-  });
+  const slideLeft = spring({ frame, fps, config: { damping: 15, stiffness: 85 } });
+  const slideRight = spring({ frame: frame - 6, fps, config: { damping: 15, stiffness: 85 } });
+  const vsBadgeScale = spring({ frame: frame - 12, fps, config: { damping: 10, stiffness: 120 } });
 
-  const slideRight = spring({
-    frame: frame - 6,
-    fps,
-    config: { damping: 15, stiffness: 85 },
-  });
-
-  const vsBadgeScale = spring({
-    frame: frame - 12,
-    fps,
-    config: { damping: 10, stiffness: 120 },
-  });
-
-  // Cỡ chữ động cho 1080p canvas:
-  let baseFontSize = 30; // Mặc định 30px to rõ, đọc siêu nét trên màn 1080p
+  let baseFontSize = 30;
   if (customFontSize && typeof customFontSize === 'number') {
     baseFontSize = customFontSize;
   } else if (fontSizeScale === 'huge') {
@@ -125,28 +114,207 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   const gapSize = Math.max(12, Math.round(baseFontSize * 0.65));
   const conclusionFontSize = Math.max(14, Math.round(baseFontSize * 0.7));
 
+  const headerNode = (
+    <LegoBlock id="header" label="Tiêu đề So sánh" kind="title" className="relative z-10">
+      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="flex items-center gap-3">
+          <span className="px-3 py-1 rounded bg-indigo-500/20 text-indigo-400 font-mono text-xs font-bold uppercase tracking-wider border border-indigo-500/30">
+            SO SÁNH & PHÂN BIỆT ĐỐI CHIẾU
+          </span>
+          <h2 className="text-3xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseFontSize * 0.95)}px)` }}>{title}</h2>
+        </div>
+        <span className="text-xs text-indigo-300/80 font-mono">Versus Analytical Engine</span>
+      </div>
+    </LegoBlock>
+  );
+
+  const conclusionNode = (
+    <LegoBlock id="conclusion-banner" label="Thanh Kết luận Sư phạm" kind="subtitle" className="relative z-10">
+      <div className={`${getConclusionThemeClass()} rounded-xl p-3.5 flex items-center gap-3`}>
+        <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold shrink-0 border border-emerald-500/30">
+          KẾT LUẬN SƯ PHẠM
+        </span>
+        <p
+          className="text-slate-200 font-medium leading-normal"
+          style={{ fontSize: `var(--lego-font-size, ${conclusionFontSize}px)` }}
+        >
+          {conclusion}
+        </p>
+      </div>
+    </LegoBlock>
+  );
+
+  if (variant === 'criteria-rows') {
+    const rowCount = Math.max(safeTopicA.points.length, safeTopicB.points.length);
+    return (
+      <FlatStage ambience="lab" className="flex flex-col justify-between p-12">
+        {headerNode}
+
+        <div
+          style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
+          className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full flex flex-col justify-center gap-3 relative z-10`}
+        >
+          {/* Column Headers Row */}
+          <div className="grid grid-cols-11 gap-4 items-center">
+            <LegoBlock id="left-column" label={`Đầu mục A: ${safeTopicA.title}`} kind="card" className="col-span-5">
+              <div className={`${getThemeClass(true)} rounded-xl px-5 py-3 flex items-center justify-between`}>
+                <h3 style={{ fontSize: `var(--lego-font-size, ${Math.round(topicTitleFontSize * 0.82)}px)` }} className="font-black text-blue-200">
+                  {safeTopicA.title}
+                </h3>
+                <span className="rounded-full bg-blue-500/20 text-blue-300 font-mono text-xs font-bold border border-blue-500/40 px-3 py-0.5">
+                  {safeTopicA.badge}
+                </span>
+              </div>
+            </LegoBlock>
+
+            <div className="col-span-1 flex justify-center">
+              <LegoBlock id="vs-badge" label="Huy hiệu VS trung tâm" kind="badge">
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-rose-600 to-amber-500 text-white font-black text-sm flex items-center justify-center shadow-md">
+                  VS
+                </div>
+              </LegoBlock>
+            </div>
+
+            <LegoBlock id="right-column" label={`Đầu mục B: ${safeTopicB.title}`} kind="card" className="col-span-5">
+              <div className={`${getThemeClass(false)} rounded-xl px-5 py-3 flex items-center justify-between`}>
+                <h3 style={{ fontSize: `var(--lego-font-size, ${Math.round(topicTitleFontSize * 0.82)}px)` }} className="font-black text-amber-200">
+                  {safeTopicB.title}
+                </h3>
+                <span className="rounded-full bg-amber-500/20 text-amber-300 font-mono text-xs font-bold border border-amber-500/40 px-3 py-0.5">
+                  {safeTopicB.badge}
+                </span>
+              </div>
+            </LegoBlock>
+          </div>
+
+          {/* Aligned Criteria Rows */}
+          {Array.from({ length: rowCount }).map((_, idx) => (
+            <div key={idx} className="grid grid-cols-11 gap-4 items-stretch" style={pointStyle(idx)}>
+              <div className="col-span-5">
+                {safeTopicA.points[idx] && (
+                  <LegoBlock id={`left-point-${idx}`} label={`Ý A.${idx + 1}`} kind="step" className="h-full">
+                    <div
+                      style={{ fontSize: `var(--lego-font-size, ${Math.round(baseFontSize * 0.86)}px)` }}
+                      className="h-full rounded-xl bg-slate-900/80 border border-blue-500/25 px-5 py-3.5 text-slate-100 flex items-center gap-3"
+                    >
+                      <span className="w-6 h-6 rounded-md bg-blue-500/20 text-blue-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <span className="font-medium leading-snug">{safeTopicA.points[idx]}</span>
+                    </div>
+                  </LegoBlock>
+                )}
+              </div>
+              <div className="col-span-1 flex items-center justify-center text-slate-400 font-mono text-sm">⇄</div>
+              <div className="col-span-5">
+                {safeTopicB.points[idx] && (
+                  <LegoBlock id={`right-point-${idx}`} label={`Ý B.${idx + 1}`} kind="step" className="h-full">
+                    <div
+                      style={{ fontSize: `var(--lego-font-size, ${Math.round(baseFontSize * 0.86)}px)` }}
+                      className="h-full rounded-xl bg-slate-900/80 border border-amber-500/25 px-5 py-3.5 text-slate-100 flex items-center gap-3"
+                    >
+                      <span className="w-6 h-6 rounded-md bg-amber-500/20 text-amber-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <span className="font-medium leading-snug">{safeTopicB.points[idx]}</span>
+                    </div>
+                  </LegoBlock>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {conclusionNode}
+      </FlatStage>
+    );
+  }
+
+  if (variant === 'stacked-before-after') {
+    return (
+      <FlatStage ambience="lab" className="flex flex-col justify-between p-12">
+        {headerNode}
+
+        <div
+          style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
+          className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full flex flex-col justify-center gap-3.5 relative z-10`}
+        >
+          {/* Top Stage: Before / State A */}
+          <LegoBlock id="left-column" label={`Tầng Trên: ${safeTopicA.title}`} kind="card">
+            <div className={`${getThemeClass(true)} rounded-2xl p-5`}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 style={{ fontSize: `var(--lego-font-size, ${Math.round(topicTitleFontSize * 0.85)}px)` }} className="font-black text-blue-200">
+                  {safeTopicA.title}
+                </h3>
+                <span className="rounded-full bg-blue-500/20 text-blue-300 font-mono text-xs font-bold border border-blue-500/40 px-3 py-0.5">
+                  {safeTopicA.badge}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                {safeTopicA.points.map((pt, idx) => (
+                  <LegoBlock key={idx} id={`left-point-${idx}`} style={pointStyle(idx)} label={`Ý A.${idx + 1}`} kind="step">
+                    <div
+                      style={{ fontSize: `var(--lego-font-size, ${Math.round(baseFontSize * 0.78)}px)` }}
+                      className="rounded-xl bg-slate-950/45 border border-blue-400/20 p-3 text-slate-100 leading-snug h-full"
+                    >
+                      {pt}
+                    </div>
+                  </LegoBlock>
+                ))}
+              </div>
+            </div>
+          </LegoBlock>
+
+          {/* Center Transformation Arrow */}
+          <div className="flex justify-center">
+            <LegoBlock id="vs-badge" label="Mũi tên chuyển hóa" kind="badge">
+              <div className="px-5 py-1 rounded-full bg-gradient-to-r from-blue-600 to-amber-500 text-white font-mono font-black text-sm shadow-md">
+                ⬇ CHUYỂN HÓA / ĐỐI CHIẾU ⬇
+              </div>
+            </LegoBlock>
+          </div>
+
+          {/* Bottom Stage: After / State B */}
+          <LegoBlock id="right-column" label={`Tầng Dưới: ${safeTopicB.title}`} kind="card">
+            <div className={`${getThemeClass(false)} rounded-2xl p-5`}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 style={{ fontSize: `var(--lego-font-size, ${Math.round(topicTitleFontSize * 0.85)}px)` }} className="font-black text-amber-200">
+                  {safeTopicB.title}
+                </h3>
+                <span className="rounded-full bg-amber-500/20 text-amber-300 font-mono text-xs font-bold border border-amber-500/40 px-3 py-0.5">
+                  {safeTopicB.badge}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                {safeTopicB.points.map((pt, idx) => (
+                  <LegoBlock key={idx} id={`right-point-${idx}`} style={pointStyle(idx)} label={`Ý B.${idx + 1}`} kind="step">
+                    <div
+                      style={{ fontSize: `var(--lego-font-size, ${Math.round(baseFontSize * 0.78)}px)` }}
+                      className="rounded-xl bg-slate-950/45 border border-amber-400/20 p-3 text-slate-100 leading-snug h-full"
+                    >
+                      {pt}
+                    </div>
+                  </LegoBlock>
+                ))}
+              </div>
+            </div>
+          </LegoBlock>
+        </div>
+
+        {conclusionNode}
+      </FlatStage>
+    );
+  }
+
   return (
     <FlatStage ambience="lab" className="flex flex-col justify-between p-12">
-
-      {/* Header */}
-      <LegoBlock id="header" label="Tiêu đề So sánh" kind="title" className="relative z-10">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-3">
-            <span className="px-3 py-1 rounded bg-indigo-500/20 text-indigo-400 font-mono text-xs font-bold uppercase tracking-wider border border-indigo-500/30">
-              SO SÁNH & PHÂN BIỆT ĐỐI CHIẾU
-            </span>
-            <h2 className="text-3xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseFontSize * 0.95)}px)` }}>{title}</h2>
-          </div>
-          <span className="text-xs text-indigo-300/80 font-mono">Versus Analytical Engine</span>
-        </div>
-      </LegoBlock>
+      {headerNode}
 
       {/* Center Versus Arena */}
-      <div 
+      <div
         style={{
           transform: `scale(${cardScale || 1.0})`,
           transformOrigin: 'center center',
-          transition: 'transform 0.2s ease',
         }}
         className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full grid grid-cols-11 gap-4 items-center relative z-10 min-h-0`}
       >
@@ -177,11 +345,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
               </h3>
             </div>
 
-            {/* Points list centered and balanced */}
-            <div
-              className="flex-1 flex flex-col justify-center my-4"
-              style={{ gap: `${gapSize}px` }}
-            >
+            <div className="flex-1 flex flex-col justify-center my-4" style={{ gap: `${gapSize}px` }}>
               {safeTopicA.points.map((pt, idx) => (
                 <LegoBlock
                   key={idx}
@@ -252,11 +416,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
               </h3>
             </div>
 
-            {/* Points list centered and balanced */}
-            <div
-              className="flex-1 flex flex-col justify-center my-4"
-              style={{ gap: `${gapSize}px` }}
-            >
+            <div className="flex-1 flex flex-col justify-center my-4" style={{ gap: `${gapSize}px` }}>
               {safeTopicB.points.map((pt, idx) => (
                 <LegoBlock
                   key={idx}
@@ -289,21 +449,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
         </LegoBlock>
       </div>
 
-      {/* Bottom: Conclusion Banner */}
-      <LegoBlock id="conclusion-banner" label="Thanh Kết luận Sư phạm" kind="subtitle" className="relative z-10">
-        <div className={`${getConclusionThemeClass()} rounded-xl p-3.5 flex items-center gap-3`}>
-          <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold shrink-0 border border-emerald-500/30">
-            KẾT LUẬN SƯ PHẠM
-          </span>
-          <p
-            className="text-slate-200 font-medium leading-normal"
-            style={{ fontSize: `var(--lego-font-size, ${conclusionFontSize}px)` }}
-          >
-            {conclusion}
-          </p>
-        </div>
-      </LegoBlock>
-
+      {conclusionNode}
     </FlatStage>
   );
 };

@@ -6,25 +6,27 @@ import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { TitleHeroProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
+import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 
-export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
-  motionVersion,
-  durationInFrames = 150,
-  title,
-  subtitle,
-  subject,
-  gradeLevel,
-  badgeText,
-  customFontSize,
-  cardScale,
-  cardTheme = 'dark',
-  cardWidth = 'standard',
-}) => {
+export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
+  const {
+    motionVersion,
+    durationInFrames = 150,
+    title,
+    subtitle,
+    subject,
+    gradeLevel,
+    badgeText,
+    customFontSize,
+    cardScale,
+    cardTheme = 'dark',
+    cardWidth = 'standard',
+  } = props;
+  const variant = resolveLayoutVariant(props);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -60,29 +62,222 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
 
   const titleOpacity = sceneReveal(frame, durationInFrames, motionVersion, 0, 2, [10, 25]);
   const titleY = 30 * (1 - titleOpacity);
-
   const subtitleOpacity = sceneReveal(frame, durationInFrames, motionVersion, 1, 2, [25, 40]);
 
-  const subjectColorMap: Record<string, { bg: string; border: string; text: string; gradient: string }> = {
-    Math: { bg: 'bg-blue-500/10', border: 'border-blue-500/30', text: 'text-blue-500', gradient: 'from-blue-600 to-indigo-600' },
-    Physics: { bg: 'bg-purple-500/10', border: 'border-purple-500/30', text: 'text-purple-500', gradient: 'from-purple-600 to-pink-600' },
-    Chemistry: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', text: 'text-emerald-500', gradient: 'from-emerald-600 to-teal-600' },
-    Biology: { bg: 'bg-green-500/10', border: 'border-green-500/30', text: 'text-green-500', gradient: 'from-green-600 to-emerald-600' },
-    ComputerScience: { bg: 'bg-amber-500/10', border: 'border-amber-500/30', text: 'text-amber-500', gradient: 'from-amber-600 to-orange-600' },
+  const subjectColorMap: Record<string, { bg: string; border: string; text: string; gradient: string; accentHex: string }> = {
+    Math: { bg: 'bg-blue-500/10', border: 'border-blue-500/30', text: 'text-blue-400', gradient: 'from-blue-400 via-indigo-400 to-cyan-300', accentHex: '#3b82f6' },
+    Physics: { bg: 'bg-purple-500/10', border: 'border-purple-500/30', text: 'text-purple-400', gradient: 'from-purple-400 via-pink-400 to-indigo-300', accentHex: '#a855f7' },
+    Chemistry: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', text: 'text-emerald-400', gradient: 'from-emerald-400 via-teal-300 to-cyan-300', accentHex: '#10b981' },
+    Biology: { bg: 'bg-green-500/10', border: 'border-green-500/30', text: 'text-green-400', gradient: 'from-green-400 via-emerald-300 to-lime-300', accentHex: '#22c55e' },
+    ComputerScience: { bg: 'bg-amber-500/10', border: 'border-amber-500/30', text: 'text-amber-400', gradient: 'from-amber-400 via-orange-400 to-yellow-300', accentHex: '#f59e0b' },
   };
 
   const currentTheme = subjectColorMap[subject] || subjectColorMap.Math;
+  const formattedSubject = formatSubjectByGrade(subject, gradeLevel);
 
-  // Tính cỡ chữ theo customFontSize người dùng kéo slider
   const baseSize = customFontSize || 30;
-  const heroTitleFontSize = Math.round(baseSize * 2.1); // e.g. 30px -> 63px, 38px -> 80px, 48px -> 101px
-  const subtitleFontSize = Math.round(baseSize * 0.85); // e.g. 30px -> 25px, 38px -> 32px
+  const heroTitleFontSize = Math.round(baseSize * 2.1);
+  const subtitleFontSize = Math.round(baseSize * 0.85);
+
+  if (variant === 'split-poster') {
+    return (
+      <FlatStage ambience="space" className="flex items-center justify-center p-16">
+        <div
+          style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
+          className={`relative z-10 w-full ${cardWidthClass('broad', cardWidth)} grid grid-cols-12 gap-10 items-center`}
+        >
+          {/* Left 8 cols: Left-aligned bold editorial hero */}
+          <div className={`col-span-8 ${getHeroPanelClass()} rounded-3xl p-12 border-l-8 flex flex-col items-start justify-center`} style={{ borderLeftColor: currentTheme.accentHex }}>
+            <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge">
+              <div
+                style={{ transform: `scale(${badgeScale})` }}
+                className={`inline-flex items-center gap-3 px-4 py-1.5 rounded-full ${getThemeClass()} mb-6`}
+              >
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-200">
+                  {badgeText || 'STEMotion Studio'}
+                </span>
+              </div>
+            </LegoBlock>
+
+            <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
+              <h1
+                style={{
+                  opacity: titleOpacity,
+                  transform: `translateY(${titleY}px)`,
+                  fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.92)}px)`,
+                  lineHeight: 1.12,
+                }}
+                className="font-black text-left tracking-tight w-full mb-5"
+              >
+                <span className={`bg-clip-text text-transparent bg-gradient-to-r ${currentTheme.gradient}`}>
+                  {title}
+                </span>
+              </h1>
+            </LegoBlock>
+
+            <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
+              <p
+                style={{
+                  opacity: subtitleOpacity,
+                  fontSize: `var(--lego-font-size, ${subtitleFontSize}px)`,
+                  lineHeight: 1.5,
+                }}
+                className="text-slate-300 text-left w-full font-normal"
+              >
+                {subtitle}
+              </p>
+            </LegoBlock>
+          </div>
+
+          {/* Right 4 cols: Subject & Grade Emblem Card */}
+          <div className={`col-span-4 ${getThemeClass()} rounded-3xl p-10 flex flex-col items-center justify-center text-center h-full relative overflow-hidden`}>
+            <svg width="160" height="160" viewBox="0 0 160 160" className="mb-6">
+              <circle cx="80" cy="80" r="64" fill="none" stroke={currentTheme.accentHex} strokeWidth="2.5" strokeDasharray="8 6" opacity="0.55" transform={`rotate(${frame * 0.6} 80 80)`} />
+              <ellipse cx="80" cy="80" rx="58" ry="24" fill="none" stroke={currentTheme.accentHex} strokeWidth="2.5" opacity="0.75" transform={`rotate(${30 + frame * 0.4} 80 80)`} />
+              <ellipse cx="80" cy="80" rx="58" ry="24" fill="none" stroke="#38bdf8" strokeWidth="2.5" opacity="0.75" transform={`rotate(${-30 - frame * 0.4} 80 80)`} />
+              <circle cx="80" cy="80" r="14" fill={currentTheme.accentHex} />
+            </svg>
+            <span className="text-xs font-mono uppercase tracking-widest text-slate-400 mb-2">Chuyên đề Học liệu</span>
+            <div className="text-2xl font-extrabold text-slate-100 mb-2">{formattedSubject}</div>
+            <div className="px-4 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600/60 text-sm font-mono font-bold text-cyan-300">
+              {gradeLevel}
+            </div>
+          </div>
+        </div>
+      </FlatStage>
+    );
+  }
+
+  if (variant === 'magazine-editorial') {
+    return (
+      <FlatStage ambience="space" className="flex flex-col justify-between p-16">
+        {/* Giant watermark label in background */}
+        <div
+          className="absolute right-12 top-12 font-black uppercase tracking-tighter pointer-events-none select-none opacity-10"
+          style={{ fontSize: '180px', lineHeight: 0.9, color: currentTheme.accentHex }}
+        >
+          STEM
+        </div>
+
+        {/* Top Bar Metadata */}
+        <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge" className="relative z-10">
+          <div className="flex items-center justify-between border-b border-white/15 pb-5">
+            <div className="flex items-center gap-3">
+              <span className="px-3.5 py-1.5 rounded-lg font-mono text-xs font-extrabold uppercase tracking-wider text-white" style={{ backgroundColor: currentTheme.accentHex }}>
+                {badgeText || 'STEMotion Studio'}
+              </span>
+              <span className="text-base font-semibold text-slate-200">
+                {formattedSubject}
+              </span>
+            </div>
+            <span className="px-4 py-1 rounded-full bg-slate-900/70 border border-slate-700 font-mono text-sm font-bold text-slate-300">
+              {gradeLevel}
+            </span>
+          </div>
+        </LegoBlock>
+
+        {/* Bottom-left Magazine Cover Headline */}
+        <div
+          style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'left bottom' }}
+          className={`relative z-10 w-full ${cardWidthClass('broad', cardWidth)} ${getHeroPanelClass()} rounded-3xl p-12 mt-auto`}
+        >
+          <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
+            <h1
+              style={{
+                opacity: titleOpacity,
+                transform: `translateY(${titleY}px)`,
+                fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.98)}px)`,
+                lineHeight: 1.1,
+              }}
+              className="font-black text-left tracking-tight w-full mb-5"
+            >
+              <span className={`bg-clip-text text-transparent bg-gradient-to-r ${currentTheme.gradient}`}>
+                {title}
+              </span>
+            </h1>
+          </LegoBlock>
+
+          <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
+            <div className="flex items-start gap-4 pt-4 border-t border-white/10">
+              <span className="w-10 h-1.5 rounded-full mt-3 shrink-0" style={{ backgroundColor: currentTheme.accentHex }} />
+              <p
+                style={{
+                  opacity: subtitleOpacity,
+                  fontSize: `var(--lego-font-size, ${subtitleFontSize}px)`,
+                  lineHeight: 1.5,
+                }}
+                className="text-slate-200 text-left w-full font-normal"
+              >
+                {subtitle}
+              </p>
+            </div>
+          </LegoBlock>
+        </div>
+      </FlatStage>
+    );
+  }
+
+  if (variant === 'chalk-banner') {
+    return (
+      <FlatStage ambience="lab" className="flex items-center justify-center p-14">
+        <div
+          style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
+          className={`relative z-10 w-full ${cardWidthClass('broad', cardWidth)} ${getThemeClass()} rounded-2xl p-3`}
+        >
+          <div className="border-2 border-dashed border-amber-300/45 rounded-xl px-14 py-12 flex flex-col items-center justify-center text-center relative">
+            <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge">
+              <div
+                style={{ transform: `scale(${badgeScale})` }}
+                className="inline-flex items-center gap-3 px-5 py-2 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 mb-7"
+              >
+                <span className="font-mono text-sm font-bold uppercase tracking-widest">
+                  📚 {formattedSubject} • {gradeLevel}
+                </span>
+                <span className="text-xs px-2.5 py-0.5 rounded bg-slate-900/80 text-cyan-300 font-mono">
+                  {badgeText || 'Bài học STEM'}
+                </span>
+              </div>
+            </LegoBlock>
+
+            <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
+              <h1
+                style={{
+                  opacity: titleOpacity,
+                  transform: `translateY(${titleY}px)`,
+                  fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.94)}px)`,
+                  lineHeight: 1.16,
+                }}
+                className="font-extrabold text-center text-slate-50 tracking-tight w-full mb-5"
+              >
+                {title}
+              </h1>
+            </LegoBlock>
+
+            <div className="w-44 h-1 rounded-full bg-gradient-to-r from-transparent via-amber-400 to-transparent mb-5" />
+
+            <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
+              <p
+                style={{
+                  opacity: subtitleOpacity,
+                  fontSize: `var(--lego-font-size, ${subtitleFontSize}px)`,
+                  lineHeight: 1.5,
+                }}
+                className="text-slate-300 text-center w-full max-w-[88%] mx-auto"
+              >
+                {subtitle}
+              </p>
+            </LegoBlock>
+          </div>
+        </div>
+      </FlatStage>
+    );
+  }
 
   return (
     <FlatStage ambience="space" className="flex flex-col items-center justify-center p-16">
-
       {/* Glowing Orb */}
-      <div 
+      <div
         className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-25 pointer-events-none"
         style={{
           background: 'radial-gradient(circle, rgba(59,130,246,0.8) 0%, rgba(147,51,234,0.4) 50%, transparent 70%)',
@@ -95,19 +290,18 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
         style={{
           transform: `scale(${cardScale || 1.0})`,
           transformOrigin: 'center center',
-          transition: 'transform 0.2s ease',
         }}
         className={`flex flex-col items-center justify-center relative z-10 w-full ${cardWidthClass('narrow', cardWidth)} ${getHeroPanelClass()} rounded-3xl px-12 py-10`}
       >
         {/* Top Badge: Subject & Grade */}
         <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge">
-          <div 
+          <div
             style={{ transform: `scale(${badgeScale})` }}
             className={`flex items-center gap-3 px-5 py-2 rounded-full ${getThemeClass()} backdrop-blur-md mb-8`}
           >
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-sm font-semibold tracking-wider uppercase text-slate-300">
-              {formatSubjectByGrade(subject, gradeLevel)} • {gradeLevel}
+              {formattedSubject} • {gradeLevel}
             </span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-mono font-medium">
               {badgeText || 'STEMotion Studio'}
@@ -124,7 +318,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
               fontSize: `var(--lego-font-size, ${heroTitleFontSize}px)`,
               lineHeight: 1.15,
             }}
-            className="font-extrabold text-center tracking-tight w-full mb-6 transition-all"
+            className="font-extrabold text-center tracking-tight w-full mb-6"
           >
             <span className={`bg-clip-text text-transparent bg-gradient-to-r ${currentTheme.gradient}`}>
               {title}
@@ -140,13 +334,12 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = ({
               fontSize: `var(--lego-font-size, ${subtitleFontSize}px)`,
               lineHeight: 1.5,
             }}
-            className="text-slate-300 text-center w-full max-w-[92%] mx-auto font-light transition-all"
+            className="text-slate-300 text-center w-full max-w-[92%] mx-auto font-light"
           >
             {subtitle}
           </p>
         </LegoBlock>
       </div>
-
     </FlatStage>
   );
 };
