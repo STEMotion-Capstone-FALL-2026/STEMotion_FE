@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { SceneCaptionStyle } from '../../types/stem';
 import { captionAt, groupCaptionLines, isCaptionWords, type CaptionWord } from './cues';
 import { useVisualTheme } from '../flat/variation';
@@ -7,7 +7,7 @@ import { useVisualTheme } from '../flat/variation';
 /**
  * Captions for one scene, timed word by word from Whisper. The word being
  * spoken is highlighted. Supports per-scene caption styles (default, karaoke-pill,
- * cinema-bar, top-banner, hidden).
+ * cinema-bar, top-banner, hidden) with smooth 4-frame line entrance.
  */
 export const CaptionTrack: React.FC<{
   words?: CaptionWord[];
@@ -17,9 +17,16 @@ export const CaptionTrack: React.FC<{
   const { fps } = useVideoConfig();
   const lines = useMemo(() => (isCaptionWords(words) ? groupCaptionLines(words) : []), [words]);
   const notebook = useVisualTheme() === 'notebook';
-  const cue = captionAt(lines, frame / fps);
+  const currentSec = frame / Math.max(1, fps);
+  const cue = captionAt(lines, currentSec);
 
   if (styleMode === 'hidden' || !cue) return null;
+
+  const lineAgeFrames = Math.max(0, (currentSec - (cue.line.start - 0.15)) * Math.max(1, fps));
+  const lineEnter = interpolate(lineAgeFrames, [0, 4], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   const isTop = styleMode === 'top-banner';
   const isCinema = styleMode === 'cinema-bar';
@@ -39,6 +46,8 @@ export const CaptionTrack: React.FC<{
         textAlign: 'center',
         letterSpacing: 0.3,
         textShadow: '0 2px 12px rgba(0, 0, 0, 0.85)',
+        opacity: lineEnter,
+        transform: `translateY(${Math.round((1 - lineEnter) * 6)}px)`,
       }
     : isKaraoke
     ? {
@@ -54,6 +63,8 @@ export const CaptionTrack: React.FC<{
         lineHeight: 1.3,
         textAlign: 'center',
         boxShadow: '0 12px 36px rgba(6, 182, 212, 0.28)',
+        opacity: lineEnter,
+        transform: `translateY(${Math.round((1 - lineEnter) * 6)}px)`,
       }
     : {
         marginTop: isTop ? 36 : undefined,
@@ -61,15 +72,18 @@ export const CaptionTrack: React.FC<{
         maxWidth: '78%',
         padding: '14px 28px',
         borderRadius: 18,
-        background: notebook ? '#fffdf7' : 'rgba(15, 23, 42, 0.78)',
+        background: notebook ? '#fffdf7' : 'rgba(15, 23, 42, 0.82)',
         color: notebook ? '#1c1917' : '#F8FAFC',
-        border: notebook ? '3px solid #1c1917' : isTop ? '1px solid rgba(148, 163, 184, 0.3)' : undefined,
+        border: notebook ? '3px solid #1c1917' : isTop ? '1px solid rgba(148, 163, 184, 0.3)' : '1px solid rgba(255, 255, 255, 0.12)',
         fontSize: 44,
         fontWeight: 600,
         lineHeight: 1.3,
         textAlign: 'center',
         letterSpacing: 0.2,
-        boxShadow: notebook ? '6px 6px 0 #1c1917' : '0 10px 30px rgba(0, 0, 0, 0.25)',
+        textShadow: notebook ? undefined : '0 2px 8px rgba(0, 0, 0, 0.45)',
+        boxShadow: notebook ? '6px 6px 0 #1c1917' : '0 10px 30px rgba(0, 0, 0, 0.28)',
+        opacity: lineEnter,
+        transform: `translateY(${Math.round((1 - lineEnter) * 6)}px)`,
       };
 
   return (

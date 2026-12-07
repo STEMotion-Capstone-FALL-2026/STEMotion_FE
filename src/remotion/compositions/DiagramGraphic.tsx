@@ -224,24 +224,64 @@ export function DiagramGraphic({
       return <MultiCircuitSvg circuits={circuits} time={time} />;
     }
     const wire = 'M 90 146 V 65 H 300 V 125 M 300 175 V 235 H 90 V 158';
+    const rayPulse = 0.45 + 0.45 * Math.sin(time * 4);
     return (
       <svg viewBox="0 0 400 300" className="w-full h-full" role="img" aria-label="Mạch điện kín">
         <path d={wire} fill="none" stroke="#64748b" strokeWidth="5" />
         <path d={wire} fill="none" stroke="#67e8f9" strokeWidth="3"
           strokeDasharray="6 22" strokeDashoffset={-time * 32} />
-        <path d="M 64 146 H 116 M 76 158 H 104" stroke="#fbbf24" strokeWidth="5" />
+        {/* Battery */}
+        <path d="M 64 146 H 116 M 76 158 H 104" stroke="#fbbf24" strokeWidth="5" strokeLinecap="round" />
+        <text x="48" y="144" fill="#fde68a" fontSize="13" fontWeight="700">+</text>
+        <text x="49" y="166" fill="#94a3b8" fontSize="13" fontWeight="700">−</text>
+        {/* Current direction indicator */}
+        <path d="M 185 58 L 200 65 L 185 72" fill="none" stroke="#38bdf8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="195" y="48" fill="#7dd3fc" fontSize="12" fontWeight="700" textAnchor="middle">I</text>
+        {/* Bulb */}
         <circle cx="300" cy="150" r="25" fill="#713f12" stroke="#fbbf24" strokeWidth="4" />
         <path d="m 283 133 34 34 m -34 0 34 -34" stroke="#fde68a" strokeWidth="3" />
+        {/* Light rays */}
+        <path
+          d="M 332 150 H 348 M 323 127 L 335 115 M 323 173 L 335 185 M 268 150 H 252 M 277 127 L 265 115 M 277 173 L 265 185"
+          stroke="#fde047"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          opacity={rayPulse}
+        />
       </svg>
     );
   }
   if (type === 'atom') {
+    const orbits = [
+      { rot: -28, speed: 2.2, color: '#38bdf8', phase: 0 },
+      { rot: 32, speed: -1.8, color: '#34d399', phase: 2.1 },
+      { rot: 88, speed: 2.5, color: '#f472b6', phase: 4.2 },
+    ];
+    const pulse = 1 + 0.06 * Math.sin(time * 3.5);
     return (
       <svg viewBox="0 0 400 300" className="w-full h-full" role="img" aria-label="Minh họa nguyên tử">
         <g transform="translate(200 150)">
-          <ellipse rx="124" ry="72" fill="none" stroke="#64748b" strokeWidth="3" />
-          <circle r="20" fill="#a855f7" />
-          <circle cx={124 * Math.cos(time * 2)} cy={72 * Math.sin(time * 2)} r="8" fill="#38bdf8" />
+          <circle r="54" fill="rgba(168, 85, 247, 0.12)" />
+          {orbits.map((orb, idx) => {
+            const rad = time * orb.speed + orb.phase;
+            const ex = 132 * Math.cos(rad);
+            const ey = 54 * Math.sin(rad);
+            return (
+              <g key={idx} transform={`rotate(${orb.rot})`}>
+                <ellipse rx="132" ry="54" fill="none" stroke={orb.color} strokeOpacity="0.45" strokeWidth="2.5" />
+                <circle cx={ex} cy={ey} r="12" fill={orb.color} opacity="0.22" />
+                <circle cx={ex} cy={ey} r="6.5" fill={orb.color} stroke="#ffffff" strokeWidth="1.5" />
+              </g>
+            );
+          })}
+          {/* Multi-nucleon Nucleus */}
+          <g transform={`scale(${pulse})`}>
+            <circle cx="-7" cy="-6" r="10" fill="#f43f5e" />
+            <circle cx="8" cy="-5" r="10" fill="#a855f7" />
+            <circle cx="-5" cy="8" r="10" fill="#a855f7" />
+            <circle cx="7" cy="7" r="10" fill="#fb7185" />
+            <circle cx="0" cy="0" r="11" fill="#c084fc" stroke="#ffffff" strokeWidth="1.5" />
+          </g>
         </g>
       </svg>
     );
@@ -249,12 +289,47 @@ export function DiagramGraphic({
   if (type === 'cell') {
     return (
       <svg viewBox="0 0 400 300" className="w-full h-full" role="img" aria-label="Minh họa tế bào">
-        <ellipse cx="200" cy="150" rx="145" ry="94" fill="#134e4a" stroke="#5eead4" strokeWidth="5" />
-        <ellipse cx="185" cy="145" rx="43" ry="35" fill="#7e22ce" stroke="#c084fc" strokeWidth="3" />
-        <circle cx="179" cy="147" r="11" fill="#e9d5ff" />
-        {[0, 1, 2, 3, 4, 5].map(i => (
-          <circle key={i} cx={200 + Math.cos(i + time * 0.12) * 100}
-            cy={150 + Math.sin(i + time * 0.12) * 60} r="5" fill="#99f6e4" />
+        {/* Outer membrane + inner plasma rim */}
+        <ellipse cx="200" cy="150" rx="154" ry="102" fill="#0f3d39" stroke="#2dd4bf" strokeWidth="6" />
+        <ellipse cx="200" cy="150" rx="142" ry="90" fill="#134e4a" stroke="#5eead4" strokeWidth="2" strokeDasharray="6 4" opacity="0.7" />
+        {/* Endoplasmic Reticulum folds */}
+        <path
+          d="M 135 128 Q 112 148 134 172 M 122 120 Q 95 150 120 182"
+          fill="none"
+          stroke="#c084fc"
+          strokeWidth="4"
+          strokeLinecap="round"
+          opacity="0.75"
+        />
+        {/* Nucleus + Nucleolus */}
+        <ellipse cx="185" cy="148" rx="44" ry="36" fill="#6b21a8" stroke="#c084fc" strokeWidth="3" />
+        <circle cx="179" cy="147" r="13" fill="#e9d5ff" />
+        {/* Mitochondria with cristae */}
+        <g transform={`translate(${274 + Math.sin(time) * 4} ${116 + Math.cos(time) * 3}) rotate(-22)`}>
+          <ellipse rx="24" ry="11" fill="#9a3412" stroke="#fb923c" strokeWidth="2.5" />
+          <path d="M -16 0 Q -8 -6 0 0 Q 8 6 16 0" fill="none" stroke="#fed7aa" strokeWidth="2" />
+        </g>
+        <g transform={`translate(${126 + Math.cos(time * 0.9) * 3} ${204 + Math.sin(time * 0.9) * 3}) rotate(18)`}>
+          <ellipse rx="21" ry="10" fill="#9a3412" stroke="#fb923c" strokeWidth="2.5" />
+          <path d="M -14 0 Q -7 -5 0 0 Q 7 5 14 0" fill="none" stroke="#fed7aa" strokeWidth="2" />
+        </g>
+        {/* Golgi stack */}
+        <path
+          d="M 248 186 Q 268 176 286 188 M 252 196 Q 270 187 284 198"
+          fill="none"
+          stroke="#fbbf24"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        {/* Drifting Ribosomes / Vesicles */}
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <circle
+            key={i}
+            cx={200 + Math.cos(i + time * 0.3) * 105}
+            cy={150 + Math.sin(i + time * 0.3) * 60}
+            r="4.5"
+            fill="#99f6e4"
+          />
         ))}
       </svg>
     );
@@ -263,10 +338,17 @@ export function DiagramGraphic({
     <svg className="w-full h-full" viewBox="0 0 400 300" role="img" aria-label="Con lắc">
       {/* Ceiling */}
       <line x1="100" y1="30" x2="300" y2="30" stroke="#64748b" strokeWidth="4" strokeLinecap="round" />
-      
+      <path d="M 115 30 L 125 20 M 145 30 L 155 20 M 175 30 L 185 20 M 205 30 L 215 20 M 235 30 L 245 20 M 265 30 L 275 20" stroke="#475569" strokeWidth="2" />
+
+      {/* Motion trajectory arc */}
+      <path d="M 115 190 A 180 180 0 0 0 285 190" fill="none" stroke="#334155" strokeWidth="2" strokeDasharray="5 5" />
+
+      {/* Reference dashed vertical line */}
+      <line x1="200" y1="30" x2="200" y2="250" stroke="#475569" strokeWidth="1.5" strokeDasharray="6 4" />
+
       {/* Pivot */}
       <circle cx="200" cy="30" r="6" fill="#38bdf8" />
-      
+
       {/* Pendulum rod moving */}
       {(() => {
         const angle = Math.sin(frame / 15) * 28;
@@ -274,18 +356,35 @@ export function DiagramGraphic({
         const length = 180;
         const bobX = 200 + length * Math.sin(rad);
         const bobY = 30 + length * Math.cos(rad);
+        const arcR = 54;
+        const arcX = 200 + arcR * Math.sin(rad);
+        const arcY = 30 + arcR * Math.cos(rad);
+        const forceLen = -angle * 1.4;
+        const fx = bobX + forceLen * Math.cos(rad);
+        const fy = bobY - forceLen * Math.sin(rad);
         return (
           <g>
-            <line x1="200" y1="30" x2={bobX} y2={bobY} stroke="#94a3b8" strokeWidth="3" strokeDasharray="4 2" />
-            <circle cx={bobX} cy={bobY} r="22" fill="#a855f7" className="filter drop-shadow-[0_0_12px_rgba(168,85,247,0.8)]" />
-            <text x={bobX} y={bobY + 5} fill="#ffffff" fontSize="11" textAnchor="middle" fontWeight="bold">m</text>
-            <circle cx={bobX} cy={bobY} r="32" fill="none" stroke="#e879f9" strokeWidth="1.5" opacity="0.6" />
+            {/* Angle arc */}
+            <path
+              d={`M 200 ${30 + arcR} A ${arcR} ${arcR} 0 0 ${angle >= 0 ? 0 : 1} ${arcX} ${arcY}`}
+              fill="none"
+              stroke="#fbbf24"
+              strokeWidth="2"
+            />
+            <text x={200 + (angle >= 0 ? 16 : -22)} y="98" fill="#fde68a" fontSize="11" fontWeight="bold">
+              α={Math.round(Math.abs(angle))}°
+            </text>
+            <line x1="200" y1="30" x2={bobX} y2={bobY} stroke="#94a3b8" strokeWidth="3" />
+            {/* Restoring force tangent vector */}
+            {Math.abs(angle) > 4 && (
+              <line x1={bobX} y1={bobY} x2={fx} y2={fy} stroke="#38bdf8" strokeWidth="3" strokeLinecap="round" />
+            )}
+            <circle cx={bobX} cy={bobY} r="22" fill="#a855f7" stroke="#e9d5ff" strokeWidth="2" />
+            <text x={bobX} y={bobY + 5} fill="#ffffff" fontSize="12" textAnchor="middle" fontWeight="bold">m</text>
+            <circle cx={bobX} cy={bobY} r="32" fill="none" stroke="#e879f9" strokeWidth="1.5" opacity="0.55" />
           </g>
         );
       })()}
-    
-      {/* Reference dashed vertical line */}
-      <line x1="200" y1="30" x2="200" y2="250" stroke="#475569" strokeWidth="1.5" strokeDasharray="6 4" />
     </svg>
   );
 }

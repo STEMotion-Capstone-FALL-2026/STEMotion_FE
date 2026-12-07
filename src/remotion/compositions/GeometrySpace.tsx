@@ -129,6 +129,12 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
 
             {shapeType === 'cone_3d' ? (
               <svg width="280" height="260" viewBox="0 0 280 260" className="overflow-visible">
+                <defs>
+                  <pattern id="geo-grid-cone" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(56, 189, 248, 0.12)" strokeWidth="1" />
+                  </pattern>
+                </defs>
+                <rect x="0" y="0" width="280" height="260" rx="12" fill="url(#geo-grid-cone)" />
                 {/* Base ellipse */}
                 <g opacity={areaReveal(0)}>
                   <ellipse cx="140" cy="198" rx="82" ry="24" fill="rgba(59, 130, 246, 0.22)" stroke="#3b82f6" strokeWidth="2" strokeDasharray="5 4" />
@@ -168,6 +174,12 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
               </svg>
             ) : shapeType === 'circle_trig' ? (
               <svg width="280" height="260" viewBox="0 0 280 260" className="overflow-visible">
+                <defs>
+                  <pattern id="geo-grid-trig" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(56, 189, 248, 0.12)" strokeWidth="1" />
+                  </pattern>
+                </defs>
+                <rect x="0" y="0" width="280" height="260" rx="12" fill="url(#geo-grid-trig)" />
                 {/* Axes & circle */}
                 <g opacity={areaReveal(0)}>
                   <line x1="26" y1="135" x2="256" y2="135" stroke="#475569" strokeWidth="1.5" />
@@ -215,6 +227,12 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
               </svg>
             ) : (
               <svg width="280" height="260" viewBox="0 0 280 260" className="overflow-visible">
+                <defs>
+                  <pattern id="geo-grid-pyth" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(56, 189, 248, 0.12)" strokeWidth="1" />
+                  </pattern>
+                </defs>
+                <rect x="0" y="0" width="280" height="260" rx="12" fill="url(#geo-grid-pyth)" />
                 {/* Square on side A (left) */}
                 <g opacity={areaReveal(0)}>
                   <rect

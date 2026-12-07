@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Audio, Series } from 'remotion';
+import { AbsoluteFill, Audio, Series, interpolate } from 'remotion';
 import { STEMScript, SceneData } from '@/types/stem';
 import { TitleHeroReveal } from './TitleHeroReveal';
 import { MathFormulaStep } from './MathFormulaStep';
@@ -17,12 +17,14 @@ import { GeometrySpace } from './GeometrySpace';
 import { IllustratedExplainer } from './IllustratedExplainer';
 import { ComposedScene } from '../composed/ComposedScene';
 import { CinematicScene } from '../director/CinematicScene';
-import { SceneSeedContext, VideoSeedContext } from '../flat/variation';
+import { paletteFor } from '../flat/theme';
+import { SceneSeedContext, VideoSeedContext, extractVisualTheme } from '../flat/variation';
 import { LegoSceneProvider } from '../lego/LegoBlock';
 import { CaptionTrack } from '../captions/CaptionTrack';
 import { getSceneDirector } from '../flat/sceneDirector';
 import { StemLayer, StemStage } from '../stem/StemLayer';
 import { readStemOverlay } from '../stem/stemOverlay';
+import { LessonProgressBar } from './LessonProgressBar';
 
 const renderRawSceneComponent = (scene: SceneData) => {
   if (scene.visualPlan) return <CinematicScene plan={scene.visualPlan} />;
@@ -64,13 +66,32 @@ export const renderSceneComponent = (scene: SceneData) => {
   return <LegoSceneProvider scene={scene}>{content}</LegoSceneProvider>;
 };
 
-export const SafeAudio: React.FC<{ src?: string | null }> = ({ src }) => {
+export const SafeAudio: React.FC<{ src?: string | null; durationInFrames?: number }> = ({
+  src,
+  durationInFrames,
+}) => {
   const [failedSource, setFailedSource] = React.useState<string | null>(null);
   if (!src || src === failedSource) return null;
+
+  const volumeEnvelope =
+    typeof durationInFrames === 'number' && durationInFrames > 16
+      ? (f: number) => {
+          const fadeIn = interpolate(f, [0, 4], [0, 1], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          });
+          const fadeOut = interpolate(f, [durationInFrames - 6, durationInFrames], [1, 0], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          });
+          return Math.min(fadeIn, fadeOut);
+        }
+      : undefined;
 
   return (
     <Audio
       src={src}
+      {...(volumeEnvelope ? { volume: volumeEnvelope } : {})}
       onError={(e) => {
         console.warn('[FullSTEMVideo] Narration audio failed to load:', src, e);
         setFailedSource(src);
@@ -131,47 +152,58 @@ export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
     effectiveTheme && effectiveTheme !== 'default'
       ? `${baseSeed}::${effectiveTheme}`
       : rawWorkspaceId;
+  const themeId = React.useMemo(() => extractVisualTheme(videoSeed), [videoSeed]);
+  const bridgePalette = React.useMemo(() => paletteFor('space', 0, themeId), [themeId]);
+
   return (
     // The workspace seeds the tint, accent order and arrival style, so every clip of a
     // department shares one look (the proposal's "consistent STEM clips"); scenes still
     // vary their camera move and composition side (flat/variation.ts).
     <VideoSeedContext.Provider value={videoSeed}>
-    <Series>
-      {scenes.map((scene, index) => {
-        const narrationUrl = (scene as SceneData & { narrationAudioUrl?: string }).narrationAudioUrl;
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(155deg, ${bridgePalette.sky[0]} 0%, ${bridgePalette.sky[1]} 55%, ${bridgePalette.sky[2]} 100%)`,
+        }}
+      >
+        <Series>
+          {scenes.map((scene, index) => {
+            const narrationUrl = (scene as SceneData & { narrationAudioUrl?: string }).narrationAudioUrl;
+            const sceneDuration = scene.durationInFrames || 150;
+            const director = getSceneDirector(scene);
 
-        return (
-          <Series.Sequence
-            key={scene.id}
-            durationInFrames={scene.durationInFrames || 150}
-          >
-            <SceneErrorBoundary scene={scene}>
-              <StemStage
-                overlay={stem}
-                durationInFrames={scene.durationInFrames || 150}
-                isFirst={index === 0}
-                isLast={index === scenes.length - 1}
-              >
-                <SceneSeedContext.Provider value={scene.id}>{renderSceneComponent(scene)}</SceneSeedContext.Provider>
-              </StemStage>
-              {narrationUrl && <SafeAudio src={narrationUrl} />}
-              {/* STEM chip on every scene, STEM opening on the first, STEM summary on the last. */}
-              <StemLayer
-                overlay={stem}
-                sceneId={scene.id}
-                durationInFrames={scene.durationInFrames || 150}
-                isFirst={index === 0}
-                isLast={index === scenes.length - 1}
-                gradeLevel={script?.gradeLevel}
-                subject={script?.subject}
-              />
-              {/* Word-timed captions, present when the worker aligned this scene with Whisper. */}
-              <CaptionTrack words={scene.captionWords} styleMode={getSceneDirector(scene).captionStyle} />
-            </SceneErrorBoundary>
-          </Series.Sequence>
-        );
-      })}
-    </Series>
+            return (
+              <Series.Sequence key={scene.id} durationInFrames={sceneDuration}>
+                <SceneErrorBoundary scene={scene}>
+                  <StemStage
+                    overlay={stem}
+                    durationInFrames={sceneDuration}
+                    isFirst={index === 0}
+                    isLast={index === scenes.length - 1}
+                  >
+                    <SceneSeedContext.Provider value={scene.id}>
+                      {renderSceneComponent(scene)}
+                    </SceneSeedContext.Provider>
+                  </StemStage>
+                  {narrationUrl && <SafeAudio src={narrationUrl} durationInFrames={sceneDuration} />}
+                  {/* STEM chip on every scene, STEM opening on the first, STEM summary on the last. */}
+                  <StemLayer
+                    overlay={stem}
+                    sceneId={scene.id}
+                    durationInFrames={sceneDuration}
+                    isFirst={index === 0}
+                    isLast={index === scenes.length - 1}
+                    gradeLevel={script?.gradeLevel}
+                    subject={script?.subject}
+                  />
+                  {/* Word-timed captions, present when the worker aligned this scene with Whisper. */}
+                  <CaptionTrack words={scene.captionWords} styleMode={director.captionStyle} />
+                </SceneErrorBoundary>
+              </Series.Sequence>
+            );
+          })}
+        </Series>
+        <LessonProgressBar scenes={scenes} theme={themeId} />
+      </AbsoluteFill>
     </VideoSeedContext.Provider>
   );
 };

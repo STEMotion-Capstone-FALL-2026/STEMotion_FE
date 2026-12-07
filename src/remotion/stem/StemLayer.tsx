@@ -131,18 +131,18 @@ const StemChip: React.FC<{ parts: StemVideoPart[]; from: number; until: number }
   const calloutOut = interpolate(local, [130, 146], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const callout = parts.length ? Math.min(calloutIn, calloutOut) : 0;
   const lead = parts.find((p) => p.explanation) ?? parts[0];
-  // A vertical rail on the right edge: the templates keep their titles top left, captions bottom
-  // centre and content inside a 64 px margin, so the edge is the one place free on every scene.
+  // A slim vertical rail in the outer right margin (46px wide at right:10 -> x=1864..1910),
+  // staying strictly outside the 56px-64px inner template padding so it never touches scene cards.
   return (
     <div
       style={{
         position: 'absolute',
-        right: 20,
+        right: 10,
         top: '50%',
         display: 'flex',
         flexDirection: 'row-reverse',
         alignItems: 'center',
-        gap: 14,
+        gap: 12,
         opacity: enter * leave,
         transform: `translate(${(1 - enter) * 40}px, -50%)`,
       }}
@@ -150,17 +150,17 @@ const StemChip: React.FC<{ parts: StemVideoPart[]; from: number; until: number }
       <div
         style={{
           ...skin.panel,
-          borderRadius: 20,
-          padding: 8,
+          borderRadius: 15,
+          padding: 6,
           display: 'flex',
           flexDirection: 'column',
-          gap: 8,
+          gap: 6,
         }}
       >
         {STEM_ORDER.map((c, i) => {
           const isOn = active.has(c);
-          const pulse = isOn ? interpolate(local, [12 + i * 4, 20 + i * 4, 30 + i * 4], [1, 1.16, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 1;
-          return <Tile key={c} c={c} active={isOn} size={44} pop={pulse} glow={isOn ? callout : 0} />;
+          const pulse = isOn ? interpolate(local, [12 + i * 4, 20 + i * 4, 30 + i * 4], [1, 1.15, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 1;
+          return <Tile key={c} c={c} active={isOn} size={34} pop={pulse} glow={isOn ? callout : 0} />;
         })}
       </div>
       {callout > 0 && lead && (
