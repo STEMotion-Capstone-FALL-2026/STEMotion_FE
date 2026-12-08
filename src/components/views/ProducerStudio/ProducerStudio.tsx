@@ -1,5 +1,5 @@
 import { countNarrationWords } from '../../../utils/narration';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
@@ -22,6 +22,8 @@ import {
   Palette,
   Clock,
   Volume2,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
 import { renderService, RenderHistoryEntry, reviewService, type QaReport } from '../../../services';
@@ -262,6 +264,33 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   }, [script.id, script.videoStatus]);
 
   const selectedTheme = script.visualTheme ?? 'default';
+  const activeThemeOption = THEME_OPTIONS.find((t) => t.id === selectedTheme) ?? THEME_OPTIONS[0];
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const themeMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!themeMenuOpen) return;
+    if (isLocked) {
+      setThemeMenuOpen(false);
+      return;
+    }
+    const handleClickOutside = (e: MouseEvent) => {
+      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
+        setThemeMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setThemeMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [themeMenuOpen, isLocked]);
 
   const ttsPreview = useTtsPreview(script.id, script.scenes, showToast);
 
@@ -403,26 +432,70 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 [&>button]:whitespace-nowrap">
-          {/* Google Vids Theme Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
-            <Palette className="w-3.5 h-3.5 text-indigo-600" />
-            <span className="text-[11px] text-slate-500 font-medium">Phong cách</span>
-            <select
+          {/* Google Vids Theme Selector (scrollable popover) */}
+          <div ref={themeMenuRef} className="relative flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+            <Palette className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap">Phong cách</span>
+            <button
+              type="button"
               aria-label="Phong cách bản dựng"
+              aria-haspopup="listbox"
+              aria-expanded={themeMenuOpen}
               disabled={isLocked}
-              value={selectedTheme}
-              onChange={(e) => handleSelectTheme(e.target.value as VisualTheme)}
-              className={`bg-transparent text-xs font-semibold border-none outline-none pr-1 ${
-                isLocked ? 'cursor-not-allowed opacity-60 text-slate-500' : 'cursor-pointer text-slate-800'
+              onClick={() => {
+                if (isLocked) {
+                  showToast?.(lockReason, 'warn');
+                  return;
+                }
+                setThemeMenuOpen((prev) => !prev);
+              }}
+              className={`bg-transparent text-xs font-semibold border-none outline-none flex items-center gap-1.5 pr-0.5 whitespace-nowrap ${
+                isLocked ? 'cursor-not-allowed opacity-60 text-slate-500' : 'cursor-pointer text-slate-800 hover:text-indigo-700'
               }`}
               title={isLocked ? lockReason : 'Chọn bộ Theme màu & phong cách hình ảnh đồng nhất (Google Vids style)'}
             >
-              {THEME_OPTIONS.map((theme) => (
-                <option key={theme.id} value={theme.id}>
-                  {theme.icon} {theme.name}
-                </option>
-              ))}
-            </select>
+              <span>{activeThemeOption.icon} {activeThemeOption.name}</span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform ${themeMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {themeMenuOpen && !isLocked && (
+              <div
+                role="listbox"
+                aria-label="Danh sách phong cách bản dựng"
+                className="absolute left-0 top-full mt-1.5 z-50 w-64 max-h-52 overflow-y-auto overscroll-contain bg-white border border-slate-200 rounded-xl shadow-lg py-1"
+              >
+                {THEME_OPTIONS.map((theme) => {
+                  const isSelected = theme.id === selectedTheme;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      data-theme-id={theme.id}
+                      onClick={() => {
+                        handleSelectTheme(theme.id);
+                        setThemeMenuOpen(false);
+                      }}
+                      className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-indigo-50 text-indigo-700 font-bold'
+                          : 'text-slate-700 hover:bg-slate-50 font-medium'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className={`w-3 h-3 rounded-full shrink-0 bg-gradient-to-r ${theme.previewClass} border border-black/10`}
+                        />
+                        <span className="truncate">{theme.icon} {theme.name}</span>
+                      </span>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {!production && !isLocked && (

@@ -97,7 +97,8 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await openProject(page, projectTitle);
     await expect(page.getByText(/Bản dựng (chưa chỉnh|r\d+)/)).toBeVisible();
 
-    await page.getByTitle(/Chọn bộ Theme màu/).selectOption('cyber');
+    await page.getByTitle(/Chọn bộ Theme màu/).click();
+    await page.getByRole('option', { name: /Dark Cyber/ }).click();
     await expect(page.getByRole('button', { name: /Kết xuất bản dựng r1/ })).toBeVisible();
 
     await page.getByRole('button', { name: /Kết xuất bản dựng r1/ }).click();

@@ -40,7 +40,8 @@ test.describe.serial('WF-03 production and rendering', () => {
     // Wait for the composition: a theme picked before it loads is not saved.
     await expect(page.getByText(/Bản dựng (chưa chỉnh|r\d+)/)).toBeVisible();
 
-    await page.getByTitle(/Chọn bộ Theme màu/).selectOption('cyber');
+    await page.getByTitle(/Chọn bộ Theme màu/).click();
+    await page.getByRole('option', { name: /Dark Cyber/ }).click();
     await expect.poll(async () => (await composition(request, ws.tokens.PRODUCER, projectId)).visualTheme).toBe('cyber');
 
     // Two 10 s scenes of about ten words: the worker measures roughly 3 s each.
