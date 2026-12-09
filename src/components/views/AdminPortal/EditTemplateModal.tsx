@@ -1,6 +1,6 @@
 import React from 'react';
 import { Edit3, X } from 'lucide-react';
-import { SCENE_TYPE_OPTIONS } from './adminConstants';
+import { ADMIN_VISUAL_THEME_OPTIONS, SCENE_TYPE_OPTIONS } from './adminConstants';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import type { AdminPortalState } from './useAdminPortal';
 import { TemplateConfigEditor } from './TemplateConfigEditor';
@@ -21,7 +21,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div ref={editDialog} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div ref={editDialog} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2">
             <Edit3 className="w-4 h-4 text-indigo-600" />
@@ -69,12 +69,11 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
                 onChange={(e) => setEditingTemplate({ ...editingTemplate, defaultVisualTheme: e.target.value })}
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
               >
-                <option value="">(Không gán theme)</option>
-                <option value="default">Hiện đại (Indigo)</option>
-                <option value="cyber">Dark Cyber (Tin / Lý)</option>
-                <option value="emerald">Nature Lab (Sinh / Hóa)</option>
-                <option value="sunset">Sáng tạo (Sunset)</option>
-                <option value="academic">Học thuật (Toán)</option>
+                {ADMIN_VISUAL_THEME_OPTIONS.map((th) => (
+                  <option key={th.value || 'none'} value={th.value}>
+                    {th.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

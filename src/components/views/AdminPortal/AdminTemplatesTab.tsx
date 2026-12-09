@@ -12,7 +12,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { TablePagination } from './TablePagination';
-import { SUBJECT_LABELS, SCENE_TYPE_OPTIONS } from './adminConstants';
+import { ADMIN_VISUAL_THEME_OPTIONS, SUBJECT_LABELS, SCENE_TYPE_OPTIONS } from './adminConstants';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import type { AdminPortalState } from './useAdminPortal';
 import { EditTemplateModal } from './EditTemplateModal';
@@ -139,31 +139,65 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
               </div>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { label: '📐 Toán học (Công thức)', opt: SCENE_TYPE_OPTIONS[1], name: 'Công thức & Định lý Toán học' },
-                  { label: '⚛️ Vật Lý (Minh họa)', opt: SCENE_TYPE_OPTIONS[0], name: 'Mô phỏng Hiện tượng Vật Lý' },
-                  { label: '🧪 Hóa Học (Phản ứng)', opt: SCENE_TYPE_OPTIONS[2], name: 'Phản ứng & Phương trình Hóa học' },
-                  { label: '💻 Tin Học (Mã nguồn)', opt: SCENE_TYPE_OPTIONS[3], name: 'Minh họa Thuật toán Tin học' },
-                  { label: '🧬 Sinh Học (Quy trình)', opt: SCENE_TYPE_OPTIONS[4], name: 'Sơ đồ Sinh học & Cơ chế tế bào' },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => {
-                      setNewTemplate({
-                        ...newTemplate,
-                        name: preset.name,
-                        category: preset.opt.category,
-                        previewUrl: preset.opt.value,
-                        propsSchema: preset.opt.defaultSchema,
-                        defaultVisualTheme: preset.opt.theme,
-                        recommendedSubjects: preset.opt.recommended,
-                      });
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold shadow-2xs transition cursor-pointer"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
+                  {
+                    label: '🎨 Thiết kế Tự do (Canva Mode)',
+                    type: 'COMPOSED',
+                    name: 'Bố cục Lắp ghép Khối STEM Tự do',
+                  },
+                  {
+                    label: '📐 Toán học (Công thức & Đồ thị)',
+                    type: 'MATH_FORMULA',
+                    name: 'Công thức & Đồ thị Toán học Động',
+                  },
+                  {
+                    label: '⚛️ Vật Lý (Quang học / Mạch điện)',
+                    type: 'DIAGRAM_EXPLAINER',
+                    name: 'Mô phỏng Hiện tượng Vật Lý',
+                  },
+                  {
+                    label: '🧪 Hóa Học (Phản ứng & Nhiệt kế)',
+                    type: 'CHEMICAL_REACTION',
+                    name: 'Phản ứng & Phương trình Hóa học',
+                  },
+                  {
+                    label: '🎯 Trắc nghiệm Kahoot Tương tác',
+                    type: 'STEM_QUIZ',
+                    name: 'Thử thách Trắc nghiệm 4 Ô Màu',
+                  },
+                  {
+                    label: '🔄 Chu trình Kỹ thuật / Sinh học',
+                    type: 'PROCESS_TIMELINE',
+                    name: 'Chu trình Thiết kế Kỹ thuật STEM',
+                  },
+                  {
+                    label: '💻 Tin Học (Mã nguồn & Bộ nhớ)',
+                    type: 'ALGORITHM_WALKTHROUGH',
+                    name: 'Minh họa Thuật toán Tin học',
+                  },
+                ].map((preset) => {
+                  const opt =
+                    SCENE_TYPE_OPTIONS.find((o) => o.value === preset.type) || SCENE_TYPE_OPTIONS[0];
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setNewTemplate({
+                          ...newTemplate,
+                          name: preset.name,
+                          category: opt.category,
+                          previewUrl: opt.value,
+                          propsSchema: opt.defaultSchema,
+                          defaultVisualTheme: opt.theme,
+                          recommendedSubjects: opt.recommended,
+                        });
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold shadow-2xs transition cursor-pointer"
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -253,12 +287,11 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                 }
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
               >
-                <option value="">(Không gán theme)</option>
-                <option value="default">Hiện đại (Indigo)</option>
-                <option value="cyber">Dark Cyber (Tin / Lý)</option>
-                <option value="emerald">Nature Lab (Sinh / Hóa)</option>
-                <option value="sunset">Sáng tạo (Sunset)</option>
-                <option value="academic">Học thuật (Toán)</option>
+                {ADMIN_VISUAL_THEME_OPTIONS.map((th) => (
+                  <option key={th.value || 'none'} value={th.value}>
+                    {th.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="md:col-span-4">

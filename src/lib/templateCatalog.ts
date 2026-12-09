@@ -2,6 +2,7 @@ import type { SceneData, SceneType, STEMScript } from '../types/stem';
 import type { AdminTemplateDto } from '../services/adminService';
 import { createScene } from './createScene';
 import { STEM_TEMPLATES_CATALOG } from '../constants/templatesCatalog';
+import { LAYOUT_VARIANTS_BY_SCENE, SCENE_DIRECTOR_KEY } from '../remotion/flat/sceneDirector';
 
 /**
  * Remotion components implemented in FullSTEMVideo.tsx.
@@ -195,6 +196,18 @@ export function describeVariantDefaults(
   defaultProps: Record<string, unknown>
 ): string {
   const parts: string[] = [];
+
+  // Surface layoutVariant, cardTheme, and custom block count so distinct Admin variants stand out in catalog
+  const componentLayouts = defaultProps.componentLayouts as Record<string, Record<string, unknown>> | undefined;
+  const directorMeta = componentLayouts?.[SCENE_DIRECTOR_KEY] || {};
+  const variantId =
+    (typeof directorMeta.layoutVariant === 'string' && directorMeta.layoutVariant) ||
+    (typeof defaultProps.layoutVariant === 'string' ? defaultProps.layoutVariant : '');
+  if (variantId) {
+    const matchedVar = LAYOUT_VARIANTS_BY_SCENE[sceneType]?.find((v) => v.id === variantId);
+    if (matchedVar) parts.push(`Bố cục: ${matchedVar.label}`);
+  }
+
   if (sceneType === 'DATA_CHART') {
     if (defaultProps.chartType === 'line') parts.push('Biểu đồ đường (Line)');
     else if (defaultProps.chartType === 'bar') parts.push('Biểu đồ cột (Bar)');
@@ -207,16 +220,27 @@ export function describeVariantDefaults(
       pendulum: 'Con lắc đơn',
       atom: 'Mô hình nguyên tử',
       cell: 'Mô hình tế bào',
+      optics: 'Thấu kính & Tia Laser',
+      wave: 'Giao thoa Sóng',
     };
     if (typeof defaultProps.svgType === 'string' && svgMap[defaultProps.svgType]) {
       parts.push(`Mô hình: ${svgMap[defaultProps.svgType]}`);
     }
-    if (typeof defaultProps.diagramTitle === 'string') {
+    if (typeof defaultProps.diagramTitle === 'string' && defaultProps.diagramTitle) {
       parts.push(defaultProps.diagramTitle);
     }
   } else if (sceneType === 'GEOMETRY_SPACE') {
-    if (typeof defaultProps.shapeType === 'string') parts.push(`Hình: ${defaultProps.shapeType}`);
-    if (typeof defaultProps.theoremName === 'string') parts.push(defaultProps.theoremName);
+    const shapeMap: Record<string, string> = {
+      pythagoras_triangle: 'Tam giác Pytago',
+      cone_3d: 'Hình nón 3D',
+      circle_trig: 'Đường tròn lượng giác',
+    };
+    if (typeof defaultProps.shapeType === 'string') {
+      parts.push(`Hình: ${shapeMap[defaultProps.shapeType] || defaultProps.shapeType}`);
+    }
+    if (typeof defaultProps.theoremName === 'string' && defaultProps.theoremName) {
+      parts.push(defaultProps.theoremName);
+    }
   } else if (sceneType === 'ALGORITHM_WALKTHROUGH') {
     if (typeof defaultProps.language === 'string') parts.push(`Ngôn ngữ: ${defaultProps.language}`);
   } else if (sceneType === 'ILLUSTRATED_EXPLAINER') {
@@ -224,8 +248,16 @@ export function describeVariantDefaults(
     if (typeof defaultProps.ambience === 'string') parts.push(`Không gian: ${defaultProps.ambience}`);
   } else if (sceneType === 'COMPOSED') {
     if (typeof defaultProps.frame === 'string') parts.push(`Khung: ${defaultProps.frame}`);
+    if (Array.isArray(defaultProps.blocks) && defaultProps.blocks.length > 0) {
+      parts.push(`${defaultProps.blocks.length} khối lắp ghép`);
+    }
     if (typeof defaultProps.ambience === 'string') parts.push(`Nền: ${defaultProps.ambience}`);
   }
+
+  if (Array.isArray(defaultProps.extraBlocks) && defaultProps.extraBlocks.length > 0) {
+    parts.push(`+${defaultProps.extraBlocks.length} khối Lego bổ sung`);
+  }
+
   return parts.join(' · ');
 }
 
@@ -338,32 +370,57 @@ export function validateTemplateDraft(input: TemplateDraftValidationInput): {
   }
 
   if (sceneType === 'DIAGRAM_EXPLAINER' && dp.svgType !== undefined && dp.svgType !== '') {
-    if (!['pendulum', 'atom', 'circuit', 'cell'].includes(String(dp.svgType))) {
-      errors.push('Loại sơ đồ (svgType) chỉ hỗ trợ: circuit, pendulum, atom, cell.');
+    if (!['pendulum', 'atom', 'circuit', 'cell', 'optics', 'wave'].includes(String(dp.svgType))) {
+      errors.push('Loại sơ đồ (svgType) chỉ hỗ trợ: circuit, pendulum, atom, cell, optics, wave.');
     }
   }
 
   if (sceneType === 'GEOMETRY_SPACE' && dp.shapeType !== undefined && dp.shapeType !== '') {
-    if (!['pythagoras_triangle', 'coordinate_plane', 'prism_3d', 'circle_theorem'].includes(String(dp.shapeType))) {
+    if (
+      ![
+        'pythagoras_triangle',
+        'cone_3d',
+        'circle_trig',
+        'coordinate_plane',
+        'prism_3d',
+        'circle_theorem',
+      ].includes(String(dp.shapeType))
+    ) {
       errors.push('Loại hình học (shapeType) không hợp lệ.');
     }
   }
 
   if (sceneType === 'ILLUSTRATED_EXPLAINER') {
-    if (dp.ambience !== undefined && dp.ambience !== '' && !['space', 'lab', 'chalkboard'].includes(String(dp.ambience))) {
-      errors.push('Không gian nền (ambience) chỉ hỗ trợ: space, lab, chalkboard.');
+    if (
+      dp.ambience !== undefined &&
+      dp.ambience !== '' &&
+      !['space', 'cell', 'lab', 'ocean', 'lilac', 'sky', 'chalkboard'].includes(String(dp.ambience))
+    ) {
+      errors.push('Không gian nền (ambience) không hợp lệ.');
     }
-    if (dp.layout !== undefined && dp.layout !== '' && !['focus', 'orbit', 'flow'].includes(String(dp.layout))) {
-      errors.push('Bố cục (layout) chỉ hỗ trợ: focus, orbit, flow.');
+    if (
+      dp.layout !== undefined &&
+      dp.layout !== '' &&
+      !['focus', 'row', 'cluster', 'swarm', 'exchange', 'zoom', 'orbit', 'flow'].includes(String(dp.layout))
+    ) {
+      errors.push('Bố cục (layout) không hợp lệ.');
     }
   }
 
   if (sceneType === 'COMPOSED') {
-    if (dp.frame !== undefined && dp.frame !== '' && !['split', 'card', 'full'].includes(String(dp.frame))) {
-      errors.push('Khung bố cục (frame) chỉ hỗ trợ: split, card, full.');
+    if (
+      dp.frame !== undefined &&
+      dp.frame !== '' &&
+      !['center', 'split', 'thirds', 'grid', 'sidebar', 'card', 'full'].includes(String(dp.frame))
+    ) {
+      errors.push('Khung bố cục (frame) không hợp lệ.');
     }
-    if (dp.ambience !== undefined && dp.ambience !== '' && !['space', 'lab', 'chalkboard'].includes(String(dp.ambience))) {
-      errors.push('Không gian nền (ambience) chỉ hỗ trợ: space, lab, chalkboard.');
+    if (
+      dp.ambience !== undefined &&
+      dp.ambience !== '' &&
+      !['space', 'cell', 'lab', 'ocean', 'lilac', 'sky', 'chalkboard'].includes(String(dp.ambience))
+    ) {
+      errors.push('Không gian nền (ambience) không hợp lệ.');
     }
   }
 
