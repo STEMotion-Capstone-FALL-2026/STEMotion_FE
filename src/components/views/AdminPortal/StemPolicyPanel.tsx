@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiClient } from '../../../services/apiClient';
+import {
+  workspaceService,
+  WORKSPACE_STATUS_LABELS,
+  type WorkspaceSummary,
+} from '../../../services/workspaceService';
+import { StemWorkspaceSettings } from '../../stem/StemWorkspaceSettings';
 
 interface CatalogEntry {
   id: string;
@@ -60,6 +66,10 @@ export const StemPolicyPanel: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>('');
+  const [wsError, setWsError] = useState<string | null>(null);
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
 
   // Direct Outcome creation form state
   const [showAddOutcome, setShowAddOutcome] = useState(false);
@@ -102,6 +112,31 @@ export const StemPolicyPanel: React.FC = () => {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { void loadReferenceLists(); }, [loadReferenceLists]);
+  useEffect(() => {
+    let active = true;
+    const loadWorkspaces = async () => {
+      try {
+        const list = await workspaceService.getAllWorkspaces();
+        if (!active) return;
+        setWorkspaces(list);
+        setWsError(null);
+        setSelectedWorkspaceId((prev) => {
+          if (prev && list.some((w) => w.id === prev)) return prev;
+          const cached = workspaceService.getCachedWorkspaceId();
+          if (cached && list.some((w) => w.id === cached)) return cached;
+          return list[0]?.id ?? '';
+        });
+      } catch (err) {
+        if (!active) return;
+        setWorkspaces([]);
+        setWsError(err instanceof Error ? err.message : 'Không tải được danh sách nhóm làm việc.');
+      }
+    };
+    void loadWorkspaces();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const importPack = async () => {
     if (busy || !pack.trim()) return;
@@ -115,6 +150,7 @@ export const StemPolicyPanel: React.FC = () => {
         idempotencyKey: key,
       });
       setNotice(`Đã nhập gói: ${result.created} mục mới, ${result.skipped} mục đã có.`);
+      setCatalogRefreshKey((k) => k + 1);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không nhập được gói danh mục');
@@ -143,6 +179,7 @@ export const StemPolicyPanel: React.FC = () => {
         items,
       });
       setNotice(`Đã nhập từ file ${file.name}: ${result.created} mục mới, ${result.skipped} mục đã có.`);
+      setCatalogRefreshKey((k) => k + 1);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không đọc hoặc nhập được file JSON.');
@@ -229,8 +266,73 @@ export const StemPolicyPanel: React.FC = () => {
     }
   };
 
+  const selectedWorkspace = workspaces.find((w) => w.id === selectedWorkspaceId) ?? null;
+
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 text-xs" aria-label="Chính sách STEM">
+    <div className="space-y-4">
+      {/* Workspace-level STEM Policy Assignment & Mode Configuration */}
+      <section
+        className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3 text-xs"
+        aria-label="Cấu hình chính sách STEM theo nhóm"
+      >
+        <div>
+          <h3 className="font-extrabold text-sm text-slate-900">
+            Cấu hình chế độ &amp; chính sách STEM theo nhóm (Workspace)
+          </h3>
+          <p className="text-slate-600 mt-0.5">
+            Chọn một nhóm làm việc để bật chế độ kiểm định (OFF / ADVISORY / STRICT) và gán các bộ Chính sách STEM mà Writer trong nhóm đó được phép chọn.
+          </p>
+        </div>
+
+        {wsError && (
+          <p className="text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{wsError}</p>
+        )}
+
+        {workspaces.length > 0 ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-2 font-bold text-slate-700">
+                <span>Nhóm làm việc:</span>
+                <select
+                  aria-label="Chọn nhóm làm việc cấu hình STEM"
+                  value={selectedWorkspaceId}
+                  onChange={(e) => setSelectedWorkspaceId(e.target.value)}
+                  className="border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold text-slate-800 min-w-[240px]"
+                >
+                  {workspaces.map((ws) => (
+                    <option key={ws.id} value={ws.id}>
+                      {ws.name} ({ws.id.slice(0, 6)})
+                      {ws.status !== 'ACTIVE' ? ` — ${WORKSPACE_STATUS_LABELS[ws.status]}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selectedWorkspace && selectedWorkspace.status !== 'ACTIVE' && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-[11px]">
+                  {WORKSPACE_STATUS_LABELS[selectedWorkspace.status]} (chỉ đọc)
+                </span>
+              )}
+            </div>
+
+            {selectedWorkspaceId && (
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <StemWorkspaceSettings
+                  key={selectedWorkspaceId}
+                  workspaceId={selectedWorkspaceId}
+                  defaultOpen
+                  refreshKey={catalogRefreshKey}
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          !wsError && (
+            <p className="text-slate-500">Chưa có nhóm làm việc nào để cấu hình chính sách STEM.</p>
+          )
+        )}
+      </section>
+
+      <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 text-xs" aria-label="Chính sách STEM">
       <div>
         <h3 className="font-extrabold text-sm text-slate-900">Chính sách và danh mục STEM</h3>
         <p className="text-slate-600">
@@ -509,6 +611,7 @@ export const StemPolicyPanel: React.FC = () => {
           </tbody>
         </table>
       </div>
-    </section>
+      </section>
+    </div>
   );
 };
