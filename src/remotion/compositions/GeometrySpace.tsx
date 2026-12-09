@@ -107,7 +107,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
             </span>
             <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
           </div>
-          <span className="text-xs text-cyan-300/80 font-mono">Dynamic Geometry Canvas</span>
+          <span className="text-xs text-cyan-300/80">Mô hình hình học trực quan</span>
         </div>
       </LegoBlock>
 

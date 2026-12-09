@@ -60,7 +60,7 @@ it('keeps reviewer timestamps on the full timeline when navigating individual sc
   const props = { script, onFrameUpdate: report, onSeekHandled: handled };
   const player = render(<RemotionPlayerWrapper {...props} />);
   fireEvent.click(screen.getByRole('button', { name: /Từng Scene/ }));
-  fireEvent.click(screen.getByRole('button', { name: /2.*DATA CHART/ }));
+  fireEvent.click(screen.getByRole('button', { name: /2.*Biểu đồ Số liệu/ }));
   expect(screen.getByTestId('seed').dataset.scene).toBe('b');
   const events = playback.addEventListener.mock.calls.filter(([event]) => event === 'frameupdate');
   act(() => events[events.length - 1][1]());

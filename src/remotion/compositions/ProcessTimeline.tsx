@@ -103,7 +103,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = (props) => {
           </span>
           <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
         </div>
-        <span className="text-xs text-emerald-300/80 font-mono">Process Dynamic Flow</span>
+        <span className="text-xs text-emerald-300/80">Mô phỏng tiến trình theo bước</span>
       </div>
     </LegoBlock>
   );

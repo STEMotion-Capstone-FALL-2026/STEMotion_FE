@@ -1,6 +1,7 @@
 import type { SceneData, SceneType, STEMScript } from '../types/stem';
 import type { AdminTemplateDto } from '../services/adminService';
 import { createScene } from './createScene';
+import { formatTemplateDisplayName, getSceneTypeLabel } from './sceneTypeLabels';
 import { STEM_TEMPLATES_CATALOG } from '../constants/templatesCatalog';
 import { LAYOUT_VARIANTS_BY_SCENE, SCENE_DIRECTOR_KEY } from '../remotion/flat/sceneDirector';
 
@@ -180,9 +181,9 @@ export function resolveTemplateFromDto(dto: AdminTemplateDto): ResolvedTemplateI
       slots.description ||
       describeVariantDefaults(candidateType, defaultProps) ||
       componentMeta?.description ||
-      `Biến thể từ component ${candidateType}`,
+      `Biến thể từ mẫu ${getSceneTypeLabel(candidateType)}`,
     durationLabel,
-    badge: componentMeta?.badge || candidateType,
+    badge: getSceneTypeLabel(candidateType),
     bgBadge: componentMeta?.bgBadge || 'bg-indigo-50 text-indigo-700 border-indigo-200',
     schemaFields: schema.fields,
     defaultProps,
@@ -289,7 +290,7 @@ export function buildSceneFromTemplate(
     title:
       typeof clonedDefaults.title === 'string' && clonedDefaults.title.trim()
         ? clonedDefaults.title.trim()
-        : template.name || base.title,
+        : formatTemplateDisplayName(template.name, template.sceneType) || base.title,
   };
 
   if (template.defaultVisualTheme) {

@@ -92,12 +92,12 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
     <LegoBlock id="header" label="Thanh Tiêu đề (Header)" kind="title" className="relative z-10">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1 rounded bg-blue-600/20 text-blue-400 font-mono text-xs font-bold uppercase tracking-wider border border-blue-500/30">
-            MATH FORMULA STEP
+          <span className="px-3 py-1 rounded bg-blue-600/20 text-blue-400 text-xs font-bold uppercase tracking-wider border border-blue-500/30">
+            CÔNG THỨC TOÁN
           </span>
           <h2 className="text-3xl font-bold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
         </div>
-        <span className="text-sm text-slate-400 font-mono">KaTeX Realtime Engine</span>
+        <span className="text-sm text-slate-400">Trình diễn công thức từng bước</span>
       </div>
     </LegoBlock>
   );
@@ -306,8 +306,8 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
       >
         <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className="flex-1 min-w-0">
           <div className={`w-full h-full ${getThemeClass()} rounded-2xl p-7 flex flex-col items-center justify-center`}>
-            <div className="text-xs uppercase font-mono text-blue-400 font-semibold mb-3 tracking-widest">
-              Công thức cốt lõi (Main Equation)
+            <div className="text-xs uppercase text-blue-400 font-semibold mb-3 tracking-widest">
+              Công thức cốt lõi
             </div>
             <div
               style={{ fontSize: `var(--lego-font-size, ${formulaFontSize}px)` }}

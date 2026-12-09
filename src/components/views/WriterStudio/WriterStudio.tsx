@@ -28,6 +28,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
+import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import { AppView, projectService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
 import { renderLatexToString } from '../../../utils/latex';
@@ -487,7 +488,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                     </fieldset>
                   </div>
                   <p className="text-xs font-bold text-slate-800 line-clamp-1">{sc.title}</p>
-                  <span className="text-[10px] font-mono text-brand-600 block">{sc.type}</span>
+                  <span className="text-[10px] font-semibold text-brand-600 block truncate" title={sc.type}>
+                    {getSceneTypeLabel(sc.type)}
+                  </span>
                 </div>
               );
             })}
@@ -611,8 +614,11 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   Tiêu Đề Phân Cảnh (Scene Title):
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-brand-600 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                    {selectedScene.type}
+                  <span
+                    className="text-[10px] text-brand-600 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200"
+                    title={selectedScene.type}
+                  >
+                    {getSceneTypeLabel(selectedScene.type)}
                   </span>
                   {selectedScene.type !== 'COMPOSED' && (
                     <button

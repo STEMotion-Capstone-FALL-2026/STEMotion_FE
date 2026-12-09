@@ -7,6 +7,7 @@ import { FullSTEMVideo, SceneErrorBoundary, renderSceneComponent, SafeAudio } fr
 import { SceneSeedContext, VideoSeedContext } from '../remotion/flat/variation';
 import { Play, Pause, RotateCcw, Sparkles, Maximize, Minimize, Volume2, VolumeX, AlertTriangle } from 'lucide-react';
 import { CanvaInteractiveOverlay } from './CanvaInteractiveOverlay';
+import { getSceneTypeLabel } from '../lib/sceneTypeLabels';
 
 const SingleSceneRenderer: React.FC<{ scene: SceneData; workspaceId?: string }> = ({ scene, workspaceId }) => {
   const narrationUrl = (scene as any).narrationAudioUrl;
@@ -633,15 +634,16 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
                   setIsPlaying(false);
                 }
               }}
-              className={`px-2.5 py-1 rounded-md font-mono whitespace-nowrap transition-all flex items-center gap-1.5 ${
+              title={`${idx + 1}. ${sc.title || getSceneTypeLabel(sc.type)} (${sc.type})`}
+              className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-all flex items-center gap-1.5 ${
                 isActive
                   ? 'bg-blue-600/30 text-blue-300 border border-blue-500/50 font-bold'
                   : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
               }`}
             >
               <span>{idx + 1}.</span>
-              <span>{sc.type.replace('_', ' ')}</span>
-              <span className="text-[10px] opacity-60">({Math.round((sc.durationInFrames || 150) / fps)}s)</span>
+              <span>{getSceneTypeLabel(sc.type)}</span>
+              <span className="text-[10px] font-mono opacity-60">({Math.round((sc.durationInFrames || 150) / fps)}s)</span>
             </button>
           );
         })}

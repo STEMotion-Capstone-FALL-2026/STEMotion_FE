@@ -6,12 +6,14 @@ import { adminService, type AdminTemplateDto } from '../../services/adminService
 import { compositionService } from '../../services/compositionService';
 import { apiClient } from '../../services/apiClient';
 import {
+  SUPPORTED_SCENE_TYPES,
   buildSceneFromTemplate,
   buildTemplateSlotsJson,
   resolveTemplateFromDto,
   validateTemplateDraft,
   type ResolvedTemplateItem,
 } from '../../lib/templateCatalog';
+import { formatTemplateDisplayName, getSceneTypeLabel } from '../../lib/sceneTypeLabels';
 import { renderSceneComponent } from '../../remotion/compositions/FullSTEMVideo';
 import type { DataChartProps, STEMScript } from '../../types/stem';
 
@@ -65,9 +67,10 @@ describe('Admin-controlled Template Catalog & Variant Isolation', () => {
     expect(await screen.findByText('Biểu đồ Đường U-I')).toBeTruthy();
     expect(screen.queryByText('Biểu đồ Cột thực nghiệm')).toBeNull();
     // Must NOT inject hardcoded fallback templates (only 1 active card from BE)
-    expect(screen.getAllByRole('button', { name: /\+ Chèn Vào Video/i })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Chèn Vào Video/i })).toHaveLength(1);
+    expect(screen.getByText('Biểu đồ Số liệu')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /\+ Chèn Vào Video/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Chèn Vào Video/i }));
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'tpl-chart-line',
@@ -95,7 +98,7 @@ describe('Admin-controlled Template Catalog & Variant Isolation', () => {
     expect(await screen.findByText('Biểu đồ Cột thực nghiệm')).toBeTruthy();
     expect(screen.getByText('Biểu đồ Đường U-I')).toBeTruthy();
 
-    const buttons = screen.getAllByRole('button', { name: /\+ Chèn Vào Video/i });
+    const buttons = screen.getAllByRole('button', { name: /Chèn Vào Video/i });
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[0]);
     fireEvent.click(buttons[1]);
@@ -177,7 +180,7 @@ describe('Admin-controlled Template Catalog & Variant Isolation', () => {
     render(<TemplateCatalogModal isOpen={true} onClose={vi.fn()} onSelectTemplate={vi.fn()} />);
 
     expect(await screen.findByText('Chưa có mẫu phân cảnh nào đang được bật')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /\+ Chèn Vào Video/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Chèn Vào Video/i })).toBeNull();
   });
 
   it('shows error state with retry button when Backend fails, and recovers on retry', async () => {
@@ -189,7 +192,7 @@ describe('Admin-controlled Template Catalog & Variant Isolation', () => {
     render(<TemplateCatalogModal isOpen={true} onClose={vi.fn()} onSelectTemplate={vi.fn()} />);
 
     expect((await screen.findByRole('alert')).textContent).toContain('503 Backend tạm ngưng');
-    expect(screen.queryByRole('button', { name: /\+ Chèn Vào Video/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Chèn Vào Video/i })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByText('Biểu đồ Đường U-I')).toBeTruthy();
@@ -214,5 +217,55 @@ describe('Admin-controlled Template Catalog & Variant Isolation', () => {
     });
     expect(good.valid).toBe(true);
     expect(good.errors).toEqual([]);
+  });
+
+  it('displays natural Vietnamese badges and strips raw enum prefixes from template names', async () => {
+    for (const type of SUPPORTED_SCENE_TYPES) {
+      const label = getSceneTypeLabel(type);
+      expect(label.length).toBeGreaterThan(0);
+      expect(label).not.toBe(type);
+      expect(label).not.toContain('_');
+    }
+
+    expect(formatTemplateDisplayName('MATH_FORMULA — Biến Đổi Công Thức KaTeX Từng Bước', 'MATH_FORMULA')).toBe(
+      'Biến Đổi Công Thức KaTeX Từng Bước'
+    );
+    expect(formatTemplateDisplayName('OUTRO — Tổng Kết Trọng Tâm & Gợi Ý Mở Rộng', 'OUTRO')).toBe(
+      'Tổng Kết Trọng Tâm & Gợi Ý Mở Rộng'
+    );
+    expect(formatTemplateDisplayName('Hiện tượng Tán sắc Ánh sáng', 'ILLUSTRATED_EXPLAINER')).toBe(
+      'Hiện tượng Tán sắc Ánh sáng'
+    );
+    expect(formatTemplateDisplayName('STEM — Khám phá ánh sáng', 'ILLUSTRATED_EXPLAINER')).toBe(
+      'STEM — Khám phá ánh sáng'
+    );
+
+    vi.spyOn(adminService, 'getAdminTemplates').mockResolvedValue([
+      {
+        id: 'tpl-math',
+        name: 'MATH_FORMULA — Biến Đổi Công Thức KaTeX Từng Bước',
+        category: 'Math',
+        previewUrl: 'MATH_FORMULA',
+        propsSchema: '{"sceneType":"MATH_FORMULA"}',
+        isActive: true,
+      },
+      {
+        id: 'tpl-quiz',
+        name: 'STEM_QUIZ — Câu Hỏi Thử Thách Tư Duy (GDPT 2018)',
+        category: 'Physics',
+        previewUrl: 'STEM_QUIZ',
+        propsSchema: '{"sceneType":"STEM_QUIZ"}',
+        isActive: true,
+      },
+    ]);
+
+    render(<TemplateCatalogModal isOpen={true} onClose={vi.fn()} onSelectTemplate={vi.fn()} />);
+
+    expect(await screen.findByText('Công thức Toán')).toBeTruthy();
+    expect(screen.getByText('Trắc nghiệm STEM')).toBeTruthy();
+    expect(screen.getByText('Biến Đổi Công Thức KaTeX Từng Bước')).toBeTruthy();
+    expect(screen.getByText('Câu Hỏi Thử Thách Tư Duy (GDPT 2018)')).toBeTruthy();
+    expect(screen.queryByText('MATH_FORMULA')).toBeNull();
+    expect(screen.queryByText('STEM_QUIZ')).toBeNull();
   });
 });

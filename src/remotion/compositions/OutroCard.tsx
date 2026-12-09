@@ -57,8 +57,8 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
     <LegoBlock id="header" label="Tiêu đề Tổng kết" kind="title" className="relative z-10">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1 rounded bg-indigo-600/20 text-indigo-400 font-mono text-xs font-bold uppercase tracking-wider border border-indigo-500/30">
-            SUMMARY & NEXT STEPS
+          <span className="px-3 py-1 rounded bg-indigo-600/20 text-indigo-400 text-xs font-bold uppercase tracking-wider border border-indigo-500/30">
+            TỔNG KẾT BÀI HỌC
           </span>
           <h2 className="text-2xl font-bold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
         </div>
@@ -81,7 +81,7 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
               <div className="flex items-center justify-between mb-5">
                 <h3 className="font-extrabold text-indigo-300 flex items-center gap-2.5" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.72)}px)` }}>
                   <span className="w-3 h-3 rounded-full bg-emerald-400" />
-                  Checklist Ghi Nhớ Trọng Tâm
+                  Điểm Ghi Nhớ Trọng Tâm
                 </h3>
                 <span className="text-xs font-mono text-slate-400">
                   Giảng viên: <b className="text-slate-200">{instructorName || 'STEMotion Academy'}</b>

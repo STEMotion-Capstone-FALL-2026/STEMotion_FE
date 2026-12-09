@@ -124,7 +124,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
           </span>
           <h2 className="text-3xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseFontSize * 0.95)}px)` }}>{title}</h2>
         </div>
-        <span className="text-xs text-indigo-300/80 font-mono">Versus Analytical Engine</span>
+        <span className="text-xs text-indigo-300/80">Phân tích đối chiếu 2 chiều</span>
       </div>
     </LegoBlock>
   );

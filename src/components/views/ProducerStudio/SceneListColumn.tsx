@@ -12,6 +12,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { SceneData } from '../../../types/stem';
+import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 
 interface SceneListColumnProps {
   scenes: SceneData[];
@@ -305,8 +306,8 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
 
               {/* Loại template và chỉ dẫn */}
               <div className="flex items-center justify-between gap-2 mt-1.5 pt-1 border-t border-slate-100/80 min-w-0">
-                <span className="text-[10px] font-mono text-indigo-600 font-bold truncate min-w-0" title={sc.type}>
-                  {sc.type}
+                <span className="text-[10px] text-indigo-600 font-bold truncate min-w-0" title={sc.type}>
+                  {getSceneTypeLabel(sc.type)}
                 </span>
                 {isActive && (
                   <span className="text-[9px] text-indigo-600 bg-indigo-100/80 px-1.5 py-0.5 rounded font-semibold shrink-0 whitespace-nowrap">

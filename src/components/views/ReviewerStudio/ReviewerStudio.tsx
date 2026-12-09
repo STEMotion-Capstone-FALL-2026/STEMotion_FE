@@ -1,5 +1,6 @@
 import { CommentCard } from './CommentCard';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import React from 'react';
 import {
   Columns2,
@@ -558,8 +559,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       </div>
                     </div>
                     <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{sc.title}</h4>
-                    <span className="text-[10px] font-mono text-amber-700 block mt-0.5">
-                      {sc.type}
+                    <span className="text-[10px] font-semibold text-amber-700 block mt-0.5 truncate" title={sc.type}>
+                      {getSceneTypeLabel(sc.type)}
                     </span>
                   </div>
                 );
@@ -572,8 +573,11 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-xs p-6 flex flex-col space-y-5">
               <div className="border-b pb-3 flex justify-between items-center">
                 <div>
-                  <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                    {selectedScene.type}
+                  <span
+                    className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
+                    title={selectedScene.type}
+                  >
+                    {getSceneTypeLabel(selectedScene.type)}
                   </span>
                   <h2 className="text-base font-bold text-slate-900 mt-1">
                     {selectedScene.title}

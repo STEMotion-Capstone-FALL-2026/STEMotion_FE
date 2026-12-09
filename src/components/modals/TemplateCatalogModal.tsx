@@ -2,6 +2,7 @@ import { useDialog } from '../../hooks/useDialog';
 import React, { useState } from 'react';
 import { Library, X, Plus, Loader2, AlertTriangle, RefreshCw, Inbox } from 'lucide-react';
 import { useActiveTemplates } from '../../hooks/useActiveTemplates';
+import { formatTemplateDisplayName, getSceneTypeLabel } from '../../lib/sceneTypeLabels';
 import type { ResolvedTemplateItem } from '../../lib/templateCatalog';
 
 interface TemplateCatalogModalProps {
@@ -148,13 +149,16 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1.5 mb-2">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border truncate ${tpl.bgBadge}`}>
-                        {tpl.sceneType}
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold border truncate ${tpl.bgBadge}`}
+                        title={tpl.sceneType}
+                      >
+                        {getSceneTypeLabel(tpl.sceneType)}
                       </span>
                       <span className="text-[10px] text-slate-400 font-mono shrink-0">{tpl.durationLabel}</span>
                     </div>
                     <h4 className="font-bold text-slate-900 text-xs group-hover:text-brand-600 transition-colors">
-                      {tpl.name}
+                      {formatTemplateDisplayName(tpl.name, tpl.sceneType)}
                     </h4>
                     <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">{tpl.description}</p>
                   </div>
@@ -172,7 +176,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
                       className="px-3 py-1 bg-brand-50 group-hover:bg-brand-600 group-hover:text-white text-brand-700 font-bold rounded-lg transition-all text-xs flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>+ Chèn Vào Video</span>
+                      <span>Chèn Vào Video</span>
                     </button>
                   </div>
                 </div>

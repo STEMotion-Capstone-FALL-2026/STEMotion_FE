@@ -22,6 +22,7 @@ import {
   parseTemplateSlots,
   resolveTemplateFromDto,
 } from '../../../lib/templateCatalog';
+import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import { renderSceneComponent, SceneErrorBoundary } from '../../../remotion/compositions/FullSTEMVideo';
 import {
   AMBIENCE_OPTIONS,
@@ -469,7 +470,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             <div className="flex items-center gap-2">
               <Eye className="w-3.5 h-3.5 text-cyan-400" />
               <span className="font-bold">
-                Visual Canvas Preview ({previewScene.type} · Theme: {activeThemeLabel})
+                Visual Canvas Preview ({getSceneTypeLabel(previewScene.type)} · Theme: {activeThemeLabel})
               </span>
               <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-cyan-300">
                 1920×1080 · {Math.round(previewDuration / 30)}s

@@ -275,8 +275,8 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
       <LegoBlock id="header" label="Tiêu đề Thuật toán" kind="title" className="relative z-10">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-3">
-            <span className="px-3 py-1 rounded bg-amber-600/20 text-amber-400 font-mono text-xs font-bold uppercase tracking-wider border border-amber-500/30">
-              ALGORITHM WALKTHROUGH
+            <span className="px-3 py-1 rounded bg-amber-600/20 text-amber-400 text-xs font-bold uppercase tracking-wider border border-amber-500/30">
+              MÔ PHỎNG THUẬT TOÁN
             </span>
             <h2
               className="text-2xl font-bold text-slate-100"
@@ -285,8 +285,8 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
               {title}
             </h2>
           </div>
-          <span className="text-sm text-slate-400 font-mono uppercase">
-            {language || 'python'} Trace Mode
+          <span className="text-sm text-slate-400 font-semibold">
+            {(language || 'Python').toUpperCase()} • Chạy từng bước
           </span>
         </div>
       </LegoBlock>
@@ -331,7 +331,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
               </span>
               <span className="text-amber-400 font-bold flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                Line {activeStep?.lineHighlight || 1} executing
+                Đang chạy dòng {activeStep?.lineHighlight || 1}
               </span>
             </div>
             <div
@@ -383,7 +383,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
                   </span>
                 </div>
                 <span className="text-xs text-slate-400 font-mono">
-                  Step {Math.max(1, currentStepIndex + 1)} / {safeSteps.length}
+                  Bước {Math.max(1, currentStepIndex + 1)} / {safeSteps.length}
                 </span>
               </div>
 
@@ -395,7 +395,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
                     <div className="w-full flex items-center justify-between mb-3 px-1 text-[11px] font-mono text-slate-400 border-b border-slate-800/70 pb-2">
                       <span className="flex items-center gap-1.5 text-amber-300 font-bold">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                        MẢNG SỐ TRỰC QUAN (ARRAY BUBBLES)
+                        MẢNG SỐ TRỰC QUAN
                       </span>
                       <span className="text-xs font-semibold">
                         {operation.type === 'swap' ? (
@@ -487,7 +487,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
                             {/* Tag trạng thái nổi phía trên quả bóng */}
                             {isSwap && (
                               <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-extrabold uppercase tracking-wider text-rose-300 bg-rose-950/90 border border-rose-500/80 px-1.5 py-0.5 rounded-full shadow-lg">
-                                SWAP ⇄
+                                HOÁN ĐỔI ⇄
                               </span>
                             )}
                             {isComparing && (
@@ -540,8 +540,8 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
                   style={{ fontSize: `var(--lego-font-size, ${Math.max(12, Math.round(baseSize * 0.46))}px)` }}
                 >
                   <div className="text-slate-500 mb-1 flex items-center justify-between">
-                    <span>// Variables Snapshot:</span>
-                    <span className="text-[10px] text-slate-600 font-mono">Heap Memory</span>
+                    <span>// Trạng thái biến:</span>
+                    <span className="text-[10px] text-slate-500">Bộ nhớ</span>
                   </div>
                   <div className="text-emerald-300 font-bold tracking-wide">
                     {activeStep?.variableState || '{ i: 0, arr: [2, 5, 8] }'}
@@ -576,9 +576,9 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
             </div>
 
             {/* Footer chân bảng */}
-            <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500 font-mono">
-              <span>Đồng bộ thời gian thực với lời bình narration</span>
-              <span className="text-amber-400/80 font-bold">Line {activeStep?.lineHighlight || 1}</span>
+            <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
+              <span>Đồng bộ thời gian thực với lời thuyết minh</span>
+              <span className="text-amber-400/80 font-mono font-bold">Dòng {activeStep?.lineHighlight || 1}</span>
             </div>
           </div>
         </LegoBlock>

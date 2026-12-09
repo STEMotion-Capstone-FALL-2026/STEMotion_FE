@@ -14,6 +14,7 @@ import {
 import { TablePagination } from './TablePagination';
 import { ADMIN_VISUAL_THEME_OPTIONS, SUBJECT_LABELS, SCENE_TYPE_OPTIONS } from './adminConstants';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import { formatTemplateDisplayName, getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import type { AdminPortalState } from './useAdminPortal';
 import { EditTemplateModal } from './EditTemplateModal';
 import { TemplateConfigEditor } from './TemplateConfigEditor';
@@ -462,7 +463,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                         return (
                           <tr key={tpl.id} className="hover:bg-slate-50/80">
                             <td className="py-3.5 pr-4 font-bold text-slate-900">
-                              <div>{tpl.name}</div>
+                              <div title={tpl.name}>{formatTemplateDisplayName(tpl.name, tpl.previewUrl)}</div>
                               <div className="flex flex-wrap gap-1 mt-1 font-normal">
                                 {tpl.defaultVisualTheme && (
                                   <span className="px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 text-[10px] font-mono border border-purple-200">
@@ -483,8 +484,11 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                                 {subjMeta.label} • {subjMeta.pillar}
                               </span>
                             </td>
-                            <td className="py-3.5 px-3 font-mono text-[11px] text-indigo-700 font-bold">
-                              {tpl.previewUrl || 'ILLUSTRATED_EXPLAINER'}
+                            <td className="py-3.5 px-3 text-[11px] text-indigo-700 font-bold">
+                              <div>{getSceneTypeLabel(tpl.previewUrl || 'ILLUSTRATED_EXPLAINER')}</div>
+                              <div className="text-[10px] font-mono text-slate-400 font-normal">
+                                {tpl.previewUrl || 'ILLUSTRATED_EXPLAINER'}
+                              </div>
                             </td>
                             <td className="py-3.5 px-3 font-mono text-[10px] text-slate-500 max-w-xs truncate">
                               {tpl.propsSchema || '{}'}

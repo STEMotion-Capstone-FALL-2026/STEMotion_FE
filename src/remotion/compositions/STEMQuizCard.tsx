@@ -119,8 +119,8 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
     <LegoBlock id="header" label="Tiêu đề Câu hỏi" kind="title" className="relative z-10">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1 rounded bg-rose-600/20 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider border border-rose-500/30">
-            CHECKPOINT QUIZ
+          <span className="px-3 py-1 rounded bg-rose-600/20 text-rose-400 text-xs font-bold uppercase tracking-wider border border-rose-500/30">
+            TRẮC NGHIỆM STEM
           </span>
           <h2 className="text-2xl font-bold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
         </div>

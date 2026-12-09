@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Loader2, Lock, Volume2 } from 'lucide-react';
 import { SceneData } from '../../../types/stem';
+import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import { IllustratedExplainerInspector } from './IllustratedExplainerInspector';
 import { LegoInspectorSection } from './LegoInspectorSection';
 import { SceneAppearanceControls } from './SceneAppearanceControls';
@@ -113,10 +114,10 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
           Props Inspector
         </span>
         <span
-          className="px-2 py-0.5 rounded bg-blue-100 text-brand-700 font-mono text-[10px] font-bold truncate min-w-0"
+          className="px-2 py-0.5 rounded bg-blue-100 text-brand-700 text-[10px] font-bold truncate min-w-0"
           title={selectedScene.type}
         >
-          {selectedScene.type}
+          {getSceneTypeLabel(selectedScene.type)}
         </span>
       </div>
 

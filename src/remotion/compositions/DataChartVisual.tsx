@@ -70,12 +70,12 @@ export const DataChartVisual: React.FC<DataChartProps> = (props) => {
     <LegoBlock id="header" label="Tiêu đề Biểu đồ" kind="title" className="relative z-10">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1 rounded bg-emerald-600/20 text-emerald-400 font-mono text-xs font-bold uppercase tracking-wider border border-emerald-500/30">
-            DATA CHART VISUAL
+          <span className="px-3 py-1 rounded bg-emerald-600/20 text-emerald-400 text-xs font-bold uppercase tracking-wider border border-emerald-500/30">
+            BIỂU ĐỒ SỐ LIỆU
           </span>
           <h2 className="text-2xl font-bold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
         </div>
-        <span className="text-sm text-slate-400 font-mono">Dynamic Bar & Trend Simulation</span>
+        <span className="text-sm text-slate-400">Trực quan hóa số liệu thực nghiệm</span>
       </div>
     </LegoBlock>
   );
@@ -196,9 +196,9 @@ export const DataChartVisual: React.FC<DataChartProps> = (props) => {
         >
           <LegoBlock id="chart-canvas" label="Khung Biểu đồ Chính" kind="chart" className="col-span-8">
             <div className={`w-full h-full ${getThemeClass()} rounded-2xl p-7 flex flex-col justify-between`}>
-              <div className="flex justify-between items-center mb-4 text-xs text-slate-400 font-mono">
-                <span>Y-Axis: {yAxisLabel}</span>
-                <span>X-Axis: {xAxisLabel}</span>
+              <div className="flex justify-between items-center mb-4 text-xs text-slate-400">
+                <span>Trục tung: {yAxisLabel}</span>
+                <span>Trục hoành: {xAxisLabel}</span>
               </div>
               {renderChartBody()}
             </div>
@@ -244,9 +244,9 @@ export const DataChartVisual: React.FC<DataChartProps> = (props) => {
           }}
           className={`w-full ${getThemeClass()} rounded-2xl p-8`}
         >
-          <div className="flex justify-between items-center mb-6 text-xs text-slate-400 font-mono" style={{ fontSize: `${Math.max(12, Math.round(baseSize * 0.45))}px` }}>
-            <span>Y-Axis: {yAxisLabel}</span>
-            <span>X-Axis: {xAxisLabel}</span>
+          <div className="flex justify-between items-center mb-6 text-xs text-slate-400" style={{ fontSize: `${Math.max(12, Math.round(baseSize * 0.45))}px` }}>
+            <span>Trục tung: {yAxisLabel}</span>
+            <span>Trục hoành: {xAxisLabel}</span>
           </div>
 
           {renderChartBody()}

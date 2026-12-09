@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
+import { getSceneTypeLabel } from '../../lib/sceneTypeLabels';
 import {
   BookOpen,
   Compass,
@@ -1167,7 +1168,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                                 }}
                                 className="w-3 h-3 text-indigo-600 rounded"
                               />
-                              <span className="truncate max-w-[140px]">{sc.title || sc.type}</span>
+                              <span className="truncate max-w-[140px]">{sc.title || getSceneTypeLabel(sc.type)}</span>
                             </label>
                           );
                         })}

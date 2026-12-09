@@ -291,7 +291,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
           </span>
           <h2 className="text-2xl font-extrabold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
         </div>
-        <span className="text-xs text-rose-300/80 font-mono">STEM Chemistry Lab 4.0</span>
+        <span className="text-xs text-rose-300/80">Phòng thí nghiệm Hóa học STEM</span>
       </div>
     </LegoBlock>
   );
