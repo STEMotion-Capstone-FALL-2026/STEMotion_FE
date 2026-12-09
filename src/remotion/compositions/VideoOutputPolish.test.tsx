@@ -6,6 +6,7 @@ import { LessonProgressBar } from './LessonProgressBar';
 import { DiagramGraphic } from './DiagramGraphic';
 import { SafeAudio } from './FullSTEMVideo';
 import { CaptionTrack } from '../captions/CaptionTrack';
+import { VideoSeedContext } from '../flat/variation';
 
 const clock = vi.hoisted(() => ({ frame: 60 }));
 const capturedAudio = vi.hoisted(() => ({ volume: undefined as unknown }));
@@ -68,5 +69,22 @@ describe('Video Output Polish (Progress Bar, Audio Envelope, Captions, Diagrams)
 
     rerender(<CaptionTrack words={words} styleMode="hidden" />);
     expect(screen.queryByText('chào')).toBeNull();
+  });
+
+  it('uses constant word padding in karaoke-pill to prevent horizontal jitter and supports daylight theme', () => {
+    const words = [
+      { text: 'Xin', start: 0, end: 0.4 },
+      { text: 'chào', start: 0.4, end: 0.8 },
+    ];
+    clock.frame = 15;
+    render(
+      <VideoSeedContext.Provider value="ws::daylight">
+        <CaptionTrack words={words} styleMode="karaoke-pill" />
+      </VideoSeedContext.Provider>
+    );
+    const inactive = screen.getByText('Xin') as HTMLElement;
+    const active = screen.getByText('chào') as HTMLElement;
+    expect(inactive.style.padding).toBe('2px 8px');
+    expect(active.style.padding).toBe('2px 8px');
   });
 });

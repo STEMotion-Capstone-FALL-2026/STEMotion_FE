@@ -20,11 +20,11 @@ it('reflects a reloaded composition in both the selector and preview after a loc
   const props = { script: { id: 'p', visualTheme: 'academic', scenes: [scene] },
     selectedScene: scene, onUpdateTheme } as unknown as ComponentProps<typeof ProducerStudio>;
   const view = render(<ProducerStudio {...props} />);
-  const trigger = screen.getByLabelText('Phong cách bản dựng');
+  const trigger = screen.getByRole('button', { name: 'Phong cách bản dựng' });
   fireEvent.click(trigger);
   fireEvent.click(screen.getByRole('option', { name: /Dark Cyber/i }));
   expect(onUpdateTheme).toHaveBeenCalledWith('cyber');
   view.rerender(<ProducerStudio {...props} script={{ ...props.script, visualTheme: 'sunset' }} />);
-  expect(screen.getByLabelText('Phong cách bản dựng').textContent).toContain('Sáng tạo (Đại chúng)');
+  expect(screen.getByRole('button', { name: 'Phong cách bản dựng' }).textContent).toContain('Sáng tạo (Đại chúng)');
   expect(screen.getByLabelText('Player theme').textContent).toBe('sunset');
 });

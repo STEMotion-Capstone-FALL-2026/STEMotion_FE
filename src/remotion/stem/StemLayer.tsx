@@ -64,6 +64,11 @@ const NOTEBOOK_SKIN: Skin = {
   panel: { background: '#fffdf7', border: `3px solid ${INK}`, boxShadow: `6px 6px 0 ${INK}`, borderRadius: 26, color: INK, fontFamily: FLAT_FONT },
   soft: '#44403c', faint: '#78716c', dim: '#a8a29e', problem: '#e8590c', aims: '#1c7ed6', task: '#b35c00', warn: '#c2410c',
 };
+const DAYLIGHT_SKIN: Skin = {
+  notebook: true,
+  panel: { background: 'rgba(255,255,255,0.96)', border: '2px solid rgba(99,102,241,0.32)', boxShadow: '0 14px 36px rgba(15,23,42,0.14)', borderRadius: 28, color: '#0f172a', fontFamily: FLAT_FONT },
+  soft: '#334155', faint: '#64748b', dim: '#94a3b8', problem: '#c2410c', aims: '#1d4ed8', task: '#b45309', warn: '#be123c',
+};
 const SkinContext = React.createContext<Skin>(DARK_SKIN);
 const useSkin = () => React.useContext(SkinContext);
 
@@ -219,7 +224,9 @@ export const StemStage: React.FC<{
   children: React.ReactNode;
 }> = ({ overlay, durationInFrames, isFirst, isLast, children }) => {
   const p = useCardProgress(overlay, durationInFrames, isFirst, isLast);
-  const notebook = useVisualTheme() === 'notebook';
+  const visualTheme = useVisualTheme();
+  const notebook = visualTheme === 'notebook';
+  const daylight = visualTheme === 'daylight';
   if (!overlay) return <>{children}</>;
   // Same element tree on every frame, so the scene never remounts when a card comes in.
   const shift = STAGE_LEFT + (1920 * STAGE_SCALE) / 2 - 960;
@@ -229,6 +236,11 @@ export const StemStage: React.FC<{
         backgroundColor: '#fbf3e4',
         backgroundImage: 'radial-gradient(rgba(28,25,23,0.16) 1.7px, transparent 1.8px)',
         backgroundSize: '36px 36px',
+      } : daylight ? {
+        backgroundColor: '#f8fafc',
+        backgroundImage:
+          'linear-gradient(rgba(99,102,241,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(99,102,241,0.08) 1px, transparent 1px)',
+        backgroundSize: '48px 48px',
       } : {
         backgroundColor: '#0b1022',
         backgroundImage:
@@ -243,7 +255,9 @@ export const StemStage: React.FC<{
           // scaled scene stays inside its own frame anyway.
           boxShadow: notebook
             ? `0 0 0 ${5 * p}px ${INK}, ${12 * p}px ${12 * p}px 0 ${5 * p}px ${INK}`
-            : `0 0 0 ${3 * p}px rgba(255,255,255,0.14), 0 14px 28px rgba(0,0,0,${0.45 * p})`,
+            : daylight
+              ? `0 0 0 ${3 * p}px rgba(99,102,241,0.28), 0 14px 28px rgba(15,23,42,${0.16 * p})`
+              : `0 0 0 ${3 * p}px rgba(255,255,255,0.14), 0 14px 28px rgba(0,0,0,${0.45 * p})`,
         } : undefined}
       >
         {children}
@@ -392,7 +406,8 @@ export const StemLayer: React.FC<{
   gradeLevel?: string;
   subject?: string;
 }> = ({ overlay, sceneId, durationInFrames, isFirst, isLast, gradeLevel, subject }) => {
-  const skin = useVisualTheme() === 'notebook' ? NOTEBOOK_SKIN : DARK_SKIN;
+  const visualTheme = useVisualTheme();
+  const skin = visualTheme === 'notebook' ? NOTEBOOK_SKIN : visualTheme === 'daylight' ? DAYLIGHT_SKIN : DARK_SKIN;
   if (!overlay) return null;
   const windows = stemWindows(durationInFrames, isFirst, isLast);
   const opening = windows.opening;

@@ -159,10 +159,10 @@ export const StemMascotCompanion: React.FC<StemMascotCompanionProps> = ({
       aria-label="Trợ lý Robot STEM"
       style={{
         position: 'absolute',
-        left: 18,
-        bottom: 24,
-        width: 96,
-        height: 112,
+        left: 16,
+        bottom: 28,
+        width: 88,
+        height: 102,
         pointerEvents: 'none',
         zIndex: 25,
         opacity: visibility,

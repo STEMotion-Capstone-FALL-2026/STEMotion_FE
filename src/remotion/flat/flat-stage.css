@@ -285,11 +285,19 @@
 /* Shared variable consumers for non-default themes */
 .flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950,
 .flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/95,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/92,
 .flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/90 {
   background-color: var(--fs-panel-strong);
 }
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/75,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/55,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/50,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/45,
 .flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-950\/40,
-.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/40 {
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/45,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/40,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/35,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900\/30 {
   background-color: var(--fs-panel-faint);
 }
 .flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-900,
@@ -304,6 +312,7 @@
 }
 .flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-800,
 .flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-800\/90,
+.flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-800\/85,
 .flat-stage[data-theme]:not([data-theme="default"]) .bg-slate-800\/80 {
   background-color: var(--fs-panel-elevated);
 }
@@ -313,6 +322,7 @@
 .flat-stage[data-theme]:not([data-theme="default"]) .from-slate-900,
 .flat-stage[data-theme]:not([data-theme="default"]) .from-blue-950\/50,
 .flat-stage[data-theme]:not([data-theme="default"]) .from-amber-950\/50,
+.flat-stage[data-theme]:not([data-theme="default"]) .from-indigo-950\/70,
 .flat-stage[data-theme]:not([data-theme="default"]) .from-indigo-950\/40 {
   background-image: var(--fs-card-gradient);
 }
@@ -343,6 +353,7 @@
   box-shadow: var(--fs-card-glow);
 }
 
+.flat-stage[data-theme]:not([data-theme="default"]) .text-slate-50,
 .flat-stage[data-theme]:not([data-theme="default"]) .text-slate-100 { color: var(--fs-text-100); }
 .flat-stage[data-theme]:not([data-theme="default"]) .text-slate-200 { color: var(--fs-text-200); }
 .flat-stage[data-theme]:not([data-theme="default"]) .text-slate-300 { color: var(--fs-text-300); }
@@ -383,44 +394,145 @@
 }
 
 /* Chalkboard classroom dashed chalk borders & chalk dust feel */
+.flat-stage[data-theme="chalkboard"] .rounded-3xl,
 .flat-stage[data-theme="chalkboard"] .rounded-2xl,
 .flat-stage[data-theme="chalkboard"] .rounded-xl {
   border-width: 2px;
   border-style: dashed;
 }
 
-/* Daylight (Canva Education Bright Classroom) high-contrast adjustments */
-.flat-stage[data-theme="daylight"] .text-white, .flat-stage[data-theme="notebook"] .text-white { color: #0f172a; }
+/* Daylight & Notebook (Light Classroom / Paper) high-contrast adjustments */
+.flat-stage[data-theme="daylight"] .text-white,
+.flat-stage[data-theme="notebook"] .text-white {
+  color: #0f172a;
+}
+/* Preserve crisp white ink on saturated colored buttons, badges, Kahoot tiles & algorithm spheres */
+.flat-stage[data-theme="daylight"] .bg-indigo-600.text-white,
+.flat-stage[data-theme="notebook"] .bg-indigo-600.text-white,
+.flat-stage[data-theme="daylight"] .bg-blue-700\/85.text-white,
+.flat-stage[data-theme="notebook"] .bg-blue-700\/85.text-white,
+.flat-stage[data-theme="daylight"] .bg-rose-700\/85.text-white,
+.flat-stage[data-theme="notebook"] .bg-rose-700\/85.text-white,
+.flat-stage[data-theme="daylight"] .bg-amber-600\/85.text-white,
+.flat-stage[data-theme="notebook"] .bg-amber-600\/85.text-white,
+.flat-stage[data-theme="daylight"] .bg-emerald-700\/85.text-white,
+.flat-stage[data-theme="notebook"] .bg-emerald-700\/85.text-white,
+.flat-stage[data-theme="daylight"] .bg-emerald-500.text-white,
+.flat-stage[data-theme="notebook"] .bg-emerald-500.text-white,
+.flat-stage[data-theme="daylight"] .from-rose-600.text-white,
+.flat-stage[data-theme="notebook"] .from-rose-600.text-white,
+.flat-stage[data-theme="daylight"] .from-sky-400.text-white,
+.flat-stage[data-theme="notebook"] .from-sky-400.text-white,
+.flat-stage[data-theme="daylight"] .from-rose-400.text-white,
+.flat-stage[data-theme="notebook"] .from-rose-400.text-white,
+.flat-stage[data-theme="daylight"] .from-emerald-400.text-white,
+.flat-stage[data-theme="notebook"] .from-emerald-400.text-white,
+.flat-stage[data-theme="daylight"] .from-amber-300.text-white,
+.flat-stage[data-theme="notebook"] .from-amber-300.text-white,
+.flat-stage[data-theme="daylight"] [style*="background-color"].text-white,
+.flat-stage[data-theme="notebook"] [style*="background-color"].text-white,
+.flat-stage[data-theme="daylight"] .bg-blue-700\/85 .text-white,
+.flat-stage[data-theme="notebook"] .bg-blue-700\/85 .text-white,
+.flat-stage[data-theme="daylight"] .bg-rose-700\/85 .text-white,
+.flat-stage[data-theme="notebook"] .bg-rose-700\/85 .text-white,
+.flat-stage[data-theme="daylight"] .bg-amber-600\/85 .text-white,
+.flat-stage[data-theme="notebook"] .bg-amber-600\/85 .text-white,
+.flat-stage[data-theme="daylight"] .bg-emerald-700\/85 .text-white,
+.flat-stage[data-theme="notebook"] .bg-emerald-700\/85 .text-white {
+  color: #ffffff;
+}
+.flat-stage[data-theme="daylight"] .text-emerald-100,
+.flat-stage[data-theme="notebook"] .text-emerald-100,
 .flat-stage[data-theme="daylight"] .text-emerald-200,
 .flat-stage[data-theme="notebook"] .text-emerald-200,
 .flat-stage[data-theme="daylight"] .text-emerald-300,
 .flat-stage[data-theme="notebook"] .text-emerald-300,
-.flat-stage[data-theme="daylight"] .text-emerald-400, .flat-stage[data-theme="notebook"] .text-emerald-400 { color: #047857; }
+.flat-stage[data-theme="daylight"] .text-emerald-400,
+.flat-stage[data-theme="notebook"] .text-emerald-400,
+.flat-stage[data-theme="daylight"] .text-green-400,
+.flat-stage[data-theme="notebook"] .text-green-400 { color: #047857; }
+.flat-stage[data-theme="daylight"] .text-rose-100,
+.flat-stage[data-theme="notebook"] .text-rose-100,
 .flat-stage[data-theme="daylight"] .text-rose-200,
 .flat-stage[data-theme="notebook"] .text-rose-200,
 .flat-stage[data-theme="daylight"] .text-rose-300,
 .flat-stage[data-theme="notebook"] .text-rose-300,
-.flat-stage[data-theme="daylight"] .text-rose-400, .flat-stage[data-theme="notebook"] .text-rose-400 { color: #be123c; }
+.flat-stage[data-theme="daylight"] .text-rose-400,
+.flat-stage[data-theme="notebook"] .text-rose-400 { color: #be123c; }
+.flat-stage[data-theme="daylight"] .text-amber-100,
+.flat-stage[data-theme="notebook"] .text-amber-100,
 .flat-stage[data-theme="daylight"] .text-amber-200,
 .flat-stage[data-theme="notebook"] .text-amber-200,
 .flat-stage[data-theme="daylight"] .text-amber-300,
 .flat-stage[data-theme="notebook"] .text-amber-300,
-.flat-stage[data-theme="daylight"] .text-amber-400, .flat-stage[data-theme="notebook"] .text-amber-400 { color: #b45309; }
+.flat-stage[data-theme="daylight"] .text-amber-400,
+.flat-stage[data-theme="notebook"] .text-amber-400 { color: #b45309; }
+.flat-stage[data-theme="daylight"] .text-purple-100,
+.flat-stage[data-theme="notebook"] .text-purple-100,
 .flat-stage[data-theme="daylight"] .text-purple-200,
 .flat-stage[data-theme="notebook"] .text-purple-200,
 .flat-stage[data-theme="daylight"] .text-purple-300,
 .flat-stage[data-theme="notebook"] .text-purple-300,
-.flat-stage[data-theme="daylight"] .text-purple-400, .flat-stage[data-theme="notebook"] .text-purple-400 { color: #6d28d9; }
+.flat-stage[data-theme="daylight"] .text-purple-400,
+.flat-stage[data-theme="notebook"] .text-purple-400 { color: #6d28d9; }
+.flat-stage[data-theme="daylight"] .text-cyan-100,
+.flat-stage[data-theme="notebook"] .text-cyan-100,
 .flat-stage[data-theme="daylight"] .text-cyan-200,
 .flat-stage[data-theme="notebook"] .text-cyan-200,
 .flat-stage[data-theme="daylight"] .text-cyan-300,
 .flat-stage[data-theme="notebook"] .text-cyan-300,
-.flat-stage[data-theme="daylight"] .text-cyan-400, .flat-stage[data-theme="notebook"] .text-cyan-400 { color: #0e7490; }
-.flat-stage[data-theme="daylight"] .bg-rose-950\/30, .flat-stage[data-theme="notebook"] .bg-rose-950\/30 { background-color: rgba(255, 228, 230, 0.85); }
+.flat-stage[data-theme="daylight"] .text-cyan-400,
+.flat-stage[data-theme="notebook"] .text-cyan-400 { color: #0e7490; }
+.flat-stage[data-theme="daylight"] .bg-rose-950\/90,
+.flat-stage[data-theme="notebook"] .bg-rose-950\/90,
+.flat-stage[data-theme="daylight"] .bg-rose-950\/30,
+.flat-stage[data-theme="notebook"] .bg-rose-950\/30 { background-color: rgba(255, 228, 230, 0.92); }
+.flat-stage[data-theme="daylight"] .bg-emerald-950,
+.flat-stage[data-theme="notebook"] .bg-emerald-950,
+.flat-stage[data-theme="daylight"] .bg-emerald-950\/90,
+.flat-stage[data-theme="notebook"] .bg-emerald-950\/90,
+.flat-stage[data-theme="daylight"] .bg-emerald-950\/85,
+.flat-stage[data-theme="notebook"] .bg-emerald-950\/85,
 .flat-stage[data-theme="daylight"] .bg-emerald-950\/80,
 .flat-stage[data-theme="notebook"] .bg-emerald-950\/80,
-.flat-stage[data-theme="daylight"] .bg-emerald-900\/30, .flat-stage[data-theme="notebook"] .bg-emerald-900\/30 { background-color: rgba(209, 250, 229, 0.9); }
-.flat-stage[data-theme="daylight"] svg text[fill="#ffffff"], .flat-stage[data-theme="notebook"] svg text[fill="#ffffff"] { fill: #0f172a; }
+.flat-stage[data-theme="daylight"] .bg-emerald-950\/35,
+.flat-stage[data-theme="notebook"] .bg-emerald-950\/35,
+.flat-stage[data-theme="daylight"] .bg-emerald-900\/30,
+.flat-stage[data-theme="notebook"] .bg-emerald-900\/30 { background-color: rgba(209, 250, 229, 0.94); }
+.flat-stage[data-theme="daylight"] .bg-amber-950\/90,
+.flat-stage[data-theme="notebook"] .bg-amber-950\/90,
+.flat-stage[data-theme="daylight"] .bg-amber-950\/85,
+.flat-stage[data-theme="notebook"] .bg-amber-950\/85,
+.flat-stage[data-theme="daylight"] .bg-amber-950\/55,
+.flat-stage[data-theme="notebook"] .bg-amber-950\/55 { background-color: rgba(254, 243, 199, 0.94); }
+.flat-stage[data-theme="daylight"] .bg-cyan-950\/85,
+.flat-stage[data-theme="notebook"] .bg-cyan-950\/85,
+.flat-stage[data-theme="daylight"] .bg-cyan-950\/30,
+.flat-stage[data-theme="notebook"] .bg-cyan-950\/30 { background-color: rgba(207, 250, 254, 0.92); }
+.flat-stage[data-theme="daylight"] .bg-purple-950\/85,
+.flat-stage[data-theme="notebook"] .bg-purple-950\/85 { background-color: rgba(243, 232, 255, 0.92); }
+.flat-stage[data-theme="daylight"] svg text[fill="#ffffff"],
+.flat-stage[data-theme="notebook"] svg text[fill="#ffffff"],
+.flat-stage[data-theme="daylight"] svg text[fill="#f8fafc"],
+.flat-stage[data-theme="notebook"] svg text[fill="#f8fafc"] { fill: #0f172a; }
+.flat-stage[data-theme="daylight"] svg text[fill="#93c5fd"],
+.flat-stage[data-theme="notebook"] svg text[fill="#93c5fd"],
+.flat-stage[data-theme="daylight"] svg text[fill="#7dd3fc"],
+.flat-stage[data-theme="notebook"] svg text[fill="#7dd3fc"],
+.flat-stage[data-theme="daylight"] svg text[fill="#bae6fd"],
+.flat-stage[data-theme="notebook"] svg text[fill="#bae6fd"] { fill: #0369a1; }
+.flat-stage[data-theme="daylight"] svg text[fill="#6ee7b7"],
+.flat-stage[data-theme="notebook"] svg text[fill="#6ee7b7"],
+.flat-stage[data-theme="daylight"] svg text[fill="#a7f3d0"],
+.flat-stage[data-theme="notebook"] svg text[fill="#a7f3d0"] { fill: #047857; }
+.flat-stage[data-theme="daylight"] svg text[fill="#fde68a"],
+.flat-stage[data-theme="notebook"] svg text[fill="#fde68a"],
+.flat-stage[data-theme="daylight"] svg text[fill="#fde047"],
+.flat-stage[data-theme="notebook"] svg text[fill="#fde047"] { fill: #b45309; }
+.flat-stage[data-theme="daylight"] svg text[fill="#fda4af"],
+.flat-stage[data-theme="notebook"] svg text[fill="#fda4af"] { fill: #be123c; }
+.flat-stage[data-theme="daylight"] svg text[fill="#e9d5ff"],
+.flat-stage[data-theme="notebook"] svg text[fill="#e9d5ff"] { fill: #6d28d9; }
 
 /* ============================================================================
  * Scene-wide Card Tone Overrides ([data-card-theme="contrast" | "glass" | "light"])
@@ -724,7 +836,6 @@
 }
 
 .flat-stage [data-lego-theme] .text-blue-400,
-.flat-stage [data-lego-theme] .text-Blue-400,
 .flat-stage [data-lego-theme] .text-indigo-400,
 .flat-stage [data-lego-theme] .text-purple-400,
 .flat-stage [data-lego-theme] .text-purple-300,
@@ -799,6 +910,7 @@
   --fs-title-gradient: linear-gradient(90deg, var(--nb-ink) 0%, var(--nb-ink) 100%);
   color: var(--nb-ink);
 }
+.flat-stage[data-theme="notebook"] .rounded-3xl,
 .flat-stage[data-theme="notebook"] .rounded-2xl {
   border: 3px solid var(--nb-ink) !important;
   box-shadow: 6px 6px 0 var(--nb-ink) !important;

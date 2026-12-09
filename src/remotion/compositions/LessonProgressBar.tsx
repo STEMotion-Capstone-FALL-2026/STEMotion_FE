@@ -51,6 +51,7 @@ export const LessonProgressBar: React.FC<LessonProgressBarProps> = ({ scenes, th
       style={{
         justifyContent: 'flex-end',
         pointerEvents: 'none',
+        zIndex: 35,
       }}
     >
       <div

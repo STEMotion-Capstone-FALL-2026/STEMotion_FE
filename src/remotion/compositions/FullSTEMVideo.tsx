@@ -148,12 +148,14 @@ export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
   const stem = React.useMemo(() => readStemOverlay(script?.stem), [script?.stem]);
   const rawWorkspaceId = script?.workspaceId || '';
   const presetTheme = (scenes[0] as any)?.visualThemePreset as string | undefined;
-  const effectiveTheme = presetTheme || script?.visualTheme;
+  const effectiveTheme = script?.visualTheme || presetTheme;
   const baseSeed = rawWorkspaceId.split('::')[0] || '';
   const videoSeed =
     effectiveTheme && effectiveTheme !== 'default'
       ? `${baseSeed}::${effectiveTheme}`
-      : rawWorkspaceId;
+      : effectiveTheme === 'default'
+        ? baseSeed
+        : rawWorkspaceId;
   const themeId = React.useMemo(() => extractVisualTheme(videoSeed), [videoSeed]);
   const bridgePalette = React.useMemo(() => paletteFor('space', 0, themeId), [themeId]);
 
