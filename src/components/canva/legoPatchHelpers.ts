@@ -46,6 +46,12 @@ export function applyLayoutPatch(
   if ('theme' in patch && !patch.theme) {
     delete current.theme;
   }
+  if ('textColor' in patch && !patch.textColor) {
+    delete current.textColor;
+  }
+  if ('frameColor' in patch && !patch.frameColor) {
+    delete current.frameColor;
+  }
   if ('enterDelaySec' in patch && (!patch.enterDelaySec || patch.enterDelaySec <= 0)) {
     delete current.enterDelaySec;
   }
@@ -88,9 +94,11 @@ export function patchPieceLayoutInScene(
       };
     }
     const nextLayouts =
-      'theme' in patch || patch.zIndex !== undefined
+      'theme' in patch || 'textColor' in patch || 'frameColor' in patch || patch.zIndex !== undefined
         ? applyLayoutPatch(s.componentLayouts, piece.id, {
             ...('theme' in patch ? { theme: patch.theme } : {}),
+            ...('textColor' in patch ? { textColor: patch.textColor } : {}),
+            ...('frameColor' in patch ? { frameColor: patch.frameColor } : {}),
             ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
           })
         : s.componentLayouts;
@@ -109,9 +117,11 @@ export function patchPieceLayoutInScene(
       };
     }
     const nextLayouts =
-      'theme' in patch || patch.zIndex !== undefined
+      'theme' in patch || 'textColor' in patch || 'frameColor' in patch || patch.zIndex !== undefined
         ? applyLayoutPatch(s.componentLayouts, piece.id, {
             ...('theme' in patch ? { theme: patch.theme } : {}),
+            ...('textColor' in patch ? { textColor: patch.textColor } : {}),
+            ...('frameColor' in patch ? { frameColor: patch.frameColor } : {}),
             ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
           })
         : s.componentLayouts;

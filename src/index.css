@@ -87,6 +87,23 @@
   text-decoration: line-through;
 }
 
+/* Compact full-width sizing for react-colorful 2D spectrum inside LegoColorPicker */
+.stem-color-picker .react-colorful {
+  width: 100%;
+  height: 128px;
+}
+.stem-color-picker .react-colorful__saturation {
+  border-radius: 8px 8px 0 0;
+}
+.stem-color-picker .react-colorful__hue {
+  height: 14px;
+  border-radius: 0 0 8px 8px;
+}
+.stem-color-picker .react-colorful__pointer {
+  width: 16px;
+  height: 16px;
+}
+
 /* Studios remain usable on narrow screens without compressing the video canvas or hiding actions. */
 @media (max-width: 1023px) {
   .studio-toolbar { flex-wrap: wrap; gap: .5rem; padding: .75rem; }

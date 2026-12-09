@@ -688,87 +688,97 @@
   --lb-title-gradient: linear-gradient(90deg, #ffffff 0%, #cbd5e1 55%, #94a3b8 100%);
 }
 
-/* Light-mode (Canva Pastel Daylight) calibrations for the 6 Lego block themes */
+/* Light-mode (Canva Pastel Daylight & Notebook) calibrations for the 6 Lego block themes — vivid, unmistakable pastel fills */
 .flat-stage[data-theme="daylight"] [data-lego-theme="cyan"], .flat-stage[data-theme="notebook"] [data-lego-theme="cyan"] {
-  --lb-surface: rgba(236, 254, 255, 0.96);
-  --lb-surface-soft: rgba(207, 250, 254, 0.88);
-  --lb-gradient: linear-gradient(135deg, rgba(236, 254, 255, 0.98) 0%, rgba(207, 250, 254, 0.92) 100%);
+  --lb-surface: rgba(165, 243, 252, 0.82);
+  --lb-surface-soft: rgba(207, 250, 254, 0.9);
+  --lb-gradient: linear-gradient(135deg, rgba(165, 243, 252, 0.92) 0%, rgba(207, 250, 254, 0.95) 100%);
   --lb-border: #0891b2;
-  --lb-glow: 0 12px 28px rgba(8, 145, 178, 0.16);
+  --lb-glow: 0 12px 28px rgba(8, 145, 178, 0.24);
   --lb-heading: #164e63;
   --lb-primary: #0e7490;
   --lb-secondary: #0891b2;
   --lb-body: #155e75;
-  --lb-badge-bg: rgba(6, 182, 212, 0.16);
+  --lb-badge-bg: rgba(6, 182, 212, 0.22);
   --lb-title-gradient: linear-gradient(90deg, #164e63 0%, #0891b2 50%, #0284c7 100%);
 }
 .flat-stage[data-theme="daylight"] [data-lego-theme="purple"], .flat-stage[data-theme="notebook"] [data-lego-theme="purple"] {
-  --lb-surface: rgba(250, 245, 255, 0.96);
-  --lb-surface-soft: rgba(243, 232, 255, 0.88);
-  --lb-gradient: linear-gradient(135deg, rgba(250, 245, 255, 0.98) 0%, rgba(243, 232, 255, 0.92) 100%);
+  --lb-surface: rgba(221, 214, 254, 0.88);
+  --lb-surface-soft: rgba(237, 233, 254, 0.92);
+  --lb-gradient: linear-gradient(135deg, rgba(221, 214, 254, 0.94) 0%, rgba(243, 232, 255, 0.95) 100%);
   --lb-border: #7c3aed;
-  --lb-glow: 0 12px 28px rgba(124, 58, 237, 0.16);
+  --lb-glow: 0 12px 28px rgba(124, 58, 237, 0.25);
   --lb-heading: #3b0764;
   --lb-primary: #6d28d9;
   --lb-secondary: #7c3aed;
   --lb-body: #581c87;
-  --lb-badge-bg: rgba(139, 92, 246, 0.16);
+  --lb-badge-bg: rgba(139, 92, 246, 0.22);
   --lb-title-gradient: linear-gradient(90deg, #3b0764 0%, #7c3aed 50%, #db2777 100%);
 }
 .flat-stage[data-theme="daylight"] [data-lego-theme="emerald"], .flat-stage[data-theme="notebook"] [data-lego-theme="emerald"] {
-  --lb-surface: rgba(236, 253, 245, 0.96);
-  --lb-surface-soft: rgba(209, 250, 229, 0.88);
-  --lb-gradient: linear-gradient(135deg, rgba(236, 253, 245, 0.98) 0%, rgba(209, 250, 229, 0.92) 100%);
+  --lb-surface: rgba(167, 243, 208, 0.82);
+  --lb-surface-soft: rgba(209, 250, 229, 0.9);
+  --lb-gradient: linear-gradient(135deg, rgba(167, 243, 208, 0.92) 0%, rgba(209, 250, 229, 0.95) 100%);
   --lb-border: #059669;
-  --lb-glow: 0 12px 28px rgba(5, 150, 105, 0.16);
+  --lb-glow: 0 12px 28px rgba(5, 150, 105, 0.24);
   --lb-heading: #064e3b;
   --lb-primary: #047857;
   --lb-secondary: #059669;
   --lb-body: #065f46;
-  --lb-badge-bg: rgba(16, 185, 129, 0.16);
+  --lb-badge-bg: rgba(16, 185, 129, 0.22);
   --lb-title-gradient: linear-gradient(90deg, #064e3b 0%, #059669 50%, #0284c7 100%);
 }
 .flat-stage[data-theme="daylight"] [data-lego-theme="amber"], .flat-stage[data-theme="notebook"] [data-lego-theme="amber"] {
-  --lb-surface: rgba(255, 251, 235, 0.96);
-  --lb-surface-soft: rgba(254, 243, 199, 0.88);
-  --lb-gradient: linear-gradient(135deg, rgba(255, 251, 235, 0.98) 0%, rgba(254, 243, 199, 0.92) 100%);
+  --lb-surface: rgba(253, 230, 138, 0.86);
+  --lb-surface-soft: rgba(254, 243, 199, 0.92);
+  --lb-gradient: linear-gradient(135deg, rgba(253, 230, 138, 0.94) 0%, rgba(254, 243, 199, 0.95) 100%);
   --lb-border: #d97706;
-  --lb-glow: 0 12px 28px rgba(217, 119, 6, 0.16);
+  --lb-glow: 0 12px 28px rgba(217, 119, 6, 0.24);
   --lb-heading: #78350f;
   --lb-primary: #b45309;
   --lb-secondary: #d97706;
   --lb-body: #92400e;
-  --lb-badge-bg: rgba(245, 158, 11, 0.18);
+  --lb-badge-bg: rgba(245, 158, 11, 0.24);
   --lb-title-gradient: linear-gradient(90deg, #78350f 0%, #d97706 50%, #e11d48 100%);
 }
 .flat-stage[data-theme="daylight"] [data-lego-theme="rose"], .flat-stage[data-theme="notebook"] [data-lego-theme="rose"] {
-  --lb-surface: rgba(255, 241, 242, 0.96);
-  --lb-surface-soft: rgba(255, 228, 230, 0.88);
-  --lb-gradient: linear-gradient(135deg, rgba(255, 241, 242, 0.98) 0%, rgba(255, 228, 230, 0.92) 100%);
+  --lb-surface: rgba(254, 205, 211, 0.86);
+  --lb-surface-soft: rgba(255, 228, 230, 0.92);
+  --lb-gradient: linear-gradient(135deg, rgba(254, 205, 211, 0.94) 0%, rgba(255, 228, 230, 0.95) 100%);
   --lb-border: #e11d48;
-  --lb-glow: 0 12px 28px rgba(225, 29, 72, 0.16);
+  --lb-glow: 0 12px 28px rgba(225, 29, 72, 0.24);
   --lb-heading: #881337;
   --lb-primary: #be123c;
   --lb-secondary: #e11d48;
   --lb-body: #9f1239;
-  --lb-badge-bg: rgba(244, 63, 94, 0.16);
+  --lb-badge-bg: rgba(244, 63, 94, 0.22);
   --lb-title-gradient: linear-gradient(90deg, #881337 0%, #e11d48 50%, #d97706 100%);
 }
 .flat-stage[data-theme="daylight"] [data-lego-theme="slate"], .flat-stage[data-theme="notebook"] [data-lego-theme="slate"] {
-  --lb-surface: rgba(241, 245, 249, 0.96);
-  --lb-surface-soft: rgba(226, 232, 240, 0.88);
-  --lb-gradient: linear-gradient(135deg, rgba(248, 250, 252, 0.98) 0%, rgba(226, 232, 240, 0.92) 100%);
+  --lb-surface: rgba(203, 213, 225, 0.86);
+  --lb-surface-soft: rgba(226, 232, 240, 0.92);
+  --lb-gradient: linear-gradient(135deg, rgba(203, 213, 225, 0.94) 0%, rgba(226, 232, 240, 0.95) 100%);
   --lb-border: #475569;
-  --lb-glow: 0 12px 28px rgba(71, 85, 105, 0.15);
+  --lb-glow: 0 12px 28px rgba(71, 85, 105, 0.22);
   --lb-heading: #0f172a;
   --lb-primary: #1e293b;
   --lb-secondary: #334155;
   --lb-body: #475569;
-  --lb-badge-bg: rgba(100, 116, 139, 0.16);
+  --lb-badge-bg: rgba(100, 116, 139, 0.22);
   --lb-title-gradient: linear-gradient(90deg, #0f172a 0%, #334155 50%, #64748b 100%);
 }
 
 /* 1. Card & Frame Surfaces inside a themed LegoBlock */
+/* Text-only blocks (title/subtitle) have no inner card box, so tint the block wrapper itself when a frame theme is chosen */
+[data-lego-theme][data-lego-kind="title"],
+[data-lego-theme][data-lego-kind="subtitle"] {
+  background-color: var(--lb-surface, var(--lego-accent-bg));
+  border: 2.5px solid var(--lb-border, var(--lego-accent-border));
+  border-radius: 1.25rem;
+  padding: 0.75rem 1.5rem;
+  box-shadow: var(--lb-glow, 0 10px 26px rgba(15, 23, 42, 0.16));
+}
+
 .flat-stage [data-lego-theme] .bg-slate-950,
 .flat-stage [data-lego-theme] .bg-slate-950\/95,
 .flat-stage [data-lego-theme] .bg-slate-950\/90,
@@ -874,6 +884,50 @@
 
 .flat-stage [data-lego-theme] .bg-clip-text {
   background-image: var(--lb-title-gradient) !important;
+}
+
+/* Per-piece custom hex frame/background color override (16.7M color picker in Lego Mode — covers ALL 13 templates) */
+/* A. Blocks that already wrap a rounded card/pill/badge directly (or inside LegoMotionShell) */
+[data-lego-frame-color="true"]:not([data-composed-shell="true"]) > :is(.rounded-3xl, .rounded-2xl, .rounded-xl, .rounded-lg, .rounded-full),
+[data-lego-frame-color="true"]:not([data-composed-shell="true"]) > [data-lego-motion-shell="true"] > :is(.rounded-3xl, .rounded-2xl, .rounded-xl, .rounded-lg, .rounded-full) {
+  background-color: var(--lego-frame-color) !important;
+  background-image: none !important;
+  border-color: var(--lego-frame-border) !important;
+  box-shadow: var(--lego-frame-glow) !important;
+}
+/* B. Text-only / header blocks without an inner rounded card (excluding StemIcon, Chart bars & Composed Shell which style natively) */
+[data-lego-frame-color="true"]:not([data-composed-shell="true"]):not(:has([data-stem-icon="true"])):not(:has([data-chart-bar="true"])):not(:has(> :is(.rounded-3xl, .rounded-2xl, .rounded-xl, .rounded-lg, .rounded-full))):not(:has(> [data-lego-motion-shell="true"] > :is(.rounded-3xl, .rounded-2xl, .rounded-xl, .rounded-lg, .rounded-full))) {
+  background-color: var(--lego-frame-color) !important;
+  background-image: none !important;
+  border: 2.5px solid var(--lego-frame-border) !important;
+  border-radius: 1.25rem;
+  padding: 0.75rem 1.5rem;
+  box-shadow: var(--lego-frame-glow) !important;
+}
+/* C. Automatic legible text contrast on custom frameColor when user has not explicitly picked a custom textColor */
+[data-lego-frame-color="true"]:not([data-lego-text-color="true"]):not([data-composed-shell="true"]):not(:has([data-stem-icon="true"])):not(:has([data-chart-bar="true"])),
+[data-lego-frame-color="true"]:not([data-lego-text-color="true"]):not([data-composed-shell="true"]):not(:has([data-stem-icon="true"])):not(:has([data-chart-bar="true"])) :where(h1, h2, h3, h4, p, span, li, strong, b, code, .katex, .katex *) {
+  color: var(--lego-frame-auto-text) !important;
+}
+[data-lego-frame-color="true"]:not([data-lego-text-color="true"]):not([data-composed-shell="true"]):not(:has([data-stem-icon="true"])):not(:has([data-chart-bar="true"])) .bg-clip-text {
+  background-image: none !important;
+  color: var(--lego-frame-auto-text) !important;
+  -webkit-text-fill-color: var(--lego-frame-auto-text) !important;
+}
+
+/* Per-piece custom hex text color override (16.7M color picker in Lego Mode — covers ALL 13 templates including divs, StemIcon labels, KaTeX & SVG text) */
+[data-lego-text-color="true"],
+[data-lego-text-color="true"] * {
+  color: var(--lego-text-color) !important;
+}
+[data-lego-text-color="true"] .bg-clip-text {
+  background-image: none !important;
+  color: var(--lego-text-color) !important;
+  -webkit-text-fill-color: var(--lego-text-color) !important;
+}
+[data-lego-text-color="true"] svg text,
+[data-lego-text-color="true"] svg tspan {
+  fill: var(--lego-text-color) !important;
 }
 
 

@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { ComposedBlock, LegoComponentLayout, LegoMotionPreset, LegoTheme, SceneData } from '../../types/stem';
-import { accentAt, paletteFor } from '../flat/theme';
+import { accentAt, paletteFor, shade } from '../flat/theme';
 import { useVisualTheme } from '../flat/variation';
 import { OVERLAY_KINDS, layoutBlocks, timeBlocks } from '../composed/layout';
 import { BlockContext, Overlay, SlottedBlock } from '../composed/blocks';
@@ -141,6 +141,23 @@ export const LegoPieceContext = createContext<LegoPieceContextValue>({});
 
 export const useCurrentLegoPiece = () => useContext(LegoPieceContext);
 
+const safeHex = (raw?: string): string | undefined => {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toUpperCase();
+  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
+    const [, r, g, b] = trimmed;
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return undefined;
+};
+
+const isLightHex = (hex: string): boolean => {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const lum = (0.299 * ((n >> 16) & 0xff) + 0.587 * ((n >> 8) & 0xff) + 0.114 * (n & 0xff)) / 255;
+  return lum > 0.56;
+};
+
 const LegoMotionShell: React.FC<{
   enterDelaySec?: number;
   motionPreset?: LegoMotionPreset;
@@ -190,6 +207,7 @@ const LegoMotionShell: React.FC<{
 
   return (
     <div
+      data-lego-motion-shell="true"
       style={{
         opacity,
         transform: animTransform || undefined,
@@ -234,6 +252,17 @@ export const LegoBlock: React.FC<LegoBlockProps> = ({
     Boolean(layout?.motionPreset && layout.motionPreset !== 'default');
 
   const themePalette = layout?.theme ? THEME_ACCENTS[layout.theme] : undefined;
+  const customTextColor = safeHex(layout?.textColor);
+  const customFrameColor = safeHex(layout?.frameColor);
+  const frameBorderColor = customFrameColor
+    ? shade(customFrameColor, isLightHex(customFrameColor) ? -0.25 : 0.25)
+    : undefined;
+  const frameAutoText = customFrameColor
+    ? isLightHex(customFrameColor)
+      ? '#0F172A'
+      : '#FFFFFF'
+    : undefined;
+  const frameGlow = customFrameColor ? `0 10px 28px ${customFrameColor}55` : undefined;
 
   const existingTransform = style?.transform ? `${style.transform} ` : '';
   const legoTransform = hasTransform
@@ -248,32 +277,47 @@ export const LegoBlock: React.FC<LegoBlockProps> = ({
     transformOrigin: style?.transformOrigin ?? 'center center',
     zIndex: layout?.zIndex ?? style?.zIndex,
     '--lego-font-size': layout?.fontSize ? `${layout.fontSize}px` : undefined,
-    '--lego-accent-solid': themePalette?.solid,
-    '--lego-accent-border': themePalette?.border,
-    '--lego-accent-bg': themePalette?.bg,
-    '--lego-accent-text': themePalette?.text,
+    '--lego-text-color': customTextColor,
+    '--lego-frame-color': customFrameColor,
+    '--lego-frame-border': frameBorderColor,
+    '--lego-frame-glow': frameGlow,
+    '--lego-frame-auto-text': frameAutoText,
+    '--lego-accent-solid': customFrameColor ?? themePalette?.solid,
+    '--lego-accent-border': frameBorderColor ?? themePalette?.border,
+    '--lego-accent-bg': customFrameColor ?? themePalette?.bg,
+    '--lego-accent-text': customTextColor ?? frameAutoText ?? themePalette?.text,
   };
 
   if (layout?.fontSize) {
     mergedStyle.fontSize = layout.fontSize;
   }
 
-  if (themePalette && applyThemeBox) {
+  if (customFrameColor && applyThemeBox) {
+    mergedStyle.borderColor = frameBorderColor;
+    mergedStyle.backgroundColor = customFrameColor;
+    mergedStyle.color = customTextColor ?? frameAutoText;
+    mergedStyle.boxShadow = frameGlow;
+  } else if (themePalette && applyThemeBox) {
     mergedStyle.borderColor = themePalette.border;
     mergedStyle.backgroundColor = themePalette.bg;
-    mergedStyle.color = themePalette.text;
+    mergedStyle.color = customTextColor ?? themePalette.text;
     mergedStyle.boxShadow = themePalette.glow;
   } else if (themePalette) {
     mergedStyle.filter = 'drop-shadow(0 6px 16px rgba(15, 23, 42, 0.08))';
   }
+  if (customTextColor) {
+    mergedStyle.color = customTextColor;
+  }
 
   return (
-    <LegoPieceContext.Provider value={{ id, layout, solidColor: themePalette?.solid, themePalette }}>
+    <LegoPieceContext.Provider value={{ id, layout, solidColor: customFrameColor ?? themePalette?.solid, themePalette }}>
       <div
         data-lego-id={id}
         data-lego-label={label || id}
         data-lego-kind={kind}
-        data-lego-theme={layout?.theme}
+        data-lego-theme={customFrameColor ? undefined : layout?.theme}
+        data-lego-frame-color={customFrameColor ? 'true' : undefined}
+        data-lego-text-color={customTextColor ? 'true' : undefined}
         className={className}
         style={mergedStyle}
       >

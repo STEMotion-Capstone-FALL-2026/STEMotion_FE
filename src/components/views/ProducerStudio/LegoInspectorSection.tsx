@@ -20,7 +20,6 @@ import type {
   ComposedMotion,
   LegoComponentLayout,
   LegoMotionPreset,
-  LegoTheme,
   SceneData,
 } from '../../../types/stem';
 import {
@@ -30,6 +29,7 @@ import {
   type LegoBlockPresetId,
   type LegoPieceDescriptor,
 } from '../../../remotion/lego/catalog';
+import { LegoColorPicker } from '../../canva/LegoColorPicker';
 
 interface LegoInspectorSectionProps {
   selectedScene: SceneData;
@@ -40,15 +40,6 @@ interface LegoInspectorSectionProps {
 
 const MAX_STAGE_ICONS = 6;
 const MAX_COMPOSED_BLOCKS = 12;
-
-const THEME_OPTIONS: { id: LegoTheme; label: string; dot: string }[] = [
-  { id: 'cyan', label: 'Cyan', dot: 'bg-cyan-500' },
-  { id: 'purple', label: 'Tím', dot: 'bg-purple-500' },
-  { id: 'emerald', label: 'Lục', dot: 'bg-emerald-500' },
-  { id: 'amber', label: 'Cam', dot: 'bg-amber-500' },
-  { id: 'rose', label: 'Hồng', dot: 'bg-rose-500' },
-  { id: 'slate', label: 'Xám', dot: 'bg-slate-500' },
-];
 
 export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
   selectedScene,
@@ -105,6 +96,12 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
     if ('theme' in patch && !patch.theme) {
       delete current.theme;
     }
+    if ('textColor' in patch && !patch.textColor) {
+      delete current.textColor;
+    }
+    if ('frameColor' in patch && !patch.frameColor) {
+      delete current.frameColor;
+    }
     if ('enterDelaySec' in patch && (!patch.enterDelaySec || patch.enterDelaySec <= 0)) {
       delete current.enterDelaySec;
     }
@@ -140,9 +137,11 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
           };
         }
         const nextLayouts =
-          'theme' in patch || patch.zIndex !== undefined
+          'theme' in patch || 'textColor' in patch || 'frameColor' in patch || patch.zIndex !== undefined
             ? applyLayoutPatch(s.componentLayouts, piece.id, {
                 ...('theme' in patch ? { theme: patch.theme } : {}),
+                ...('textColor' in patch ? { textColor: patch.textColor } : {}),
+                ...('frameColor' in patch ? { frameColor: patch.frameColor } : {}),
                 ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
               })
             : s.componentLayouts;
@@ -169,9 +168,11 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
           };
         }
         const nextLayouts =
-          'theme' in patch || patch.zIndex !== undefined
+          'theme' in patch || 'textColor' in patch || 'frameColor' in patch || patch.zIndex !== undefined
             ? applyLayoutPatch(s.componentLayouts, piece.id, {
                 ...('theme' in patch ? { theme: patch.theme } : {}),
+                ...('textColor' in patch ? { textColor: patch.textColor } : {}),
+                ...('frameColor' in patch ? { frameColor: patch.frameColor } : {}),
                 ...(patch.zIndex !== undefined ? { zIndex: patch.zIndex } : {}),
               })
             : s.componentLayouts;
@@ -458,7 +459,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
       )}
 
       {/* List of Lego Pieces in Current Scene */}
-      <div className="space-y-1.5 max-h-80 overflow-y-auto pr-0.5 custom-scrollbar">
+      <div className="space-y-1.5 max-h-[460px] overflow-y-auto pr-0.5 custom-scrollbar">
         {pieces.map((piece) => {
           const isSelected = activeLegoPieceId === piece.id;
           const hidden = isPieceHidden(piece);
@@ -606,43 +607,14 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                     </div>
                   </div>
 
-                  {/* Theme Dots for All Lego Pieces (Frame + Inner Content) */}
-                  <div className="flex items-center justify-between pt-0.5">
-                    <span className="text-[10px] font-semibold text-slate-500">
-                      Màu khung & nội dung:
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => updatePieceLayout(piece, { theme: undefined })}
-                        title="Dùng màu mặc định theo Style chung của video"
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border cursor-pointer transition-colors ${
-                          !layout.theme
-                            ? 'bg-slate-800 text-white border-slate-800'
-                            : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        Mặc định
-                      </button>
-                      {THEME_OPTIONS.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() =>
-                            updatePieceLayout(piece, {
-                              theme: layout.theme === t.id ? undefined : t.id,
-                            })
-                          }
-                          title={`${t.label} (bấm lần nữa để về Mặc định)`}
-                          className={`w-4 h-4 rounded-full ${t.dot} cursor-pointer transition-transform ${
-                            layout.theme === t.id
-                              ? 'ring-2 ring-slate-900 scale-125'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
+                  {/* Color Picker (16.7M text colors + 16.7M frame colors) */}
+                  <LegoColorPicker
+                    variant="inline"
+                    textColor={layout.textColor}
+                    frameColor={layout.frameColor}
+                    theme={layout.theme}
+                    onChange={(patch) => updatePieceLayout(piece, patch)}
+                  />
 
                   {/* Cue / Beat Timing & Entrance Motion */}
                   {(() => {

@@ -109,9 +109,10 @@ export const DataChartVisual: React.FC<DataChartProps> = (props) => {
                 {point.value}
               </div>
               <div
+                data-chart-bar="true"
                 style={{
                   height: `${animatedHeight}%`,
-                  background: point.color || 'linear-gradient(to top, #059669, #34d399)',
+                  background: `var(--lego-frame-color, ${point.color || 'linear-gradient(to top, #059669, #34d399)'})`,
                 }}
                 className="w-full max-w-[64px] rounded-t-lg shadow-lg relative"
               />
@@ -159,9 +160,10 @@ export const DataChartVisual: React.FC<DataChartProps> = (props) => {
                       </span>
                       <div className="col-span-7 h-9 rounded-xl bg-slate-950/55 border border-slate-800 overflow-hidden p-1">
                         <div
+                          data-chart-bar="true"
                           style={{
                             width: `${animatedWidth}%`,
-                            background: point.color || 'linear-gradient(90deg, #059669, #34d399)',
+                            background: `var(--lego-frame-color, ${point.color || 'linear-gradient(90deg, #059669, #34d399)'})`,
                           }}
                           className="h-full rounded-lg shadow-md"
                         />

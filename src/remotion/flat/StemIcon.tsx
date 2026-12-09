@@ -26,14 +26,21 @@ export const LabelTag: React.FC<{ text: string; color: string; size?: number; po
 }) => {
   const { scene } = useLegoScene();
   const pieceCtx = useCurrentLegoPiece();
-  const activeColor = pieceCtx.solidColor || color;
+  const customFrameHex =
+    typeof pieceCtx.layout?.frameColor === 'string' &&
+    /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(pieceCtx.layout.frameColor.trim())
+      ? pieceCtx.layout.frameColor.trim()
+      : undefined;
+  const activeColor = customFrameHex || pieceCtx.solidColor || color;
   const cardTheme = (scene as any)?.cardTheme || 'dark';
 
-  const isContrast = cardTheme === 'contrast';
-  const isGlass = cardTheme === 'glass';
-  const isLight = cardTheme === 'light';
+  const isContrast = !customFrameHex && cardTheme === 'contrast';
+  const isGlass = !customFrameHex && cardTheme === 'glass';
+  const isLight = !customFrameHex && cardTheme === 'light';
 
-  const bg = isContrast
+  const bg = customFrameHex
+    ? customFrameHex
+    : isContrast
     ? 'rgba(10, 4, 32, 0.94)'
     : isGlass
     ? 'rgba(255, 255, 255, 0.16)'
@@ -41,7 +48,15 @@ export const LabelTag: React.FC<{ text: string; color: string; size?: number; po
     ? 'rgba(255, 253, 247, 0.94)'
     : `var(--lego-accent-solid, ${activeColor})`;
 
-  const textColor = isContrast
+  const customTextHex =
+    typeof pieceCtx.layout?.textColor === 'string' &&
+    /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(pieceCtx.layout.textColor.trim())
+      ? pieceCtx.layout.textColor.trim()
+      : undefined;
+
+  const textColor = customTextHex
+    ? customTextHex
+    : isContrast
     ? activeColor
     : isGlass
     ? '#ffffff'
@@ -61,7 +76,7 @@ export const LabelTag: React.FC<{ text: string; color: string; size?: number; po
     : `0 ${size * 0.14}px 0 ${shade(activeColor, -0.35)}`;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <div data-stem-icon="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div
         style={{
           fontFamily: FLAT_FONT,
@@ -156,7 +171,7 @@ export const StemIcon: React.FC<{
   const breathe = hero ? 1 + 0.025 * Math.sin(frame * 0.07) : 1;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <div data-stem-icon="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       {label ? (
         <PopIn delay={delay + 10} from={0.6} style={{ marginBottom: size * 0.08 }}>
           <LabelTag text={label} color={color} size={labelSize} />

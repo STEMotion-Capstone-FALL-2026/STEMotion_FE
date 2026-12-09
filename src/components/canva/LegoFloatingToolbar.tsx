@@ -11,7 +11,6 @@ import {
   Edit3,
   Type,
   Maximize2,
-  Palette,
   RotateCcw,
   EyeOff,
   Trash2,
@@ -19,7 +18,7 @@ import {
 } from 'lucide-react';
 import type { LegoComponentLayout } from '../../types/stem';
 import type { LegoPieceDescriptor } from '../../remotion/lego/catalog';
-import { LEGO_THEMES } from './legoPatchHelpers';
+import { LegoColorPicker } from './LegoColorPicker';
 
 interface LegoFloatingToolbarProps {
   selectedPiece: LegoPieceDescriptor;
@@ -199,37 +198,15 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
             </div>
           )}
 
-          {/* Theme Color Dots */}
-          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-            <Palette className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ theme: undefined })}
-              title="Màu mặc định theo Style chung"
-              className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border cursor-pointer transition-colors ${
-                !selectedLayout.theme
-                  ? 'bg-indigo-600 text-white border-indigo-400'
-                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-              }`}
-            >
-              Mặc định
-            </button>
-            {LEGO_THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() =>
-                  onUpdateLayout({
-                    theme: selectedLayout.theme === t.id ? undefined : t.id,
-                  })
-                }
-                title={`Đổi màu khung & nội dung: ${t.label} (bấm lần nữa để về Mặc định)`}
-                className={`w-4 h-4 rounded-full ${t.colorClass} cursor-pointer transition-transform ${
-                  selectedLayout.theme === t.id ? 'ring-2 ring-white scale-125' : 'opacity-70 hover:opacity-100'
-                }`}
-              />
-            ))}
-          </div>
+          {/* Color Picker Popover (16.7M text colors + 16.7M frame colors) */}
+          <LegoColorPicker
+            variant="popover-up"
+            textColor={selectedLayout.textColor}
+            frameColor={selectedLayout.frameColor}
+            theme={selectedLayout.theme}
+            onChange={onUpdateLayout}
+            disabled={disabled}
+          />
 
           {/* Duplicate / Reset / Hide / Delete */}
           <div className="flex items-center gap-1">

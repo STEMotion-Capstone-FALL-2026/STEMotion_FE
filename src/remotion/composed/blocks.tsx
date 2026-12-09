@@ -71,6 +71,25 @@ const useEnter = (enter: number) => {
   return spring({ frame: frame - enter, fps, config: { damping: 14, stiffness: 120, mass: 0.8 } });
 };
 
+const safeHexColor = (value?: string): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toUpperCase();
+  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
+    const [, r, g, b] = trimmed;
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return undefined;
+};
+
+const isLightFrame = (hex: string): boolean => {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const lum = (0.299 * ((n >> 16) & 0xff) + 0.587 * ((n >> 8) & 0xff) + 0.114 * (n & 0xff)) / 255;
+  return lum > 0.56;
+};
+
+const autoTextForFrame = (hex: string): string => (isLightFrame(hex) ? '#0F172A' : '#FFFFFF');
+
 /** Positions a block, runs its entrance, exit, emphasis and strike-through. */
 const Shell: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext; children: React.ReactNode }> = ({ t, rect, ctx, children }) => {
   const frame = useCurrentFrame();
@@ -97,14 +116,24 @@ const Shell: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext; children: React
   const sceneCardScale = ctx.cardScale ?? 1;
   const effectiveScale = userScale * sceneCardScale;
   const themePalette = layout?.theme ? THEME_ACCENTS[layout.theme] : undefined;
+  const customTextColor = safeHexColor(layout?.textColor);
+  const customFrameColor = safeHexColor(layout?.frameColor);
+  const frameBorderColor = customFrameColor
+    ? shade(customFrameColor, isLightFrame(customFrameColor) ? -0.25 : 0.25)
+    : undefined;
+  const frameGlow = customFrameColor ? `0 10px 28px ${customFrameColor}55` : undefined;
+  const frameAutoText = customFrameColor ? autoTextForFrame(customFrameColor) : undefined;
 
   const struck = t.strike !== null ? interpolate(frame, [t.strike, t.strike + 12], [0, 1], clamp) : 0;
   return (
-    <LegoPieceContext.Provider value={{ id: t.block.id, layout, solidColor: themePalette?.solid, themePalette }}>
+    <LegoPieceContext.Provider value={{ id: t.block.id, layout, solidColor: customFrameColor ?? themePalette?.solid, themePalette }}>
       <div
         data-lego-id={t.block.id}
         data-lego-kind={t.block.kind}
-        data-lego-theme={layout?.theme}
+        data-composed-shell="true"
+        data-lego-theme={customFrameColor ? undefined : layout?.theme}
+        data-lego-frame-color={customFrameColor ? 'true' : undefined}
+        data-lego-text-color={customTextColor ? 'true' : undefined}
         style={{
           position: 'absolute',
           left: rect.x,
@@ -118,6 +147,13 @@ const Shell: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext; children: React
           opacity: opacity * (1 - out) * (1 - 0.45 * struck),
           fontFamily: FLAT_FONT,
           zIndex: layout?.zIndex,
+          ...({
+            '--lego-text-color': customTextColor,
+            '--lego-frame-color': customFrameColor,
+            '--lego-frame-border': frameBorderColor,
+            '--lego-frame-glow': frameGlow,
+            '--lego-frame-auto-text': frameAutoText,
+          } as React.CSSProperties),
         }}
       >
         {/* The wrapper hugs the content, so a strike-through spans the words, not the slot. */}
@@ -148,7 +184,17 @@ const Shell: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext; children: React
 };
 
 /** A soft panel behind text-heavy blocks so they read on any backdrop. */
-const panel = (ctx: BlockContext, themePalette?: LegoThemePalette): React.CSSProperties => {
+const panel = (ctx: BlockContext, themePalette?: LegoThemePalette, customFrame?: string): React.CSSProperties => {
+  if (customFrame) {
+    const border = shade(customFrame, isLightFrame(customFrame) ? -0.25 : 0.25);
+    return {
+      background: customFrame,
+      border: `2.5px solid ${border}`,
+      borderRadius: 28,
+      padding: '18px 28px',
+      boxShadow: `0 10px 28px ${customFrame}55`,
+    };
+  }
   if (themePalette) {
     return {
       background: ctx.palette.light ? themePalette.bg : themePalette.darkBg,
@@ -203,9 +249,27 @@ const Title: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
   const fScale = ctx.fontScale ?? 1;
   const baseSize = t.block.fontSize || layout?.fontSize || fitFont(text, rect.w * 0.96, rect.h * 0.92, 92, 30, 1.1);
   const size = Math.round(baseSize * fScale);
-  const color = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.solid) : toneColor(t.block.tone, ctx);
+  const customText = safeHexColor(layout?.textColor);
+  const customFrame = safeHexColor(layout?.frameColor);
+  const color =
+    customText ||
+    (customFrame
+      ? autoTextForFrame(customFrame)
+      : themePalette
+      ? (ctx.palette.light ? themePalette.text : themePalette.solid)
+      : toneColor(t.block.tone, ctx));
   return (
-    <div style={{ fontSize: size, fontWeight: 800, lineHeight: 1.1, textAlign: 'center', color, textShadow: shadow(ctx) }}>
+    <div
+      style={{
+        ...(customFrame ? panel(ctx, themePalette, customFrame) : {}),
+        fontSize: size,
+        fontWeight: 800,
+        lineHeight: 1.1,
+        textAlign: 'center',
+        color,
+        textShadow: customFrame ? 'none' : shadow(ctx),
+      }}
+    >
       {text}
     </div>
   );
@@ -219,19 +283,25 @@ const Text: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
   const baseSize = t.block.fontSize || layout?.fontSize || fitFont(text, rect.w * 0.9, rect.h * 0.85, 52, 22, 1.3);
   const size = Math.round(baseSize * fScale);
   const typed = t.block.motion === 'type' ? Math.floor(interpolate(frame, [t.enter, t.enter + text.length * 0.9], [0, text.length], clamp)) : text.length;
-  const color = themePalette
-    ? (ctx.palette.light ? themePalette.text : themePalette.secondary)
-    : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.textSoft);
-  // Right and wrong statements (or themed text blocks) sit on a panel so they stay legible on any backdrop.
-  const marked = Boolean(themePalette) || t.block.tone === 'good' || t.block.tone === 'bad';
+  const customText = safeHexColor(layout?.textColor);
+  const customFrame = safeHexColor(layout?.frameColor);
+  const color =
+    customText ||
+    (customFrame
+      ? autoTextForFrame(customFrame)
+      : themePalette
+      ? (ctx.palette.light ? themePalette.text : themePalette.secondary)
+      : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.textSoft));
+  // Right and wrong statements (or themed/framed text blocks) sit on a panel so they stay legible on any backdrop.
+  const marked = Boolean(customFrame || themePalette) || t.block.tone === 'good' || t.block.tone === 'bad';
   const minW = panelMinWidth(rect, ctx.cardWidth);
   return (
     <div
       style={{
         ...(marked
           ? {
-              ...panel(ctx, themePalette),
-              ...(themePalette ? {} : { background: 'rgba(14,4,40,0.62)', border: `3px solid ${color}` }),
+              ...panel(ctx, themePalette, customFrame),
+              ...(customFrame || themePalette ? {} : { background: 'rgba(14,4,40,0.62)', border: `3px solid ${color}` }),
             }
           : {}),
         ...(minW ? { minWidth: minW } : {}),
@@ -258,10 +328,18 @@ const List: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
   const fScale = ctx.fontScale ?? 1;
   const baseSize = t.block.fontSize || layout?.fontSize || Math.min(fitFont(longest, rect.w * 0.78, (rect.h * 0.82) / Math.max(1, items.length), 46, 20, 1.25), 46);
   const size = Math.round(baseSize * fScale);
-  const itemTextColor = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.darkText) : ctx.palette.text;
+  const customText = safeHexColor(layout?.textColor);
+  const customFrame = safeHexColor(layout?.frameColor);
+  const itemTextColor =
+    customText ||
+    (customFrame
+      ? autoTextForFrame(customFrame)
+      : themePalette
+      ? (ctx.palette.light ? themePalette.text : themePalette.darkText)
+      : ctx.palette.text);
   const minW = panelMinWidth(rect, ctx.cardWidth);
   return (
-    <div style={{ ...panel(ctx, themePalette), ...(minW ? { minWidth: minW } : {}), display: 'flex', flexDirection: 'column', gap: size * 0.45, maxWidth: rect.w }}>
+    <div style={{ ...panel(ctx, themePalette, customFrame), ...(minW ? { minWidth: minW } : {}), display: 'flex', flexDirection: 'column', gap: size * 0.45, maxWidth: rect.w }}>
       {items.map((item, i) => {
         const at = t.enter + (span * i) / Math.max(1, items.length);
         const k = interpolate(frame, [at, at + 12], [0, 1], clamp);
@@ -275,7 +353,7 @@ const List: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect, 
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: size * 0.5, opacity: k, transform: `translateX(${(1 - k) * -30}px)` }}>
               <div style={{ width: size * 0.5, height: size * 0.5, borderRadius: '50%', background: `var(--lego-accent-solid, ${dotColor})`, flexShrink: 0 }} />
-              <div style={{ fontSize: `var(--lego-font-size, ${size}px)`, fontWeight: 700, color: `var(--lego-accent-solid, ${itemTextColor})`, lineHeight: 1.25 }}>{item}</div>
+              <div style={{ fontSize: `var(--lego-font-size, ${size}px)`, fontWeight: 700, color: `var(--lego-text-color, var(--lego-accent-solid, ${itemTextColor}))`, lineHeight: 1.25 }}>{item}</div>
             </div>
           </LegoBlock>
         );
@@ -293,12 +371,18 @@ const Formula: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rec
   const baseSize = t.block.fontSize || layout?.fontSize || Math.min(fitFont(latex.replace(/\\[a-z]+/gi, 'x'), rect.w * 0.85, rect.h * 0.7, 80, 26, 1.6), 80);
   const size = Math.round(baseSize * fScale);
   const reveal = (t.block.motion ?? 'draw') === 'draw' ? interpolate(frame, [t.enter, t.enter + 26], [0, 100], clamp) : 100;
-  const color = themePalette
-    ? (ctx.palette.light ? themePalette.text : themePalette.solid)
-    : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.text);
+  const customText = safeHexColor(layout?.textColor);
+  const customFrame = safeHexColor(layout?.frameColor);
+  const color =
+    customText ||
+    (customFrame
+      ? autoTextForFrame(customFrame)
+      : themePalette
+      ? (ctx.palette.light ? themePalette.text : themePalette.solid)
+      : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.palette.text));
   const minW = panelMinWidth(rect, ctx.cardWidth);
   return (
-    <div style={{ ...panel(ctx, themePalette), ...(minW ? { minWidth: minW, textAlign: 'center' } : {}), clipPath: `inset(0 ${100 - reveal}% 0 0 round 28px)` }}>
+    <div style={{ ...panel(ctx, themePalette, customFrame), ...(minW ? { minWidth: minW, textAlign: 'center' } : {}), clipPath: `inset(0 ${100 - reveal}% 0 0 round 28px)` }}>
       <div style={{ fontSize: size, color }} dangerouslySetInnerHTML={renderLatexToString(latex)} />
     </div>
   );
@@ -367,12 +451,24 @@ const NumberBlock: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t,
   const baseFont = t.block.fontSize || layout?.fontSize;
   const rawSize = baseFont ? baseFont * 1.8 : fitFont(`${shown} ${t.block.unit ?? ''}`, rect.w * 0.9, rect.h * (label ? 0.6 : 0.85), 150, 36, 1.05);
   const size = Math.round(rawSize * fScale);
-  const color = themePalette
-    ? (ctx.palette.light ? themePalette.text : themePalette.solid)
-    : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.accent(0));
-  const labelColor = themePalette ? (ctx.palette.light ? themePalette.text : themePalette.secondary) : ctx.palette.textSoft;
+  const customText = safeHexColor(layout?.textColor);
+  const customFrame = safeHexColor(layout?.frameColor);
+  const color =
+    customText ||
+    (customFrame
+      ? autoTextForFrame(customFrame)
+      : themePalette
+      ? (ctx.palette.light ? themePalette.text : themePalette.solid)
+      : (t.block.tone && t.block.tone !== 'default' ? toneColor(t.block.tone, ctx) : ctx.accent(0)));
+  const labelColor =
+    customText ||
+    (customFrame
+      ? autoTextForFrame(customFrame)
+      : themePalette
+      ? (ctx.palette.light ? themePalette.text : themePalette.secondary)
+      : ctx.palette.textSoft);
   return (
-    <div style={{ ...(themePalette ? panel(ctx, themePalette) : {}), textAlign: 'center' }}>
+    <div style={{ ...(customFrame || themePalette ? panel(ctx, themePalette, customFrame) : {}), textAlign: 'center' }}>
       <div style={{ fontSize: size, fontWeight: 800, lineHeight: 1.05, color, textShadow: shadow(ctx) }}>
         {shown}
         {t.block.unit ? <span style={{ fontSize: size * 0.45, marginLeft: size * 0.12 }}>{t.block.unit}</span> : null}
@@ -399,9 +495,13 @@ const Chart: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
   const fScale = ctx.fontScale ?? 1;
   const baseFont = t.block.fontSize || layout?.fontSize || Math.max(16, Math.min(30, slot * 0.2, labelH * 0.7));
   const font = Math.round(baseFont * fScale);
+  const customText = safeHexColor(layout?.textColor);
+  const customFrame = safeHexColor(layout?.frameColor);
+  const valueFill = customText || (themePalette ? themePalette.secondary : ctx.palette.text);
+  const labelFill = customText || (themePalette ? (ctx.palette.light ? themePalette.text : themePalette.darkText) : ctx.palette.textSoft);
   return (
     <svg width={w} height={h} style={{ overflow: 'visible' }}>
-      <line x1={0} y1={labelH + plotH} x2={w} y2={labelH + plotH} stroke={themePalette?.border || ctx.palette.textSoft} strokeOpacity={0.5} strokeWidth={4} />
+      <line x1={0} y1={labelH + plotH} x2={w} y2={labelH + plotH} stroke={customFrame || themePalette?.border || ctx.palette.textSoft} strokeOpacity={0.5} strokeWidth={4} />
       {points.map((p, i) => {
         const at = t.enter + i * 7;
         const k = spring({ frame: frame - at, fps, config: { damping: 16 } });
@@ -410,12 +510,12 @@ const Chart: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
         const y = labelH + plotH - bh;
         return (
           <g key={i}>
-            <rect x={x} y={y} width={bar} height={bh} rx={Math.min(16, bar / 4)} fill={themePalette?.solid || ctx.accent(i)} />
-            <text x={x + bar / 2} y={y - 10} textAnchor="middle" fontSize={font} fontWeight={800} fill={themePalette ? themePalette.secondary : ctx.palette.text} opacity={k}>
+            <rect x={x} y={y} width={bar} height={bh} rx={Math.min(16, bar / 4)} fill={customFrame || themePalette?.solid || ctx.accent(i)} />
+            <text x={x + bar / 2} y={y - 10} textAnchor="middle" fontSize={font} fontWeight={800} fill={valueFill} opacity={k}>
               {p.value.toLocaleString('vi-VN')}
               {t.block.unit ? ` ${t.block.unit}` : ''}
             </text>
-            <text x={x + bar / 2} y={labelH + plotH + labelH} textAnchor="middle" fontSize={font} fontWeight={700} fill={themePalette ? themePalette.darkText : ctx.palette.textSoft}>
+            <text x={x + bar / 2} y={labelH + plotH + labelH} textAnchor="middle" fontSize={font} fontWeight={700} fill={labelFill}>
               {p.label}
             </text>
           </g>
@@ -436,11 +536,27 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
   const baseSize = t.block.fontSize || layout?.fontSize || Math.min(44, fitFont(longest, rect.w * 0.8, (rect.h * 0.8) / Math.max(1, rows), 44, 20, 1.25));
   const size = Math.round(baseSize * fScale);
   const minW = panelMinWidth(rect, ctx.cardWidth) ?? Math.round(rect.w * 0.6);
+  const customText = safeHexColor(layout?.textColor);
+  const customFrame = safeHexColor(layout?.frameColor);
+  const questionColor =
+    customText ||
+    (customFrame
+      ? autoTextForFrame(customFrame)
+      : themePalette
+      ? (ctx.palette.light ? themePalette.text : themePalette.solid)
+      : ctx.palette.text);
+  const optionTextColor =
+    customText ||
+    (customFrame
+      ? autoTextForFrame(customFrame)
+      : themePalette
+      ? (ctx.palette.light ? themePalette.text : themePalette.darkText)
+      : ctx.palette.text);
   return (
-    <div style={{ ...panel(ctx, themePalette), display: 'flex', flexDirection: 'column', gap: size * 0.4, minWidth: minW, maxWidth: rect.w }}>
+    <div style={{ ...panel(ctx, themePalette, customFrame), display: 'flex', flexDirection: 'column', gap: size * 0.4, minWidth: minW, maxWidth: rect.w }}>
       {t.block.question ? (
         <LegoBlock id={`${t.block.id}__question`} label="Câu hỏi trắc nghiệm" kind="quiz">
-          <div style={{ fontSize: `var(--lego-font-size, ${Math.round(size * 1.08)}px)`, fontWeight: 800, color: `var(--lego-accent-solid, ${themePalette ? (ctx.palette.light ? themePalette.text : themePalette.solid) : ctx.palette.text})`, marginBottom: size * 0.2 }}>
+          <div style={{ fontSize: `var(--lego-font-size, ${Math.round(size * 1.08)}px)`, fontWeight: 800, color: `var(--lego-text-color, var(--lego-accent-solid, ${questionColor}))`, marginBottom: size * 0.2 }}>
             {t.block.question}
           </div>
         </LegoBlock>
@@ -488,7 +604,7 @@ const Choice: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect
               >
                 {correct && revealed > 0.5 ? '✓' : String.fromCharCode(65 + i)}
               </div>
-              <div style={{ fontSize: `var(--lego-font-size, ${size}px)`, fontWeight: 700, color: `var(--lego-accent-solid, ${themePalette ? (ctx.palette.light ? themePalette.text : themePalette.darkText) : ctx.palette.text})` }}>{o}</div>
+              <div style={{ fontSize: `var(--lego-font-size, ${size}px)`, fontWeight: 700, color: `var(--lego-text-color, var(--lego-accent-solid, ${optionTextColor}))` }}>{o}</div>
             </div>
           </LegoBlock>
         );
@@ -509,20 +625,32 @@ const Guide: React.FC<{ t: Timed; rect: Rect; ctx: BlockContext }> = ({ t, rect,
     ? t.block.fontSize || layout?.fontSize || fitFont(text, Math.max(200, bubbleW) * 0.85, rect.h * 0.55, 42, 20, 1.25)
     : 28;
   const speechSize = Math.round(baseSpeechSize * fScale);
+  const customFrame = safeHexColor(layout?.frameColor);
+  const customText = safeHexColor(layout?.textColor);
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', justifyContent: 'center' }}>
       <LegoBlock id={`${t.block.id}__mascot`} label="Nhân vật Trợ giảng" kind="diagram">
         <svg width={380 * scale} height={420 * scale} viewBox="-190 -200 380 420">
-          <Mascot pose={t.block.pose ?? 'idle'} color={themePalette?.solid || ctx.accent(1)} />
+          <Mascot pose={t.block.pose ?? 'idle'} color={customFrame || themePalette?.solid || ctx.accent(1)} />
         </svg>
       </LegoBlock>
       {text ? (
         <LegoBlock id={`${t.block.id}__speech`} label="Lời thoại Trợ giảng" kind="card">
           <div
             style={{
-              ...panel(ctx, themePalette),
-              background: themePalette ? themePalette.bg : (ctx.palette.light ? '#ffffff' : '#fff8e8'),
-              color: themePalette ? themePalette.text : '#2b0a5e',
+              ...panel(ctx, themePalette, customFrame),
+              background: customFrame
+                ? customFrame
+                : themePalette
+                ? themePalette.bg
+                : (ctx.palette.light ? '#ffffff' : '#fff8e8'),
+              color: customText
+                ? customText
+                : customFrame
+                ? autoTextForFrame(customFrame)
+                : themePalette
+                ? themePalette.text
+                : '#2b0a5e',
               fontSize: `var(--lego-font-size, ${speechSize}px)`,
               fontWeight: 700,
               lineHeight: 1.25,

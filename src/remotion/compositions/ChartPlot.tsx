@@ -52,12 +52,12 @@ export function ChartPlot({ chartType, dataPoints, frame, durationInFrames, base
         return (
           <foreignObject key={point.id} x={i * column} width={column} height={height} overflow="visible">
             <LegoBlock id={point.id} label={point.label} kind="step" className="h-full text-center font-mono">
-              <div className="absolute left-1/2 -translate-x-1/2" style={{
+              <div data-chart-bar="true" className="absolute left-1/2 -translate-x-1/2" style={{
                 top: chartType === 'line' ? mark - 4 : Math.min(end, baseline),
                 height: chartType === 'line' ? 8 : Math.abs(end - baseline),
                 width: chartType === 'line' ? 8 : Math.min(48, column * 0.65),
                 borderRadius: chartType === 'line' ? '50%' : 2,
-                opacity: point.progress, background: point.color || '#34d399',
+                opacity: point.progress, background: `var(--lego-frame-color, ${point.color || '#34d399'})`,
               }} />
               <div className="absolute w-full text-emerald-300" style={{
                 top: mark - valueOffset, opacity: point.progress, fontSize: `var(--lego-font-size, ${labelFontSize}px)`,

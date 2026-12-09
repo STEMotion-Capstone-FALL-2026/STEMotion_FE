@@ -26,6 +26,7 @@
     "katex": "0.18.2",
     "lucide-react": "^0.453.0",
     "react": "^18.3.1",
+    "react-colorful": "^5.9.0",
     "react-dom": "^18.3.1",
     "remotion": "4.0.526",
     "tailwind-merge": "^2.5.4"

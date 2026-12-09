@@ -712,7 +712,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
                 fontWeight: 800,
                 fontSize: `var(--lego-font-size, ${headlineSize}px)`,
                 lineHeight: 1.1,
-                color: `var(--lego-accent-solid, ${palette.text})`,
+                color: `var(--lego-text-color, var(--lego-accent-solid, ${palette.text}))`,
                 textShadow: palette.light ? '0 4px 0 rgba(42,27,94,0.12)' : '0 6px 0 rgba(0,0,0,0.25)',
               }}
             >
@@ -734,7 +734,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
                   fontWeight: 600,
                   fontSize: `var(--lego-font-size, ${captionSize}px)`,
                   lineHeight: 1.3,
-                  color: `var(--lego-accent-solid, ${palette.textSoft})`,
+                  color: `var(--lego-text-color, var(--lego-accent-solid, ${palette.textSoft}))`,
                 }}
               >
                 {caption}

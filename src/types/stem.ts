@@ -85,6 +85,10 @@ export interface LegoComponentLayout extends SceneDirectorConfig {
   fontSize?: number;
   /** Per-component theme/color style override */
   theme?: LegoTheme;
+  /** Custom hex text color override (e.g. '#FDE047') */
+  textColor?: string;
+  /** Custom hex frame/background color override (e.g. '#7C3AED') */
+  frameColor?: string;
   /** Hide/show toggle for this specific Lego piece */
   hidden?: boolean;
   /** Z-index stacking order */
