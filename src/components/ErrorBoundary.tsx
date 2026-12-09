@@ -57,11 +57,16 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </div>
 
             {this.state.error && (
-              <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-left overflow-x-auto max-h-36 custom-scrollbar">
-                <p className="text-[11px] font-mono text-rose-400 break-words font-semibold">
-                  {this.state.error.name}: {this.state.error.message}
-                </p>
-              </div>
+              <details className="text-left text-xs text-slate-400">
+                <summary className="cursor-pointer select-none font-semibold text-slate-300 hover:text-white">
+                  Chi tiết kỹ thuật
+                </summary>
+                <div className="mt-2 p-3 bg-slate-950/80 border border-slate-800 rounded-xl overflow-x-auto max-h-36 custom-scrollbar">
+                  <p className="text-[11px] font-mono text-rose-400 break-words font-semibold">
+                    {this.state.error.name}: {this.state.error.message}
+                  </p>
+                </div>
+              </details>
             )}
 
             <div className="flex items-center justify-center gap-3 pt-2">

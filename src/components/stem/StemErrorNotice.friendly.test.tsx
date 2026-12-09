@@ -79,4 +79,18 @@ describe('StemErrorNotice in plain Vietnamese', () => {
     jumpButtons[1].click();
     expect(onJump).toHaveBeenCalledWith(expect.objectContaining({ ruleId: 'TECH-OBJECTIVE' }));
   });
+
+  it('shows a clear Vietnamese explanation right in the visible alert for STEM_INVALID_FIELD like Policy is not assigned', () => {
+    const err = new ApiError('Policy is not assigned', 'STEM_INVALID_FIELD', 400, {
+      field: 'brief.policyVersionId',
+    });
+    const { container } = render(<StemErrorNotice error={err} onReload={vi.fn()} onRetryReady={vi.fn()} />);
+
+    const shown = visibleText(container);
+    expect(shown).toContain('Dữ liệu STEM chưa hợp lệ.');
+    expect(shown).toContain('Ở mục: Chính sách STEM');
+    expect(shown).toContain('Chính sách STEM đã chọn chưa được gán cho nhóm làm việc (Workspace) này');
+    expect(shown).not.toContain('Policy is not assigned');
+    expect(shown).not.toContain('STEM_INVALID_FIELD');
+  });
 });

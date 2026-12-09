@@ -32,7 +32,7 @@ describe('apiClient', () => {
     await expect(apiClient.delete('/qa-comments/1')).resolves.toEqual({});
   });
 
-  it('surfaces the backend error message and code', async () => {
+  it('translates backend English error messages to Vietnamese while preserving code, status, and rawMessage', async () => {
     global.fetch = mockResponse(
       400,
       JSON.stringify({ status: 400, code: 'BAD_REQUEST', message: 'Script is DRAFT' })
@@ -40,7 +40,8 @@ describe('apiClient', () => {
 
     await expect(apiClient.get('/scripts/1')).rejects.toMatchObject({
       code: 'BAD_REQUEST',
-      message: 'Script is DRAFT',
+      message: expect.stringContaining('Bản nháp'),
+      rawMessage: 'Script is DRAFT',
       status: 400,
     });
   });

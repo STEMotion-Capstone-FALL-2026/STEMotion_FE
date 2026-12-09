@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { publicationService, type PublicationResponse, type YouTubeUploadStatus as UploadStatus } from '../../services/publicationService';
+import { translateYouTubeUploadError } from '../../lib/errorMessages';
 
 export const POLL_INTERVAL_MS = 5000;
 const ACTIVE: UploadStatus[] = ['PENDING', 'UPLOADING'];
@@ -56,7 +57,7 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
         {state.youtubeUrl && /^https:\/\//.test(state.youtubeUrl) && <a href={state.youtubeUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Mở video trên YouTube</a>}
       </p>}
       {status === 'FAILED' && <>
-        <p role="alert" className="text-rose-700">YouTube: tải lên thất bại{state.uploadError ? `: ${state.uploadError}` : '.'}</p>
+        <p role="alert" className="text-rose-700">YouTube: tải lên thất bại{state.uploadError ? `: ${translateYouTubeUploadError(state.uploadError)}` : '.'}</p>
         {onRetry && <button type="button" onClick={onRetry} disabled={retryDisabled} className="rounded-lg border border-rose-300 px-3 py-1.5 text-rose-700 disabled:opacity-50">Đăng lại lên YouTube</button>}
       </>}
       {status === 'WITHDRAW_MANUAL_REQUIRED' && <p role="alert" className="text-rose-700">YouTube: clip đã bị gỡ xuất bản nhưng video trên kênh vẫn công khai (chưa chuyển được sang riêng tư); thử lại từ thanh gỡ xuất bản hoặc gỡ thủ công trên kênh.{' '}

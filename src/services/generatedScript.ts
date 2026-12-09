@@ -1,4 +1,5 @@
 import type { SceneData, STEMScript, STEMSubject } from '../types/stem';
+import { getSceneTypeLabel } from '../lib/sceneTypeLabels';
 import { ComposedContentError, composedPropsFrom } from './composed';
 
 function validateGeneratedScene(scene: any, index: number) {
@@ -39,10 +40,10 @@ function validateGeneratedScene(scene: any, index: number) {
       composedPropsFrom(scene);
     } catch (error) {
       if (!(error instanceof ComposedContentError)) throw error;
-      throw new Error(`AI trả về dữ liệu thiếu hoặc sai ở phân cảnh ${index + 1} (COMPOSED: ${error.message}).`);
+      throw new Error(`AI trả về dữ liệu thiếu hoặc sai ở phân cảnh ${index + 1} (${getSceneTypeLabel('COMPOSED')}).`);
     }
   }
-  if (!valid) throw new Error(`AI trả về dữ liệu thiếu hoặc sai ở phân cảnh ${index + 1} (${scene?.type ?? 'unknown'}).`);
+  if (!valid) throw new Error(`AI trả về dữ liệu thiếu hoặc sai ở phân cảnh ${index + 1} (${getSceneTypeLabel(scene?.type) || 'không rõ loại'}).`);
 }
 
 function readGeneratedScene(sc: any, idx: number, subject: STEMSubject, gradeLevel: string): SceneData {

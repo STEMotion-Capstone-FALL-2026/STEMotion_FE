@@ -4,6 +4,7 @@ import { useStemTarget } from '../../stem/useStemTarget';
 import { stemMutationKey, hasActiveReviewerSeat, stemError } from '../../../services/stemClient';
 import { scriptService } from '../../../services/scriptService';
 import { authService } from '../../../services';
+import { formatErrorForUser } from '../../../lib/errorMessages';
 import {
   reviewService,
   QaReport,
@@ -573,9 +574,10 @@ export function useReviewerStudio({
       setIsStemRubricOpen(true);
     } catch (err: any) {
       if (activeProject.current !== projectId || reloadLatestSeqRef.current !== seq) return;
+      const friendlyReloadErr = err?.message ? formatErrorForUser(err, 'lỗi máy chủ') : '';
       setStaleReloadError(
-        err?.message
-          ? `Không tải được bản mới nhất (${err.message}). Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.`
+        friendlyReloadErr
+          ? `Không tải được bản mới nhất (${friendlyReloadErr}). Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.`
           : 'Không tải được bản mới nhất. Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.'
       );
     } finally {

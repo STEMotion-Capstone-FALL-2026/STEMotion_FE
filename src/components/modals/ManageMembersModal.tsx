@@ -1,4 +1,5 @@
 import { initialsOf } from '../../utils/initials';
+import { formatErrorForUser } from '../../lib/errorMessages';
 import { useActionGuard } from '../../hooks/useActionGuard';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -150,7 +151,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         }
       }
     } catch (err: any) {
-      if (request === loadRequest.current) setError(err?.message || 'Không thể tải danh sách thành viên.');
+      if (request === loadRequest.current) setError(formatErrorForUser(err, 'Không thể tải danh sách thành viên.'));
     } finally {
       if (request === loadRequest.current) setIsLoading(false);
     }
@@ -234,7 +235,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         await loadData(activeWorkspaceId).catch(() => {});
         onMembersUpdated?.();
       }
-      setError(err?.message || 'Không thể thêm thành viên vào tổ.');
+      setError(formatErrorForUser(err, 'Không thể thêm thành viên vào tổ.'));
     } finally {
       setActionBusy(false);
     }
@@ -288,7 +289,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         await loadData(activeWorkspaceId).catch(() => {});
         onMembersUpdated?.();
       }
-      setError(err?.message || 'Không thể thay đổi quyền Trưởng nhóm.');
+      setError(formatErrorForUser(err, 'Không thể thay đổi quyền Trưởng nhóm.'));
     } finally {
       setActionBusy(false);
     }
@@ -308,7 +309,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
       await loadData(activeWorkspaceId);
       onMembersUpdated?.();
     } catch (err: any) {
-      setError(err?.message || 'Không thể thay đổi trạng thái.');
+      setError(formatErrorForUser(err, 'Không thể thay đổi trạng thái.'));
     } finally {
       setActionBusy(false);
     }
@@ -331,7 +332,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
       await loadData(activeWorkspaceId);
       onMembersUpdated?.();
     } catch (err: any) {
-      setError(err?.message || 'Không thể xóa thành viên khỏi nhóm.');
+      setError(formatErrorForUser(err, 'Không thể xóa thành viên khỏi nhóm.'));
     } finally {
       setActionBusy(false);
     }

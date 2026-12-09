@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { renderService, type RenderJobStatus } from '../services/renderService';
 import { projectService } from '../services';
+import { formatErrorForUser, translateRenderJobError } from '../lib/errorMessages';
 import type { STEMScript } from '../types/stem';
 
 interface UseRenderJobControllerArgs {
@@ -69,7 +70,7 @@ export function useRenderJobController({
         setRenderProgress(job.progressPercentage);
         setRenderPercentageText(`${job.progressPercentage}%`);
         setRenderStageText(job.stage || job.status);
-        if (job.status === 'FAILED') throw new Error(job.errorMessage || 'Kết xuất thất bại');
+        if (job.status === 'FAILED') throw new Error(translateRenderJobError(job.errorMessage));
         if (job.status === 'COMPLETED') {
           if (!job.outputUrl) throw new Error('Máy chủ chưa trả về video.');
           const rendered = await projectService.getProjectById(projectId);
@@ -87,9 +88,10 @@ export function useRenderJobController({
       }
     } catch (error: any) {
       if (generation === renderGeneration.current) {
+        const friendly = formatErrorForUser(error, 'Không kết nối được dịch vụ kết xuất.');
         setRenderStageText('Chưa hoàn tất kết xuất');
-        setRenderError(error.message || 'Không kết nối được dịch vụ kết xuất.');
-        showToast(error.message || 'Không kết nối được dịch vụ kết xuất.', 'warn');
+        setRenderError(friendly);
+        showToast(friendly, 'warn');
       }
     } finally {
       renderingProjects.current.delete(projectId);

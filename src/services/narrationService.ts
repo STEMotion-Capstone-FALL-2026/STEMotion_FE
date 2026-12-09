@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { formatApiErrorMessage } from '../lib/errorMessages';
 import type { CompositionSaver } from './compositionService';
 
 export interface SyncDurationsResponse {
@@ -37,7 +38,15 @@ export const narrationService = {
 
     if (!response.ok) {
       const errText = await response.text().catch(() => '');
-      throw new Error(`TTS Preview thất bại (${response.status}): ${errText || response.statusText}`);
+      let parsed: any = null;
+      try {
+        parsed = errText ? JSON.parse(errText) : null;
+      } catch {
+        parsed = null;
+      }
+      const code = parsed?.error?.code || parsed?.code || `HTTP_${response.status}`;
+      const rawMessage = parsed?.error?.message || parsed?.message || errText || response.statusText;
+      throw new Error(formatApiErrorMessage(rawMessage, code, response.status));
     }
 
     const blob = await response.blob();

@@ -3,7 +3,7 @@ import { stemError } from '../../services/stemClient';
 import { AlertTriangle, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import type { StemValidationFinding } from '../../types/stem';
-import { UNKNOWN_LABEL, fieldLabel, findingMessage, stemErrorTitle } from './stemLabels';
+import { UNKNOWN_LABEL, fieldLabel, findingMessage, stemErrorDetail, stemErrorTitle } from './stemLabels';
 
 /** Findings as Vietnamese sentences, one line per distinct sentence and place. */
 function friendlyFindings(findings: StemValidationFinding[]) {
@@ -165,6 +165,7 @@ export function StemErrorNotice({
   }
 
   const title = stemErrorTitle(e);
+  const detailExplanation = stemErrorDetail(e, title);
   const invalidField = e.field ? fieldLabel(e.field) : UNKNOWN_LABEL;
   const blocking = friendlyFindings(e.findings.filter((f) => f.severity === 'ERROR'));
   const advisory = friendlyFindings(e.findings.filter((f) => f.severity !== 'ERROR'));
@@ -322,7 +323,10 @@ export function StemErrorNotice({
         <span>{title}</span>
       </p>
       {invalidField !== UNKNOWN_LABEL && blocking.length === 0 && (
-        <p className="text-slate-700">Ở mục: {invalidField}</p>
+        <p className="text-slate-700 font-medium">Ở mục: {invalidField}</p>
+      )}
+      {detailExplanation && blocking.length === 0 && (
+        <p className="text-slate-700 leading-relaxed">{detailExplanation}</p>
       )}
       {blocking.length > 0 && (
         <div>

@@ -1,6 +1,7 @@
 // Vietnamese labels for the STEM codes the API returns. A value missing from a
 // table shows as "Không rõ" so a new server code never reaches the reader raw.
 import type { StemValidationFinding } from '../../types/stem';
+import { translateKnownBackendMessage } from '../../lib/errorMessages';
 
 export const UNKNOWN_LABEL = 'Không rõ';
 
@@ -100,9 +101,11 @@ export function fieldLabel(field?: string | null): string {
   return hit ? hit[1] : UNKNOWN_LABEL;
 }
 
-/** The finding as a sentence: the rule's Vietnamese text, or the server message when the rule is new. */
+/** The finding as a sentence: the rule's Vietnamese text, or translated server message when the rule is new. */
 export function findingMessage(finding: Pick<StemValidationFinding, 'ruleId' | 'message'>): string {
-  return RULE[finding.ruleId] ?? finding.message;
+  if (RULE[finding.ruleId]) return RULE[finding.ruleId];
+  if (isVietnameseText(finding.message)) return finding.message;
+  return translateKnownBackendMessage(finding.message) ?? 'Mục này trong hồ sơ STEM chưa đầy đủ hoặc chưa hợp lệ.';
 }
 
 export type StemBriefTab = 'OVERVIEW' | 'CONTEXT' | 'OBJECTIVES' | 'STEPS' | 'EVIDENCE';
@@ -179,6 +182,8 @@ const ERROR_TITLE: Record<string, string> = {
 export function stemErrorTitle(e: { status: number; code: string; message: string }): string {
   if (Object.prototype.hasOwnProperty.call(ERROR_TITLE, e.code)) return ERROR_TITLE[e.code];
   if (isVietnameseText(e.message)) return e.message;
+  const translated = translateKnownBackendMessage(e.message, e.code);
+  if (translated) return translated;
   if (e.status === 0) return ERROR_TITLE.NETWORK_ERROR;
   if (e.status === 401) return 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.';
   if (e.status === 403) return 'Bạn không có quyền thực hiện thao tác này (thiếu quyền hoặc ghế workspace).';
@@ -187,6 +192,21 @@ export function stemErrorTitle(e: { status: number; code: string; message: strin
   if (e.status === 429) return ERROR_TITLE.STEM_RATE_LIMIT;
   if (e.status >= 500) return 'Máy chủ đang gặp sự cố, hãy thử lại sau ít phút.';
   return 'Không thực hiện được thao tác. Hãy kiểm tra lại dữ liệu rồi thử lại.';
+}
+
+/**
+ * Specific Vietnamese explanation shown right under the headline when a coded error
+ * (e.g. `STEM_INVALID_FIELD` + `"Policy is not assigned"`) carries an actionable reason.
+ */
+export function stemErrorDetail(
+  e: { code: string; message: string },
+  title: string
+): string | null {
+  const candidate = isVietnameseText(e.message)
+    ? e.message.trim()
+    : translateKnownBackendMessage(e.message, e.code);
+  if (!candidate || candidate === title) return null;
+  return candidate;
 }
 
 const EDUCATION_LEVEL_VI: Record<string, string> = {

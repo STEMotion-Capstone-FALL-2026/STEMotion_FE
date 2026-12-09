@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type MutableRefObject } from 'react';
 import { scriptService } from '../services';
+import { ERROR_CODE_MESSAGES, formatErrorForUser } from '../lib/errorMessages';
 import type { STEMScript } from '../types/stem';
 
 export interface AiAnalysisResultState {
@@ -146,10 +147,10 @@ export function useAiScriptAssistant({
       console.error('AI action failed:', err);
       const message =
         err?.code === 'AI_NOT_CONFIGURED'
-          ? 'Chưa cấu hình GEMINI_API_KEY ở backend (.env).'
+          ? ERROR_CODE_MESSAGES.AI_NOT_CONFIGURED
           : err?.code === 'AI_BUSY'
             ? 'Mô hình AI đang quá tải, vui lòng thử lại sau ít phút.'
-            : err?.message || 'Không gọi được dịch vụ AI.';
+            : formatErrorForUser(err, 'Không gọi được dịch vụ AI.');
       showToast('Lỗi AI: ' + message, 'warn');
     } finally {
       aiPending.current = false;

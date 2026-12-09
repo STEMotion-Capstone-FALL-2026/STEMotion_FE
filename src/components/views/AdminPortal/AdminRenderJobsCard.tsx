@@ -3,6 +3,7 @@ import { ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Film } from 'lucide-rea
 import { TablePagination } from './TablePagination';
 import { SUBJECT_LABELS } from './adminConstants';
 import type { AdminPortalState } from './useAdminPortal';
+import { translateRenderJobError } from '../../../lib/errorMessages';
 
 export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ portal }) => {
   const {
@@ -169,9 +170,12 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                           )}
                         </div>
                         {job.errorMessage && (
-                          <div className="text-[10px] text-rose-600 dark:text-rose-400 mt-1 flex items-center gap-1">
+                          <div
+                            className="text-[10px] text-rose-600 dark:text-rose-400 mt-1 flex items-center gap-1"
+                            title={job.errorMessage}
+                          >
                             <AlertTriangle className="w-3 h-3 shrink-0" />
-                            <span className="truncate max-w-xs">{job.errorMessage}</span>
+                            <span className="truncate max-w-xs">{translateRenderJobError(job.errorMessage)}</span>
                           </div>
                         )}
                       </td>

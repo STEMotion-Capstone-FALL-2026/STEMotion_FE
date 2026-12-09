@@ -1,8 +1,10 @@
 /**
  * STEMotion Front-End - Base API Client
- * Talks to the Spring Boot API. Failures surface as ApiError so the UI can
- * tell the user what went wrong instead of showing invented data.
+ * Talks to the Spring Boot API. Failures surface as ApiError with localized
+ * Vietnamese user-facing messages so raw backend English never leaks to the UI.
  */
+
+import { formatApiErrorMessage } from '../lib/errorMessages';
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -48,14 +50,24 @@ export class ApiError extends Error {
   status: number;
   details?: any;
   retryAfterSeconds?: number;
+  /** Original raw message from Backend (kept for technical diagnostics only). */
+  rawMessage?: string;
 
-  constructor(message: string, code: string = 'UNKNOWN_ERROR', status: number = 500, details?: any, retryAfterSeconds?: number) {
+  constructor(
+    message: string,
+    code: string = 'UNKNOWN_ERROR',
+    status: number = 500,
+    details?: any,
+    retryAfterSeconds?: number,
+    rawMessage?: string
+  ) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
     this.details = details;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.rawMessage = rawMessage;
   }
 }
 
@@ -144,12 +156,18 @@ export const apiClient = {
 
       if (!response.ok || json.success === false) {
         const code = json.error?.code || json.code || `HTTP_${response.status}`;
+        const details = json.error?.details ?? json.details;
+        const rawMessage = json.error?.message || json.message || response.statusText || 'API Request Failed';
+        const friendlyMessage =
+          BUSINESS_RULE_MESSAGES[code] ||
+          formatApiErrorMessage(rawMessage, code, response.status, details);
         throw new ApiError(
-          BUSINESS_RULE_MESSAGES[code] || json.error?.message || json.message || response.statusText || 'API Request Failed',
+          friendlyMessage,
           code,
           response.status,
-          json.error?.details ?? json.details,
-          parseRetryAfter(response.headers?.get?.('Retry-After') ?? null)
+          details,
+          parseRetryAfter(response.headers?.get?.('Retry-After') ?? null),
+          rawMessage
         );
       }
 
@@ -159,7 +177,15 @@ export const apiClient = {
       if (error instanceof ApiError) {
         throw error;
       }
-      throw new ApiError(error.message || 'Lỗi kết nối mạng đến máy chủ Backend', 'NETWORK_ERROR', 0);
+      const rawMessage = error?.message || '';
+      throw new ApiError(
+        formatApiErrorMessage(rawMessage, 'NETWORK_ERROR', 0),
+        'NETWORK_ERROR',
+        0,
+        undefined,
+        undefined,
+        rawMessage || undefined
+      );
     }
   },
 

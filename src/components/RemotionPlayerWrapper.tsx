@@ -303,7 +303,9 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
           <AlertTriangle className="w-5 h-5" />
         </div>
         <h4 className="font-bold text-slate-200 text-sm mb-1">Không thể phát hoạt cảnh này</h4>
-        <p className="text-xs text-slate-400 mb-4">{errorProps.error?.message || 'Có lỗi xảy ra khi dựng phân cảnh'}</p>
+        <p className="text-xs text-slate-400 mb-4">
+          Có lỗi xảy ra khi hiển thị phân cảnh này. Vui lòng thử phát lại từ đầu hoặc kiểm tra lại nội dung phân cảnh.
+        </p>
         <button
           type="button"
           onClick={() => {

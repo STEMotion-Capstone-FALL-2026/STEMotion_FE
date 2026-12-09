@@ -278,7 +278,8 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     fireEvent.click(screen.getAllByText('Tắt')[1]);
 
     await screen.findByRole('alert');
-    expect(screen.getByRole('alert').textContent).toContain(errorMsg);
+    expect(screen.getByRole('alert').textContent).toContain('thiếu vai trò bắt buộc (Người duyệt)');
+    expect(screen.getByRole('alert').textContent).not.toContain('This change would leave');
     expect(updateSpy).toHaveBeenCalledWith('ws-1', 'm2', { status: 'INACTIVE' });
   });
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { getSceneTypeLabel } from '../../lib/sceneTypeLabels';
+import { formatErrorForUser } from '../../lib/errorMessages';
 import {
   BookOpen,
   Compass,
@@ -780,9 +781,17 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         </div>
       )}
 
-      <StemErrorNotice error={error} onReload={()=>void loadBrief()} onRetryReady={()=>{setRateLimitCountdown(null);setError(null);setDirty(false);}} onJumpToFinding={focusFinding} />
+      <StemErrorNotice error={error} onReload={()=>void loadBrief()} onRetryReady={()=>{setRateLimitCountdown(null);setError(null);setFieldErrors({});setDirty(false);}} onJumpToFinding={focusFinding} />
       {isLoading&&<p role="status">Đang tải hồ sơ STEM…</p>}
-      {Object.entries(fieldErrors).map(([field,message])=><p role="alert" key={field}>{field}: {message}</p>)}
+      {!error && Object.entries(fieldErrors).map(([field,message])=>{
+        const label = field === 'request' ? 'Hồ sơ STEM' : fieldLabel(field);
+        const friendly = formatErrorForUser(message, 'Dữ liệu chưa hợp lệ.');
+        return (
+          <p role="alert" key={field} className="px-4 py-2 text-xs text-rose-800 bg-rose-50 border-b border-rose-200">
+            <span className="font-semibold">{label === UNKNOWN_LABEL ? 'Hồ sơ STEM' : label}:</span> {friendly}
+          </p>
+        );
+      })}
       <StemWorkspaceSettings workspaceId={workspaceId}/>
       <fieldset disabled={!isWriter||isLoading||!loaded.current} className="contents">
       {/* Navigation Tabs with live progress badges */}
