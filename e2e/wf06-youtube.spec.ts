@@ -103,7 +103,7 @@ test.describe.serial('RF-08 YouTube publishing', () => {
     await page.getByLabel('Tiêu đề YouTube').fill(`Clip ${QUOTA_ONCE_MARKER} ${run}`);
     await page.getByRole('button', { name: 'Xuất bản vào thư viện & lấy mã nhúng LMS' }).click();
 
-    await expect(page.getByText(/YouTube: tải lên thất bại: .*quota/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/YouTube: tải lên thất bại: .*(hạn mức|quota)/i)).toBeVisible({ timeout: 30_000 });
     expect(await youtubeState(request, ws.tokens.PRODUCER, retryProjectId)).toMatchObject({ uploadStatus: 'FAILED' });
 
     await page.getByRole('button', { name: 'Đăng lại lên YouTube' }).click();

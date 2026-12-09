@@ -68,5 +68,10 @@ it('label helpers fall back safely', () => {
   expect(fieldLabel('brief.objectives[2].learnerAction')).toBe('Mục tiêu học tập');
   expect(fieldLabel('brief.steps.CLOSING_SHARE_REFLECT')).toBe('Bước kết thúc (chia sẻ, điều chỉnh)');
   expect(fieldLabel('somethingElse')).toBe(UNKNOWN_LABEL);
-  expect(findingMessage({ ruleId: 'TECH-NEW', message: 'Server text' })).toBe('Server text');
+  expect(findingMessage({ ruleId: 'TECH-NEW', message: 'Server text' })).toBe(
+    'Mục này trong hồ sơ STEM chưa đầy đủ hoặc chưa hợp lệ.'
+  );
+  expect(findingMessage({ ruleId: 'TECH-NEW', message: 'Thông báo tiếng Việt từ máy chủ' })).toBe(
+    'Thông báo tiếng Việt từ máy chủ'
+  );
 });

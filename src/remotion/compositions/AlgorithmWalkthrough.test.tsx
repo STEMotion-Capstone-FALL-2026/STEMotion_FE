@@ -50,7 +50,7 @@ describe('AlgorithmWalkthrough Component', () => {
     expect(screen.getByText('def bubble_sort(arr):')).toBeDefined();
 
     // Check visual array bubbles rendered (elements 5, 2, 8, 1)
-    expect(screen.getByText('MẢNG SỐ TRỰC QUAN (ARRAY BUBBLES)')).toBeDefined();
+    expect(screen.getByText('MẢNG SỐ TRỰC QUAN')).toBeDefined();
     expect(screen.getAllByText('5').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('2').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('8').length).toBeGreaterThanOrEqual(1);

@@ -114,7 +114,7 @@ test.describe.serial('WF-04 clip review and publishing', () => {
     await expect(page.getByText('Thiếu đơn vị đo.').first()).toBeVisible();
 
     await page.getByRole('button', { name: /Duyệt Video ➔/ }).click();
-    await expect(page.getByText(/open review note/i).first()).toBeVisible();
+    await expect(page.getByText(/góp ý đang mở/i).first()).toBeVisible();
     expect((await getProject(request, ws.tokens.REVIEWER, id)).videoStatus).toBe('IN_QA');
 
     const approve = await request.post(`${API_URL}/scripts/${id}/approve-video`, { ...auth(ws.tokens.REVIEWER), data: {} });
