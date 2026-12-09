@@ -771,6 +771,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           isAddingComment={isAddingComment}
           onRoleChange={handleRoleChange}
           onOpenPublishModal={() => setIsPublishModalOpen(true)}
+          onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenProject={openProject}
           onStartRender={renderJob.startRender}
           isRendering={renderJob.isRendering}

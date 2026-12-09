@@ -229,3 +229,41 @@ describe('an approved clip that cannot be published', () => {
     expect(screen.getAllByRole('button', { name: 'Trả về sản xuất' }).length).toBe(1);
   });
 });
+
+describe('script version diff action in script review mode', () => {
+  it('shows Lịch Sử (Diff) in script review mode for both pending and approved scripts and invokes callback', async () => {
+    const onOpenVersionDiffModal = vi.fn();
+    const pendingInput = props();
+    pendingInput.reviewerMode = 'script';
+    pendingInput.script.scriptStatus = 'IN_REVIEW';
+    pendingInput.onOpenVersionDiffModal = onOpenVersionDiffModal;
+
+    const { rerender } = render(<ReviewerStudio {...pendingInput} />);
+    await waitFor(() => expect(scriptService.getStemTarget).toHaveBeenCalled());
+    const pendingBtn = screen.getByRole('button', { name: 'Lịch Sử (Diff)' });
+    fireEvent.click(pendingBtn);
+    expect(onOpenVersionDiffModal).toHaveBeenCalledTimes(1);
+
+    const approvedInput = props();
+    approvedInput.reviewerMode = 'script';
+    approvedInput.script.scriptStatus = 'APPROVED';
+    approvedInput.onOpenVersionDiffModal = onOpenVersionDiffModal;
+
+    rerender(<ReviewerStudio {...approvedInput} />);
+    const approvedBtn = screen.getByRole('button', { name: 'Lịch Sử (Diff)' });
+    fireEvent.click(approvedBtn);
+    expect(onOpenVersionDiffModal).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows video clip compare instead of script diff when in video review mode', async () => {
+    vi.spyOn(compositionService, 'get').mockResolvedValue(composition());
+    const input = props();
+    input.reviewerMode = 'video';
+    input.onOpenVersionDiffModal = vi.fn();
+
+    render(<ReviewerStudio {...input} />);
+    await screen.findByTestId('review-player');
+    expect(screen.queryByRole('button', { name: 'Lịch Sử (Diff)' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'So sánh bản render' })).toBeTruthy();
+  });
+});

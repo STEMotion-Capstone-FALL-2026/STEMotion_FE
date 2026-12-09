@@ -4,6 +4,7 @@ import React from 'react';
 import {
   Columns2,
   FileText,
+  GitCompare,
   Play,
   RotateCcw,
   CheckCheck,
@@ -47,6 +48,7 @@ interface ReviewerStudioProps {
   isAddingComment?: boolean;
   onRoleChange: (role: AppView) => void;
   onOpenPublishModal: () => void;
+  onOpenVersionDiffModal?: () => void;
   onOpenProject?: (projectId: string) => void;
   onStartRender?: () => Promise<void>;
   isRendering?: boolean;
@@ -68,6 +70,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   isAddingComment = false,
   onRoleChange,
   onOpenPublishModal,
+  onOpenVersionDiffModal,
   onOpenProject,
   onStartRender,
   isRendering = false,
@@ -373,39 +376,51 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         {/* Quyết định của Reviewer */}
         <div className="flex items-center space-x-2">
           {reviewerMode === 'script' ? (
-            script.scriptStatus === 'APPROVED' ? (
-              <div className="flex items-center space-x-2">
-                <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-xs flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Kịch bản đã được duyệt</span>
-                </span>
-                {!isVideoReadyForReview && (
-                  <span className="text-[11px] text-slate-500 italic">
-                    • Đang chờ Producer dựng và nộp video
+            <>
+              {onOpenVersionDiffModal && (
+                <button
+                  onClick={onOpenVersionDiffModal}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold flex items-center space-x-1 shadow-2xs cursor-pointer"
+                  title="So sánh các phiên bản kịch bản qua các vòng chỉnh sửa"
+                >
+                  <GitCompare className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Lịch Sử (Diff)</span>
+                </button>
+              )}
+              {script.scriptStatus === 'APPROVED' ? (
+                <div className="flex items-center space-x-2">
+                  <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-xs flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Kịch bản đã được duyệt</span>
                   </span>
-                )}
-              </div>
-            ) : (
-              <>
-                <button
-                  onClick={() => handleOpenRejectModal('SCRIPT')}
-                  disabled={decisionPending}
-                  className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center space-x-1 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Yêu Cầu Writer Sửa Lại</span>
-                </button>
-                <button
-                  onClick={() => void decide('APPROVED')}
-                  disabled={decisionPending}
-                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center space-x-1.5 shadow-xs cursor-pointer"
-                >
-                  <CheckCheck className="w-4 h-4" />
-                  {decisionPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{decisionPending ? 'Đang lưu quyết định…' : 'Duyệt Kịch Bản ➔ Chuyển Producer'}</span>
-                </button>
-              </>
-            )
+                  {!isVideoReadyForReview && (
+                    <span className="text-[11px] text-slate-500 italic">
+                      • Đang chờ Producer dựng và nộp video
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <button
+                    onClick={() => handleOpenRejectModal('SCRIPT')}
+                    disabled={decisionPending}
+                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center space-x-1 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Yêu Cầu Writer Sửa Lại</span>
+                  </button>
+                  <button
+                    onClick={() => void decide('APPROVED')}
+                    disabled={decisionPending}
+                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center space-x-1.5 shadow-xs cursor-pointer"
+                  >
+                    <CheckCheck className="w-4 h-4" />
+                    {decisionPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>{decisionPending ? 'Đang lưu quyết định…' : 'Duyệt Kịch Bản ➔ Chuyển Producer'}</span>
+                  </button>
+                </>
+              )}
+            </>
           ) : (
             <>
               {script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED' ? (
