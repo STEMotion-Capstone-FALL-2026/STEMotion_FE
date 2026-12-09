@@ -7,6 +7,9 @@ import type {
   SceneCaptionStyle,
   SceneData,
   SceneDirectorConfig,
+  SceneFocusMode,
+  SceneMascotMode,
+  SceneSoundMode,
   SceneTransitionId,
   SceneType,
 } from '../../types/stem';
@@ -126,6 +129,25 @@ export const CAPTION_STYLE_OPTIONS: { id: SceneCaptionStyle; label: string }[] =
   { id: 'hidden', label: '🚫 Ẩn phụ đề ở cảnh này' },
 ];
 
+export const SOUND_MODE_OPTIONS: { id: SceneSoundMode; label: string }[] = [
+  { id: 'auto', label: '🎵 Nhạc nền + Hiệu ứng SFX (Auto-Ducking)' },
+  { id: 'sfx-only', label: '✨ Chỉ Hiệu ứng SFX chuyển động' },
+  { id: 'bgm-only', label: '🎹 Chỉ Nhạc nền Ambient nhẹ' },
+  { id: 'muted', label: '🔇 Tắt nhạc nền & SFX cảnh này' },
+];
+
+export const MASCOT_MODE_OPTIONS: { id: SceneMascotMode; label: string }[] = [
+  { id: 'auto', label: '🤖 Trợ lý Robot STEM (Tự động thông minh)' },
+  { id: 'corner', label: '📌 Luôn hiện Trợ lý Robot ở góc' },
+  { id: 'hidden', label: '🚫 Ẩn Trợ lý Robot ở cảnh này' },
+];
+
+export const FOCUS_MODE_OPTIONS: { id: SceneFocusMode; label: string }[] = [
+  { id: 'auto', label: '🔦 Bút dạ quang & Spotlight tự động' },
+  { id: 'spotlight', label: '🎯 Tăng cường Zoom cận Spotlight' },
+  { id: 'off', label: '🚫 Tắt hiệu ứng nhấn tiêu điểm' },
+];
+
 export function getDefaultLayoutVariant(type?: SceneType): string {
   if (!type) return 'default';
   const list = LAYOUT_VARIANTS_BY_SCENE[type];
@@ -144,6 +166,9 @@ export function getSceneDirector(scene?: SceneData | null): SceneDirectorConfig 
     arrivalOverride: meta.arrivalOverride,
     transitionIn: meta.transitionIn,
     captionStyle: meta.captionStyle,
+    soundMode: meta.soundMode,
+    mascotMode: meta.mascotMode,
+    focusMode: meta.focusMode,
   };
 }
 
@@ -191,6 +216,15 @@ export function patchSceneDirector(
   }
   if (!nextMeta.captionStyle || nextMeta.captionStyle === 'default') {
     delete nextMeta.captionStyle;
+  }
+  if (!nextMeta.soundMode || nextMeta.soundMode === 'auto') {
+    delete nextMeta.soundMode;
+  }
+  if (!nextMeta.mascotMode || nextMeta.mascotMode === 'auto') {
+    delete nextMeta.mascotMode;
+  }
+  if (!nextMeta.focusMode || nextMeta.focusMode === 'auto') {
+    delete nextMeta.focusMode;
   }
 
   if (Object.keys(nextMeta).length === 0) {

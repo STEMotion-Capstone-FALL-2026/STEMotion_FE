@@ -7,6 +7,8 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ChemicalReactionProps } from '@/types/stem';
 import { renderLatexToString } from '@/utils/latex';
 import { FlatStage } from '../flat/FlatStage';
+import { HandDrawnHighlight } from '../flat/HandDrawnHighlight';
+import { mix } from '../flat/theme';
 import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
@@ -68,36 +70,217 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
     config: { damping: 14, stiffness: 90 },
   });
 
+  const reactionProgress = interpolate(
+    frame,
+    [10, Math.max(36, Math.round(durationInFrames * 0.68))],
+    [0, 1],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  const safeTargetHex = /^#[0-9a-f]{6}$/i.test(flaskColor) ? flaskColor : '#38bdf8';
+  const initialHex = safeTargetHex.toLowerCase() === '#f59e0b' ? '#38bdf8' : '#f59e0b';
+  const liveLiquidColor = mix(initialHex, safeTargetHex, reactionProgress);
+
+  const condLower = `${condition || ''} ${equation || ''}`.toLowerCase();
+  const obsLower = `${observation || ''} ${products || ''}`.toLowerCase();
+  const isHeated = /t\^|t°|đốt|nóng|nhiệt|°c|sôi/.test(condLower);
+  const hasPrecipitate = /kết tủa|lắng|↓|cặn/.test(obsLower);
+  const parsedTempMatch = /(\d{2,4})\s*°?\s*c/i.exec(condition || '');
+  const maxTemp = parsedTempMatch
+    ? Math.min(1200, Math.max(45, Number(parsedTempMatch[1])))
+    : isHeated
+    ? 92
+    : 34;
+  const currentTemp = Math.round(25 + (maxTemp - 25) * reactionProgress);
+  const mercuryFill = interpolate(reactionProgress, [0, 1], [18, 92]);
+
   const flaskBubble = (offset: number) => {
-    const y = (frame * 2.5 + offset * 30) % 90;
-    const opacity = interpolate(y, [0, 20, 70, 90], [0, 0.9, 0.8, 0], {
+    const speed = isHeated ? 3.2 : 2.3;
+    const y = (frame * speed + offset * 27) % 88;
+    const opacity = interpolate(y, [0, 18, 68, 88], [0, 0.92, 0.82, 0], {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
     });
     return { y, opacity };
   };
 
-  const flaskSvg = (compact = false) => (
-    <svg width={compact ? 170 : 220} height={compact ? 190 : 240} viewBox="0 0 200 240" className="overflow-visible">
-      <path
-        d="M85 30 L85 80 L35 190 A25 25 0 0 0 55 220 L145 220 A25 25 0 0 0 165 190 L115 80 L115 30 Z"
-        fill="rgba(15, 23, 42, 0.7)"
-        stroke="#64748b"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M50 170 L62 195 A15 15 0 0 0 75 208 L125 208 A15 15 0 0 0 138 195 L150 170 Z"
-        fill={flaskColor}
-        fillOpacity="0.45"
-      />
-      <ellipse cx="100" cy="30" rx="18" ry="6" fill="none" stroke="#94a3b8" strokeWidth="3" />
-      {[15, 45, 75, 105].map((seed, i) => {
-        const { y, opacity } = flaskBubble(seed);
-        return <circle key={i} cx={75 + i * 18} cy={200 - y} r={4 + (i % 3)} fill="#ffffff" opacity={opacity} />;
-      })}
-    </svg>
-  );
+  const flaskSvg = (compact = false) => {
+    const wave = Math.sin(frame * 0.16) * 4.5;
+    const levelY = 166 - reactionProgress * 14;
+    const pouringActive = frame >= 6 && reactionProgress < 0.72;
+    const dropT = (frame * 0.11) % 1;
+    const dropY = 14 + dropT * (levelY - 18);
+
+    return (
+      <svg
+        width={compact ? 210 : 256}
+        height={compact ? 195 : 246}
+        viewBox="0 0 245 250"
+        data-live-reaction="true"
+        className="overflow-visible"
+      >
+        {/* Exothermic / Bunsen heat glow beneath flask */}
+        {isHeated && (
+          <g opacity={0.55 + 0.35 * Math.sin(frame * 0.28)}>
+            <ellipse cx="100" cy="229" rx="46" ry="9" fill="#fb923c" opacity="0.32" />
+            <path
+              d="M 82 236 Q 90 218 96 232 Q 102 212 108 232 Q 114 220 120 236 Z"
+              fill="#f97316"
+            />
+            <path
+              d="M 90 236 Q 97 224 102 234 Q 106 222 112 236 Z"
+              fill="#fde047"
+            />
+          </g>
+        )}
+
+        {/* Animated Reagent Pipette & Falling Droplet */}
+        {pouringActive && (
+          <g>
+            <path
+              d="M 96 -2 L 96 14 L 100 20 L 104 14 L 104 -2 Z"
+              fill="#cbd5e1"
+              stroke="#64748b"
+              strokeWidth="1.5"
+            />
+            <circle
+              cx="100"
+              cy={dropY}
+              r="3.8"
+              fill={safeTargetHex}
+              opacity={dropT > 0.92 ? 0.2 : 0.92}
+            />
+          </g>
+        )}
+
+        {/* Rising Vapor Wisps above mouth */}
+        {[0, 1, 2].map((v) => {
+          const vy = (frame * 1.4 + v * 16) % 44;
+          const vAlpha = reactionProgress * interpolate(vy, [0, 12, 36, 44], [0, 0.45, 0.25, 0]);
+          const vx = 94 + v * 6 + Math.sin(frame * 0.1 + v) * 4;
+          return (
+            <circle
+              key={`vap-${v}`}
+              cx={vx}
+              cy={26 - vy}
+              r={4 + v * 1.8}
+              fill="#e2e8f0"
+              opacity={vAlpha}
+            />
+          );
+        })}
+
+        {/* Erlenmeyer Flask Body */}
+        <path
+          d="M85 30 L85 80 L35 190 A25 25 0 0 0 55 220 L145 220 A25 25 0 0 0 165 190 L115 80 L115 30 Z"
+          fill="rgba(15, 23, 42, 0.72)"
+          stroke="#94a3b8"
+          strokeWidth="3.8"
+          strokeLinejoin="round"
+        />
+
+        {/* Color-morphing Liquid with Wavy Meniscus */}
+        <path
+          d={`M 52 ${levelY} Q 76 ${levelY + wave} 100 ${levelY} Q 124 ${levelY - wave} 148 ${levelY} L 160 194 A 18 18 0 0 1 142 213 L 58 213 A 18 18 0 0 1 40 194 Z`}
+          fill={liveLiquidColor}
+          fillOpacity={0.62 + 0.18 * reactionProgress}
+        />
+
+        {/* Glass Specular Highlight & Measurement Graduations */}
+        <path
+          d="M 78 88 L 48 182"
+          stroke="#ffffff"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          opacity="0.22"
+        />
+        <path
+          d="M 132 140 H 140 M 138 160 H 148 M 144 180 H 154"
+          stroke="#cbd5e1"
+          strokeWidth="1.5"
+          opacity="0.45"
+        />
+
+        {/* Settling Precipitate Crystals at bottom */}
+        {hasPrecipitate &&
+          [0, 1, 2, 3, 4, 5].map((p) => (
+            <circle
+              key={`ppt-${p}`}
+              cx={68 + p * 13}
+              cy={207 - (p % 2) * 3}
+              r={2.5 + (p % 2)}
+              fill="#f8fafc"
+              opacity={0.85 * reactionProgress}
+            />
+          ))}
+
+        {/* Flask Lip */}
+        <ellipse cx="100" cy="30" rx="18" ry="5.5" fill="none" stroke="#cbd5e1" strokeWidth="3" />
+
+        {/* Effervescent Gas Bubbles */}
+        {[12, 34, 56, 78, 98].map((seed, i) => {
+          const { y, opacity } = flaskBubble(seed);
+          const bx = 68 + i * 16 + Math.sin(frame * 0.14 + i) * 3;
+          return (
+            <circle
+              key={i}
+              cx={bx}
+              cy={202 - y * 0.72}
+              r={3.2 + (i % 3)}
+              fill="#ffffff"
+              opacity={opacity * (0.45 + 0.55 * reactionProgress)}
+            />
+          );
+        })}
+
+        {/* Live Laboratory Thermometer Gauge (Right Side) */}
+        <g transform="translate(198, 48)">
+          <rect
+            x="-7"
+            y="0"
+            width="14"
+            height="122"
+            rx="7"
+            fill="#0f172a"
+            stroke="#64748b"
+            strokeWidth="2"
+          />
+          <circle cx="0" cy="126" r="12" fill="#0f172a" stroke="#64748b" strokeWidth="2" />
+          <rect
+            x="-3.2"
+            y={114 - mercuryFill}
+            width="6.4"
+            height={mercuryFill + 8}
+            rx="3.2"
+            fill={isHeated ? '#f43f5e' : '#38bdf8'}
+          />
+          <circle cx="0" cy="126" r="8" fill={isHeated ? '#f43f5e' : '#38bdf8'} />
+          <text
+            x="0"
+            y="-8"
+            fill={isHeated ? '#fda4af' : '#7dd3fc'}
+            fontSize="11"
+            fontFamily="monospace"
+            fontWeight="700"
+            textAnchor="middle"
+          >
+            {currentTemp}°C
+          </text>
+          <text
+            x="0"
+            y="153"
+            fill="#a7f3d0"
+            fontSize="10"
+            fontFamily="monospace"
+            fontWeight="700"
+            textAnchor="middle"
+          >
+            {Math.round(reactionProgress * 100)}%
+          </text>
+        </g>
+      </svg>
+    );
+  };
 
   const headerNode = (
     <LegoBlock id="header" label="Tiêu đề Phản ứng" kind="title" className="relative z-10">
@@ -212,6 +395,9 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
                 className="text-indigo-100 font-bold py-2 font-serif overflow-x-auto"
                 dangerouslySetInnerHTML={renderLatex(equation)}
               />
+              <div className="flex justify-center">
+                <HandDrawnHighlight kind="underline" color="#818cf8" startFrame={18} width={250} height={14} />
+              </div>
             </div>
           </LegoBlock>
 

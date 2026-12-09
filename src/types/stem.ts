@@ -43,6 +43,9 @@ export type SceneCameraSetting = 'auto' | 'static' | 'push-left' | 'push-right' 
 export type SceneArrivalSetting = 'auto' | 'none' | 'pull' | 'push' | 'slide';
 export type SceneTransitionId = 'none' | 'fade' | 'slide-left' | 'slide-up' | 'zoom' | 'wipe';
 export type SceneCaptionStyle = 'default' | 'karaoke-pill' | 'cinema-bar' | 'top-banner' | 'hidden';
+export type SceneSoundMode = 'auto' | 'sfx-only' | 'bgm-only' | 'muted';
+export type SceneMascotMode = 'auto' | 'corner' | 'hidden';
+export type SceneFocusMode = 'auto' | 'spotlight' | 'off';
 
 export interface SceneDirectorConfig {
   /** Template-specific layout variant (e.g. 'sidebar-derivation', 'kahoot-tiles', 'circular-cycle'). */
@@ -59,6 +62,12 @@ export interface SceneDirectorConfig {
   transitionIn?: SceneTransitionId;
   /** Per-scene caption appearance mode. */
   captionStyle?: SceneCaptionStyle;
+  /** Layered ambient BGM (auto-ducked) & motion micro-SFX mode. */
+  soundMode?: SceneSoundMode;
+  /** Animated lip-synced STEM mascot companion visibility. */
+  mascotMode?: SceneMascotMode;
+  /** Dynamic camera spotlight zoom & hand-drawn highlighter annotations. */
+  focusMode?: SceneFocusMode;
 }
 
 export interface LegoComponentLayout extends SceneDirectorConfig {
@@ -153,7 +162,7 @@ export interface DiagramExplainerProps extends SceneBase {
     xPercent: number;
     yPercent: number;
   }[];
-  svgType?: 'pendulum' | 'atom' | 'circuit' | 'cell';
+  svgType?: 'pendulum' | 'atom' | 'circuit' | 'cell' | 'optics' | 'wave';
   /** Optional independent circuit diagrams rendered side-by-side when svgType === 'circuit'. */
   circuits?: CircuitDiagram[];
 }

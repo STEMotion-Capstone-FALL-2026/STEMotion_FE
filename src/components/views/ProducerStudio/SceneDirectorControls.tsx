@@ -7,6 +7,9 @@ import type {
   SceneCaptionStyle,
   SceneData,
   SceneDirectorConfig,
+  SceneFocusMode,
+  SceneMascotMode,
+  SceneSoundMode,
   SceneTransitionId,
 } from '../../../types/stem';
 import {
@@ -14,7 +17,10 @@ import {
   BACKDROP_PATTERN_OPTIONS,
   CAMERA_OVERRIDE_OPTIONS,
   CAPTION_STYLE_OPTIONS,
+  FOCUS_MODE_OPTIONS,
   LAYOUT_VARIANTS_BY_SCENE,
+  MASCOT_MODE_OPTIONS,
+  SOUND_MODE_OPTIONS,
   TRANSITION_IN_OPTIONS,
   getSceneDirector,
   patchSceneDirector,
@@ -41,7 +47,10 @@ export const SceneDirectorControls: React.FC<SceneDirectorControlsProps> = ({
       (director.backdropPattern && director.backdropPattern !== 'none') ||
       (director.cameraOverride && director.cameraOverride !== 'auto') ||
       (director.transitionIn && director.transitionIn !== 'none') ||
-      (director.captionStyle && director.captionStyle !== 'default')
+      (director.captionStyle && director.captionStyle !== 'default') ||
+      (director.soundMode && director.soundMode !== 'auto') ||
+      (director.mascotMode && director.mascotMode !== 'auto') ||
+      (director.focusMode && director.focusMode !== 'auto')
   );
 
   const applyDirectorPatch = (patch: Partial<SceneDirectorConfig>) => {
@@ -58,6 +67,9 @@ export const SceneDirectorControls: React.FC<SceneDirectorControlsProps> = ({
         arrivalOverride: 'auto',
         transitionIn: 'none',
         captionStyle: 'default',
+        soundMode: 'auto',
+        mascotMode: 'auto',
+        focusMode: 'auto',
       })
     );
   };
@@ -238,6 +250,68 @@ export const SceneDirectorControls: React.FC<SceneDirectorControlsProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                Âm thanh Đa lớp (BGM & Hiệu ứng SFX):
+              </label>
+              <select
+                aria-label="Âm thanh Đa lớp"
+                value={director.soundMode || 'auto'}
+                onChange={(e) =>
+                  applyDirectorPatch({ soundMode: e.target.value as SceneSoundMode })
+                }
+                className="w-full p-1.5 border border-slate-200 rounded-lg text-xs bg-white font-medium cursor-pointer"
+              >
+                {SOUND_MODE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                  Trợ lý Robot STEM:
+                </label>
+                <select
+                  aria-label="Trợ lý Robot STEM"
+                  value={director.mascotMode || 'auto'}
+                  onChange={(e) =>
+                    applyDirectorPatch({ mascotMode: e.target.value as SceneMascotMode })
+                  }
+                  className="w-full p-1.5 border border-slate-200 rounded-lg text-[11px] bg-white font-medium cursor-pointer"
+                >
+                  {MASCOT_MODE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                  Nhấn Tiêu điểm:
+                </label>
+                <select
+                  aria-label="Nhấn Tiêu điểm"
+                  value={director.focusMode || 'auto'}
+                  onChange={(e) =>
+                    applyDirectorPatch({ focusMode: e.target.value as SceneFocusMode })
+                  }
+                  className="w-full p-1.5 border border-slate-200 rounded-lg text-[11px] bg-white font-medium cursor-pointer"
+                >
+                  {FOCUS_MODE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         )}

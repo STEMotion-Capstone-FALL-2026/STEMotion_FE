@@ -25,6 +25,8 @@ import { getSceneDirector } from '../flat/sceneDirector';
 import { StemLayer, StemStage } from '../stem/StemLayer';
 import { readStemOverlay } from '../stem/stemOverlay';
 import { LessonProgressBar } from './LessonProgressBar';
+import { SceneSfxTrack, VideoAmbientBgm } from '../audio/SoundDesignLayer';
+import { StemMascotCompanion } from '../mascot/StemMascotCompanion';
 
 const renderRawSceneComponent = (scene: SceneData) => {
   if (scene.visualPlan) return <CinematicScene plan={scene.visualPlan} />;
@@ -185,6 +187,7 @@ export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
                     </SceneSeedContext.Provider>
                   </StemStage>
                   {narrationUrl && <SafeAudio src={narrationUrl} durationInFrames={sceneDuration} />}
+                  <SceneSfxTrack scene={scene} sceneIndex={index} />
                   {/* STEM chip on every scene, STEM opening on the first, STEM summary on the last. */}
                   <StemLayer
                     overlay={stem}
@@ -195,6 +198,13 @@ export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
                     gradeLevel={script?.gradeLevel}
                     subject={script?.subject}
                   />
+                  <StemMascotCompanion
+                    scene={scene}
+                    overlay={stem}
+                    durationInFrames={sceneDuration}
+                    isFirst={index === 0}
+                    isLast={index === scenes.length - 1}
+                  />
                   {/* Word-timed captions, present when the worker aligned this scene with Whisper. */}
                   <CaptionTrack words={scene.captionWords} styleMode={director.captionStyle} />
                 </SceneErrorBoundary>
@@ -202,6 +212,7 @@ export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
             );
           })}
         </Series>
+        <VideoAmbientBgm scenes={scenes} />
         <LessonProgressBar scenes={scenes} theme={themeId} />
       </AbsoluteFill>
     </VideoSeedContext.Provider>

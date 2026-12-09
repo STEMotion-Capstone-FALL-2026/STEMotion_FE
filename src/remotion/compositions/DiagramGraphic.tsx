@@ -135,6 +135,13 @@ function MultiCircuitSvg({
                 const spanStart = leftBusX + 18;
                 const spanEnd = rightBusX - 18;
                 const step = (spanEnd - spanStart) / (bulbCount + 1);
+                // Ohm's law: fewer series bulbs -> lower branch resistance -> faster electron drift & brighter halo
+                const branchSpeed = 52 / bulbCount;
+                const brightness = 1 / Math.sqrt(bulbCount);
+                const haloOpacity = Number((0.16 + 0.34 * brightness * (0.75 + 0.25 * Math.sin(time * 5))).toFixed(3));
+                const wireSpan = rightBusX - leftBusX;
+                const e1X = leftBusX + ((time * branchSpeed * 1.4) % wireSpan);
+                const e2X = leftBusX + (((time * branchSpeed * 1.4) + wireSpan * 0.5) % wireSpan);
 
                 return (
                   <g
@@ -149,8 +156,11 @@ function MultiCircuitSvg({
                       stroke="#67e8f9"
                       strokeWidth="2.5"
                       strokeDasharray="6 18"
-                      strokeDashoffset={-time * 36}
+                      strokeDashoffset={-time * branchSpeed}
                     />
+                    {/* Flowing electron particles */}
+                    <circle cx={e1X} cy={y} r="3" fill="#22d3ee" opacity="0.9" />
+                    <circle cx={e2X} cy={y} r="3" fill="#22d3ee" opacity="0.9" />
                     {/* Bus junction dots when multiple parallel branches */}
                     {safeBranches.length > 1 && (
                       <>
@@ -167,14 +177,21 @@ function MultiCircuitSvg({
                           <circle
                             cx={cx}
                             cy={y}
+                            r={radius + 7 * brightness}
+                            fill="#fde047"
+                            opacity={haloOpacity}
+                          />
+                          <circle
+                            cx={cx}
+                            cy={y}
                             r={radius}
-                            fill="#713f12"
+                            fill={bulbCount === 1 ? '#a16207' : '#713f12'}
                             stroke="#fbbf24"
                             strokeWidth="3.5"
                           />
                           <path
                             d={`M ${cx - d} ${y - d} L ${cx + d} ${y + d} M ${cx - d} ${y + d} L ${cx + d} ${y - d}`}
-                            stroke="#fde68a"
+                            stroke="#fef08a"
                             strokeWidth="2.5"
                           />
                         </g>
@@ -331,6 +348,112 @@ export function DiagramGraphic({
             fill="#99f6e4"
           />
         ))}
+      </svg>
+    );
+  }
+  if (type === 'optics') {
+    const dashOffset = -time * 68;
+    const focusGlow = 0.45 + 0.35 * Math.sin(time * 4.2);
+    return (
+      <svg viewBox="0 0 400 300" className="w-full h-full" role="img" aria-label="Thấu kính hội tụ">
+        {/* Principal Optical Axis */}
+        <line x1="20" y1="150" x2="380" y2="150" stroke="#475569" strokeWidth="1.8" strokeDasharray="6 4" />
+        {/* Converging Convex Lens at x=195 */}
+        <path
+          d="M 195 46 Q 222 150 195 254 Q 168 150 195 46 Z"
+          fill="rgba(56, 189, 248, 0.22)"
+          stroke="#38bdf8"
+          strokeWidth="3"
+        />
+        <line x1="195" y1="36" x2="195" y2="264" stroke="#7dd3fc" strokeWidth="1.5" strokeDasharray="3 3" />
+        {/* Focal Points F, O, F' */}
+        <circle cx="125" cy="150" r="3.5" fill="#fbbf24" />
+        <text x="125" y="168" fill="#fde68a" fontSize="12" fontWeight="bold" textAnchor="middle">F</text>
+        <text x="203" y="166" fill="#bae6fd" fontSize="12" fontWeight="bold">O</text>
+        <circle cx="265" cy="150" r="3.5" fill="#fbbf24" />
+        <text x="265" y="168" fill="#fde68a" fontSize="12" fontWeight="bold" textAnchor="middle">F&apos;</text>
+
+        {/* Object AB at x=75 (top B at y=92) */}
+        <line x1="75" y1="150" x2="75" y2="92" stroke="#34d399" strokeWidth="4" strokeLinecap="round" />
+        <path d="M 69 100 L 75 90 L 81 100" fill="none" stroke="#34d399" strokeWidth="3" />
+        <text x="64" y="92" fill="#6ee7b7" fontSize="12" fontWeight="bold">B</text>
+        <text x="64" y="165" fill="#6ee7b7" fontSize="12" fontWeight="bold">A</text>
+
+        {/* 3 Refracted Laser Rays converging at Real Image B'(335, 218) */}
+        {/* Ray 1: Parallel to axis -> passes through F'(265, 150) to B'(335, 218) */}
+        <path d="M 75 92 H 195 L 335 218" fill="none" stroke="#f43f5e" strokeWidth="2.5" opacity="0.45" />
+        <path
+          d="M 75 92 H 195 L 335 218"
+          fill="none"
+          stroke="#fda4af"
+          strokeWidth="2.8"
+          strokeDasharray="10 14"
+          strokeDashoffset={dashOffset}
+        />
+        {/* Ray 2: Through optical center O(195, 150) undeviated to B'(335, 218) */}
+        <path d="M 75 92 L 335 218" fill="none" stroke="#fbbf24" strokeWidth="2.5" opacity="0.45" />
+        <path
+          d="M 75 92 L 335 218"
+          fill="none"
+          stroke="#fef08a"
+          strokeWidth="2.8"
+          strokeDasharray="10 14"
+          strokeDashoffset={dashOffset}
+        />
+        {/* Ray 3: Through F(125, 150) -> hits lens at (195, 218) -> emerges parallel to B'(335, 218) */}
+        <path d="M 75 92 L 195 218 H 335" fill="none" stroke="#38bdf8" strokeWidth="2.5" opacity="0.45" />
+        <path
+          d="M 75 92 L 195 218 H 335"
+          fill="none"
+          stroke="#bae6fd"
+          strokeWidth="2.8"
+          strokeDasharray="10 14"
+          strokeDashoffset={dashOffset}
+        />
+
+        {/* Real Inverted Image A'B' at x=335 */}
+        <line x1="335" y1="150" x2="335" y2="218" stroke="#c084fc" strokeWidth="4" strokeLinecap="round" />
+        <path d="M 329 210 L 335 220 L 341 210" fill="none" stroke="#c084fc" strokeWidth="3" />
+        <circle cx="335" cy="218" r="11" fill="#f43f5e" opacity={focusGlow} />
+        <text x="347" y="165" fill="#e9d5ff" fontSize="12" fontWeight="bold">A&apos;</text>
+        <text x="347" y="224" fill="#e9d5ff" fontSize="12" fontWeight="bold">B&apos;</text>
+      </svg>
+    );
+  }
+  if (type === 'wave') {
+    const samples = 56;
+    const x0 = 28;
+    const span = 344;
+    const makeWave = (fn: (u: number) => number) =>
+      Array.from({ length: samples + 1 }, (_, i) => {
+        const u = i / samples;
+        const x = (x0 + u * span).toFixed(1);
+        const y = (150 - fn(u)).toFixed(1);
+        return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+      }).join(' ');
+
+    const w1 = (u: number) => 34 * Math.sin(u * Math.PI * 4 - time * 3.6);
+    const w2 = (u: number) => 26 * Math.sin(u * Math.PI * 4 - time * 3.6 + 0.75);
+    const wSum = (u: number) => w1(u) + w2(u);
+
+    return (
+      <svg viewBox="0 0 400 300" className="w-full h-full" role="img" aria-label="Giao thoa sóng">
+        <line x1="20" y1="150" x2="380" y2="150" stroke="#475569" strokeWidth="1.5" strokeDasharray="5 5" />
+        {/* Component Waves */}
+        <path d={makeWave(w1)} fill="none" stroke="#38bdf8" strokeWidth="2" opacity="0.6" />
+        <path d={makeWave(w2)} fill="none" stroke="#c084fc" strokeWidth="2" opacity="0.6" />
+        {/* Resultant Superposition Wave */}
+        <path d={makeWave(wSum)} fill="none" stroke="#fbbf24" strokeWidth="6" opacity="0.2" />
+        <path d={makeWave(wSum)} fill="none" stroke="#fde047" strokeWidth="3.2" strokeLinecap="round" />
+        {/* Wavelength indicator */}
+        <line x1="88" y1="54" x2="260" y2="54" stroke="#34d399" strokeWidth="2" />
+        <path d="M 94 49 L 87 54 L 94 59 M 254 49 L 261 54 L 254 59" fill="none" stroke="#34d399" strokeWidth="2" />
+        <text x="174" y="45" fill="#6ee7b7" fontSize="12" fontWeight="bold" textAnchor="middle">
+          λ (Bước sóng)
+        </text>
+        <text x="34" y="272" fill="#94a3b8" fontSize="11" fontFamily="monospace">
+          u = u₁ + u₂ (Giao thoa đồng pha)
+        </text>
       </svg>
     );
   }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Backdrop } from './Backdrop';
 import { BackdropPatternOverlay, computeSceneTransitionStyle } from './BackdropPatternOverlay';
 import { CameraDrift } from './motion';
@@ -47,10 +47,29 @@ export const FlatStage: React.FC<{
   const backdropTransform = arrivalMode ? arrivalTransform(arrivalMode, arrive, 0.06) : undefined;
   const contentTransform = arrivalMode ? arrivalTransform(arrivalMode, arrive, 0.04) : undefined;
   const transitionStyle = computeSceneTransitionStyle(director.transitionIn, frame, fps);
-  const cameraMove =
-    director.cameraOverride && director.cameraOverride !== 'auto' && director.cameraOverride !== 'static'
-      ? director.cameraOverride
-      : null;
+  const focusMode = director.focusMode || 'auto';
+  const sceneDur = Math.max(30, scene?.durationInFrames || 180);
+  const isStaticCamera = director.cameraOverride === 'static' || focusMode === 'off';
+  const cameraMove = isStaticCamera
+    ? null
+    : director.cameraOverride &&
+      director.cameraOverride !== 'auto' &&
+      director.cameraOverride !== 'static'
+    ? director.cameraOverride
+    : variation.camera;
+
+  const cameraZoom = focusMode === 'spotlight' ? 0.075 : 0.032;
+  const cameraPan = focusMode === 'spotlight' ? 20 : 12;
+
+  const spotlightWindow =
+    focusMode === 'off' || palette.light
+      ? 0
+      : interpolate(
+          frame,
+          [0, Math.round(sceneDur * 0.2), Math.round(sceneDur * 0.8), sceneDur],
+          [0, 1, 1, 0],
+          { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+        ) * (focusMode === 'spotlight' ? 0.42 : 0.18);
 
   const innerContent = (
     <div
@@ -78,8 +97,19 @@ export const FlatStage: React.FC<{
         />
         <BackdropPatternOverlay pattern={director.backdropPattern} light={palette.light} />
       </AbsoluteFill>
+      {spotlightWindow > 0.01 && (
+        <AbsoluteFill
+          data-spotlight-vignette={focusMode}
+          style={{
+            pointerEvents: 'none',
+            background:
+              'radial-gradient(ellipse 64% 60% at 50% 50%, rgba(0,0,0,0) 42%, rgba(2,6,23,0.88) 100%)',
+            opacity: spotlightWindow,
+          }}
+        />
+      )}
       {cameraMove ? (
-        <CameraDrift durationInFrames={scene?.durationInFrames || 180} zoom={0.035} pan={16} move={cameraMove}>
+        <CameraDrift durationInFrames={sceneDur} zoom={cameraZoom} pan={cameraPan} move={cameraMove}>
           {innerContent}
         </CameraDrift>
       ) : (

@@ -283,6 +283,8 @@ const DIAGRAM_SVG_OPTIONS: { value: NonNullable<DiagramExplainerProps['svgType']
   { value: 'circuit', label: 'Mạch điện kín (Circuit)' },
   { value: 'atom', label: 'Mô hình nguyên tử (Atom)' },
   { value: 'cell', label: 'Mô hình tế bào (Cell)' },
+  { value: 'optics', label: 'Thấu kính hội tụ & Tia Laser (Optics)' },
+  { value: 'wave', label: 'Giao thoa Sóng động (Wave)' },
 ];
 
 export const DiagramExplainerInspector: React.FC<{

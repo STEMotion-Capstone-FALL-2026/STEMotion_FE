@@ -6,6 +6,7 @@ import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ComparisonSplitProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
+import { HandDrawnHighlight } from '../flat/HandDrawnHighlight';
 import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
@@ -134,12 +135,21 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
         <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold shrink-0 border border-emerald-500/30">
           KẾT LUẬN SƯ PHẠM
         </span>
-        <p
-          className="text-slate-200 font-medium leading-normal"
-          style={{ fontSize: `var(--lego-font-size, ${conclusionFontSize}px)` }}
-        >
-          {conclusion}
-        </p>
+        <div className="flex-1 min-w-0">
+          <p
+            className="text-slate-200 font-medium leading-normal"
+            style={{ fontSize: `var(--lego-font-size, ${conclusionFontSize}px)` }}
+          >
+            {conclusion}
+          </p>
+          <HandDrawnHighlight
+            kind="underline"
+            color="#34d399"
+            startFrame={Math.max(20, Math.round(durationInFrames * 0.46))}
+            width={240}
+            height={12}
+          />
+        </div>
       </div>
     </LegoBlock>
   );

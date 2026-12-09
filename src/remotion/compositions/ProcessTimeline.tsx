@@ -6,7 +6,8 @@ import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ProcessTimelineProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
-import { resolveLayoutVariant } from '../flat/sceneDirector';
+import { HandDrawnHighlight } from '../flat/HandDrawnHighlight';
+import { getSceneDirector, resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
 export const ProcessTimeline: React.FC<ProcessTimelineProps> = (props) => {
@@ -87,6 +88,11 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = (props) => {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+  const focusEnabled = getSceneDirector(props).focusMode !== 'off';
+  const focusedStageIdx = Math.min(
+    safeStages.length - 1,
+    Math.max(0, Math.floor((frame / Math.max(1, durationInFrames)) * safeStages.length))
+  );
 
   const headerNode = (
     <LegoBlock id="header" label="Tiêu đề Tiến trình" kind="title" className="relative z-10">
@@ -289,17 +295,18 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = (props) => {
               config: { damping: 14, stiffness: 90 },
             });
             const isActive = motionVersion === 1 ? cardSpring > 0 : frame >= delay;
+            const isSpotlightStage = focusEnabled && isActive && idx === focusedStageIdx;
 
             return (
               <LegoBlock key={idx} id={`stage-${idx}`} label={`Giai đoạn #${idx + 1}: ${stg.title}`} kind="step">
                 <div
                   style={{
-                    transform: `translateY(${(1 - Math.max(0, cardSpring)) * 40}px)`,
+                    transform: `translateY(${(1 - Math.max(0, cardSpring)) * 40}px) scale(${isSpotlightStage ? 1.03 : 1})`,
                     opacity: Math.max(0, cardSpring),
                   }}
                   className={`rounded-2xl p-5 border flex flex-col justify-between backdrop-blur-md h-full ${
                     isActive
-                      ? getThemeClass()
+                      ? `${getThemeClass()} ${isSpotlightStage ? 'ring-2 ring-emerald-300 shadow-[0_0_28px_rgba(52,211,153,0.28)]' : ''}`
                       : 'bg-slate-900/40 border-slate-800 opacity-60'
                   }`}
                 >
@@ -314,10 +321,13 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = (props) => {
                     </div>
                     <h4
                       style={{ fontSize: `var(--lego-font-size, ${stageTitleSize}px)` }}
-                      className="font-bold text-slate-100 mb-2 leading-snug"
+                      className="font-bold text-slate-100 mb-1 leading-snug"
                     >
                       {stg.title}
                     </h4>
+                    {isSpotlightStage && (
+                      <HandDrawnHighlight kind="underline" color="#34d399" startFrame={Math.max(6, idx * 14)} width={130} height={10} className="mb-1.5" />
+                    )}
                     <p
                       style={{ fontSize: `var(--lego-font-size, ${stageDescSize}px)` }}
                       className="text-slate-300 leading-relaxed"

@@ -8,6 +8,7 @@ import { STEMQuizProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
 import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
+import { QuizConfettiBurst } from '../mascot/StemMascotCompanion';
 
 const KAHOOT_TILE_STYLES = [
   { bg: 'bg-blue-700/85 border-blue-400/70 text-white', badge: 'bg-blue-950/70 text-blue-200', symbol: '▲' },
@@ -24,6 +25,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
     question = 'Hãy lựa chọn phương án chính xác nhất:',
     options,
     correctIndex = 0,
+    hint = '',
     explanation = 'Ghi nhớ bản chất quy luật để suy luận chính xác.',
     customFontSize,
     cardScale: userCardScale = 1.0,
@@ -48,6 +50,31 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
   const answerRevealFrame = motionVersion === 1 ? Math.round((durationInFrames - 1) * 0.65) : 100;
   const isAnswerRevealed = frame >= answerRevealFrame;
   const countdownSec = Math.max(0, Math.ceil((answerRevealFrame - frame) / fps));
+  const countdownRatio = Math.max(0, Math.min(1, (answerRevealFrame - frame) / Math.max(1, answerRevealFrame)));
+  const showHint = Boolean(
+    !isAnswerRevealed && hint && hint.trim().length > 0 && frame >= Math.round(answerRevealFrame * 0.42)
+  );
+  const hintScale = spring({
+    frame: Math.max(0, frame - Math.round(answerRevealFrame * 0.42)),
+    fps,
+    config: { damping: 14, stiffness: 120 },
+  });
+
+  const hintBannerNode = showHint ? (
+    <LegoBlock id="hint-banner" label="Gợi ý tư duy (Hint)" kind="subtitle">
+      <div
+        style={{ transform: `scale(${0.92 + 0.08 * hintScale})`, opacity: hintScale }}
+        className="px-4 py-2.5 rounded-xl bg-amber-950/55 border border-amber-400/50 text-amber-100 flex items-center gap-2.5 shadow-lg"
+      >
+        <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono text-[11px] font-black uppercase shrink-0">
+          💡 Gợi ý
+        </span>
+        <span className="text-slate-100 font-medium" style={{ fontSize: `var(--lego-font-size, ${Math.max(13, Math.round(baseSize * 0.56))}px)` }}>
+          {hint}
+        </span>
+      </div>
+    </LegoBlock>
+  ) : null;
 
   const getQuestionThemeClass = () => {
     switch (cardTheme) {
@@ -97,9 +124,27 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
           </span>
           <h2 className="text-2xl font-bold text-slate-100" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.95)}px)` }}>{title}</h2>
         </div>
-        <span className="text-sm font-mono text-slate-400">
-          {isAnswerRevealed ? 'Đáp án chính xác' : `Đếm ngược giải mã: ${countdownSec}s`}
-        </span>
+        <div className="flex items-center gap-2.5">
+          {!isAnswerRevealed && (
+            <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+              <circle cx="14" cy="14" r="10.5" fill="none" stroke="#334155" strokeWidth="3" />
+              <circle
+                cx="14"
+                cy="14"
+                r="10.5"
+                fill="none"
+                stroke={countdownSec <= 2 ? '#f43f5e' : '#fbbf24'}
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={`${(66 * countdownRatio).toFixed(1)} 66`}
+                transform="rotate(-90 14 14)"
+              />
+            </svg>
+          )}
+          <span className="text-sm font-mono text-slate-300 font-semibold">
+            {isAnswerRevealed ? '✓ Đáp án chính xác' : `Đếm ngược giải mã: ${countdownSec}s`}
+          </span>
+        </div>
       </div>
     </LegoBlock>
   );
@@ -151,6 +196,8 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
             })}
           </div>
 
+          {hintBannerNode}
+
           {isAnswerRevealed && (
             <LegoBlock id="explanation-box" label="Khung Giải thích Đáp án" kind="subtitle">
               <div className={`p-4 rounded-xl ${getExplanationThemeClass()} text-emerald-200 flex items-start gap-3`}>
@@ -162,6 +209,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
             </LegoBlock>
           )}
         </div>
+        <QuizConfettiBurst triggerFrame={answerRevealFrame} />
       </FlatStage>
     );
   }
@@ -198,6 +246,8 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
                 </div>
               </div>
             </LegoBlock>
+
+            {hintBannerNode}
 
             {isAnswerRevealed && (
               <LegoBlock id="explanation-box" label="Khung Giải thích Đáp án" kind="subtitle">
@@ -240,6 +290,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
             })}
           </div>
         </div>
+        <QuizConfettiBurst triggerFrame={answerRevealFrame} />
       </FlatStage>
     );
   }
@@ -292,6 +343,8 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
           })}
         </div>
 
+        {hintBannerNode}
+
         {isAnswerRevealed && (
           <LegoBlock id="explanation-box" label="Khung Giải thích Đáp án" kind="subtitle">
             <div className={`p-4 rounded-xl ${getExplanationThemeClass()} text-emerald-200 text-sm flex items-start gap-3`}>
@@ -303,6 +356,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
           </LegoBlock>
         )}
       </div>
+      <QuizConfettiBurst triggerFrame={answerRevealFrame} />
     </FlatStage>
   );
 };

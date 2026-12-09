@@ -3,12 +3,22 @@
 import { sceneReveal } from './sceneBeat';
 import { cardWidthClass } from './cardWidth';
 import React from 'react';
-import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { noise2D } from '@remotion/noise';
 import { TitleHeroProps } from '@/types/stem';
 import { FlatStage } from '../flat/FlatStage';
+import { HandDrawnHighlight } from '../flat/HandDrawnHighlight';
 import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 import { formatSubjectByGrade } from '../../lib/stemCurriculum';
+
+const SUBJECT_GLYPHS: Record<string, string[]> = {
+  Math: ['∑', 'π', '∫', '√x', 'Δ', '∞'],
+  Physics: ['⚛', '⚡', 'λ', 'F=ma', 'Ω', 'ℏ'],
+  Chemistry: ['⬡', 'H₂O', '⚗', 'e⁻', 'pH', 'ΔH'],
+  Biology: ['🧬', '❖', 'ATP', 'O₂', '🌿', '🔬'],
+  ComputerScience: ['{ }', '01', '⚙', '</>', 'AI', 'λ'],
+};
 
 export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
   const {
@@ -60,8 +70,6 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
     config: { damping: 12, stiffness: 100 },
   });
 
-  const titleOpacity = sceneReveal(frame, durationInFrames, motionVersion, 0, 2, [10, 25]);
-  const titleY = 30 * (1 - titleOpacity);
   const subtitleOpacity = sceneReveal(frame, durationInFrames, motionVersion, 1, 2, [25, 40]);
 
   const subjectColorMap: Record<string, { bg: string; border: string; text: string; gradient: string; accentHex: string }> = {
@@ -79,9 +87,158 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
   const heroTitleFontSize = Math.round(baseSize * 2.1);
   const subtitleFontSize = Math.round(baseSize * 0.85);
 
+  // 3-Second Hook: 2.5D Portal Zoom-Through (frames 0..38)
+  const portalSpring = spring({
+    frame,
+    fps,
+    config: { damping: 16, stiffness: 85, mass: 0.9 },
+  });
+  const portalZoom = interpolate(portalSpring, [0, 1], [1.46, 1.0]);
+  const glyphs = SUBJECT_GLYPHS[subject] || SUBJECT_GLYPHS.Math;
+
+  const parallaxDepthLayer = (
+    <AbsoluteFill
+      data-parallax-hook="2.5d"
+      style={{ pointerEvents: 'none', overflow: 'hidden' }}
+    >
+      {/* Mid-ground Cosmic Portal Rings & Subject STEM Glyphs */}
+      <AbsoluteFill
+        style={{
+          transform: `scale(${portalZoom.toFixed(3)})`,
+          transformOrigin: 'center center',
+        }}
+      >
+        <svg viewBox="0 0 1920 1080" className="w-full h-full">
+          <circle
+            cx="960"
+            cy="540"
+            r={390 + Math.sin(frame * 0.04) * 12}
+            fill="none"
+            stroke={currentTheme.accentHex}
+            strokeWidth="1.6"
+            strokeDasharray="10 16"
+            opacity="0.24"
+            transform={`rotate(${frame * 0.25} 960 540)`}
+          />
+          <circle
+            cx="960"
+            cy="540"
+            r={540 + Math.cos(frame * 0.03) * 14}
+            fill="none"
+            stroke="#38bdf8"
+            strokeWidth="1.2"
+            strokeDasharray="6 22"
+            opacity="0.18"
+            transform={`rotate(${-frame * 0.18} 960 540)`}
+          />
+          {glyphs.map((glyph, idx) => {
+            const angle = (idx / glyphs.length) * Math.PI * 2 + frame * 0.004;
+            const rx = 670 + (idx % 2) * 110;
+            const ry = 350 + (idx % 3) * 48;
+            const gx = 960 + Math.cos(angle) * rx + noise2D(`gx-${idx}`, frame * 0.012, idx) * 22;
+            const gy = 540 + Math.sin(angle) * ry + noise2D(`gy-${idx}`, idx, frame * 0.012) * 18;
+            const gEnter = spring({
+              frame: Math.max(0, frame - idx * 2),
+              fps,
+              config: { damping: 14, stiffness: 110 },
+            });
+            return (
+              <g
+                key={idx}
+                transform={`translate(${gx.toFixed(1)} ${gy.toFixed(1)}) scale(${(0.7 + 0.3 * gEnter).toFixed(2)})`}
+                opacity={0.22 * gEnter}
+              >
+                <circle r="34" fill={currentTheme.accentHex} opacity="0.18" />
+                <text
+                  x="0"
+                  y="8"
+                  fill="#f8fafc"
+                  fontSize="24"
+                  fontFamily="monospace"
+                  fontWeight="800"
+                  textAnchor="middle"
+                >
+                  {glyph}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </AbsoluteFill>
+
+      {/* Near-Camera Foreground Bokeh Orbs (Counter-Parallax) */}
+      <AbsoluteFill
+        style={{
+          transform: `scale(${(1 + (portalZoom - 1) * 1.45).toFixed(3)})`,
+          transformOrigin: 'center center',
+        }}
+      >
+        {[
+          { x: 140, y: 160, r: 64, c: currentTheme.accentHex },
+          { x: 1770, y: 190, r: 78, c: '#38bdf8' },
+          { x: 185, y: 900, r: 72, c: '#c084fc' },
+          { x: 1740, y: 880, r: 68, c: currentTheme.accentHex },
+        ].map((orb, i) => {
+          const dx = noise2D(`bkx-${i}`, frame * 0.015, i * 2) * 34;
+          const dy = noise2D(`bky-${i}`, i * 2, frame * 0.015) * 28;
+          return (
+            <div
+              key={i}
+              style={{
+                position: 'absolute',
+                left: orb.x - orb.r + dx,
+                top: orb.y - orb.r + dy,
+                width: orb.r * 2,
+                height: orb.r * 2,
+                borderRadius: '9999px',
+                background: `radial-gradient(circle, ${orb.c}44 0%, transparent 72%)`,
+              }}
+            />
+          );
+        })}
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+
+  const renderKineticWords = (text: string, plainLight = false) => {
+    const words = (text || '').trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return null;
+    return words.map((word, idx) => {
+      const wordDelay = 5 + idx * 2.4;
+      const wPop = spring({
+        frame: Math.max(0, frame - wordDelay),
+        fps,
+        config: { damping: 13, stiffness: 165, mass: 0.75 },
+      });
+      const wy = (1 - wPop) * 26;
+      const wScale = 0.76 + 0.24 * wPop;
+      return (
+        <React.Fragment key={idx}>
+          <span
+            data-kinetic-word={idx}
+            style={{
+              display: 'inline-block',
+              opacity: Math.min(1, wPop * 1.15),
+              transform: `translateY(${wy.toFixed(1)}px) scale(${wScale.toFixed(3)})`,
+            }}
+            className={
+              plainLight
+                ? 'text-slate-50'
+                : `bg-clip-text text-transparent bg-gradient-to-r ${currentTheme.gradient}`
+            }
+          >
+            {word}
+          </span>
+          {idx < words.length - 1 ? ' ' : ''}
+        </React.Fragment>
+      );
+    });
+  };
+
   if (variant === 'split-poster') {
     return (
       <FlatStage ambience="space" className="flex items-center justify-center p-16">
+        {parallaxDepthLayer}
         <div
           style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
           className={`relative z-10 w-full ${cardWidthClass('broad', cardWidth)} grid grid-cols-12 gap-10 items-center`}
@@ -103,17 +260,14 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
             <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
               <h1
                 style={{
-                  opacity: titleOpacity,
-                  transform: `translateY(${titleY}px)`,
                   fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.92)}px)`,
                   lineHeight: 1.12,
                 }}
-                className="font-black text-left tracking-tight w-full mb-5"
+                className="font-black text-left tracking-tight w-full mb-2"
               >
-                <span className={`bg-clip-text text-transparent bg-gradient-to-r ${currentTheme.gradient}`}>
-                  {title}
-                </span>
+                {renderKineticWords(title)}
               </h1>
+              <HandDrawnHighlight kind="underline" color={currentTheme.accentHex} startFrame={18} width={280} height={14} className="mb-4" />
             </LegoBlock>
 
             <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
@@ -152,6 +306,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
   if (variant === 'magazine-editorial') {
     return (
       <FlatStage ambience="space" className="flex flex-col justify-between p-16">
+        {parallaxDepthLayer}
         {/* Giant watermark label in background */}
         <div
           className="absolute right-12 top-12 font-black uppercase tracking-tighter pointer-events-none select-none opacity-10"
@@ -185,16 +340,12 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
           <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
             <h1
               style={{
-                opacity: titleOpacity,
-                transform: `translateY(${titleY}px)`,
                 fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.98)}px)`,
                 lineHeight: 1.1,
               }}
               className="font-black text-left tracking-tight w-full mb-5"
             >
-              <span className={`bg-clip-text text-transparent bg-gradient-to-r ${currentTheme.gradient}`}>
-                {title}
-              </span>
+              {renderKineticWords(title)}
             </h1>
           </LegoBlock>
 
@@ -221,6 +372,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
   if (variant === 'chalk-banner') {
     return (
       <FlatStage ambience="lab" className="flex items-center justify-center p-14">
+        {parallaxDepthLayer}
         <div
           style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
           className={`relative z-10 w-full ${cardWidthClass('broad', cardWidth)} ${getThemeClass()} rounded-2xl p-3`}
@@ -243,14 +395,12 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
             <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
               <h1
                 style={{
-                  opacity: titleOpacity,
-                  transform: `translateY(${titleY}px)`,
                   fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.94)}px)`,
                   lineHeight: 1.16,
                 }}
                 className="font-extrabold text-center text-slate-50 tracking-tight w-full mb-5"
               >
-                {title}
+                {renderKineticWords(title, true)}
               </h1>
             </LegoBlock>
 
@@ -276,6 +426,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
 
   return (
     <FlatStage ambience="space" className="flex flex-col items-center justify-center p-16">
+      {parallaxDepthLayer}
       {/* Glowing Orb */}
       <div
         className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-25 pointer-events-none"
@@ -309,21 +460,18 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
           </div>
         </LegoBlock>
 
-        {/* Main Title with Spring Slide */}
-        <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
+        {/* Main Title with Kinetic Word-by-Word Pop */}
+        <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full flex flex-col items-center">
           <h1
             style={{
-              opacity: titleOpacity,
-              transform: `translateY(${titleY}px)`,
               fontSize: `var(--lego-font-size, ${heroTitleFontSize}px)`,
               lineHeight: 1.15,
             }}
-            className="font-extrabold text-center tracking-tight w-full mb-6"
+            className="font-extrabold text-center tracking-tight w-full mb-2"
           >
-            <span className={`bg-clip-text text-transparent bg-gradient-to-r ${currentTheme.gradient}`}>
-              {title}
-            </span>
+            {renderKineticWords(title)}
           </h1>
+          <HandDrawnHighlight kind="underline" color={currentTheme.accentHex} startFrame={18} width={310} height={15} className="mb-4" />
         </LegoBlock>
 
         {/* Subtitle / Key Concept Hook */}

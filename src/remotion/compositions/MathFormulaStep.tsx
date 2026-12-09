@@ -7,8 +7,10 @@ import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { MathFormulaProps } from '@/types/stem';
 import { renderLatexToString } from '@/utils/latex';
 import { FlatStage } from '../flat/FlatStage';
-import { resolveLayoutVariant } from '../flat/sceneDirector';
+import { HandDrawnHighlight } from '../flat/HandDrawnHighlight';
+import { getSceneDirector, resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
+import { LiveFunctionPlot } from './LiveFunctionPlot';
 
 export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
   const {
@@ -80,6 +82,12 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
     config: { damping: 14, stiffness: 90 },
   });
 
+  const focusEnabled = getSceneDirector(props).focusMode !== 'off';
+  const activeStepIdx = Math.min(
+    safeSteps.length - 1,
+    Math.max(0, Math.floor((Math.max(0, frame - 20) / Math.max(1, durationInFrames - 28)) * safeSteps.length))
+  );
+
   const headerNode = (
     <LegoBlock id="header" label="Thanh Tiêu đề (Header)" kind="title" className="relative z-10">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
@@ -116,6 +124,9 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
                 className="text-blue-200 font-serif py-3 overflow-x-auto max-w-full"
                 dangerouslySetInnerHTML={renderLatex(latex)}
               />
+              <LegoBlock id="live-plot" label="Đồ thị Mô phỏng Động (Oxy)" kind="diagram" className="mt-4">
+                <LiveFunctionPlot latex={latex} frame={frame} durationInFrames={durationInFrames} compact />
+              </LegoBlock>
             </div>
           </LegoBlock>
 
@@ -288,22 +299,29 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
     <FlatStage ambience="lab" className="flex flex-col justify-between p-16">
       {headerNode}
 
-      {/* Main Core Formula Box */}
-      <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className={`my-auto mx-auto ${cardWidthClass('narrow', cardWidth)} w-full relative z-10`}>
-        <div
-          style={{ transform: `scale(${mainFormulaScale * (cardScale || 1.0)})`, transformOrigin: 'center center' }}
-          className={`w-full ${getThemeClass()} rounded-2xl p-8 flex flex-col items-center`}
-        >
-          <div className="text-xs uppercase font-mono text-blue-400 font-semibold mb-3 tracking-widest">
-            Công thức cốt lõi (Main Equation)
+      {/* Main Core Formula Box + Live 3B1B Coordinate Plot */}
+      <div
+        style={{ transform: `scale(${mainFormulaScale * (cardScale || 1.0)})`, transformOrigin: 'center center' }}
+        className={`my-auto mx-auto ${cardWidthClass('broad', cardWidth)} w-full flex items-stretch justify-center gap-6 relative z-10`}
+      >
+        <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className="flex-1 min-w-0">
+          <div className={`w-full h-full ${getThemeClass()} rounded-2xl p-7 flex flex-col items-center justify-center`}>
+            <div className="text-xs uppercase font-mono text-blue-400 font-semibold mb-3 tracking-widest">
+              Công thức cốt lõi (Main Equation)
+            </div>
+            <div
+              style={{ fontSize: `var(--lego-font-size, ${formulaFontSize}px)` }}
+              className="text-blue-300 font-serif py-2 overflow-x-auto max-w-full"
+              dangerouslySetInnerHTML={renderLatex(latex)}
+            />
+            <HandDrawnHighlight kind="underline" color="#38bdf8" startFrame={16} width={260} height={14} className="mt-1" />
           </div>
-          <div
-            style={{ fontSize: `var(--lego-font-size, ${formulaFontSize}px)` }}
-            className="text-blue-300 font-serif py-2 overflow-x-auto max-w-full"
-            dangerouslySetInnerHTML={renderLatex(latex)}
-          />
-        </div>
-      </LegoBlock>
+        </LegoBlock>
+
+        <LegoBlock id="live-plot" label="Đồ thị Mô phỏng Động (Oxy)" kind="diagram" className="shrink-0 flex">
+          <LiveFunctionPlot latex={latex} frame={frame} durationInFrames={durationInFrames} />
+        </LegoBlock>
+      </div>
 
       {/* Progressive Step Breakdown */}
       <div
@@ -318,15 +336,18 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
             const stepDelay = 25 + idx * 25;
             const stepOpacity = sceneReveal(frame, durationInFrames, motionVersion, idx, safeSteps.length, [stepDelay, stepDelay + 15]);
             const stepTranslateY = 20 * (1 - stepOpacity);
+            const isStepFocused = focusEnabled && frame >= 24 && idx === activeStepIdx && stepOpacity > 0.6;
 
             return (
               <LegoBlock key={idx} id={`step-${idx}`} label={`Thẻ Bước #${idx + 1}`} kind="step">
                 <div
                   style={{
                     opacity: stepOpacity,
-                    transform: `translateY(${stepTranslateY}px)`,
+                    transform: `translateY(${stepTranslateY}px) scale(${isStepFocused ? 1.025 : 1})`,
                   }}
-                  className={`${getStepThemeClass()} rounded-xl p-5 relative h-full`}
+                  className={`${getStepThemeClass()} rounded-xl p-5 relative h-full transition-shadow ${
+                    isStepFocused ? 'ring-2 ring-amber-400/80 shadow-[0_0_26px_rgba(251,191,36,0.2)]' : ''
+                  }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-amber-400 font-mono">BƯỚC {idx + 1}</span>
