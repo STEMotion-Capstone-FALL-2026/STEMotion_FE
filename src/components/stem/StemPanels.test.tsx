@@ -199,4 +199,19 @@ describe('P4 conflict/settings UX',()=>{
    fireEvent.click(screen.getByRole('button',{name:'Lưu cấu hình nhóm'}));
    expect(await screen.findByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();
  });
+ it('StemCatalogFields reads levelCode for education levels and data.text for outcome descriptions',async()=>{
+   vi.mocked(scriptService.getCatalog).mockResolvedValue([
+     {id:'prof-1',kind:'PROFILE',logicalKey:'stem-profile-primary',version:1,revision:0,status:'DRAFT',verificationStatus:'UNVERIFIED',data:{levelCode:'PRIMARY',gradeKey:'GRADE_4'}},
+     {id:'prof-2',kind:'PROFILE',logicalKey:'stem-profile-lower-secondary',version:1,revision:0,status:'DRAFT',verificationStatus:'UNVERIFIED',data:{levelCode:'LOWER_SECONDARY',gradeKey:'GRADE_8'}},
+     {id:'prof-3',kind:'PROFILE',logicalKey:'stem-profile-upper-secondary',version:1,revision:0,status:'DRAFT',verificationStatus:'UNVERIFIED',data:{levelCode:'UPPER_SECONDARY',gradeKey:'GRADE_11'}},
+     {id:'out-khtn8',kind:'OUTCOME',logicalKey:'stem-outcome-lower-sec-khtn-01',version:1,revision:0,status:'DRAFT',verificationStatus:'UNVERIFIED',data:{gradeKey:'GRADE_8',subjectKey:'Physics',text:'Lấy được ví dụ về hiện tượng dẫn nhiệt, đối lưu, bức xạ nhiệt.'}},
+   ]);
+   render(<StemCatalogFields workspaceId="w" brief={{...emptyStemBrief(),gradeKey:'GRADE_8',subjectKeys:['Physics']}} onChange={vi.fn()}/>);
+   expect(await screen.findByText('Lấy được ví dụ về hiện tượng dẫn nhiệt, đối lưu, bức xạ nhiệt.')).toBeTruthy();
+   const levelSelect=screen.getByLabelText('Cấp học (lọc theo danh mục)') as HTMLSelectElement;
+   expect(Array.from(levelSelect.options).map(o=>o.value)).toEqual(['','PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY']);
+   fireEvent.change(levelSelect,{target:{value:'LOWER_SECONDARY'}});
+   const gradeSelect=screen.getByLabelText(/Khối lớp/) as HTMLSelectElement;
+   expect(Array.from(gradeSelect.options).map(o=>o.value)).toEqual(['','GRADE_8']);
+ });
 });

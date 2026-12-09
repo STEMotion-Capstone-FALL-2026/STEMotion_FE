@@ -458,13 +458,15 @@ export function StemCatalogFields({
   }, [workspaceId, reload]);
   const text = (entry: CatalogVersionEntry, key: string) =>
     typeof entry.data[key] === 'string' ? String(entry.data[key]) : null;
+  const entryLevel = (entry: CatalogVersionEntry) =>
+    text(entry, 'educationLevel') ?? text(entry, 'levelCode');
   const levels = Array.from(
-    new Set(catalog.map((c) => text(c, 'educationLevel')).filter((s): s is string => Boolean(s)))
+    new Set(catalog.map((c) => entryLevel(c)).filter((s): s is string => Boolean(s)))
   );
   const grades = Array.from(
     new Set(
       catalog
-        .filter((c) => !level || text(c, 'educationLevel') === level)
+        .filter((c) => !level || entryLevel(c) === level)
         .map((c) => text(c, 'gradeKey'))
         .filter((s): s is string => Boolean(s))
     )
@@ -612,7 +614,7 @@ export function StemCatalogFields({
               (!text(c, 'subjectKey') || b.subjectKeys.includes(text(c, 'subjectKey')!))
           )
           .map((c) => {
-            const statement = text(c, 'statement') || text(c, 'title') || text(c, 'summary');
+            const statement = text(c, 'statement') || text(c, 'text') || text(c, 'title') || text(c, 'summary');
             const sourceEntry = catalog.find((source) => source.id === c.sourceId);
             const sourceLabel = sourceEntry
               ? formatCatalogKeyVi(sourceEntry.logicalKey, sourceEntry.data)
