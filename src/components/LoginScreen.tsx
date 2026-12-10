@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { StemotionMark } from './brand/StemotionLogo';
 import { AlertCircle, Loader2, LogIn } from 'lucide-react';
 import { authService, UserProfile } from '../services';
 
@@ -39,12 +40,29 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 font-sans">
-      <div className="w-full max-w-md">
-        <div className="flex items-center justify-center space-x-2 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center font-black text-lg">
-            S
-          </div>
+    <div className="relative min-h-screen flex items-center justify-center bg-slate-100 px-4 font-sans overflow-hidden">
+      {/* Decorative motion curves echoing the logo's S, so the backdrop isn't bare. */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 -top-16 w-[520px] h-[520px] text-brand-200 opacity-60"
+        viewBox="0 0 64 64"
+        fill="none"
+      >
+        <path d="M43 19 C40 13 21 13 21 23 C21 33 43 30 43 41 C43 51 24 52 20 45" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="45.5" cy="17.5" r="2.4" fill="currentColor" />
+      </svg>
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-32 -bottom-24 w-[440px] h-[440px] text-brand-100"
+        viewBox="0 0 64 64"
+        fill="none"
+      >
+        <path d="M2 40 C12 20 22 20 32 32 C42 44 52 44 62 24" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+
+      <div className="relative w-full max-w-md">
+        <div className="flex flex-col items-center gap-2 mb-6">
+          <StemotionMark size={56} className="drop-shadow-sm" />
           <span className="text-2xl font-black tracking-tight text-slate-900">STEMotion</span>
         </div>
 
