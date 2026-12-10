@@ -24,6 +24,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
   const [tab, setTab] = useState<'TEAM' | 'CONTRIBUTIONS'>('TEAM');
   const [team, setTeam] = useState<ProjectTeam | null>(null);
   const [wsMembers, setWsMembers] = useState<ProjectMember[]>([]);
+  const [showAllWorkspace, setShowAllWorkspace] = useState(false);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [contributions, setContributions] = useState<Contributions | null>(null);
   const [busy, setBusy] = useState(false);
@@ -107,21 +108,65 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
           {tab === 'TEAM' && (
             <>
               {team && !team.usesProjectRoles && (
-                <p className="bg-slate-50 p-3 rounded text-slate-700 border border-slate-200/70">
-                  Dự án này dùng chung đội ngũ thành viên của Workspace (mỗi người tham gia với đúng vai trò được phân trong Workspace).
-                </p>
+                <div className="bg-slate-50 p-3 rounded text-slate-700 border border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Dự án dùng chung quyền Workspace; danh sách dưới đây chỉ hiển thị thành viên đã trực tiếp chỉnh sửa, thẩm định hoặc dựng video cho dự án này.
+                  </span>
+                  {wsMembers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllWorkspace((v) => !v)}
+                      className="text-indigo-600 hover:underline font-semibold shrink-0 cursor-pointer"
+                    >
+                      {showAllWorkspace ? 'Chỉ hiện người tham gia dự án' : `Xem cả Workspace (${wsMembers.length})`}
+                    </button>
+                  )}
+                </div>
               )}
               {team?.usesProjectRoles && team.missingRoles.length > 0 && (
                 <p className="bg-amber-50 p-3 rounded text-amber-900">Cần thêm {team.missingRoles.map(r => ROLE_LABELS[r] ?? r).join(' và ')} trước khi nộp kịch bản.</p>
               )}
               {(() => {
-                const displayedMembers =
-                  team?.usesProjectRoles
+                if (!team) return null;
+
+                // For shared-workspace projects (usesProjectRoles === false), only show people
+                // who actually contributed/interacted with this specific project (unless toggled).
+                const contributorRows: (ProjectMember & { actionCount?: number })[] =
+                  (contributions?.byMember ?? [])
+                    .filter((c) => c.total > 0)
+                    .map((c) => {
+                      const wsMatch = wsMembers.find((w) => w.userId === c.actorId);
+                      const evMatch = contributions?.events.find((ev) => ev.actorId === c.actorId);
+                      const role = (
+                        wsMatch?.role ||
+                        (evMatch?.projectRole ? evMatch.projectRole.toUpperCase() : 'WRITER')
+                      ) as ProjectMember['role'];
+                      return {
+                        userId: c.actorId,
+                        name: c.actorName || wsMatch?.name || c.actorId,
+                        role,
+                        status: 'ACTIVE' as const,
+                        actionCount: c.total,
+                      };
+                    });
+
+                const displayedMembers: (ProjectMember & { actionCount?: number })[] =
+                  team.usesProjectRoles
                     ? team.members
-                    : team?.members && team.members.length > 0
+                    : team.members && team.members.length > 0
                     ? team.members
-                    : wsMembers;
-                if (!team || displayedMembers.length === 0) return null;
+                    : showAllWorkspace
+                    ? wsMembers
+                    : contributorRows;
+
+                if (displayedMembers.length === 0) {
+                  return (
+                    <p className="text-slate-500 italic py-2">
+                      Chưa có thành viên nào phát sinh thao tác chỉnh sửa, thẩm định hoặc dựng video trên dự án này.
+                    </p>
+                  );
+                }
+
                 return (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">
@@ -129,7 +174,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                         <tr className="text-slate-500">
                           <th className="py-1">Thành viên</th>
                           <th>Vai trò (Workspace)</th>
-                          <th>Trạng thái</th>
+                          <th>{!team.usesProjectRoles && !showAllWorkspace ? 'Đóng góp' : 'Trạng thái'}</th>
                           {team.usesProjectRoles && canManage && <th />}
                         </tr>
                       </thead>
@@ -138,7 +183,13 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                           <tr key={m.userId} className="border-t border-slate-100">
                             <td className="py-1.5 font-medium text-slate-900">{m.name ?? m.userId}</td>
                             <td>{ROLE_LABELS[m.role] ?? m.role}</td>
-                            <td>{m.status === 'ACTIVE' ? 'Đang tham gia' : 'Đã thu hồi'}</td>
+                            <td>
+                              {typeof m.actionCount === 'number'
+                                ? `${m.actionCount} thao tác`
+                                : m.status === 'ACTIVE'
+                                ? 'Đang tham gia'
+                                : 'Đã thu hồi'}
+                            </td>
                             {team.usesProjectRoles && canManage && (
                               <td className="text-right">
                                 {m.status === 'ACTIVE' && (
