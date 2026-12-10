@@ -31,11 +31,26 @@ export const projectService = {
     return filterSubject ? list.filter((p) => p.subject === filterSubject) : list;
   },
 
-  /** Scripts authored by the current authenticated user across all workspaces (GET /api/v1/scripts/mine). */
+  /**
+   * Scripts authored by the current authenticated user inside the active workspace.
+   * Intersects GET /api/v1/scripts/mine with GET /api/v1/workspaces/{workspaceId}/scripts
+   * so "Của tôi" always matches the selected workspace and stays a subset of "Kịch bản nhóm".
+   */
   async getMyScripts(filterSubject?: STEMSubject): Promise<STEMScript[]> {
-    const list = await apiClient.get<STEMScript[]>('/scripts/mine');
-    const safeList = Array.isArray(list) ? list : [];
-    return filterSubject ? safeList.filter((p) => p.subject === filterSubject) : safeList;
+    const workspaceId = await workspaceService.resolveActiveWorkspaceId(
+      authService.getCurrentUser().systemRole === 'ADMIN' ? 'all' : 'mine'
+    );
+    if (!workspaceId) return [];
+    const [myScripts, workspaceScripts] = await Promise.all([
+      apiClient.get<STEMScript[]>('/scripts/mine'),
+      apiClient.get<STEMScript[]>(`/workspaces/${workspaceId}/scripts`),
+    ]);
+    const safeMine = Array.isArray(myScripts) ? myScripts : [];
+    const workspaceIds = new Set(
+      (Array.isArray(workspaceScripts) ? workspaceScripts : []).map((p) => p.id)
+    );
+    const inActiveWorkspace = safeMine.filter((p) => workspaceIds.has(p.id));
+    return filterSubject ? inActiveWorkspace.filter((p) => p.subject === filterSubject) : inActiveWorkspace;
   },
 
   /** One script in full, including its ordered scenes. */
