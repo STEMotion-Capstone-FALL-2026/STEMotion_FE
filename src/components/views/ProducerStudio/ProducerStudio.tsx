@@ -1,4 +1,4 @@
-import { countNarrationWords } from '../../../utils/narration';
+import { countNarrationWords, unsyncedNarrationScenes, withPreviewAudio } from '../../../utils/narration';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
@@ -160,6 +160,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     status === 'PUBLISHED' ||
     withdrawn
   );
+  // Narrated scenes whose captions are missing or older than the narration. The reviewer's web
+  // player would play them silent and without captions, so the clip cannot be sent until synced.
+  const unsyncedScenes = production && statusEditable ? unsyncedNarrationScenes(script.scenes) : [];
   const lockReason = rendering ? 'Đang kết xuất. Có thể chỉnh sửa sau khi hoàn tất.'
     : statusEditable && lease.heldBy
     ? `${lease.heldBy} đang chỉnh bản dựng này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình dựng (chậm nhất 90 giây sau khi họ rời đi).`
@@ -295,18 +298,10 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
 
   const ttsPreview = useTtsPreview(script.id, script.scenes, showToast);
 
-  const previewScript = useMemo<STEMScript>(() => {
-    const hasAnyPreview = Object.keys(ttsPreview.previewAudioBySceneId).length > 0;
-    if (!hasAnyPreview) return script;
-    return {
-      ...script,
-      scenes: script.scenes.map((sc) => {
-        const previewUrl = ttsPreview.previewAudioBySceneId[sc.id];
-        if (!previewUrl || sc.narrationAudioUrl) return sc;
-        return { ...sc, narrationAudioUrl: previewUrl };
-      }),
-    };
-  }, [script, ttsPreview.previewAudioBySceneId]);
+  const previewScript = useMemo<STEMScript>(
+    () => withPreviewAudio(script, ttsPreview.previewAudioBySceneId),
+    [script, ttsPreview.previewAudioBySceneId]
+  );
 
   const handleSelectTheme = (themeId: VisualTheme) => {
     if (isLocked) {
@@ -769,6 +764,29 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               &ldquo;{historyRejectNote || (script as any).videoReviewNote || (script as any).reviewNote}&rdquo;
             </span>
           </div>
+        </div>
+      )}
+
+      {unsyncedScenes.length > 0 && (
+        <div role="status" data-testid="narration-not-synced" className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 flex items-center gap-3 text-amber-900 shrink-0 z-10">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <p className="text-xs flex-1">
+            <span className="font-bold text-slate-900">Chưa thể gửi duyệt: </span>
+            {unsyncedScenes.length} cảnh chưa có giọng đọc và phụ đề khớp lời thoại (cảnh {unsyncedScenes.join(', ')}).
+            Reviewer sẽ không nghe được giọng đọc và không thấy phụ đề chạy theo.
+          </p>
+          {onSyncDurations && (
+            <button
+              type="button"
+              disabled={isLocked}
+              aria-busy={isSyncingDurations}
+              onClick={() => void onSyncDurations()}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-amber-300 bg-white text-amber-800 hover:bg-amber-100 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              {isSyncingDurations ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-amber-600" />}
+              <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Đồng bộ giọng đọc & phụ đề'}</span>
+            </button>
+          )}
         </div>
       )}
 

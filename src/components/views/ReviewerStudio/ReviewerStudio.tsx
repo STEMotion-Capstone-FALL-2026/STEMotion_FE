@@ -24,6 +24,7 @@ import {
   Layers,
   X,
   Loader2,
+  Volume2,
 } from 'lucide-react';
 import { STEMScript, SceneData, FeedbackComment } from '../../../types/stem';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
@@ -33,6 +34,11 @@ import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
 import { renderLatexToString } from '../../../utils/latex';
 import { ClipCompareModal } from '../../modals/ClipCompareModal';
 import { useReviewerStudio } from './useReviewerStudio';
+import { useTtsPreview } from '../ProducerStudio/useTtsPreview';
+import { withPreviewAudio } from '../../../utils/narration';
+import type { STEMScript as ReviewScript } from '../../../types/stem';
+
+const NO_SCENES: SceneData[] = [];
 
 interface ReviewerStudioProps {
   script: STEMScript;
@@ -176,6 +182,16 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     onCommentsChange,
     showToast,
   });
+
+  // The producer's voice is never stored: the reviewer fetches the same server TTS the render
+  // uses, so the web player plays the narration and its captions run with it.
+  const reviewTts = useTtsPreview(script.id, reviewScript?.scenes ?? NO_SCENES, showToast);
+  const reviewPlayerScript = React.useMemo<ReviewScript | null>(
+    () => (reviewScript ? withPreviewAudio(reviewScript, reviewTts.previewAudioBySceneId) : null),
+    [reviewScript, reviewTts.previewAudioBySceneId]
+  );
+  const narrationReady =
+    reviewTts.narrationSceneCount > 0 && reviewTts.readyAudioCount >= reviewTts.narrationSceneCount;
 
   const blockingQaFails = (qaReport?.findings || []).filter(
     (f) => f.severity === 'FAIL' && (Boolean(script.videoUrl) || f.check !== 'RENDER_FRESHNESS')
@@ -1080,13 +1096,42 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   />
                 </div>
               ) : reviewScript ? (
-                <RemotionPlayerWrapper
-                  script={reviewScript}
-                  seekTimestampSec={seekTimestampSec}
-                  onSeekHandled={clearSeek}
-                  onFrameUpdate={(_f, s) => setCurrentSec(s)}
-                  stem={stemOverlay ?? null}
-                />
+                <div className="space-y-2">
+                  {reviewTts.narrationSceneCount > 0 && (
+                    <div data-testid="review-narration-bar" className="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs text-slate-200">
+                      <span>
+                        {narrationReady
+                          ? `Giọng đọc đã sẵn sàng cho ${reviewTts.readyAudioCount}/${reviewTts.narrationSceneCount} cảnh, phụ đề chạy theo giọng đọc.`
+                          : 'Web Player chưa có giọng đọc. Tải giọng đọc để nghe đúng như video sẽ kết xuất.'}
+                      </span>
+                      {!narrationReady && (
+                        <button
+                          type="button"
+                          onClick={() => void reviewTts.preloadAllScenes()}
+                          disabled={reviewTts.isPreloadingAll}
+                          aria-busy={reviewTts.isPreloadingAll}
+                          className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white hover:bg-sky-500 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                        >
+                          {reviewTts.isPreloadingAll ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Volume2 className="w-3.5 h-3.5" />}
+                          <span>
+                            {reviewTts.isPreloadingAll
+                              ? 'Đang tải giọng đọc…'
+                              : reviewTts.readyAudioCount > 0
+                                ? `Tải giọng đọc (${reviewTts.readyAudioCount}/${reviewTts.narrationSceneCount})`
+                                : 'Tải giọng đọc'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <RemotionPlayerWrapper
+                    script={reviewPlayerScript ?? reviewScript}
+                    seekTimestampSec={seekTimestampSec}
+                    onSeekHandled={clearSeek}
+                    onFrameUpdate={(_f, s) => setCurrentSec(s)}
+                    stem={stemOverlay ?? null}
+                  />
+                </div>
               ) : !compositionError ? (
                 <p role="status" className="text-sm text-slate-400">Đang chuẩn bị bản dựng Producer…</p>
               ) : null}
