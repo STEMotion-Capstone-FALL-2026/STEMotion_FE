@@ -8,7 +8,7 @@ import type { GroundedAiResult, GroundedAiTarget } from '../types/stem';
 
 import { apiClient, ApiError } from './apiClient';
 import { stemSavePayload, checkStemPayload, workspaceModeFromWire } from './stemClient';
-import { STEMScript, STEMSubject, SceneData, SceneType, StemBrief, StemCreateRequest, StemSaveRequest, StemValidateRequest, StemViewResponse, WorkspaceStemSettings, WorkspaceStemSettingsWire, WorkspaceStemSettingsRequest, StemTarget, CatalogVersionEntry } from '../types/stem';
+import { STEMScript, STEMSubject, SceneData, SceneType, StemCreateRequest, StemSaveRequest, StemValidateRequest, StemViewResponse, WorkspaceStemSettings, WorkspaceStemSettingsWire, WorkspaceStemSettingsRequest, StemTarget, CatalogVersionEntry } from '../types/stem';
 import { sceneSaveQueue } from './sceneSaveQueue';
 import { readGeneratedScript } from './generatedScript';
 
@@ -174,15 +174,6 @@ const res = await apiClient.post<any>('/ai/script/action', {
     }
 
     const filtered = currentScript.scenes.filter((s) => s.id !== sceneId);
-    const totalDurationSeconds = Math.round(
-      filtered.reduce((sum, s) => sum + (s.durationInFrames || 150), 0) / 30
-    );
-
-    const updatedScript: STEMScript = {
-      ...currentScript,
-      scenes: filtered,
-      totalDurationSeconds,
-    };
 
     return sceneSaveQueue.saveNow(currentScript.id, filtered);
   },

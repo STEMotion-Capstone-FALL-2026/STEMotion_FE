@@ -6,7 +6,7 @@
  * fixed data is allowed — the application itself renders whatever the backend
  * returns and never falls back to this script.
  */
-import { STEMScript, WorkspaceMember, FeedbackComment, Workspace } from '@/types/stem';
+import { STEMScript } from '@/types/stem';
 
 export const DEFAULT_SAMPLE_SCRIPT: STEMScript = {
   id: 'proj_pendulum_physics_11',

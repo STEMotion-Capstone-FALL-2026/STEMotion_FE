@@ -11,9 +11,9 @@ import { collabService } from '../../../services/collabService';
 const scene = { id: 's', title: 'Scene', narration: 'Hello', type: 'TITLE_HERO', durationInFrames: 90 };
 function props(id = 'p'): ComponentProps<typeof WriterStudio> {
   return { script: { id, title: 'Project', scriptStatus: 'DRAFT', scenes: [scene], fps: 30 }, selectedScene: scene,
-    setScript: vi.fn(), setActiveSceneId: vi.fn(), updateSceneProperty: vi.fn(), handleAddNewScene: vi.fn(),
+    setScript: vi.fn(), setActiveSceneId: vi.fn(), updateSceneProperty: vi.fn(),
     handleDeleteScene: vi.fn(), handleMoveScene: vi.fn(), handleReorderScenes: vi.fn(), onOpenCreateProjectModal: vi.fn(),
-    onOpenVersionDiffModal: vi.fn(), onOpenTemplateCatalog: vi.fn(), onRoleChange: vi.fn(), onSetReviewerMode: vi.fn(),
+    onOpenVersionDiffModal: vi.fn(), onOpenTemplateCatalog: vi.fn(), onSetReviewerMode: vi.fn(),
     aiAnalysisResult: { type: null, title: '', details: [] }, onAiDecision: vi.fn(), handleTriggerAiAction: vi.fn(), showToast: vi.fn(),
   } as any;
 }

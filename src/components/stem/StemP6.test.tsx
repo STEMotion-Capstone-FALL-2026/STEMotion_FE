@@ -1,4 +1,3 @@
-import React from 'react';
 import {afterEach,expect,it,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {readFileSync, existsSync} from 'node:fs';

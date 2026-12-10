@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CatalogVersionEntry, StemBrief, StudentTask } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
 import { formatSubjectByGrade } from '../../lib/stemCurriculum';

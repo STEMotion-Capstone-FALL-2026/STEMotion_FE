@@ -1,4 +1,3 @@
-import React from 'react';
 import { Type, Maximize2, Palette } from 'lucide-react';
 import type { SceneBase } from '../../../types/stem';
 

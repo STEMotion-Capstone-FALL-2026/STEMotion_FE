@@ -296,7 +296,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
     }
   };
 
-  const renderPlayerErrorFallback = (errorProps: { error: Error }) => (
+  const renderPlayerErrorFallback = () => (
     <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center p-6 text-center text-white select-none">
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 max-w-md shadow-2xl">
         <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-3">

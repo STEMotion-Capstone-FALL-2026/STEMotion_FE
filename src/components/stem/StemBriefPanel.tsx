@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { getSceneTypeLabel } from '../../lib/sceneTypeLabels';
 import { formatErrorForUser } from '../../lib/errorMessages';
 import {

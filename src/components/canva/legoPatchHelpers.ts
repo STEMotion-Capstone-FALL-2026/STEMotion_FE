@@ -1,17 +1,8 @@
-import type { ComposedBlock, LegoComponentLayout, LegoTheme, SceneData } from '../../types/stem';
+import type { ComposedBlock, LegoComponentLayout, SceneData } from '../../types/stem';
 import type { LegoPieceDescriptor } from '../../remotion/lego/catalog';
 
 export const MAX_STAGE_ICONS = 6;
 export const MAX_COMPOSED_BLOCKS = 12;
-
-export const LEGO_THEMES: { id: LegoTheme; label: string; colorClass: string }[] = [
-  { id: 'cyan', label: 'Cyan', colorClass: 'bg-cyan-500' },
-  { id: 'purple', label: 'Tím', colorClass: 'bg-purple-500' },
-  { id: 'emerald', label: 'Xanh lá', colorClass: 'bg-emerald-500' },
-  { id: 'amber', label: 'Vàng cam', colorClass: 'bg-amber-500' },
-  { id: 'rose', label: 'Hồng đỏ', colorClass: 'bg-rose-500' },
-  { id: 'slate', label: 'Xám', colorClass: 'bg-slate-500' },
-];
 
 export const STEM_ICON_PRESETS: { id: string; label: string }[] = [
   { id: 'atom', label: '⚛️ Nguyên tử (atom)' },

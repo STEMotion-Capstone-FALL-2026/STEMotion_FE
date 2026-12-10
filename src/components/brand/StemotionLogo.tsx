@@ -1,4 +1,3 @@
-import React from 'react';
 
 interface StemotionMarkProps {
   /** Rendered width and height in pixels. */

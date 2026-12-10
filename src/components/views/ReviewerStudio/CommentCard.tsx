@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FeedbackComment } from '../../../types/stem';
 import { Check, Reply, Trash2, Loader2 } from 'lucide-react';
 

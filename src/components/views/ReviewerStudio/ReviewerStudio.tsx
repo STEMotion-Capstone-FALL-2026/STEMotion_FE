@@ -28,7 +28,6 @@ import {
 import { STEMScript, SceneData, FeedbackComment } from '../../../types/stem';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
 import { StemRubricPanel } from '../../stem/StemRubricPanel';
-import { AppView, renderService } from '../../../services';
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
 import { renderLatexToString } from '../../../utils/latex';
 import { ClipCompareModal } from '../../modals/ClipCompareModal';
@@ -47,7 +46,6 @@ interface ReviewerStudioProps {
   setNewCommentInput: (val: string) => void;
   handleAddComment: (seconds: number) => void;
   isAddingComment?: boolean;
-  onRoleChange: (role: AppView) => void;
   onOpenPublishModal: () => void;
   onOpenVersionDiffModal?: () => void;
   onOpenProject?: (projectId: string) => void;
@@ -69,7 +67,6 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   setNewCommentInput,
   handleAddComment,
   isAddingComment = false,
-  onRoleChange,
   onOpenPublishModal,
   onOpenVersionDiffModal,
   onOpenProject,

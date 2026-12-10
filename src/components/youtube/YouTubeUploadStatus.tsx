@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { publicationService, type PublicationResponse, type YouTubeUploadStatus as UploadStatus } from '../../services/publicationService';
 import { translateYouTubeUploadError } from '../../lib/errorMessages';
 

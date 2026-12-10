@@ -1,4 +1,3 @@
-import React from 'react';
 import type { CircuitDiagram, DiagramExplainerProps } from '../../types/stem';
 
 const CELL_W = 360;

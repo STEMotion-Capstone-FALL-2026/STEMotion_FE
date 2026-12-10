@@ -1,5 +1,4 @@
-import React from 'react';
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { scriptService } from '../../services/scriptService';
 import { projectService } from '../../services/projectService';
@@ -253,7 +252,6 @@ describe('Task 5 & 6: Rubric với Fingerprint, Chế độ STRICT và Xử lý 
           comments: [],
           reviewerMode: 'script',
           setScript: vi.fn(),
-          onRoleChange: vi.fn(),
           showToast,
         } as any)}
       />

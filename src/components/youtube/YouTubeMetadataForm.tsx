@@ -1,4 +1,3 @@
-import React from 'react';
 import type { YouTubeMetadata, YouTubePrivacy } from '../../services/publicationService';
 
 export const TITLE_MAX = 100;

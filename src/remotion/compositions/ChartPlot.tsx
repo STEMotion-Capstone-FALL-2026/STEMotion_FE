@@ -1,4 +1,3 @@
-import React from 'react';
 import type { DataChartProps } from '../../types/stem';
 import { LegoBlock, useLegoScene } from '../lego/LegoBlock';
 import { sceneBeat } from './sceneBeat';

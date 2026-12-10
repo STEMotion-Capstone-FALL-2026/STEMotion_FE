@@ -1,4 +1,3 @@
-import React from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
 import type { AiProviderReached, AiUsageSummary } from '../../../services/adminService';
 

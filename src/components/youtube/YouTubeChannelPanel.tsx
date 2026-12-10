@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Youtube } from 'lucide-react';
 import { youtubeService, type YouTubeConnection } from '../../services/youtubeService';
 import { youtubeErrorMessage } from './youtubeErrors';

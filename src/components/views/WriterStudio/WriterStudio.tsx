@@ -22,7 +22,6 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
-  Lightbulb,
   MessageSquare,
   Reply,
   Loader2,
@@ -30,7 +29,7 @@ import {
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
-import { AppView, projectService } from '../../../services';
+import { projectService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
 import { renderLatexToString } from '../../../utils/latex';
 import { MetaphorPanel } from './MetaphorPanel';
@@ -47,14 +46,12 @@ interface WriterStudioProps {
   selectedScene: SceneData;
   setActiveSceneId: (id: string) => void;
   updateSceneProperty: (updater: (s: any) => any) => void;
-  handleAddNewScene: (type?: SceneData['type']) => void;
   handleDeleteScene: (sceneId: string) => void;
   handleMoveScene: (index: number, direction: 'up' | 'down') => void;
   handleReorderScenes: (fromIndex: number, toIndex: number) => void;
   onOpenCreateProjectModal: () => void;
   onOpenVersionDiffModal: () => void;
   onOpenTemplateCatalog: () => void;
-  onRoleChange: (role: AppView) => void;
   onSetReviewerMode: (mode: 'script' | 'video') => void;
   aiAnalysisResult: {
     type: 'resegment' | 'grade' | 'extract' | 'terms' | null;
@@ -75,14 +72,12 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
   selectedScene,
   setActiveSceneId,
   updateSceneProperty,
-  handleAddNewScene,
   handleDeleteScene,
   handleMoveScene,
   handleReorderScenes,
   onOpenCreateProjectModal,
   onOpenVersionDiffModal,
   onOpenTemplateCatalog,
-  onRoleChange,
   onSetReviewerMode,
   aiAnalysisResult,
   onAiDecision,

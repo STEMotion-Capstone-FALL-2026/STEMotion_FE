@@ -2,7 +2,6 @@ import type {
   BackdropPatternId,
   FlatAmbience,
   LegoComponentLayout,
-  SceneArrivalSetting,
   SceneCameraSetting,
   SceneCaptionStyle,
   SceneData,

@@ -19,7 +19,7 @@ function props(id = 'p'): ComponentProps<typeof ReviewerStudio> {
     newCommentInput: '',
     setScript: vi.fn(), setReviewerMode: vi.fn(), setActiveSceneId: vi.fn(),
     setNewCommentInput: vi.fn(),
-    handleAddComment: vi.fn(), onRoleChange: vi.fn(), onOpenPublishModal: vi.fn(), showToast: vi.fn(),
+    handleAddComment: vi.fn(), onOpenPublishModal: vi.fn(), showToast: vi.fn(),
   } as unknown as ComponentProps<typeof ReviewerStudio>;
 }
 const composition = (id = 'p'): Composition => ({
