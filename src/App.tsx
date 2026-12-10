@@ -97,6 +97,7 @@ export function AppRoutes() {
         <Route path="/writer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
         <Route path="/reviewer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
         <Route path="/producer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/workspaces/:workspaceId/settings" element={<SessionWorkspace onLogout={endSession} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <AppToaster />
@@ -162,8 +163,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const [youtubeModal, setYoutubeModal] = useState<{ workspaceId: string; announce: boolean } | null>(null);
 
   useEffect(() => {
-    if (peekYouTubeReturn()) window.history.replaceState(window.history.state, '', '/');
-  }, []);
+    if (peekYouTubeReturn(location.pathname) && /^\/workspaces\/[^/]+\/settings\/?$/.test(location.pathname)) {
+      navigate('/', { replace: true });
+    }
+  }, [location.pathname, navigate]);
 
   const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(
     Boolean(currentUser.requiresPasswordChange)
@@ -272,7 +275,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         return;
       }
 
-      const remembered = peekYouTubeReturn() ?? workspaceService.getCachedWorkspaceId();
+      const remembered = peekYouTubeReturn(locationPathRef.current) ?? workspaceService.getCachedWorkspaceId();
       const myWorkspaces =
         profile.systemRole === 'ADMIN'
           ? await workspaceService.getAllWorkspaces()
