@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminService } from '../services/adminService';
 import { resolveTemplateFromDto, type ResolvedTemplateItem } from '../lib/templateCatalog';
+import { notifyError } from '../lib/toast';
 
 export interface UseActiveTemplatesResult {
   templates: ResolvedTemplateItem[];
@@ -42,11 +43,12 @@ export function useActiveTemplates(enabled = true): UseActiveTemplatesResult {
       .catch((err: unknown) => {
         if (!active) return;
         setTemplates([]);
-        setError(
+        const msg =
           err instanceof Error && err.message
             ? err.message
-            : 'Không tải được danh mục mẫu phân cảnh từ máy chủ.'
-        );
+            : 'Không tải được danh mục mẫu phân cảnh từ máy chủ.';
+        setError(msg);
+        notifyError(err, 'Không tải được danh mục mẫu phân cảnh từ máy chủ.');
       })
       .finally(() => {
         if (active) setLoading(false);

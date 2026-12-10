@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { WorkspaceSummary } from '../../../services/workspaceService';
+import { dismissAppToast, showAppToast } from '../../../lib/toast';
 import { GoogleWhitelistPanel } from './GoogleWhitelistPanel';
 import { AiSettingsPanel } from './AiSettingsPanel';
 import { StemPolicyPanel } from './StemPolicyPanel';
@@ -41,8 +42,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     setPreviewVideo,
     loadingPreviewUrl,
     wsVideosDialog,
-    toastMsg,
-    setToastMsg,
     loadOverview,
     loadUsersAndMembers,
     loadTemplates,
@@ -61,13 +60,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     void loadAiUsageSummary();
   };
 
+  useEffect(() => {
+    const ADMIN_SAVING_TOAST_ID = 'stemotion-admin-saving';
+    if (actions.pending) {
+      showAppToast('Đang lưu thay đổi. Vui lòng chờ…', 'info', {
+        id: ADMIN_SAVING_TOAST_ID,
+        title: 'Đang xử lý',
+        loading: true,
+        duration: Infinity,
+      });
+    } else {
+      dismissAppToast(ADMIN_SAVING_TOAST_ID);
+    }
+    return () => dismissAppToast(ADMIN_SAVING_TOAST_ID);
+  }, [actions.pending]);
+
   return (
-    <main className="flex-1 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 sm:p-6 overflow-y-auto transition-colors duration-200">
-      {actions.pending && (
-        <p role="status" className="sticky top-0 z-50 mb-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800 px-4 py-2.5 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
-          Đang lưu thay đổi. Vui lòng chờ…
-        </p>
-      )}
+    <main className="flex-1 bg-slate-50 text-slate-900 p-4 sm:p-6 overflow-y-auto">
       {Object.entries(loadErrors)
         .filter(([, value]) => value)
         .map(([key, value]) => (
@@ -88,24 +97,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
 
       <fieldset disabled={actions.pending} aria-busy={actions.pending} className="min-w-0">
         <div className="max-w-7xl w-full mx-auto space-y-4 pb-10">
-          {toastMsg && (
-            <div
-              role="status"
-              className="fixed bottom-5 right-5 max-w-[calc(100vw-2.5rem)] z-50 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 toast-anim"
-            >
-              <span aria-hidden="true" className="text-indigo-400">ℹ</span>
-              <span>{toastMsg}</span>
-              <button
-                type="button"
-                aria-label="Đóng thông báo Admin"
-                onClick={() => setToastMsg(null)}
-                className="ml-1 text-slate-400 hover:text-white cursor-pointer"
-              >
-                ×
-              </button>
-            </div>
-          )}
-
           {/* Bento Header Banner */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4 transition-colors">
             <div className="min-w-0">

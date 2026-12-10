@@ -26,6 +26,8 @@ const toggleToken = (currentCsv: string, token: string): string => {
 const hasToken = (currentCsv: string, token: string): boolean =>
   list(currentCsv).some((v) => v.toLowerCase() === token.toLowerCase());
 
+import { notifyError, notifySuccess } from '../../../lib/toast';
+
 /**
  * UC-34: the Admin sets the allowed AI/TTS providers, models and voices with a monthly budget and a
  * per-clip cap (defaults USD 20.00 and USD 0.50). Provider secrets stay on the server.
@@ -34,8 +36,6 @@ export const AiSettingsPanel: React.FC = () => {
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [form, setForm] = useState({ providers: '', models: '', voices: '', monthly: '', perClip: '' });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
 
   const fill = (s: AiSettings) => {
     setSettings(s);
@@ -44,9 +44,8 @@ export const AiSettingsPanel: React.FC = () => {
   };
 
   const load = useCallback(async () => {
-    setError(null);
     try { fill(await collabService.aiSettings()); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Không tải được cấu hình AI'); }
+    catch (e) { notifyError(e, 'Không tải được cấu hình AI'); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -54,20 +53,19 @@ export const AiSettingsPanel: React.FC = () => {
     e.preventDefault();
     if (!settings || busy) return;
     setBusy(true);
-    setError(null);
-    setSaved(false);
     try {
-      fill(await collabService.saveAiSettings({
+      const next = await collabService.saveAiSettings({
         baseRevision: settings.revision,
         allowedAiProviders: list(form.providers),
         allowedModels: list(form.models),
         allowedVoices: list(form.voices),
         monthlyBudgetUsd: Number(form.monthly),
         perClipCapUsd: Number(form.perClip),
-      }));
-      setSaved(true);
+      });
+      fill(next);
+      notifySuccess(`Đã lưu cấu hình AI (phiên bản ${next.revision}).`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không lưu được cấu hình AI');
+      notifyError(err, 'Không lưu được cấu hình AI');
     } finally {
       setBusy(false);
     }
@@ -99,8 +97,6 @@ export const AiSettingsPanel: React.FC = () => {
           <span>Làm mới</span>
         </button>
       </div>
-      {error && <p role="alert" className="text-rose-800 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl">{error}</p>}
-      {saved && <p role="status" className="text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" />Đã lưu cấu hình (phiên bản {settings?.revision}).</p>}
       {settings && (
         <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

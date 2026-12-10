@@ -2,6 +2,7 @@ import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useRef, useState } from 'react';
 import { Columns2, Loader2, Pause, Play, X } from 'lucide-react';
 import { RenderHistoryEntry, renderService } from '../../services/renderService';
+import { notifyError } from '../../lib/toast';
 
 const describe = (job: RenderHistoryEntry, index: number) =>
   `Bản ${index + 1}${job.scriptVersionNo ? ` · kịch bản v${job.scriptVersionNo}` : ''}${
@@ -16,7 +17,7 @@ const describe = (job: RenderHistoryEntry, index: number) =>
 export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void }> = ({ projectId, onClose }) => {
   const dialog = useDialog(true, 'So sánh các bản render', onClose);
   const [renders, setRenders] = useState<RenderHistoryEntry[] | null>(null);
-  const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [left, setLeft] = useState(1);
   const [right, setRight] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -27,12 +28,17 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
 
   useEffect(() => {
     let active = true;
-    setError('');
+    setLoadFailed(false);
     setRenders(null);
     renderService
       .getHistory(projectId)
       .then((jobs) => { if (active) setRenders(jobs.filter((j) => j.status === 'COMPLETED' && j.videoUrl)); })
-      .catch((err: any) => { if (active) setError(err?.message || 'Không tải được lịch sử render.'); });
+      .catch((err: any) => {
+        if (active) {
+          setLoadFailed(true);
+          notifyError(err, 'Không tải được lịch sử render.');
+        }
+      });
     return () => { active = false; };
   }, [projectId]);
 
@@ -42,10 +48,9 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
     try {
       await Promise.all([a.current, b.current].filter(Boolean).map(v => v!.play()));
       setPlaying(true);
-      setError('');
     } catch {
       both(v => v.pause()); setPlaying(false);
-      setError('Không phát được video. Kiểm tra kết nối hoặc chọn lại bản render.');
+      notifyError('Không phát được video. Kiểm tra kết nối hoặc chọn lại bản render.');
     }
   };
   const seek = (t: number) => {
@@ -68,11 +73,13 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
         </div>
 
         <div className="p-4 space-y-3 overflow-y-auto">
-          {error && <p role="alert" className="text-rose-600">{error}</p>}
-          {!renders && !error && (
+          {!renders && !loadFailed && (
             <p className="text-slate-500 flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Đang tải lịch sử render...
             </p>
+          )}
+          {loadFailed && (
+            <p className="text-slate-500">Chưa tải được lịch sử render cho clip này.</p>
           )}
           {renders && !enough && (
             <p className="text-slate-500">Clip này mới có {renders.length} bản render hoàn tất; cần ít nhất hai bản để so sánh.</p>
@@ -109,7 +116,7 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
                       onLoadedMetadata={(e) => setDuration((d) => Math.max(d, e.currentTarget.duration || 0))}
                       onTimeUpdate={k === 0 ? (e) => setTime(e.currentTarget.currentTime) : undefined}
                       onEnded={() => { both(v => v.pause()); setPlaying(false); }}
-                      onError={() => { both(v => v.pause()); setPlaying(false); setError('Video không tải được. Kiểm tra kết nối hoặc chọn lại bản render.'); }}
+                      onError={() => { both(v => v.pause()); setPlaying(false); notifyError('Video không tải được. Kiểm tra kết nối hoặc chọn lại bản render.'); }}
                     />
                   </div>
                 ))}

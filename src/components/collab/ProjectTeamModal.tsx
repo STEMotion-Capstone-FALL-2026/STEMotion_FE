@@ -4,6 +4,7 @@ import {
   collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, ProjectMember, ProjectTeam, ROLE_LABELS,
 } from '../../services/collabService';
 import { workspaceService } from '../../services/workspaceService';
+import { notifyError, notifySuccess } from '../../lib/toast';
 
 interface Props {
   isOpen: boolean;
@@ -28,11 +29,8 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [contributions, setContributions] = useState<Contributions | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const [t, r] = await Promise.all([
         collabService.team(projectId).catch(e => { if (e?.status === 403) return null; throw e; }),
@@ -55,7 +53,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
         setWsMembers([]);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không tải được thành viên dự án');
+      notifyError(e, 'Không tải được thành viên dự án');
     }
   }, [projectId, workspaceId]);
 
@@ -64,14 +62,12 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
 
   const act = async (fn: () => Promise<unknown>, done: string) => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await fn();
-      setNotice(done);
+      notifySuccess(done);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Thao tác không thành công');
+      notifyError(e, 'Thao tác không thành công');
     } finally {
       setBusy(false);
     }
@@ -100,9 +96,6 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
             </button>
           ))}
         </div>
-
-        {error && <p role="alert" className="text-rose-700 bg-rose-50 p-2 rounded">{error}</p>}
-        {notice && <p role="status" className="text-emerald-800 bg-emerald-50 p-2 rounded">{notice}</p>}
 
         <div className="overflow-y-auto space-y-4">
           {tab === 'TEAM' && (

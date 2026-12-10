@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, KanbanSquare, Loader2, X } from 'lucide-react';
 import type { STEMScript, AppView } from '../../types/stem';
 import { projectService } from '../../services/projectService';
+import { notifyError } from '../../lib/toast';
 import { PIPELINE_STAGES, pipelineStage, stageIndex, PipelineStage } from '../../lib/pipeline';
 import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 
@@ -92,13 +93,16 @@ const PipelineBoardModal: React.FC<{
   currentRole,
 }) => {
   const [projects, setProjects] = useState<STEMScript[] | null>(null);
-  const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     projectService
       .getProjects()
       .then(setProjects)
-      .catch((err: any) => setError(err?.message || 'Không tải được danh sách dự án.'));
+      .catch((err: any) => {
+        setLoadFailed(true);
+        notifyError(err, 'Không tải được danh sách dự án.');
+      });
   }, []);
 
   const isStageAccessible = (stageId: PipelineStage) => {
@@ -119,11 +123,13 @@ const PipelineBoardModal: React.FC<{
             <X className="w-4 h-4" />
           </button>
         </div>
-        {error && <p className="p-4 text-rose-600">{error}</p>}
-        {!projects && !error && (
+        {!projects && !loadFailed && (
           <p className="p-6 text-slate-500 flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin" /> Đang tải...
           </p>
+        )}
+        {loadFailed && (
+          <p className="p-6 text-slate-500">Không thể tải dữ liệu bảng quy trình. Hãy đóng và thử mở lại.</p>
         )}
         {projects && (
           <div className="flex-1 overflow-auto p-4">

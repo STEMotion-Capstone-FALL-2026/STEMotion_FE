@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../services/apiClient';
 import { collabService, Lease, LeaseType } from '../services/collabService';
+import { notifyError } from '../lib/toast';
 
 /** Renew well inside the 90 s expiry (D16/D17). */
 export const LEASE_RENEW_MS = 30_000;
@@ -46,8 +47,10 @@ export function useEditLease(projectId: string | null | undefined, type: LeaseTy
       } catch (e) {
         if (active) {
           const held = e instanceof ApiError && e.code === 'EDIT_LEASE_HELD';
+          const errMsg = held ? null : e instanceof Error ? e.message : 'Không lấy được quyền chỉnh sửa';
+          if (errMsg) notifyError(e, 'Không lấy được quyền chỉnh sửa');
           setResult({ session, lease: null, heldBy: held ? e.details?.holderName || 'Một thành viên khác' : null,
-            error: held ? null : e instanceof Error ? e.message : 'Không lấy được quyền chỉnh sửa' });
+            error: errMsg });
         }
       }
       if (active) timer = window.setTimeout(acquire, LEASE_RENEW_MS);

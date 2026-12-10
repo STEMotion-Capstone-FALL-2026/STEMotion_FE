@@ -4,6 +4,7 @@ import { AlertTriangle, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import type { StemValidationFinding } from '../../types/stem';
 import { UNKNOWN_LABEL, fieldLabel, findingMessage, stemErrorDetail, stemErrorTitle } from './stemLabels';
+import { notifyError, notifyWarn } from '../../lib/toast';
 
 /** Findings as Vietnamese sentences, one line per distinct sentence and place. */
 function friendlyFindings(findings: StemValidationFinding[]) {
@@ -78,6 +79,25 @@ export function StemErrorNotice({
       : 'Kịch bản đã thay đổi trong lúc bạn chấm';
 
   const useModal = (Boolean(error) && e.status === 409 && !inline) || isValidationModal;
+  useEffect(() => {
+    if (!error || useModal) return;
+    if (isStaleFingerprint) {
+      notifyWarn(staleTitle);
+      return;
+    }
+    if (e.code === 'STEM_VALIDATION_FAILED') {
+      const count = friendlyFindings(e.findings).length;
+      notifyError(
+        count > 0
+          ? `Hồ sơ STEM còn ${count} mục chưa đạt yêu cầu. Vui lòng kiểm tra và bổ sung.`
+          : stemErrorTitle(e)
+      );
+      return;
+    }
+    const title = stemErrorTitle(e);
+    const detail = stemErrorDetail(e, title);
+    notifyError(detail && detail !== title ? `${title} ${detail}` : title);
+  }, [error]);
   const dialog = useDialog(
     useModal,
     isValidationModal

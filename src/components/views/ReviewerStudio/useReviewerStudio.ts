@@ -5,6 +5,7 @@ import { stemMutationKey, hasActiveReviewerSeat, stemError } from '../../../serv
 import { scriptService } from '../../../services/scriptService';
 import { authService } from '../../../services';
 import { formatErrorForUser } from '../../../lib/errorMessages';
+import { notifyError } from '../../../lib/toast';
 import {
   reviewService,
   QaReport,
@@ -115,7 +116,9 @@ export function useReviewerStudio({
     } catch {
       if (request !== compositionRequest.current) return;
       setComposition(null);
-      setCompositionError('Không tải được bản dựng Producer. Vui lòng thử lại trước khi duyệt video.');
+      const msg = 'Không tải được bản dựng Producer. Vui lòng thử lại trước khi duyệt video.';
+      setCompositionError(msg);
+      notifyError(msg);
     } finally {
       if (request === compositionRequest.current) setLoadingComposition(false);
     }
@@ -257,7 +260,9 @@ export function useReviewerStudio({
     } catch (error: any) {
       if (activeProject.current === projectId) {
         setQaReport(null);
-        setQaError(error.message || 'Không tải được kết quả kiểm định. Hãy bấm Quét lại.');
+        const msg = error.message || 'Không tải được kết quả kiểm định. Hãy bấm Quét lại.';
+        setQaError(msg);
+        notifyError(error, 'Không tải được kết quả kiểm định. Hãy bấm Quét lại.');
       }
     } finally {
       if (activeProject.current === projectId) setLoadingQa(false);
@@ -281,7 +286,11 @@ export function useReviewerStudio({
       setQueueItems(items);
       setQueueError('');
     } catch (err: any) {
-      if (request === queueRequest.current) setQueueError(err.message || 'Lỗi khi tải hàng đợi kiểm định.');
+      if (request === queueRequest.current) {
+        const msg = err.message || 'Lỗi khi tải hàng đợi kiểm định.';
+        setQueueError(msg);
+        notifyError(err, 'Lỗi khi tải hàng đợi kiểm định.');
+      }
     } finally {
       if (request === queueRequest.current) setLoadingQueue(false);
     }
@@ -575,11 +584,11 @@ export function useReviewerStudio({
     } catch (err: any) {
       if (activeProject.current !== projectId || reloadLatestSeqRef.current !== seq) return;
       const friendlyReloadErr = err?.message ? formatErrorForUser(err, 'lỗi máy chủ') : '';
-      setStaleReloadError(
-        friendlyReloadErr
-          ? `Không tải được bản mới nhất (${friendlyReloadErr}). Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.`
-          : 'Không tải được bản mới nhất. Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.'
-      );
+      const msg = friendlyReloadErr
+        ? `Không tải được bản mới nhất (${friendlyReloadErr}). Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.`
+        : 'Không tải được bản mới nhất. Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.';
+      setStaleReloadError(msg);
+      notifyError(msg);
     } finally {
       if (reloadLatestSeqRef.current === seq) {
         reloadingLatestRef.current = false;

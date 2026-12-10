@@ -7,8 +7,10 @@ import { ProjectTeamModal } from './ProjectTeamModal';
 import { collabService } from '../../services/collabService';
 import { workspaceService } from '../../services/workspaceService';
 import { ApiError } from '../../services/apiClient';
+import { AppToaster } from '../layout/ToastContainer';
+import { dismissAppToast } from '../../lib/toast';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { dismissAppToast(); cleanup(); vi.restoreAllMocks(); });
 
 describe('proposing a project (UC-29)', () => {
   it('sends the proposal to the workspace and closes', async () => {
@@ -35,10 +37,10 @@ describe('proposing a project (UC-29)', () => {
   it('keeps the form and shows the error when sending fails', async () => {
     vi.spyOn(collabService, 'propose').mockRejectedValue(new Error('Offline'));
     const close = vi.fn();
-    render(<ProposeProjectModal isOpen workspaceId="ws1" onClose={close} />);
+    render(<><AppToaster /><ProposeProjectModal isOpen workspaceId="ws1" onClose={close} /></>);
     fireEvent.change(screen.getByPlaceholderText('Ví dụ: Đòn bẩy trong đời sống'), { target: { value: 'Đòn bẩy' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi đề xuất' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Offline');
+    expect((await screen.findByRole('alert')).textContent).toContain('Offline');
     expect(close).not.toHaveBeenCalled();
   });
 });

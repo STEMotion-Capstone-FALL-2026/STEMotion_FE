@@ -78,11 +78,10 @@ export function useCompositionEditor({
           const err = event.error as any;
           const isConflict = err?.code === 'STALE_REVISION' || (err?.status === 409 && err?.code !== 'CONFLICT');
           setSaveConflict(isConflict);
-          setSaveError(
-            isConflict
-              ? 'Bản nháp vừa được lưu ở nơi khác. Nội dung đang chỉnh vẫn được giữ; tải bản mới để đối chiếu trước khi tiếp tục.'
-              : (event.error as any)?.message || 'Chưa lưu được phân cảnh. Hãy thử lại trước khi gửi duyệt.'
-          );
+          const msg = isConflict
+            ? 'Bản nháp vừa được lưu ở nơi khác. Nội dung đang chỉnh vẫn được giữ; tải bản mới để đối chiếu trước khi tiếp tục.'
+            : (event.error as any)?.message || 'Chưa lưu được phân cảnh. Hãy thử lại trước khi gửi duyệt.';
+          setSaveError(msg);
           return;
         }
         setWriterSaving(Boolean(event.saving));
@@ -152,11 +151,10 @@ export function useCompositionEditor({
             setIsSavingComposition(false);
             const isStale = error?.code === 'STALE_REVISION' || (error?.status === 409 && error?.code !== 'CONFLICT');
             setSaveConflict(isStale);
-            setSaveError(
-              isStale
-                ? 'Bản dựng đã được sửa ở nơi khác. Nội dung đang chỉnh vẫn được giữ; tải bản mới để đối chiếu trước khi tiếp tục.'
-                : error?.message || 'Không lưu được bản dựng. Nội dung đang chỉnh vẫn được giữ.'
-            );
+            const msg = isStale
+              ? 'Bản dựng đã được sửa ở nơi khác. Nội dung đang chỉnh vẫn được giữ; tải bản mới để đối chiếu trước khi tiếp tục.'
+              : error?.message || 'Không lưu được bản dựng. Nội dung đang chỉnh vẫn được giữ.';
+            setSaveError(msg);
           },
         });
         setComposition(draft);
@@ -239,7 +237,8 @@ export function useCompositionEditor({
         await sceneSaveQueue.saveNow(script.id, script.scenes);
       }
     } catch (error: any) {
-      setSaveError(error?.message || 'Chưa lưu được thay đổi.');
+      const msg = error?.message || 'Chưa lưu được thay đổi.';
+      setSaveError(msg);
     } finally {
       setIsSavingComposition(false);
     }

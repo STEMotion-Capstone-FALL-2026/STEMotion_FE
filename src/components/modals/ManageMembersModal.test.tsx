@@ -2,8 +2,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ManageMembersModal } from './ManageMembersModal';
 import { workspaceService, WorkspaceMemberDto } from '../../services';
+import { AppToaster } from '../layout/ToastContainer';
+import { dismissAppToast } from '../../lib/toast';
 
 afterEach(() => {
+  dismissAppToast();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -72,14 +75,17 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     ]);
 
     render(
-      <ManageMembersModal
-        isOpen={true}
-        onClose={vi.fn()}
-        workspaceId="ws-1"
-        workspaceName="Tổ Toán"
-        isAdmin={true}
-        isCurrentUserAdminOrLeader={true}
-      />
+      <>
+        <AppToaster />
+        <ManageMembersModal
+          isOpen={true}
+          onClose={vi.fn()}
+          workspaceId="ws-1"
+          workspaceName="Tổ Toán"
+          isAdmin={true}
+          isCurrentUserAdminOrLeader={true}
+        />
+      </>
     );
 
     await screen.findByText('User Reviewer');
@@ -113,14 +119,17 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     });
 
     render(
-      <ManageMembersModal
-        isOpen={true}
-        onClose={vi.fn()}
-        workspaceId="ws-1"
-        workspaceName="Tổ Toán"
-        isAdmin={true}
-        isCurrentUserAdminOrLeader={true}
-      />
+      <>
+        <AppToaster />
+        <ManageMembersModal
+          isOpen={true}
+          onClose={vi.fn()}
+          workspaceId="ws-1"
+          workspaceName="Tổ Toán"
+          isAdmin={true}
+          isCurrentUserAdminOrLeader={true}
+        />
+      </>
     );
 
     await screen.findByText('User Reviewer');
@@ -148,14 +157,17 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     const updateMemberSpy = vi.spyOn(workspaceService, 'updateMember');
 
     render(
-      <ManageMembersModal
-        isOpen={true}
-        onClose={vi.fn()}
-        workspaceId="ws-1"
-        workspaceName="Tổ Toán"
-        isAdmin={true}
-        isCurrentUserAdminOrLeader={true}
-      />
+      <>
+        <AppToaster />
+        <ManageMembersModal
+          isOpen={true}
+          onClose={vi.fn()}
+          workspaceId="ws-1"
+          workspaceName="Tổ Toán"
+          isAdmin={true}
+          isCurrentUserAdminOrLeader={true}
+        />
+      </>
     );
 
     await screen.findByText('User Reviewer');
@@ -183,14 +195,17 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     });
 
     render(
-      <ManageMembersModal
-        isOpen={true}
-        onClose={vi.fn()}
-        workspaceId="ws-1"
-        workspaceName="Tổ Toán"
-        isAdmin={true}
-        isCurrentUserAdminOrLeader={true}
-      />
+      <>
+        <AppToaster />
+        <ManageMembersModal
+          isOpen={true}
+          onClose={vi.fn()}
+          workspaceId="ws-1"
+          workspaceName="Tổ Toán"
+          isAdmin={true}
+          isCurrentUserAdminOrLeader={true}
+        />
+      </>
     );
 
     await screen.findByText(/Nhóm hiện đang có/);
@@ -229,14 +244,17 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     });
 
     render(
-      <ManageMembersModal
-        isOpen={true}
-        onClose={vi.fn()}
-        workspaceId="ws-1"
-        workspaceName="Tổ Toán"
-        isAdmin={true}
-        isCurrentUserAdminOrLeader={true}
-      />
+      <>
+        <AppToaster />
+        <ManageMembersModal
+          isOpen={true}
+          onClose={vi.fn()}
+          workspaceId="ws-1"
+          workspaceName="Tổ Toán"
+          isAdmin={true}
+          isCurrentUserAdminOrLeader={true}
+        />
+      </>
     );
 
     await screen.findByText('User Writer');
@@ -264,14 +282,17 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     const updateSpy = vi.spyOn(workspaceService, 'updateMember').mockRejectedValue(new Error(errorMsg));
 
     render(
-      <ManageMembersModal
-        isOpen={true}
-        onClose={vi.fn()}
-        workspaceId="ws-1"
-        workspaceName="Tổ Toán"
-        isAdmin={true}
-        isCurrentUserAdminOrLeader={true}
-      />
+      <>
+        <AppToaster />
+        <ManageMembersModal
+          isOpen={true}
+          onClose={vi.fn()}
+          workspaceId="ws-1"
+          workspaceName="Tổ Toán"
+          isAdmin={true}
+          isCurrentUserAdminOrLeader={true}
+        />
+      </>
     );
 
     await screen.findByText('User Reviewer');
@@ -295,14 +316,17 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
 
     render(
-      <ManageMembersModal
-        isOpen={true}
-        onClose={vi.fn()}
-        workspaceId="ws-1"
-        workspaceName="Tổ Toán"
-        isAdmin={true}
-        isCurrentUserAdminOrLeader={true}
-      />
+      <>
+        <AppToaster />
+        <ManageMembersModal
+          isOpen={true}
+          onClose={vi.fn()}
+          workspaceId="ws-1"
+          workspaceName="Tổ Toán"
+          isAdmin={true}
+          isCurrentUserAdminOrLeader={true}
+        />
+      </>
     );
 
     await screen.findByText('Candidate User (cand@test.com)');

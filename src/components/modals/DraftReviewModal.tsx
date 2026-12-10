@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Loader2, PenLine, Sparkles } from 'lucide-react';
 import type { SceneData } from '../../types/stem';
 import { useActionGuard } from '../../hooks/useActionGuard';
+import { notifyError } from '../../lib/toast';
 import { getTemplateLabel } from '../../constants/templatesCatalog';
 
 export interface PendingDraft {
@@ -25,17 +26,15 @@ export const DraftReviewModal: React.FC<{
 }> = ({ draft, onAccept, onIgnore }) => {
   const [busy, setBusy] = useState<'accept' | 'ignore' | null>(null);
   const actions = useActionGuard();
-  const [error, setError] = useState('');
   const dialog = useDialog(true, 'Bản nháp AI gợi ý', undefined, busy !== null);
   const seconds = Math.round(draft.scenes.reduce((sum, s) => sum + (s.durationInFrames || 0), 0) / 30);
 
   const run = actions.wrap(async (which: 'accept' | 'ignore') => {
     setBusy(which);
-    setError('');
     try {
       await (which === 'accept' ? onAccept() : onIgnore());
     } catch (err: any) {
-      setError(err?.message || 'Chưa tạo được dự án. Bản nháp vẫn được giữ để thử lại.');
+      notifyError(err, 'Chưa tạo được dự án. Bản nháp vẫn được giữ để thử lại.');
     } finally {
       setBusy(null);
     }
@@ -73,7 +72,6 @@ export const DraftReviewModal: React.FC<{
         </ol>
 
         <div className="p-4 border-t border-slate-100 flex justify-end gap-2">
-          {error && <p role="alert" className="text-rose-700">{error}</p>}
           <button
             type="button"
             disabled={busy !== null}
