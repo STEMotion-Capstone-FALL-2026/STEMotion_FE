@@ -46,7 +46,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
           members.map((m) => ({
             userId: m.userId || m.id,
             name: m.name,
-            role: m.role.toUpperCase(),
+            role: m.role.toUpperCase() as ProjectMember['role'],
             status: m.status === 'ACTIVE' ? 'ACTIVE' : 'REVOKED',
           }))
         );

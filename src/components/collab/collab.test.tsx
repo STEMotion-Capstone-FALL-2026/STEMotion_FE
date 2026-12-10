@@ -108,8 +108,8 @@ describe('project team (UC-30, UC-32)', () => {
     vi.spyOn(collabService, 'joinRequests').mockResolvedValue([]);
     vi.spyOn(collabService, 'contributions').mockResolvedValue({ projectId: 'c-legacy', byMember: [], events: [] });
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([
-      { id: 'm1', userId: 'u1', name: 'Cô Lan', email: 'lan@stem.vn', role: 'WRITER', status: 'ACTIVE', isLeader: false },
-      { id: 'm2', userId: 'u2', name: 'Thầy Minh', email: 'minh@stem.vn', role: 'REVIEWER', status: 'ACTIVE', isLeader: true },
+      { id: 'm1', userId: 'u1', name: 'Cô Lan', email: 'lan@stem.vn', role: 'writer', status: 'ACTIVE', isLeader: false },
+      { id: 'm2', userId: 'u2', name: 'Thầy Minh', email: 'minh@stem.vn', role: 'reviewer', status: 'ACTIVE', isLeader: true },
     ]);
 
     render(<ProjectTeamModal isOpen projectId="c-legacy" workspaceId="ws-1" currentUserId="u1" canManage={false} onClose={() => undefined} />);
