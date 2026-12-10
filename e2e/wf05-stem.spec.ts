@@ -101,7 +101,11 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await page.getByRole('option', { name: /Dark Cyber/ }).click();
     await expect(page.getByRole('button', { name: /Kết xuất bản dựng r1/ })).toBeVisible();
 
-    await page.getByRole('button', { name: /Kết xuất bản dựng r1/ }).click();
+    // Sync narration + captions before submitting for video review (required by BE NARRATION_NOT_SYNCED rule).
+    await page.getByRole('button', { name: 'Khớp giọng đọc' }).click();
+    await expect(page.getByRole('button', { name: /Kết xuất bản dựng r2/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /Kết xuất bản dựng r2/ }).click();
 
     // Record the composition review snapshot while the render job is running so STRICT video review has its baseline snapshot.
     await expect.poll(async () => {

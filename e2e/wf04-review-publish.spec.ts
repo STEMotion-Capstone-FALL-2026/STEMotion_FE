@@ -14,6 +14,7 @@ const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` }
 /** A project rendered once and waiting for video review (IN_QA), as WF-03 leaves it. */
 async function clipInReview(request: APIRequestContext, ws: Awaited<ReturnType<typeof setupWorkspace>>, title: string) {
   const id = await approvedProject(request, ws, title);
+  await post(request, ws.tokens.PRODUCER, `/scripts/${id}/sync-durations`, { baseRevision: 0 });
   await post(request, ws.tokens.PRODUCER, `/render/projects/${id}/start`);
   await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus, { timeout: 30_000 }).toBe('IN_QA');
   return id;

@@ -251,8 +251,8 @@ export const GoogleWhitelistPanel: React.FC = () => {
                     await load();
                     notifySuccess(
                       r.status === 'ACTIVE'
-                        ? `Đã thu hồi quyền đăng nhập Google của ${r.email}.`
-                        : `Đã khôi phục quyền đăng nhập Google cho ${r.email}.`
+                        ? 'Đã thu hồi quyền đăng nhập Google.'
+                        : 'Đã khôi phục quyền đăng nhập Google.'
                     );
                   } catch (e: any) {
                     setError(e.message);
