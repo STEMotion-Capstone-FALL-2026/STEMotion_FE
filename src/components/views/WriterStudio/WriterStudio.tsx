@@ -33,7 +33,6 @@ import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import { AppView, projectService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
 import { renderLatexToString } from '../../../utils/latex';
-import { MetaphorPanel } from './MetaphorPanel';
 import { ComposedBlocksEditor } from './ComposedBlocksEditor';
 import { decomposeSceneToComposed } from '../../../remotion/lego/decompose';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
@@ -1201,14 +1200,6 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 </div>
               </div>
             )}
-
-            {/* Ẩn dụ hình ảnh: AI đề xuất, Writer chọn */}
-            <MetaphorPanel
-              script={script}
-              scene={selectedScene}
-              updateSceneProperty={updateSceneProperty}
-              showToast={showToast}
-            />
 
             {/* Kết quả AI hiển thị ngay dưới form */}
             {aiAnalysisResult?.type && (
