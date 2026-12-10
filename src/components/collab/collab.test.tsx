@@ -5,6 +5,7 @@ import { ProposeProjectModal } from './ProposeProjectModal';
 import { LeaderDashboardModal } from './LeaderDashboardModal';
 import { ProjectTeamModal } from './ProjectTeamModal';
 import { collabService } from '../../services/collabService';
+import { workspaceService } from '../../services/workspaceService';
 import { ApiError } from '../../services/apiClient';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -98,5 +99,22 @@ describe('project team (UC-30, UC-32)', () => {
     expect(await screen.findByText('Cần thêm Dựng video trước khi nộp kịch bản.')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Thu hồi' })[1]);
     await waitFor(() => expect(revoke).toHaveBeenCalledWith('c1', 'u2'));
+  });
+
+  it('displays workspace members and clear explanation when project shares workspace team', async () => {
+    vi.spyOn(collabService, 'team').mockResolvedValue({
+      projectId: 'c-legacy', usesProjectRoles: false, missingRoles: [], members: [],
+    });
+    vi.spyOn(collabService, 'joinRequests').mockResolvedValue([]);
+    vi.spyOn(collabService, 'contributions').mockResolvedValue({ projectId: 'c-legacy', byMember: [], events: [] });
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([
+      { id: 'm1', userId: 'u1', name: 'Cô Lan', email: 'lan@stem.vn', role: 'WRITER', status: 'ACTIVE', isLeader: false },
+      { id: 'm2', userId: 'u2', name: 'Thầy Minh', email: 'minh@stem.vn', role: 'REVIEWER', status: 'ACTIVE', isLeader: true },
+    ]);
+
+    render(<ProjectTeamModal isOpen projectId="c-legacy" workspaceId="ws-1" currentUserId="u1" canManage={false} onClose={() => undefined} />);
+    expect(await screen.findByText(/Dự án này dùng chung đội ngũ thành viên của Workspace/i)).toBeTruthy();
+    expect(await screen.findByText('Cô Lan')).toBeTruthy();
+    expect(screen.getByText('Thầy Minh')).toBeTruthy();
   });
 });

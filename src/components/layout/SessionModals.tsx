@@ -147,6 +147,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
           isOpen
           projectId={teamProject.id}
           projectTitle={teamProject.title}
+          workspaceId={cachedWsId}
           currentUserId={currentUser.id}
           canManage={isLeader || currentUser.systemRole === 'ADMIN'}
           onClose={() => setTeamProject(null)}
