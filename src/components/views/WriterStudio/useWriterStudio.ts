@@ -13,6 +13,7 @@ import {
   groupCommentsWithReplies,
 } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
+import { notifyError } from '../../../lib/toast';
 import { useStemTarget } from '../../stem/useStemTarget';
 import type { StemBriefHandle } from '../../stem/StemBriefPanel';
 
@@ -109,7 +110,9 @@ export function useWriterStudio({
       setCommentsError('');
     } catch (error: any) {
       if (activeProject.current === script.id) {
-        setCommentsError(error.message || 'Không tải được góp ý của Reviewer.');
+        const msg = error.message || 'Không tải được góp ý của Reviewer.';
+        setCommentsError(msg);
+        notifyError(error, 'Không tải được góp ý của Reviewer.');
       }
     }
   }, [script.id]);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { renderService } from '../services/renderService';
+import { notifyError } from '../lib/toast';
 
 /** Poll after each response, so slow requests never overlap or overwrite another project. */
 export function useRenderProgress(projectId: string, enabled: boolean,
@@ -31,14 +32,20 @@ export function useRenderProgress(projectId: string, enabled: boolean,
           completed.current(job.videoUrl);
         } else if (job?.status === 'FAILED') {
           terminal = true;
-          setError('Kết xuất MP4 thất bại. Mở lịch sử render trong Producer để xem lỗi và thử lại.');
+          const msg = 'Kết xuất MP4 thất bại. Mở lịch sử render trong Producer để xem lỗi và thử lại.';
+          setError(msg);
+          notifyError(msg);
         } else if (job?.status === 'COMPLETED') {
-          setError('Render đã hoàn tất nhưng chưa nhận được URL video. Đang kiểm tra lại.');
+          const msg = 'Render đã hoàn tất nhưng chưa nhận được URL video. Đang kiểm tra lại.';
+          setError(msg);
+          notifyError(msg);
         }
       } catch {
         if (!active) return;
         failures++;
-        setError('Chưa cập nhật được tiến độ render do lỗi kết nối. Hệ thống sẽ tự kiểm tra lại.');
+        const msg = 'Chưa cập nhật được tiến độ render do lỗi kết nối. Hệ thống sẽ tự kiểm tra lại.';
+        setError(msg);
+        notifyError(msg);
       }
       if (active && !terminal) timer = setTimeout(poll, Math.min(30000, 4000 * 2 ** failures));
     };

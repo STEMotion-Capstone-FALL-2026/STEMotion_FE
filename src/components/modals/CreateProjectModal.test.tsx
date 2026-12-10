@@ -1,18 +1,23 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CreateProjectModal } from './CreateProjectModal';
+import { AppToaster } from '../layout/ToastContainer';
+import { dismissAppToast } from '../../lib/toast';
 
-afterEach(cleanup);
+afterEach(() => {
+  dismissAppToast();
+  cleanup();
+});
 
 describe('creating a project', () => {
   it('keeps the form and title after failure, and closes only after a successful retry', async () => {
     const create = vi.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(undefined);
     const close = vi.fn();
-    render(<CreateProjectModal isOpen onClose={close} onCreate={create} />);
+    render(<><AppToaster /><CreateProjectModal isOpen onClose={close} onCreate={create} /></>);
     const title = screen.getByLabelText('Chủ đề bài học STEM:');
     fireEvent.change(title, { target: { value: 'Định luật Ôm' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Offline');
+    expect((await screen.findByRole('alert')).textContent).toContain('Offline');
     expect((title as HTMLInputElement).value).toBe('Định luật Ôm');
     expect(close).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));

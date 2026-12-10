@@ -17,6 +17,7 @@ import { apiClient } from '../../../services/apiClient';
 import { projectService } from '../../../services/projectService';
 import type { STEMScript, WorkspaceStatus } from '../../../types/stem';
 import { loadWorkspaceVideoStat, type WorkspaceVideoStat } from './workspaceVideoStats';
+import { notifyError, showAppToast, type AppToastType } from '../../../lib/toast';
 
 export type AdminTab = 'MONITORING' | 'USERS' | 'TEMPLATES' | 'GOOGLE_WHITELIST' | 'AI_SETTINGS' | 'STEM_POLICY';
 
@@ -24,7 +25,10 @@ export function useAdminPortal() {
   const actions = useActionGuard();
   const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
   const loadSequence = useRef<Record<string, number>>({});
-  const reportLoad = (area: string, message = '') => setLoadErrors((old) => ({ ...old, [area]: message }));
+  const reportLoad = (area: string, message = '') => {
+    setLoadErrors((old) => ({ ...old, [area]: message }));
+    if (message) notifyError(message);
+  };
   const [activeTab, setActiveTab] = useState<AdminTab>('MONITORING');
 
   // FE-17 state
@@ -138,12 +142,9 @@ export function useAdminPortal() {
   const [loadingAiUsageSummary, setLoadingAiUsageSummary] = useState(false);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
-  const notify = (msg: string) => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
+  const notify = (msg: string, type: AppToastType = 'success') => {
     setToastMsg(msg);
-    toastTimer.current = setTimeout(() => setToastMsg(null), 6000);
+    showAppToast(msg, type);
   };
 
   const handleOpenWorkspaceVideos = async (w: WorkspaceVideoStat) => {
@@ -158,7 +159,7 @@ export function useAdminPortal() {
         const res = await apiClient.get<STEMScript[]>('/workspaces/' + w.workspaceId + '/scripts');
         setWsVideosList(Array.isArray(res) ? res : []);
       } catch (err: any) {
-        notify('Không thể tải danh sách video: ' + (err?.message || 'lỗi máy chủ'));
+        notify('Không thể tải danh sách video: ' + (err?.message || 'lỗi máy chủ'), 'error');
       } finally {
         setLoadingWsVideos(false);
       }
@@ -183,7 +184,7 @@ export function useAdminPortal() {
       }
     } catch (err: any) {
       if (request === previewRequest.current) {
-        notify('Không thể tải liên kết video: ' + (err?.message || 'lỗi máy chủ'));
+        notify('Không thể tải liên kết video: ' + (err?.message || 'lỗi máy chủ'), 'error');
       }
     } finally {
       if (request === previewRequest.current) setLoadingPreviewUrl(false);
@@ -352,7 +353,7 @@ export function useAdminPortal() {
       setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
       notify(`Đã cập nhật vai trò của ${user.fullName} thành ${newRole}`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể đổi vai trò người dùng.');
+      notify(err?.message || 'Không thể đổi vai trò người dùng.', 'error');
     }
   });
 
@@ -368,7 +369,7 @@ export function useAdminPortal() {
       await loadUsersAndMembers();
       notify(`Đã thêm ${user.fullName} (${user.username || user.googleEmail || user.email || user.id}) vào Không gian làm việc hiện tại!`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể thêm thành viên vào Không gian làm việc.');
+      notify(err?.message || 'Không thể thêm thành viên vào Không gian làm việc.', 'error');
     }
   });
 
@@ -385,7 +386,7 @@ export function useAdminPortal() {
       setStatusChange(null);
       await loadUsersAndMembers();
     } catch (err: any) {
-      notify(err?.message || 'Không thể đổi trạng thái Không gian làm việc.');
+      notify(err?.message || 'Không thể đổi trạng thái Không gian làm việc.', 'error');
     }
   });
 
@@ -398,7 +399,7 @@ export function useAdminPortal() {
       setMembers((prev) => prev.filter((m) => m.id !== member.id));
       notify(`Đã xóa ${member.username || member.googleEmail || member.email || member.id} khỏi Không gian làm việc.`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể xóa thành viên khỏi Không gian làm việc.');
+      notify(err?.message || 'Không thể xóa thành viên khỏi Không gian làm việc.', 'error');
     }
   });
 
@@ -409,7 +410,7 @@ export function useAdminPortal() {
       setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
       notify(`Đã chuyển trạng thái tài khoản ${user.username || user.googleEmail || user.email || user.id} sang ${nextStatus}`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể cập nhật trạng thái tài khoản.');
+      notify(err?.message || 'Không thể cập nhật trạng thái tài khoản.', 'error');
     }
   });
 
@@ -420,7 +421,11 @@ export function useAdminPortal() {
       setUsers((prev) => prev.filter((u) => u.id !== user.id));
       notify(`Đã xóa tài khoản ${user.username || user.googleEmail || user.email || user.id}`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể xóa tài khoản đang có dữ liệu liên kết.');
+      const msg =
+        err?.code === 'CONCURRENT_UPDATE'
+          ? 'Không thể xóa tài khoản đã tham gia nhóm hoặc có dữ liệu hoạt động. Hãy chuyển trạng thái sang INACTIVE để vô hiệu hóa.'
+          : err?.message || 'Không thể xóa tài khoản đang có dữ liệu liên kết.';
+      notify(msg, 'error');
     }
   });
 
@@ -440,7 +445,7 @@ export function useAdminPortal() {
       setTemplates((prev) => prev.map((t) => (t.id === tpl.id ? updated : t)));
       notify(`Đã ${updated.isActive ? 'bật' : 'tắt'} mẫu hoạt họa "${tpl.name}"`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể cập nhật trạng thái mẫu hoạt họa.');
+      notify(err?.message || 'Không thể cập nhật trạng thái mẫu hoạt họa.', 'error');
     }
   });
 
@@ -455,7 +460,7 @@ export function useAdminPortal() {
       description: parsedSlots.description,
     });
     if (!check.valid) {
-      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.');
+      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.', 'error');
       return;
     }
     try {
@@ -478,7 +483,7 @@ export function useAdminPortal() {
       setShowNewTemplateForm(false);
       notify(`Đã đăng ký mẫu Remotion "${created.name}" vào thư viện!`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể tạo mẫu hoạt họa mới.');
+      notify(err?.message || 'Không thể tạo mẫu hoạt họa mới.', 'error');
     }
   });
 
@@ -494,7 +499,7 @@ export function useAdminPortal() {
       description: parsedSlots.description,
     });
     if (!check.valid) {
-      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.');
+      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.', 'error');
       return;
     }
     try {
@@ -512,7 +517,7 @@ export function useAdminPortal() {
       setEditingTemplate(null);
       notify(`Đã cập nhật mẫu Remotion "${updated.name}"!`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể cập nhật mẫu hoạt họa.');
+      notify(err?.message || 'Không thể cập nhật mẫu hoạt họa.', 'error');
     }
   });
 
@@ -523,7 +528,7 @@ export function useAdminPortal() {
       setTemplates((prev) => prev.filter((t) => t.id !== tpl.id));
       notify(`Đã xóa mẫu "${tpl.name}"`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể xóa mẫu hoạt họa.');
+      notify(err?.message || 'Không thể xóa mẫu hoạt họa.', 'error');
     }
   });
 

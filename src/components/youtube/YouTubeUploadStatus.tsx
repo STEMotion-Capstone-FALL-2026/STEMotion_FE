@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { publicationService, type PublicationResponse, type YouTubeUploadStatus as UploadStatus } from '../../services/publicationService';
 import { translateYouTubeUploadError } from '../../lib/errorMessages';
+import { notifyError } from '../../lib/toast';
 
 export const POLL_INTERVAL_MS = 5000;
 const ACTIVE: UploadStatus[] = ['PENDING', 'UPLOADING'];
@@ -39,6 +40,7 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
       } catch {
         if (!current) return;
         setReadError(true);
+        notifyError('Chưa đọc được trạng thái tải lên YouTube. Hệ thống đang thử lại.');
         timer = setTimeout(poll, POLL_INTERVAL_MS);
       }
     };

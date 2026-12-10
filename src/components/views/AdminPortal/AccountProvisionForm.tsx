@@ -1,6 +1,7 @@
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import React, { useState } from 'react';
 import { adminService, ProvisionUserRequest } from '../../../services/adminService';
+import { notifyError, notifySuccess } from '../../../lib/toast';
 
 interface AccountProvisionFormProps {
   onUserCreated?: () => void;
@@ -10,18 +11,16 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({ onUs
   const [form, setForm] = useState<ProvisionUserRequest>({ fullName: '', username: '', password: '', systemRole: 'USER' });
   const [busy, setBusy] = useState(false);
   const actions = useActionGuard();
-  const [error, setError] = useState('');
-  const [created, setCreated] = useState('');
   const submit = actions.wrap(async (event: React.FormEvent) => {
     event.preventDefault();
-    setBusy(true); setError(''); setCreated('');
+    setBusy(true);
     try {
       const user = await adminService.provisionUser(form);
-      setCreated(user.username);
+      notifySuccess(`Đã cấp tài khoản cho ${user.username}. Phiên đăng nhập của quản trị viên được giữ nguyên.`);
       setForm({ fullName: '', username: '', password: '', systemRole: 'USER' });
       onUserCreated?.();
     } catch (err: any) {
-      setError(err?.message || 'Không thể cấp tài khoản.');
+      notifyError(err, 'Không thể cấp tài khoản.');
     } finally { setBusy(false); }
   });
   return <form onSubmit={submit} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
@@ -34,8 +33,6 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({ onUs
       <option value="USER">Người dùng (USER)</option>
       <option value="ADMIN">Quản trị viên hệ thống (ADMIN)</option>
     </select></label>
-    {error && <p role="alert" className="text-rose-600">{error}</p>}
-    {created && <p role="status" className="text-green-700">Đã cấp tài khoản cho {created}. Phiên đăng nhập của quản trị viên được giữ nguyên.</p>}
     <button disabled={busy} className="bg-brand-600 text-white rounded px-4 py-2 disabled:opacity-50">{busy ? 'Đang cấp tài khoản…' : 'Cấp tài khoản'}</button>
   </form>;
 };

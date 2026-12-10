@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Youtube } from 'lucide-react';
 import { youtubeService, type YouTubeConnection } from '../../services/youtubeService';
 import { youtubeErrorMessage } from './youtubeErrors';
+import { notifyError } from '../../lib/toast';
 
 interface Props {
   workspaceId: string;
@@ -22,7 +23,7 @@ export const formatVietnameseDateTime = (value?: string | null) => {
 
 export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announceReturn = false, navigate = url => window.location.assign(url) }: Props) {
   const [connection, setConnection] = useState<YouTubeConnection | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const announced = useRef(false);
@@ -31,13 +32,14 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
   notify.current = onNotify;
 
   const load = useCallback(async () => {
-    setError(null);
+    setLoadFailed(false);
     try {
       const value = await youtubeService.getConnection(workspaceId);
       setConnection(value);
       return value;
     } catch (err) {
-      setError(youtubeErrorMessage(err) ?? 'Không đọc được trạng thái kênh YouTube.');
+      setLoadFailed(true);
+      notifyError(youtubeErrorMessage(err) ?? 'Không đọc được trạng thái kênh YouTube.');
       return null;
     }
   }, [workspaceId]);
@@ -55,31 +57,31 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
   }, [load, announceReturn]);
 
   const connect = async () => {
-    setBusy(true); setError(null);
+    setBusy(true);
     try {
       navigate(await youtubeService.startConnect(workspaceId));
     } catch (err) {
-      setError(youtubeErrorMessage(err) ?? (err instanceof Error ? err.message : 'Không bắt đầu kết nối YouTube được.'));
+      notifyError(youtubeErrorMessage(err) ?? (err instanceof Error ? err.message : 'Không bắt đầu kết nối YouTube được.'));
       setBusy(false);
     }
   };
 
   const disconnect = async () => {
-    setBusy(true); setError(null);
+    setBusy(true);
     try {
       await youtubeService.disconnect(workspaceId);
       setConfirming(false);
       notify.current?.('Đã ngắt kết nối kênh YouTube.', 'info');
       await load();
     } catch (err) {
-      setError(youtubeErrorMessage(err) ?? 'Không ngắt kết nối được.');
+      notifyError(youtubeErrorMessage(err) ?? 'Không ngắt kết nối được.');
     } finally { setBusy(false); }
   };
 
   return (
     <section aria-label="Kênh YouTube" className="space-y-3 text-sm">
       <h3 className="flex items-center gap-2 font-semibold text-slate-900"><Youtube size={18} className="text-rose-600" /> Kênh YouTube của workspace</h3>
-      {!connection && !error && <p>Đang đọc trạng thái kênh…</p>}
+      {!connection && !loadFailed && <p>Đang đọc trạng thái kênh…</p>}
       {connection && (connection.connected ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900">
           <p className="font-semibold">Đã kết nối: {connection.channelTitle || 'Kênh chưa đặt tên'}</p>
@@ -99,7 +101,6 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
           )}
         </div>
       )}
-      {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">{error}</p>}
       {connection && canManage && !connection.connected && (
         <button type="button" onClick={connect} disabled={busy} className="rounded-lg bg-rose-600 px-4 py-2 font-semibold text-white disabled:opacity-50">
           {busy ? 'Đang chuyển sang Google…' : 'Kết nối kênh YouTube'}

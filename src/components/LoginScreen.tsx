@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { StemotionMark } from './brand/StemotionLogo';
-import { AlertCircle, Loader2, LogIn } from 'lucide-react';
+import { Loader2, LogIn } from 'lucide-react';
 import { authService, UserProfile } from '../services';
+import { notifyError } from '../lib/toast';
 
 interface LoginScreenProps {
   onAuthenticated: (user: UserProfile) => void;
@@ -17,14 +18,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy.current) return;
     busy.current = true;
-    setError(null);
     setIsSubmitting(true);
 
     try {
@@ -32,7 +31,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
       onAuthenticated(user);
     } catch (err: any) {
       // Invalid credentials have a generic message, without revealing account existence.
-      setError(err?.message || 'Không thể kết nối tới máy chủ. Kiểm tra backend đã chạy chưa.');
+      notifyError(err, 'Không thể kết nối tới máy chủ. Kiểm tra backend đã chạy chưa.');
     } finally {
       busy.current = false;
       setIsSubmitting(false);
@@ -78,13 +77,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
               Nền tảng sản xuất video giáo dục STEM có hỗ trợ AI
             </p>
           </div>
-
-          {error && (
-            <div className="flex items-start space-x-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg px-3 py-2 text-xs">
-              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
 
           <label className="block">
             <span className="text-xs font-bold text-slate-600">Tài khoản</span>
@@ -134,9 +126,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
         <div className="bg-white rounded-2xl p-5 mt-3 border border-slate-200 space-y-3">
           <GoogleSignInButton disabled={isSubmitting} onCredential={async body => {
             if (busy.current) return;
-            busy.current = true; setIsSubmitting(true); setError(null);
+            busy.current = true; setIsSubmitting(true);
             try { onAuthenticated(await authService.loginWithGoogle(body)); }
-            catch (err: any) { setError(err.message); throw err; }
+            catch (err: any) { notifyError(err, 'Không thể đăng nhập bằng Google.'); throw err; }
             finally { busy.current = false; setIsSubmitting(false); }
           }} />
           <p className="text-xs text-slate-500 text-center">Chỉ Gmail trong whitelist được đăng nhập. Nếu đã có tài khoản thường, hãy đăng nhập bằng mật khẩu và liên kết Google trong Cài đặt hồ sơ trước.</p>

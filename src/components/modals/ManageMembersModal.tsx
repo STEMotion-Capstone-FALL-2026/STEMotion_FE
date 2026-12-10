@@ -1,5 +1,6 @@
 import { initialsOf } from '../../utils/initials';
 import { formatErrorForUser } from '../../lib/errorMessages';
+import { notifyError, notifySuccess } from '../../lib/toast';
 import { useActionGuard } from '../../hooks/useActionGuard';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -59,8 +60,12 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   const [actionBusy, setActionBusy] = useState(false);
   const actions = useActionGuard();
   const dialog = useDialog(isOpen, 'Thành viên không gian làm việc', onClose, actionBusy);
-  const [error, setError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const setError = useCallback((msg: string | null) => {
+    if (msg) notifyError(msg);
+  }, []);
+  const setSuccessMsg = useCallback((msg: string | null) => {
+    if (msg) notifySuccess(msg);
+  }, []);
   const loadRequest = useRef(0);
 
   const canAdmin = Boolean(isAdmin);
@@ -402,20 +407,6 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
-
-        {/* Feedback banners */}
-        {error && (
-          <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 flex items-start space-x-2 shrink-0">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
-        {successMsg && (
-          <div role="status" className="p-3 rounded-lg bg-green-50 border border-green-200 text-green-700 flex items-start space-x-2 shrink-0">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{successMsg}</span>
-          </div>
-        )}
 
         {/* Add Member Form (Admin only per M15) */}
         {canAdmin && (

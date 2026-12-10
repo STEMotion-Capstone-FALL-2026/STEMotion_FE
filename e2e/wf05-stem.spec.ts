@@ -7,6 +7,7 @@ import {
   createProject,
   getProject,
   formulaScenes,
+  syncedFormulaScenes,
   setWorkspaceStemMode,
   seedStemBrief,
   STEM_PRIMARY_POLICY_ID,
@@ -35,7 +36,7 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
   test.beforeAll(async ({ request }) => {
     ws = await setupWorkspace(request, run);
     await setWorkspaceStemMode(request, ws.adminToken, ws.workspaceId, 'STRICT', STEM_PRIMARY_POLICY_ID);
-    projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, projectTitle);
+    projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, projectTitle, syncedFormulaScenes());
     await seedStemBrief(request, ws.tokens.WRITER, projectId, STEM_PRIMARY_POLICY_ID);
   });
 
@@ -101,7 +102,11 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await page.getByRole('option', { name: /Dark Cyber/ }).click();
     await expect(page.getByRole('button', { name: /Kết xuất bản dựng r1/ })).toBeVisible();
 
-    await page.getByRole('button', { name: /Kết xuất bản dựng r1/ }).click();
+    // Sync narration + captions before submitting for video review (required by BE NARRATION_NOT_SYNCED rule).
+    await page.getByRole('button', { name: 'Khớp giọng đọc' }).click();
+    await expect(page.getByRole('button', { name: /Kết xuất bản dựng r2/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /Kết xuất bản dựng r2/ }).click();
 
     // Record the composition review snapshot while the render job is running so STRICT video review has its baseline snapshot.
     await expect.poll(async () => {

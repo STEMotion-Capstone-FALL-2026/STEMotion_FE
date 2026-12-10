@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Mail, Search, RefreshCw, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiClient } from '../../../services/apiClient';
+import { notifyError, notifySuccess } from '../../../lib/toast';
 
 type Notification = { status: string; canResend: boolean; nextAttemptAt?: string | null };
 type Row = { id: string; email: string; status: 'ACTIVE' | 'REVOKED'; version: number; boundUserId?: string | null; notification?: Notification };
@@ -25,9 +26,13 @@ export const GoogleWhitelistPanel: React.FC = () => {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const polls = useRef(0);
+  const setError = useCallback((msg: string) => {
+    if (msg) notifyError(msg);
+  }, []);
+  const setNotice = useCallback((msg: string) => {
+    if (msg) notifySuccess(msg, { id: 'admin-whitelist-notice' });
+  }, []);
 
   const load = useCallback(async () => {
     const r = await apiClient.get<Row[]>(
@@ -98,9 +103,6 @@ export const GoogleWhitelistPanel: React.FC = () => {
           <span>Làm mới danh sách</span>
         </button>
       </div>
-
-      {error && <p role="alert" className="text-rose-800 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl">{error}</p>}
-      {notice && <p role="status" className="text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">{notice}</p>}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <form
@@ -247,6 +249,12 @@ export const GoogleWhitelistPanel: React.FC = () => {
                     });
                     polls.current = 0;
                     await load();
+                    notifySuccess(
+                      r.status === 'ACTIVE'
+                        ? 'Đã thu hồi quyền đăng nhập Google.'
+                        : 'Đã khôi phục quyền đăng nhập Google.',
+                      { id: 'admin-whitelist-notice' }
+                    );
                   } catch (e: any) {
                     setError(e.message);
                   } finally {

@@ -17,6 +17,7 @@ import { YouTubeChannelPanel } from '../youtube/YouTubeChannelPanel';
 import { YouTubeMetadataForm, initialYouTubeForm, toMetadata, youtubeFormProblem, type YouTubeFormState } from '../youtube/YouTubeMetadataForm';
 import { YouTubeUploadStatus } from '../youtube/YouTubeUploadStatus';
 import { isYoutubeUnavailable, youtubeErrorMessage } from '../youtube/youtubeErrors';
+import { notifyError } from '../../lib/toast';
 
 interface PublishModalProps {
   isOpen: boolean;
@@ -164,7 +165,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
   const retryYoutube = actions.wrap(async () => {
     if (busy) return;
     const problem = youtubeFormProblem(ytForm);
-    if (problem) { setYtError(problem); return; }
+    if (problem) { setYtError(problem); notifyError(problem); return; }
     const projectId = script.id;
     setBusy(true); setYtError(null);
     try {

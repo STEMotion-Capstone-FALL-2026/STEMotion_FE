@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { LayoutDashboard, X } from 'lucide-react';
 import { blockerLabel, collabService, LeaderDashboard, ROLE_LABELS } from '../../services/collabService';
 import { formatSubjectByGrade } from '../../lib/stemCurriculum';
+import { notifyError } from '../../lib/toast';
 
 const STAGES: { key: string; label: string }[] = [
   { key: 'DRAFT', label: 'Bản nháp' },
@@ -24,13 +25,13 @@ interface Props {
 export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, onClose, onChanged, onOpenProject }) => {
   const [data, setData] = useState<LeaderDashboard | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [rejecting, setRejecting] = useState<{ id: string; reason: string } | null>(null);
 
   const load = useCallback(async () => {
-    setError(null);
+    setLoadFailed(false);
     try { setData(await collabService.leaderDashboard()); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Không tải được bảng điều phối'); }
+    catch (e) { setLoadFailed(true); notifyError(e, 'Không tải được bảng điều phối'); }
   }, []);
 
   useEffect(() => { if (isOpen) void load(); }, [isOpen, load]);
@@ -38,9 +39,8 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, onClose, onChang
 
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
-    setError(null);
     try { await fn(); await load(); onChanged?.(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Thao tác không thành công'); }
+    catch (e) { notifyError(e, 'Thao tác không thành công'); }
     finally { setBusy(false); }
   };
 
@@ -51,8 +51,7 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, onClose, onChang
           <div className="flex items-center gap-2"><LayoutDashboard className="w-4 h-4 text-brand-600" /><h3 className="font-extrabold text-sm text-slate-900">Bảng điều phối</h3></div>
           <button onClick={onClose} aria-label="Đóng bảng điều phối" className="p-1 rounded hover:bg-slate-100"><X className="w-4 h-4" /></button>
         </div>
-        {error && <p role="alert" className="text-rose-700 bg-rose-50 p-2 rounded">{error}</p>}
-        {!data && !error && <p role="status">Đang tải…</p>}
+        {!data && !loadFailed && <p role="status">Đang tải…</p>}
         {data && (
           <div className="overflow-y-auto space-y-5">
             <section className="grid md:grid-cols-2 gap-4">

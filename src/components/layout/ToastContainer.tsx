@@ -1,44 +1,39 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { Toaster } from 'sonner';
 
 export interface ToastItem {
   id: number;
   message: string;
-  type: 'success' | 'info' | 'warn';
+  type: 'success' | 'info' | 'warn' | 'error';
 }
 
 interface ToastContainerProps {
-  toasts: ToastItem[];
+  toasts?: ToastItem[];
   onDismiss?: (id: number) => void;
 }
 
-export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) => {
-  return (
-    <div className="fixed bottom-5 right-5 z-[70] w-[min(24rem,calc(100vw-2.5rem))] flex flex-col space-y-2 pointer-events-none">
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          role={t.type === 'warn' ? 'alert' : 'status'}
-          aria-atomic="true"
-          className={`px-4 py-2.5 rounded-xl shadow-xl border text-xs font-semibold flex items-start space-x-2 animate-slide-up pointer-events-auto max-w-full ${
-            t.type === 'warn'
-              ? 'bg-amber-50 text-amber-800 border-amber-200'
-              : t.type === 'info'
-              ? 'bg-blue-50 text-blue-800 border-blue-200'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-          }`}
-        >
-          {t.type === 'warn' ? (
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-          ) : t.type === 'info' ? (
-            <Info className="w-4 h-4 text-blue-600 shrink-0" />
-          ) : (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          )}
-          <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{t.message}</span>
-          {onDismiss && <button onClick={() => onDismiss(t.id)} aria-label="Đóng thông báo" className="p-1 shrink-0 rounded hover:bg-black/5"><X className="w-4 h-4" /></button>}
-        </div>
-      ))}
-    </div>
-  );
-};
+/**
+ * Global STEMotion Toaster backed by `sonner`:
+ * - Anchored at bottom-right across all routes (including Login & Admin Portal)
+ * - `expand` + `gap={10}` keeps 2..4 simultaneous toasts cleanly stacked vertically with zero overlap
+ * - `visibleToasts={4}` queues overflow smoothly so errors never flood the viewport
+ */
+export const AppToaster: React.FC = () => (
+  <Toaster
+    position="bottom-right"
+    theme="light"
+    expand
+    visibleToasts={4}
+    gap={10}
+    offset={20}
+    swipeDirections={['right']}
+    style={{ zIndex: 9999 }}
+    toastOptions={{
+      unstyled: true,
+      className: 'pointer-events-auto',
+    }}
+  />
+);
+
+/** Backward-compatible export kept for legacy imports; rendering is handled globally by `<AppToaster />`. */
+export const ToastContainer: React.FC<ToastContainerProps> = () => null;

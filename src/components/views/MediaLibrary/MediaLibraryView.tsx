@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { STEMScript, STEMSubject } from '../../../types/stem';
+import { notifyError } from '../../../lib/toast';
 import { libraryService, LibraryItem, type LibraryQuery, type LibraryFilters } from '../../../services/libraryService';
 import { StemLearningCard, StemLearningSummaryBadge } from '../../stem/StemLearningCard';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
@@ -70,7 +71,9 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
       setTotal(clipList.pagination?.total ?? null);setPages(clipList.pagination?.pages ?? null);
     } catch (err: any) {
       if (request !== requestId.current) return;
-      setLoadError(err.message || 'Không tải được kho học liệu. Vui lòng thử lại.');
+      const msg = err.message || 'Không tải được kho học liệu. Vui lòng thử lại.';
+      setLoadError(msg);
+      notifyError(err, 'Không tải được kho học liệu. Vui lòng thử lại.');
     } finally {
       if (request === requestId.current) setLoading(false);
     }
@@ -120,7 +123,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
   );
   const openFilters = async () => {
     setAdvanced(v=>!v);const request=++facetRequest.current;
-    try {const value=await libraryService.getFilters({...query,q:searchQuery});if(request===facetRequest.current)setFacets(value);} catch(err:any){if(request===facetRequest.current && err?.status !== 404)setLoadError(err.message || 'Không tải được bộ lọc.');}
+    try {const value=await libraryService.getFilters({...query,q:searchQuery});if(request===facetRequest.current)setFacets(value);} catch(err:any){if(request===facetRequest.current && err?.status !== 404){const msg=err.message || 'Không tải được bộ lọc.';setLoadError(msg);notifyError(err, 'Không tải được bộ lọc.');}}
   };
 
   const getSubjectColor = (subj: STEMSubject) => {

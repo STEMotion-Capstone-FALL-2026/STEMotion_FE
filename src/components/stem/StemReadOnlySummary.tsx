@@ -5,6 +5,7 @@ import { scriptService } from '../../services/scriptService';
 import { useStemTarget } from './useStemTarget';
 import { StemErrorNotice } from './StemErrorNotice';
 import { getArtifactStatus } from '../../services/stemClient';
+import { notifyError } from '../../lib/toast';
 import { reviewService } from '../../services/reviewService';
 import type { StemArtifactStatus } from '../../types/stem';
 import {
@@ -53,7 +54,10 @@ export function StemReadOnlySummary({
         if (current) setArtifact(result);
       })
       .catch(() => {
-        if (current) setArtifactError(true);
+        if (current) {
+          setArtifactError(true);
+          notifyError('Chưa kiểm tra được trạng thái toàn vẹn của hồ sơ STEM.');
+        }
       });
     if (script.videoUrl) {
       void reviewService

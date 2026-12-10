@@ -5,8 +5,11 @@ import { apiClient } from '../../../services/apiClient';
 import { authService } from '../../../services/authService';
 import { scriptService } from '../../../services/scriptService';
 import { workspaceService } from '../../../services/workspaceService';
+import { AppToaster } from '../../layout/ToastContainer';
+import { dismissAppToast } from '../../../lib/toast';
 
 afterEach(() => {
+  dismissAppToast();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -25,7 +28,12 @@ describe('StemPolicyPanel', () => {
 
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ created: 1, skipped: 0 });
 
-    render(<StemPolicyPanel />);
+    render(
+      <>
+        <AppToaster />
+        <StemPolicyPanel />
+      </>
+    );
     fireEvent.click(screen.getByRole('button', { name: '+ Thêm YCCĐ mới' }));
 
     await screen.findByText('Tiểu học (Lớp 1-5)');
@@ -66,7 +74,12 @@ describe('StemPolicyPanel', () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue([]);
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ created: 2, skipped: 0 });
 
-    render(<StemPolicyPanel />);
+    render(
+      <>
+        <AppToaster />
+        <StemPolicyPanel />
+      </>
+    );
     const fileInput = screen.getByLabelText('Chọn file JSON gói danh mục') as HTMLInputElement;
     const jsonText = JSON.stringify({
       schemaVersion: 'stem.v1',
@@ -135,7 +148,12 @@ describe('StemPolicyPanel', () => {
       defaultPolicyVersionId: 'pol-thcs',
     });
 
-    render(<StemPolicyPanel />);
+    render(
+      <>
+        <AppToaster />
+        <StemPolicyPanel />
+      </>
+    );
 
     const wsSelect = (await screen.findByLabelText('Chọn nhóm làm việc cấu hình STEM')) as HTMLSelectElement;
     expect(wsSelect.value).toBe('ws-aaa');

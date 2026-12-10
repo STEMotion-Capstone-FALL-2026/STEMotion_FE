@@ -4,8 +4,10 @@ import { apiClient } from '../../services/apiClient';
 import { publicationService, type WithdrawResponse } from '../../services/publicationService';
 import { WithdrawPublicationBar } from './WithdrawPublicationBar';
 import { describeWithdrawal } from './withdrawalText';
+import { AppToaster } from '../layout/ToastContainer';
+import { dismissAppToast } from '../../lib/toast';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { dismissAppToast(); cleanup(); vi.restoreAllMocks(); });
 
 const withdrawn = (manual: boolean): WithdrawResponse => ({
   projectId: 'TEST_ONLY_project', videoStatus: 'WITHDRAWN', withdrawnAt: '2026-12-03T10:00:00', reason: 'Sai công thức',
@@ -54,7 +56,7 @@ describe('WithdrawPublicationBar (BR-NEW-E)', () => {
   it('shows the refusal of the server and keeps the dialog open', async () => {
     vi.spyOn(publicationService, 'withdraw').mockRejectedValue(new Error('Clip đã bị gỡ xuất bản'));
     const onWithdrawn = vi.fn();
-    render(<WithdrawPublicationBar projectId="p" videoStatus="PUBLISHED" canWithdraw onWithdrawn={onWithdrawn} />);
+    render(<><AppToaster /><WithdrawPublicationBar projectId="p" videoStatus="PUBLISHED" canWithdraw onWithdrawn={onWithdrawn} /></>);
     fireEvent.click(screen.getByRole('button', { name: 'Gỡ xuất bản' }));
     fireEvent.change(screen.getByLabelText('Lý do gỡ xuất bản'), { target: { value: 'Sai' } });
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gỡ xuất bản' }));

@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { API_URL, CHANGED_PASSWORD, approvedProject, getProject, post, runId, setupWorkspace } from './support/api';
+import { API_URL, CHANGED_PASSWORD, approvedProject, getProject, post, runId, setupWorkspace, syncedFormulaScenes } from './support/api';
 import { openProject, signInReady } from './support/ui';
 
 /**
@@ -13,7 +13,8 @@ const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` }
 
 /** A project rendered once and waiting for video review (IN_QA), as WF-03 leaves it. */
 async function clipInReview(request: APIRequestContext, ws: Awaited<ReturnType<typeof setupWorkspace>>, title: string) {
-  const id = await approvedProject(request, ws, title);
+  const id = await approvedProject(request, ws, title, syncedFormulaScenes());
+  await post(request, ws.tokens.PRODUCER, `/scripts/${id}/sync-durations`, { baseRevision: 0 });
   await post(request, ws.tokens.PRODUCER, `/render/projects/${id}/start`);
   await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus, { timeout: 30_000 }).toBe('IN_QA');
   return id;

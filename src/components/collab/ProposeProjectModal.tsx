@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lightbulb, X } from 'lucide-react';
 import { collabService, Proposal } from '../../services/collabService';
+import { notifyError } from '../../lib/toast';
 import {
   EDUCATION_LEVELS,
   getSubjectsForLevelAndGrade,
@@ -37,7 +38,6 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
   const [gradeLevel, setGradeLevel] = useState('');
   const [subjectKey, setSubjectKey] = useState('GENERAL_SCIENCE');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -64,7 +64,6 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
     e.preventDefault();
     if (busy || !title.trim()) return;
     setBusy(true);
-    setError(null);
     try {
       const proposal = await collabService.propose(workspaceId, {
         title: title.trim(),
@@ -77,7 +76,7 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
       setSubjectKey('GENERAL_SCIENCE');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không gửi được đề xuất');
+      notifyError(err, 'Không gửi được đề xuất');
     } finally {
       setBusy(false);
     }
@@ -135,7 +134,6 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
             </select>
           </label>
         </fieldset>
-        {error && <p role="alert" className="text-rose-700 bg-rose-50 p-2 rounded">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} disabled={busy} className="px-3 py-2 rounded-lg border border-slate-300">Huỷ</button>
           <button type="submit" disabled={busy || !title.trim()} className="px-3 py-2 rounded-lg bg-slate-900 text-white font-bold disabled:opacity-50">

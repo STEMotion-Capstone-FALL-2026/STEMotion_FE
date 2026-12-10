@@ -63,7 +63,7 @@ interface WriterStudioProps {
   onAiDecision: (decision: 'ACCEPTED' | 'IGNORED') => Promise<void>;
   handleTriggerAiAction: (action: 'resegment' | 'grade' | 'extract' | 'terms') => void;
   isAiRunning?: boolean;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: 'success' | 'info' | 'warn' | 'error') => void;
 }
 
 export const WriterStudio: React.FC<WriterStudioProps> = ({
@@ -284,7 +284,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               } catch (error: any) {
                 setStemSubmitError(error);
                 if (error?.code !== 'STEM_VALIDATION_FAILED') {
-                  showToast(error.message || 'Không gửi được kịch bản. Vui lòng thử lại.', 'warn');
+                  showToast(error.message || 'Không gửi được kịch bản. Vui lòng thử lại.', 'error');
                 }
               } finally {
                 setIsSubmitting(false);
