@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { buildAppRoute, parseAppRoute } from './lib/appRoutes';
 import { useToasts } from './hooks/useToasts';
 import { useCompositionEditor } from './hooks/useCompositionEditor';
 import { useRenderJobController } from './hooks/useRenderJobController';
@@ -52,25 +54,56 @@ const EMPTY_SCRIPT: STEMScript = {
   createdAt: new Date().toISOString(),
 };
 
-export default function App() {
+export function AppRoutes() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(apiClient.getAuthToken()));
+  const navigate = useNavigate();
+
   const endSession = useCallback(() => {
     authService.logout();
     sceneSaveQueue.clearSession();
     setIsAuthenticated(false);
-  }, []);
+    navigate('/', { replace: true });
+  }, [navigate]);
+
   useEffect(() => {
     window.addEventListener('stemotion:unauthorized', endSession);
     return () => window.removeEventListener('stemotion:unauthorized', endSession);
   }, [endSession]);
-  return isAuthenticated ? (
-    <SessionWorkspace onLogout={endSession} />
-  ) : (
-    <LoginScreen onAuthenticated={() => setIsAuthenticated(true)} />
+
+  if (!isAuthenticated) {
+    return <LoginScreen onAuthenticated={() => setIsAuthenticated(true)} />;
+  }
+
+  return (
+    <Routes>
+      <Route path="/" element={<SessionWorkspace onLogout={endSession} />} />
+      <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route path="/dashboard" element={<SessionWorkspace onLogout={endSession} />} />
+      <Route path="/library" element={<SessionWorkspace onLogout={endSession} />} />
+      <Route path="/admin" element={<SessionWorkspace onLogout={endSession} />} />
+      <Route path="/writer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
+      <Route path="/reviewer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
+      <Route path="/producer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }
 
 function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const locationPathRef = useRef(location.pathname);
+  locationPathRef.current = location.pathname;
+  const hasBootstrappedWorkspace = useRef(false);
+  const lastAutoLoadedProjectRef = useRef<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(false);
 
   const [currentRole, setCurrentRole] = useState<AppView>(() =>
@@ -160,19 +193,22 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   const leaveLibraryAndAdmin = (nextRole?: AppView) => {
     setIsLibraryView(false);
+    setIsInStudio(false);
+    lastAutoLoadedProjectRef.current = null;
     if (nextRole) {
       setCurrentRole(nextRole);
+      navigate(buildAppRoute(nextRole));
       return;
     }
     if (currentUser.systemRole === 'ADMIN') {
       setCurrentRole('admin');
+      navigate('/admin');
       return;
     }
-    if (currentRole === 'admin' || currentRole === 'library') {
-      const studioRole =
-        workspaceRole && workspaceRole !== 'admin' && workspaceRole !== 'library' ? workspaceRole : 'dashboard';
-      setCurrentRole(studioRole);
-    }
+    const studioRole =
+      workspaceRole && workspaceRole !== 'admin' && workspaceRole !== 'library' ? workspaceRole : 'dashboard';
+    setCurrentRole(studioRole);
+    navigate(buildAppRoute(studioRole));
   };
 
   const handleRoleChange = async (role: AppView) => {
@@ -180,13 +216,25 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       if (!(await editor.saveBeforeLeave())) return;
       setIsLibraryView(true);
       setIsInStudio(false);
+      lastAutoLoadedProjectRef.current = null;
+      navigate('/library');
       return;
     }
     if (currentUser.systemRole !== 'ADMIN' && role !== workspaceRole) return;
     if (!(await editor.saveBeforeLeave())) return;
     setIsLibraryView(false);
     setCurrentRole(role);
-    if (role === 'admin') setIsInStudio(false);
+    if (role === 'admin') {
+      setIsInStudio(false);
+      lastAutoLoadedProjectRef.current = null;
+      navigate('/admin');
+      return;
+    }
+    if (isInStudio && script.id && (role === 'writer' || role === 'reviewer' || role === 'producer')) {
+      navigate(buildAppRoute(role, script.id));
+    } else {
+      navigate(buildAppRoute(role));
+    }
   };
 
   // ---- Load the studio from the backend -----------------------------------
@@ -248,26 +296,31 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         }
         setWorkspaceChoices(null);
 
-        if (profile.systemRole === 'ADMIN') {
-          setCurrentRole((prev) =>
-            prev === 'writer' || prev === 'reviewer' || prev === 'producer' ? prev : 'admin'
-          );
-        } else if (active.myRole) {
-          setCurrentRole(active.myRole);
-        } else {
-          setCurrentRole('dashboard');
+        const deepRoute = parseAppRoute(locationPathRef.current);
+        if (!deepRoute) {
+          if (profile.systemRole === 'ADMIN') {
+            setCurrentRole((prev) =>
+              prev === 'writer' || prev === 'reviewer' || prev === 'producer' ? prev : 'admin'
+            );
+          } else if (active.myRole) {
+            setCurrentRole(active.myRole);
+          } else {
+            setCurrentRole('dashboard');
+          }
         }
 
+        hasBootstrappedWorkspace.current = true;
         const list = await projectService.getProjects();
         if (request !== bootstrapRequest.current || listRequest !== projectListRequest.current) return;
         setProjectsList(list);
-        if (list.length === 0) {
+        if (list.length === 0 && !deepRoute?.projectId) {
           setScript(EMPTY_SCRIPT);
           setComments([]);
           setActiveSceneId('');
         }
       } else {
         setHasNoWorkspace(true);
+        hasBootstrappedWorkspace.current = true;
         setWorkspaces([]);
         setActiveGroup({ name: 'Chưa có nhóm', code: '------' });
         setIsLeader(false);
@@ -392,20 +445,24 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     void refreshProjectsList(newScope);
   };
 
-  const openProject = async (projectId: string) => {
+  const openProject = useCallback(async (projectId: string, roleOverride?: AppView) => {
     if (!(await editor.saveBeforeLeave())) return;
+    const targetRole = roleOverride ?? currentRole;
     const request = ++openProjectRequest.current;
     try {
       const full = await projectService.getProjectById(projectId);
       const loadedComments = await reviewService.getComments(full.id);
       if (request !== openProjectRequest.current) return;
-      const gate = canRoleOpenProject(currentRole, full);
+      const gate = canRoleOpenProject(targetRole, full);
       if (!gate.allowed) {
         showToast(gate.message || 'Không mở được kịch bản với vai trò hiện tại.', 'warn');
+        if (parseAppRoute(locationPathRef.current)?.projectId) {
+          navigate(buildAppRoute(workspaceRole || 'dashboard'), { replace: true });
+        }
         return;
       }
 
-      if (currentRole === 'reviewer') {
+      if (targetRole === 'reviewer') {
         const isVideoReady =
           full.videoStatus === 'IN_QA' || full.videoStatus === 'APPROVED' || full.videoStatus === 'PUBLISHED' ||
           full.videoStatus === 'WITHDRAWN';
@@ -417,16 +474,107 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       setActiveSceneId(full.scenes?.[0]?.id || '');
       setComments(loadedComments);
       setIsInStudio(true);
+      lastAutoLoadedProjectRef.current = full.id;
+
+      const studioView =
+        targetRole === 'writer' || targetRole === 'reviewer' || targetRole === 'producer'
+          ? targetRole
+          : workspaceRole === 'writer' || workspaceRole === 'reviewer' || workspaceRole === 'producer'
+          ? workspaceRole
+          : 'writer';
+      const targetUrl = buildAppRoute(studioView, full.id);
+      if (locationPathRef.current !== targetUrl) {
+        navigate(targetUrl);
+      }
     } catch (err: any) {
       showToast('Không mở được dự án: ' + (err?.message || 'lỗi máy chủ'), 'warn');
     }
-  };
+  }, [currentRole, editor, navigate, showToast, workspaceRole]);
+
+  const openProjectRef = useRef<((projectId: string, roleOverride?: AppView) => Promise<void>) | null>(null);
+  openProjectRef.current = openProject;
+
+  // Synchronize React Router URL (including Back/Forward & F5 deep-links) with SessionWorkspace state
+  useEffect(() => {
+    if (isBootstrapping || !hasBootstrappedWorkspace.current) return;
+    const parsed = parseAppRoute(location.pathname);
+
+    if (!parsed) {
+      const defaultPath =
+        currentUser.systemRole === 'ADMIN'
+          ? '/admin'
+          : buildAppRoute(workspaceRole || 'dashboard');
+      if (location.pathname !== defaultPath) {
+        navigate(defaultPath, { replace: true });
+      }
+      return;
+    }
+
+    // Role Guard for direct URL entry
+    if (parsed.view === 'admin' && currentUser.systemRole !== 'ADMIN') {
+      navigate('/dashboard', { replace: true });
+      return;
+    }
+    if (
+      (parsed.view === 'writer' || parsed.view === 'reviewer' || parsed.view === 'producer') &&
+      currentUser.systemRole !== 'ADMIN' &&
+      workspaceRole &&
+      parsed.view !== workspaceRole
+    ) {
+      navigate(buildAppRoute(workspaceRole), { replace: true });
+      return;
+    }
+
+    if (parsed.view === 'library') {
+      setIsLibraryView(true);
+      setIsInStudio(false);
+      lastAutoLoadedProjectRef.current = null;
+      return;
+    }
+
+    if (parsed.view === 'admin') {
+      setIsLibraryView(false);
+      setIsInStudio(false);
+      setCurrentRole('admin');
+      lastAutoLoadedProjectRef.current = null;
+      return;
+    }
+
+    if (parsed.view === 'dashboard') {
+      setIsLibraryView(false);
+      setIsInStudio(false);
+      setCurrentRole(workspaceRole || 'dashboard');
+      lastAutoLoadedProjectRef.current = null;
+      return;
+    }
+
+    // Studio role route: /writer/:projectId? | /reviewer/:projectId? | /producer/:projectId?
+    setIsLibraryView(false);
+    setCurrentRole(parsed.view);
+    if (parsed.projectId) {
+      if (activeProjectId.current !== parsed.projectId && lastAutoLoadedProjectRef.current !== parsed.projectId) {
+        lastAutoLoadedProjectRef.current = parsed.projectId;
+        void openProjectRef.current?.(parsed.projectId, parsed.view);
+      }
+    } else {
+      lastAutoLoadedProjectRef.current = null;
+      setIsInStudio(false);
+    }
+  }, [
+    location.pathname,
+    isBootstrapping,
+    currentUser.systemRole,
+    workspaceRole,
+    navigate,
+  ]);
 
   const openNewProject = (newScript: STEMScript) => {
     setScript(newScript);
     setActiveSceneId(newScript.scenes[0]?.id || '');
     setCurrentRole('writer');
     setIsInStudio(true);
+    lastAutoLoadedProjectRef.current = newScript.id;
+    navigate(buildAppRoute('writer', newScript.id));
     void refreshProjectsList();
   };
 
@@ -499,6 +647,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       setActiveSceneId(newScript.scenes[0]?.id || '');
       setCurrentRole('writer');
       setIsInStudio(true);
+      lastAutoLoadedProjectRef.current = newScript.id;
+      navigate(buildAppRoute('writer', newScript.id));
       void refreshProjectsList();
       showToast(`Đã tạo dự án mới: "${title}"! Đang mở Writer Studio.`);
     } catch (err: any) {
@@ -579,6 +729,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           setActiveSceneId('');
           setIsInStudio(false);
           setIsLibraryView(false);
+          lastAutoLoadedProjectRef.current = null;
+          navigate('/dashboard', { replace: true });
           void bootstrapFromApi();
         }}
         onOpenManageMembersModal={async () => {
