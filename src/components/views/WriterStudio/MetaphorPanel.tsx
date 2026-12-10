@@ -54,7 +54,7 @@ export const MetaphorPanel: React.FC<{
     try {
       const res = await scriptService.runAiAction(
         'metaphor',
-        describeSceneForMetaphor(scene),
+        describeSceneForMetaphor(scene, script),
         script.subject,
         script.gradeLevel
       );
