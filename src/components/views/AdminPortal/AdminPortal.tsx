@@ -8,8 +8,7 @@ import { AdminMonitoringTab } from './AdminMonitoringTab';
 import { AdminUsersTab } from './AdminUsersTab';
 import { AdminTemplatesTab } from './AdminTemplatesTab';
 import { useAdminPortal } from './useAdminPortal';
-import { useDashboardTheme } from '../../../hooks/useDashboardTheme';
-import { UserPlus, Activity, Users, Layers, RefreshCw, Mail, Cpu, BookOpen, Sun, Moon } from 'lucide-react';
+import { UserPlus, Activity, Users, Layers, RefreshCw, Mail, Cpu, BookOpen } from 'lucide-react';
 
 interface AdminPortalProps {
   /** Members are added from existing accounts; there are no email invitations. */
@@ -21,7 +20,6 @@ export type { WorkspaceVideoStat } from './workspaceVideoStats';
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersModal, onWorkspaceCreated }) => {
   const portal = useAdminPortal();
-  const { isDark, toggleTheme } = useDashboardTheme();
   const {
     actions,
     loadErrors,
@@ -126,16 +124,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-                title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
-              </button>
-
               <button
                 disabled={isAnyLoading}
                 onClick={refreshAll}

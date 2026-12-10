@@ -11,10 +11,6 @@
     min-height: 100vh;
     overflow-x: hidden;
   }
-  .dark body {
-    background-color: #020617;
-    color: #f1f5f9;
-  }
   .font-mono {
     font-family: 'JetBrains Mono', monospace;
   }
