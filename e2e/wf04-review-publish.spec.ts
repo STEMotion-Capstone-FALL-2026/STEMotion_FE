@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { API_URL, CHANGED_PASSWORD, approvedProject, getProject, post, runId, setupWorkspace } from './support/api';
+import { API_URL, CHANGED_PASSWORD, approvedProject, getProject, lengthenScenes, post, runId, setupWorkspace } from './support/api';
 import { openProject, signInReady } from './support/ui';
 
 /**
@@ -75,6 +75,16 @@ test.describe.serial('WF-04 clip review and publishing', () => {
       const res = await request.put(`${API_URL}/qa-comments/${n.id}/resolve`, auth(ws.tokens.PRODUCER));
       expect(res.ok()).toBeTruthy();
     }
+    // The reviewer's web player needs voice-timed captions: until the narration is synced the
+    // clip cannot be sent, and the notice names the scenes and offers the sync.
+    const notSynced = page.getByTestId('narration-not-synced');
+    await expect(notSynced).toBeVisible();
+    await notSynced.getByRole('button', { name: 'Đồng bộ giọng đọc & phụ đề' }).click();
+    await expect(notSynced).toBeHidden();
+    await lengthenScenes(request, ws.tokens.PRODUCER, projectId);
+    await page.reload();
+    await expect(page.getByText(/Bản dựng r\d+/).first()).toBeVisible();
+    await expect(notSynced).toBeHidden();
     await page.getByRole('button', { name: 'Gửi duyệt' }).click();
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, projectId)).videoStatus).toBe('IN_QA');
   });

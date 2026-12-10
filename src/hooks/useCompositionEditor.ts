@@ -22,6 +22,7 @@ import {
   type AppView,
 } from '../services';
 import type { STEMScript, SceneData } from '../types/stem';
+import { unsyncedNarrationMessage, unsyncedNarrationScenes } from '../utils/narration';
 import type { VisualTheme } from '../components/views/ProducerStudio/ProducerStudio';
 
 interface UseCompositionEditorArgs {
@@ -502,6 +503,13 @@ export function useCompositionEditor({
       showToast('Bản dựng chưa sẵn sàng để gửi duyệt. Vui lòng tải lại rồi thử lại.', 'warn');
       return;
     }
+    // The reviewer watches this composition in the web player: without synced narration it
+    // plays no voice and shows no captions. The server refuses it too (NARRATION_NOT_SYNCED).
+    const unsynced = unsyncedNarrationScenes(composition.scenes);
+    if (unsynced.length > 0) {
+      showToast(unsyncedNarrationMessage(unsynced), 'warn');
+      return;
+    }
     producerSubmissionPending.current = true;
     setIsSubmittingVideo(true);
     try {
@@ -515,6 +523,11 @@ export function useCompositionEditor({
       showToast('Đã gửi clip sang cho Reviewer thẩm định chất lượng trên Web Player!', 'success');
     } catch (err: any) {
       if (compositionSaver.current !== saver) return;
+      const scenes = err?.code === 'NARRATION_NOT_SYNCED' && Array.isArray(err?.details?.scenes) ? err.details.scenes : null;
+      if (scenes && scenes.length > 0) {
+        showToast(unsyncedNarrationMessage(scenes), 'warn');
+        return;
+      }
       showToast(err.message || 'Không thể gửi video duyệt.', 'warn');
     } finally {
       producerSubmissionPending.current = false;

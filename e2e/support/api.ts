@@ -129,6 +129,25 @@ export async function post(request: APIRequestContext, token: string, path: stri
   return res.json().catch(() => ({}));
 }
 
+/**
+ * The Producer lengthens every composition scene to at least `frames`, keeping its synced captions.
+ * The E2E worker times narration at 3 s a scene, below the 20 s clip minimum that blocks approval;
+ * a real Producer stretches scenes the same way after syncing.
+ */
+export async function lengthenScenes(request: APIRequestContext, token: string, projectId: string, frames = 300) {
+  const res = await request.get(`${API_URL}/scripts/${projectId}/composition`, { headers: bearer(token) });
+  expect(res.ok(), 'get composition').toBeTruthy();
+  const composition = await res.json();
+  const scenes = composition.scenes.map((s: { durationInFrames: number }) =>
+    ({ ...s, durationInFrames: Math.max(s.durationInFrames, frames) }));
+  const saved = await request.put(`${API_URL}/scripts/${projectId}/composition`, {
+    headers: bearer(token),
+    data: { baseRevision: composition.revision, scenes },
+  });
+  expect(saved.ok(), `PUT composition -> ${saved.status()} ${await saved.text()}`).toBeTruthy();
+  return saved.json();
+}
+
 /** A project whose script the Reviewer already approved: where WF-03 starts. */
 export async function approvedProject(request: APIRequestContext, ws: Awaited<ReturnType<typeof setupWorkspace>>, title: string) {
   const projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, title);
