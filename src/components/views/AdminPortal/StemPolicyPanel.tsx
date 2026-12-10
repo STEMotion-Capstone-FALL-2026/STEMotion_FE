@@ -6,6 +6,7 @@ import {
   type WorkspaceSummary,
 } from '../../../services/workspaceService';
 import { StemWorkspaceSettings } from '../../stem/StemWorkspaceSettings';
+import { notifyError, notifySuccess } from '../../../lib/toast';
 
 interface CatalogEntry {
   id: string;
@@ -62,13 +63,10 @@ export const StemPolicyPanel: React.FC = () => {
   const [sources, setSources] = useState<CatalogEntry[]>([]);
   const [pack, setPack] = useState('stem-demo-pack.v1');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>('');
-  const [wsError, setWsError] = useState<string | null>(null);
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
 
   // Direct Outcome creation form state
@@ -88,12 +86,11 @@ export const StemPolicyPanel: React.FC = () => {
   });
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       setEntries(await apiClient.get<CatalogEntry[]>(`/stem/catalog?kind=${encodeURIComponent(kind)}&page=0&size=100`));
     } catch (e) {
       setEntries([]);
-      setError(e instanceof Error ? e.message : 'Không tải được danh mục STEM (STEM có thể đang tắt)');
+      notifyError(e, 'Không tải được danh mục STEM (STEM có thể đang tắt)');
     }
   }, [kind]);
 
@@ -119,7 +116,6 @@ export const StemPolicyPanel: React.FC = () => {
         const list = await workspaceService.getAllWorkspaces();
         if (!active) return;
         setWorkspaces(list);
-        setWsError(null);
         setSelectedWorkspaceId((prev) => {
           if (prev && list.some((w) => w.id === prev)) return prev;
           const cached = workspaceService.getCachedWorkspaceId();
@@ -129,7 +125,7 @@ export const StemPolicyPanel: React.FC = () => {
       } catch (err) {
         if (!active) return;
         setWorkspaces([]);
-        setWsError(err instanceof Error ? err.message : 'Không tải được danh sách nhóm làm việc.');
+        notifyError(err, 'Không tải được danh sách nhóm làm việc.');
       }
     };
     void loadWorkspaces();
@@ -141,19 +137,17 @@ export const StemPolicyPanel: React.FC = () => {
   const importPack = async () => {
     if (busy || !pack.trim()) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const key = `admin-import-${Date.now()}`;
       const result = await apiClient.post<{ created: number; skipped: number }>('/stem/catalog/import', {
         pack: pack.trim(),
         idempotencyKey: key,
       });
-      setNotice(`Đã nhập gói: ${result.created} mục mới, ${result.skipped} mục đã có.`);
+      notifySuccess(`Đã nhập gói: ${result.created} mục mới, ${result.skipped} mục đã có.`);
       setCatalogRefreshKey((k) => k + 1);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không nhập được gói danh mục');
+      notifyError(e, 'Không nhập được gói danh mục');
     } finally {
       setBusy(false);
     }
@@ -164,8 +158,6 @@ export const StemPolicyPanel: React.FC = () => {
     e.target.value = '';
     if (!file || busy) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
@@ -178,11 +170,11 @@ export const StemPolicyPanel: React.FC = () => {
         idempotencyKey: `admin-file-${Date.now()}`,
         items,
       });
-      setNotice(`Đã nhập từ file ${file.name}: ${result.created} mục mới, ${result.skipped} mục đã có.`);
+      notifySuccess(`Đã nhập từ file ${file.name}: ${result.created} mục mới, ${result.skipped} mục đã có.`);
       setCatalogRefreshKey((k) => k + 1);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không đọc hoặc nhập được file JSON.');
+      notifyError(err, 'Không đọc hoặc nhập được file JSON.');
     } finally {
       setBusy(false);
     }
@@ -194,20 +186,18 @@ export const StemPolicyPanel: React.FC = () => {
     const code = outcomeForm.code.trim();
     const text = outcomeForm.text.trim();
     if (!code || !text) {
-      setError('Vui lòng nhập đầy đủ Mã YCCĐ và Nội dung YCCĐ.');
+      notifyError('Vui lòng nhập đầy đủ Mã YCCĐ và Nội dung YCCĐ.');
       return;
     }
     const resolvedKey =
       slugifyKey(outcomeForm.logicalKey) ||
       slugifyKey(`stem-outcome-${outcomeForm.gradeKey}-${outcomeForm.subjectKey}-${code}`);
     if (!resolvedKey) {
-      setError('Khóa định danh (logicalKey) không hợp lệ.');
+      notifyError('Khóa định danh (logicalKey) không hợp lệ.');
       return;
     }
 
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const selectedSource = sources.find((s) => s.id === outcomeForm.sourceId);
       const pageNum = outcomeForm.page.trim() ? Number(outcomeForm.page) : undefined;
@@ -242,7 +232,7 @@ export const StemPolicyPanel: React.FC = () => {
         idempotencyKey: `admin-outcome-${Date.now()}`,
         items: [item],
       });
-      setNotice(
+      notifySuccess(
         result.created > 0
           ? `Đã thêm YCCĐ "${code}" (${resolvedKey} v${item.versionNo}) vào danh mục (DRAFT/UNVERIFIED).`
           : `YCCĐ "${resolvedKey} v${item.versionNo}" đã tồn tại và không có thay đổi.`
@@ -260,7 +250,7 @@ export const StemPolicyPanel: React.FC = () => {
       if (kind !== 'OUTCOME') setKind('OUTCOME');
       else await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thêm được YCCĐ mới.');
+      notifyError(err, 'Không thêm được YCCĐ mới.');
     } finally {
       setBusy(false);
     }
@@ -283,10 +273,6 @@ export const StemPolicyPanel: React.FC = () => {
             Chọn một nhóm làm việc để bật chế độ kiểm định (OFF / ADVISORY / STRICT) và gán các bộ Chính sách STEM mà Writer trong nhóm đó được phép chọn.
           </p>
         </div>
-
-        {wsError && (
-          <p className="text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{wsError}</p>
-        )}
 
         {workspaces.length > 0 ? (
           <div className="space-y-3">
@@ -326,9 +312,7 @@ export const StemPolicyPanel: React.FC = () => {
             )}
           </div>
         ) : (
-          !wsError && (
-            <p className="text-slate-500">Chưa có nhóm làm việc nào để cấu hình chính sách STEM.</p>
-          )
+          <p className="text-slate-500">Chưa có nhóm làm việc nào để cấu hình chính sách STEM.</p>
         )}
       </section>
 
@@ -550,9 +534,6 @@ export const StemPolicyPanel: React.FC = () => {
         </form>
       )}
 
-      {error && <p role="alert" className="text-rose-700 bg-rose-50 p-2 rounded">{error}</p>}
-      {notice && <p role="status" className="text-emerald-800 bg-emerald-50 p-2 rounded">{notice}</p>}
-
       <div className="flex flex-wrap gap-2" role="tablist">
         {KINDS.map((k) => (
           <button
@@ -603,7 +584,7 @@ export const StemPolicyPanel: React.FC = () => {
                 )}
               </React.Fragment>
             ))}
-            {entries.length === 0 && !error && (
+            {entries.length === 0 && (
               <tr>
                 <td colSpan={5} className="py-2 text-slate-500">Chưa có mục nào.</td>
               </tr>

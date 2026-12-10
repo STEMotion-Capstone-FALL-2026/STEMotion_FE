@@ -7,8 +7,10 @@ import { ProjectTeamModal } from './ProjectTeamModal';
 import { collabService } from '../../services/collabService';
 import { workspaceService } from '../../services/workspaceService';
 import { ApiError } from '../../services/apiClient';
+import { AppToaster } from '../layout/ToastContainer';
+import { dismissAppToast } from '../../lib/toast';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { dismissAppToast(); cleanup(); vi.restoreAllMocks(); });
 
 describe('proposing a project (UC-29)', () => {
   it('sends the proposal to the workspace and closes', async () => {
@@ -35,10 +37,10 @@ describe('proposing a project (UC-29)', () => {
   it('keeps the form and shows the error when sending fails', async () => {
     vi.spyOn(collabService, 'propose').mockRejectedValue(new Error('Offline'));
     const close = vi.fn();
-    render(<ProposeProjectModal isOpen workspaceId="ws1" onClose={close} />);
+    render(<><AppToaster /><ProposeProjectModal isOpen workspaceId="ws1" onClose={close} /></>);
     fireEvent.change(screen.getByPlaceholderText('Ví dụ: Đòn bẩy trong đời sống'), { target: { value: 'Đòn bẩy' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi đề xuất' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Offline');
+    expect((await screen.findByRole('alert')).textContent).toContain('Offline');
     expect(close).not.toHaveBeenCalled();
   });
 });
@@ -101,20 +103,29 @@ describe('project team (UC-30, UC-32)', () => {
     await waitFor(() => expect(revoke).toHaveBeenCalledWith('c1', 'u2'));
   });
 
-  it('displays workspace members and clear explanation when project shares workspace team', async () => {
+  it('displays only members who actually contributed to a shared-workspace project (with optional Workspace toggle)', async () => {
     vi.spyOn(collabService, 'team').mockResolvedValue({
       projectId: 'c-legacy', usesProjectRoles: false, missingRoles: [], members: [],
     });
     vi.spyOn(collabService, 'joinRequests').mockResolvedValue([]);
-    vi.spyOn(collabService, 'contributions').mockResolvedValue({ projectId: 'c-legacy', byMember: [], events: [] });
+    vi.spyOn(collabService, 'contributions').mockResolvedValue({
+      projectId: 'c-legacy',
+      byMember: [{ actorId: 'u1', actorName: 'Cô Lan', total: 4, byType: { SCRIPT_EDIT: 4 } }],
+      events: [],
+    });
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([
       { id: 'm1', userId: 'u1', name: 'Cô Lan', email: 'lan@stem.vn', role: 'writer', status: 'ACTIVE', isLeader: false },
       { id: 'm2', userId: 'u2', name: 'Thầy Minh', email: 'minh@stem.vn', role: 'reviewer', status: 'ACTIVE', isLeader: true },
     ]);
 
     render(<ProjectTeamModal isOpen projectId="c-legacy" workspaceId="ws-1" currentUserId="u1" canManage={false} onClose={() => undefined} />);
-    expect(await screen.findByText(/Dự án này dùng chung đội ngũ thành viên của Workspace/i)).toBeTruthy();
     expect(await screen.findByText('Cô Lan')).toBeTruthy();
+    expect(screen.getByText('4 thao tác')).toBeTruthy();
+    // Workspace member who never touched this project is hidden by default
+    expect(screen.queryByText('Thầy Minh')).toBeNull();
+
+    // Optional toggle reveals full Workspace members if desired
+    fireEvent.click(screen.getByRole('button', { name: /Xem cả Workspace/i }));
     expect(screen.getByText('Thầy Minh')).toBeTruthy();
   });
 });

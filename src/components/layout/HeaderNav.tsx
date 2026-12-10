@@ -13,6 +13,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { AppView } from '../../services';
+import { StemotionMark } from '../brand/StemotionLogo';
 
 interface HeaderNavProps {
   currentRole: AppView;
@@ -79,9 +80,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onNavigateToDashboard?.(); } }}
           title="Về danh sách kịch bản & dự án"
         >
-          <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
-            S
-          </div>
+          <StemotionMark size={32} className="shrink-0" />
           <span className="font-bold text-slate-900 tracking-tight text-base">STEMotion</span>
         </div>
 

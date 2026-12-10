@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { PlusCircle, X, Sparkles, Loader2, Route } from 'lucide-react';
 import { STEMSubject } from '../../types/stem';
 import { LessonApproach, describeApproach, scriptService } from '../../services/scriptService';
+import { notifyError } from '../../lib/toast';
 import {
   EDUCATION_LEVELS,
   EducationLevelCode,
@@ -38,13 +39,11 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   const [targetDurationSec, setTargetDurationSec] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
   const submitting = useRef(false);
-  const [createError, setCreateError] = useState('');
   // 'auto': the AI invents an approach; 'own': the writer's idea; a number: one of the suggestions.
   const [approachChoice, setApproachChoice] = useState<'auto' | 'own' | number>('auto');
   const [ownApproach, setOwnApproach] = useState('');
   const [suggestions, setSuggestions] = useState<LessonApproach[]>([]);
   const [isSuggesting, setIsSuggesting] = useState(false);
-  const [suggestError, setSuggestError] = useState('');
 
   const dialog = useDialog(isOpen, 'Tạo dự án', onClose, isLoading);
 
@@ -78,13 +77,12 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   const suggest = async () => {
     if (!newProjTitle.trim() || isSuggesting) return;
     setIsSuggesting(true);
-    setSuggestError('');
     try {
       const options = await scriptService.suggestApproaches(newProjTitle.trim(), newProjSubject, newProjGrade);
       setSuggestions(options);
       if (options.length) setApproachChoice(0);
     } catch (err: any) {
-      setSuggestError(err?.message || 'Chưa gợi ý được, thử lại sau.');
+      notifyError(err, 'Chưa gợi ý được, thử lại sau.');
     } finally {
       setIsSuggesting(false);
     }
@@ -101,7 +99,6 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     e.preventDefault();
     if (!newProjTitle.trim() || submitting.current || isSuggesting) return;
     submitting.current = true;
-    setCreateError('');
     setIsLoading(true);
     try {
       await onCreate(newProjTitle.trim(), newProjSubject, newProjGrade, useAi, targetDurationSec, useAi ? chosenApproach : undefined);
@@ -111,7 +108,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
       setOwnApproach('');
       onClose();
     } catch (error: any) {
-      setCreateError(error?.message || 'Chưa tạo được dự án. Nội dung vẫn được giữ để thử lại.');
+      notifyError(error, 'Chưa tạo được dự án. Nội dung vẫn được giữ để thử lại.');
     } finally {
       submitting.current = false;
       setIsLoading(false);
@@ -262,7 +259,6 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   className="w-full p-2 border border-amber-200 rounded-lg bg-white"
                 />
               )}
-              {suggestError && <p className="text-[10px] text-rose-600">{suggestError}</p>}
             </div>
           )}
 
@@ -283,7 +279,6 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             </label>
           </div>
 
-          {createError && <p role="alert" className="text-xs text-rose-700">{createError}</p>}
           <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
             <button
               type="button"

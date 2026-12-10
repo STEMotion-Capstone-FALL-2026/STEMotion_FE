@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { publicationService, type PublicationResponse, type VideoFileResult, type WithdrawResponse } from '../../services/publicationService';
-import { ApiError } from '../../services/apiClient';
 import { describeVideoFiles, needsReconnect } from './withdrawalText';
+import { notifyError } from '../../lib/toast';
 
 interface Props {
   projectId: string;
@@ -32,24 +32,20 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [youtube, setYoutube] = useState<PublicationResponse | null>(null);
   const [withdrawal, setWithdrawal] = useState<Withdrawal | null>(null);
   // Known after a withdrawal or a retry in this session; the server keeps no record of the files.
   const [files, setFiles] = useState<Files | null>(null);
   const [reload, setReload] = useState(0);
   const [retrying, setRetrying] = useState(false);
-  const [retryError, setRetryError] = useState<string | null>(null);
 
   useEffect(() => {
     setFiles(null);
-    setRetryError(null);
   }, [projectId]);
 
   useEffect(() => {
     setOpen(false);
     setReason('');
-    setError(null);
     setYoutube(null);
     setWithdrawal(null);
     if (videoStatus !== 'WITHDRAWN' || !projectId) return;
@@ -71,13 +67,12 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
   const retry = async () => {
     if (retrying) return;
     setRetrying(true);
-    setRetryError(null);
     try {
       const effects = await publicationService.applyWithdrawalEffects(projectId);
       setFiles({ settled: effects.videoFilesSettled, files: effects.videoFiles });
       setReload((n) => n + 1);
     } catch (e) {
-      setRetryError(e instanceof ApiError || e instanceof Error ? e.message : 'Không áp lại được.');
+      notifyError(e, 'Không áp lại được.');
     } finally {
       setRetrying(false);
     }
@@ -116,7 +111,6 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
           </p>
         )}
         {files && <p role={files.settled ? undefined : 'alert'}>{describeVideoFiles(files.settled, files.files)}</p>}
-        {retryError && <p role="alert" className="text-rose-700">{retryError}</p>}
         {canRetry && (
           <button type="button" onClick={retry} disabled={retrying}
             className="px-3 py-1 rounded-lg border border-rose-300 text-rose-700 font-bold hover:bg-rose-100 disabled:opacity-50">
@@ -133,7 +127,6 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
     const trimmed = reason.trim();
     if (!trimmed || busy) return;
     setBusy(true);
-    setError(null);
     try {
       const result = await publicationService.withdraw(projectId, trimmed);
       setOpen(false);
@@ -142,7 +135,7 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
         : { settled: result.videoFilesSettled, files: result.videoFiles ?? [] });
       onWithdrawn(result);
     } catch (e) {
-      setError(e instanceof ApiError || e instanceof Error ? e.message : 'Không gỡ được xuất bản.');
+      notifyError(e, 'Không gỡ được xuất bản.');
     } finally {
       setBusy(false);
     }
@@ -169,9 +162,8 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
           <textarea aria-label="Lý do gỡ xuất bản" value={reason} onChange={(e) => setReason(e.target.value)}
             maxLength={2000} rows={2} placeholder="Lý do (bắt buộc), ví dụ: sai công thức ở cảnh 3"
             className="w-full rounded-lg border border-slate-300 px-2 py-1.5" />
-          {error && <p role="alert" className="text-rose-700">{error}</p>}
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => { setOpen(false); setError(null); }} disabled={busy}
+            <button type="button" onClick={() => setOpen(false)} disabled={busy}
               className="px-3 py-1.5 rounded-lg border border-slate-300">Huỷ</button>
             <button type="button" onClick={submit} disabled={busy || !reason.trim()}
               className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold disabled:opacity-50">

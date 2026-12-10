@@ -1,7 +1,8 @@
 import { useDialog } from '../../hooks/useDialog';
 import { useActionGuard } from '../../hooks/useActionGuard';
+import { notifyError } from '../../lib/toast';
 import React, { useState } from 'react';
-import { KeyRound, LogOut, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { KeyRound, LogOut, CheckCircle2 } from 'lucide-react';
 import { authService } from '../../services';
 
 interface ChangePasswordModalProps {
@@ -22,7 +23,6 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const actions = useActionGuard();
-  const [error, setError] = useState('');
 
   const dialog = useDialog(isOpen, 'Đổi mật khẩu', undefined, busy);
 
@@ -30,20 +30,19 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
   const handleSubmit = actions.wrap(async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
 
     if (newPassword.length < 8) {
-      setError('Mật khẩu mới phải có ít nhất 8 ký tự.');
+      notifyError('Mật khẩu mới phải có ít nhất 8 ký tự.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('Mật khẩu xác nhận không khớp.');
+      notifyError('Mật khẩu xác nhận không khớp.');
       return;
     }
 
     if (newPassword === currentPassword) {
-      setError('Mật khẩu mới không được trùng với mật khẩu hiện tại.');
+      notifyError('Mật khẩu mới không được trùng với mật khẩu hiện tại.');
       return;
     }
 
@@ -52,7 +51,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       await authService.changePassword(currentPassword, newPassword);
       onSuccess();
     } catch (err: any) {
-      setError(err?.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.');
+      notifyError(err, 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.');
     } finally {
       setBusy(false);
     }
@@ -112,13 +111,6 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               placeholder="Nhập lại mật khẩu mới"
             />
           </label>
-
-          {error && (
-            <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 flex items-start space-x-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
 
           <div className="pt-2 flex items-center justify-between gap-3">
             {onLogout && (

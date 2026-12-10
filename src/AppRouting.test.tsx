@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from './App';
 import { buildAppRoute, parseAppRoute } from './lib/appRoutes';
+import { resetYouTubeReturnForTest, youtubeService } from './services/youtubeService';
+import { dismissAppToast } from './lib/toast';
 import {
   apiClient,
   authService,
@@ -68,6 +70,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  dismissAppToast();
+  resetYouTubeReturnForTest();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -109,5 +113,21 @@ describe('React Router integration (AppRoutes)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Go Dashboard' }));
     await waitFor(() => expect(screen.getByText(/Dashboard View/i)).toBeTruthy());
+  });
+
+  it('preserves YouTube OAuth callback on /workspaces/:id/settings and reopens YouTube modal', async () => {
+    vi.spyOn(youtubeService, 'getConnection').mockResolvedValue({
+      connected: true,
+      channelTitle: 'Kênh STEM Router Test',
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/settings']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Đã kết nối: Kênh STEM Router Test')).toBeTruthy();
+    expect(await screen.findByText('Đã kết nối kênh YouTube: Kênh STEM Router Test.')).toBeTruthy();
   });
 });

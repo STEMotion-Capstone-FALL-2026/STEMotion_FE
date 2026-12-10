@@ -7,10 +7,12 @@ import { publicationService, type PublicationResponse } from '../../services/pub
 import { YouTubeChannelPanel } from './YouTubeChannelPanel';
 import { POLL_INTERVAL_MS, YouTubeUploadStatus } from './YouTubeUploadStatus';
 import { PublishModal } from '../modals/PublishModal';
+import { AppToaster } from '../layout/ToastContainer';
+import { dismissAppToast } from '../../lib/toast';
 import * as stemClient from '../../services/stemClient';
 import type { STEMScript } from '../../types/stem';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
+afterEach(() => { dismissAppToast(); cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 const publication = (patch: Partial<PublicationResponse> = {}): PublicationResponse => ({
   id: 'TEST_ONLY_pub', projectId: 'TEST_ONLY_project', lmsEmbedCode: null, youtubeUrl: null, publishedAt: '2026-11-14T10:00:00', uploadStatus: 'PENDING', uploadError: null, externalId: null, ...patch,
@@ -113,7 +115,7 @@ describe('YouTubeChannelPanel', () => {
   it('a refused disconnect says the person lacks the right', async () => {
     vi.spyOn(youtubeService, 'getConnection').mockResolvedValue({ connected: true, channelTitle: 'Kênh STEM' });
     vi.spyOn(youtubeService, 'disconnect').mockRejectedValue(new ApiError('Forbidden', 'FORBIDDEN', 403));
-    render(<YouTubeChannelPanel workspaceId="ws" canManage />);
+    render(<><AppToaster /><YouTubeChannelPanel workspaceId="ws" canManage /></>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ngắt kết nối' }));
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận ngắt kết nối' }));
     expect(await screen.findByText('Bạn không có quyền thực hiện thao tác này.')).toBeTruthy();

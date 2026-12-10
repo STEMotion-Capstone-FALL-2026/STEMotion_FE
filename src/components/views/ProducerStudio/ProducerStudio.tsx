@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
+import { notifyError } from '../../../lib/toast';
 import {
   PlusCircle,
   Image,
@@ -325,7 +326,11 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       if (activeProject.current !== projectId) return;
       setHistoryJobs(jobs);
     } catch (err: any) {
-      if (activeProject.current === projectId) setHistoryError(err.message || 'Lỗi khi tải lịch sử render.');
+      if (activeProject.current === projectId) {
+        const msg = err.message || 'Lỗi khi tải lịch sử render.';
+        setHistoryError(msg);
+        notifyError(err, 'Lỗi khi tải lịch sử render.');
+      }
     } finally {
       setLoadingHistory(false);
     }
@@ -341,7 +346,11 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       try {
         const jobs = await renderService.getHistory(projectId);
         if (activeProject.current === projectId) setHistoryJobs(jobs);
-      } catch { setHistoryError('Đã gửi lệnh thử lại nhưng chưa tải được tiến độ. Hãy tải lại lịch sử.'); }
+      } catch {
+        const msg = 'Đã gửi lệnh thử lại nhưng chưa tải được tiến độ. Hãy tải lại lịch sử.';
+        setHistoryError(msg);
+        notifyError(msg);
+      }
     } catch (err: any) {
       showToast?.(err.message || 'Không thể thử lại job render.', 'warn');
     } finally {
@@ -359,7 +368,11 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       try {
         const jobs = await renderService.getHistory(projectId);
         if (activeProject.current === projectId) setHistoryJobs(jobs);
-      } catch { setHistoryError('Đã gửi lệnh hủy nhưng chưa tải lại được danh sách. Hãy tải lại lịch sử.'); }
+      } catch {
+        const msg = 'Đã gửi lệnh hủy nhưng chưa tải lại được danh sách. Hãy tải lại lịch sử.';
+        setHistoryError(msg);
+        notifyError(msg);
+      }
     } catch (err: any) {
       showToast?.(err.message || 'Không thể hủy job render này.', 'warn');
     } finally {

@@ -65,7 +65,8 @@ test.describe.serial('RF-08 YouTube publishing', () => {
     await panel.getByRole('button', { name: 'Kết nối kênh YouTube' }).click();
     await expect(page.getByText(`Đã kết nối kênh YouTube: ${CHANNEL_TITLE}.`).first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('region', { name: 'Kênh YouTube' }).getByText(`Đã kết nối: ${CHANNEL_TITLE}`)).toBeVisible();
-    await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+    await expect(page).not.toHaveURL(/\/workspaces\/.*\/settings/);
+    await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/(producer|dashboard|admin|writer|reviewer)?$/);
 
     const status = await (await request.get(`${API_URL}/workspaces/${ws.workspaceId}/youtube`, auth(ws.tokens.PRODUCER))).json();
     expect(status).toMatchObject({ connected: true, channelTitle: CHANNEL_TITLE });

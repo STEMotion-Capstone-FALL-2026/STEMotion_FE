@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { projectService } from '../../services/projectService';
 import { useDialog } from '../../hooks/useDialog';
+import { notifyError } from '../../lib/toast';
 
 type DiffStatus = 'ADDED' | 'REMOVED' | 'MODIFIED' | 'UNCHANGED';
 
@@ -96,7 +97,13 @@ export const VersionDiffModal: React.FC<{ isOpen: boolean; onClose: () => void; 
       setVersions(rows);
       setLoadedFor(projectId);
       if (rows.length >= 2) { setLeft(rows[1].id); setRight(rows[0].id); }
-    }).catch(err => { if (active) setError(err.message || 'Không tải được lịch sử phiên bản.'); })
+    }).catch(err => {
+      if (active) {
+        const msg = err?.message || 'Không tải được lịch sử phiên bản.';
+        setError(msg);
+        notifyError(err, 'Không tải được lịch sử phiên bản.');
+      }
+    })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [isOpen, projectId, retry]);
@@ -105,7 +112,13 @@ export const VersionDiffModal: React.FC<{ isOpen: boolean; onClose: () => void; 
     let active = true;
     setLoading(true); setError(''); setDiff(null);
     projectService.diffVersions(projectId, left, right).then(data => { if (active) setDiff(data); })
-      .catch(err => { if (active) setError(err.message || 'Không tải được nội dung so sánh.'); })
+      .catch(err => {
+        if (active) {
+          const msg = err?.message || 'Không tải được nội dung so sánh.';
+          setError(msg);
+          notifyError(err, 'Không tải được nội dung so sánh.');
+        }
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [isOpen, projectId, loadedFor, left, right]);

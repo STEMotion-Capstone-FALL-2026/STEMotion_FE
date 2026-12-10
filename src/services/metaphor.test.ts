@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyMetaphor, canTakeMetaphor, parseMetaphorOptions } from './metaphor';
+import { applyMetaphor, canTakeMetaphor, describeSceneForMetaphor, parseMetaphorOptions } from './metaphor';
 
 const option = {
   name: 'Chuyền bóng',
@@ -58,5 +58,28 @@ describe('canTakeMetaphor', () => {
     expect(canTakeMetaphor({ type: 'TITLE_HERO' } as any)).toBe(false);
     expect(canTakeMetaphor({ type: 'OUTRO' } as any)).toBe(false);
     expect(canTakeMetaphor({ type: 'MATH_FORMULA' } as any)).toBe(true);
+  });
+});
+
+describe('describeSceneForMetaphor', () => {
+  it('includes lesson title and comparison split details alongside title and narration', () => {
+    const text = describeSceneForMetaphor(
+      {
+        id: 's2',
+        type: 'COMPARISON_SPLIT',
+        title: 'Đối Chiếu Hai Mô Hình',
+        narration: '',
+        durationInFrames: 270,
+        topicA: { title: 'Tháp hẹp', badge: 'A', points: ['2 khối mỗi tầng x 6 tầng'] },
+        topicB: { title: 'Tháp rộng', badge: 'B', points: ['4 khối mỗi tầng x 3 tầng'] },
+        conclusion: 'Chân đế rộng giúp tháp khó lật hơn.',
+      } as any,
+      { title: 'Cùng 12 viên gạch, xếp thế nào để tháp khó lật hơn?', subject: 'Physics', gradeLevel: 'Lớp 6' }
+    );
+
+    expect(text).toContain('Cùng 12 viên gạch, xếp thế nào để tháp khó lật hơn?');
+    expect(text).toContain('2 khối mỗi tầng x 6 tầng');
+    expect(text).toContain('4 khối mỗi tầng x 3 tầng');
+    expect(text).toContain('Chân đế rộng giúp tháp khó lật hơn.');
   });
 });

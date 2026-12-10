@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Building2, CheckCircle2, AlertCircle, PlusCircle, Trash2, Users } from 'lucide-react';
 import { adminService, AdminUserDto } from '../../../services/adminService';
 import { workspaceService, WorkspaceSummary } from '../../../services/workspaceService';
+import { notifyError, notifySuccess } from '../../../lib/toast';
 
 interface CreateWorkspaceFormProps {
   onWorkspaceCreated?: (workspace: WorkspaceSummary) => void;
@@ -25,8 +26,6 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [busy, setBusy] = useState(false);
   const actions = useActionGuard();
-  const [error, setError] = useState('');
-  const [createdName, setCreatedName] = useState('');
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
   useEffect(() => {
@@ -52,7 +51,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
           }
         }
       } catch (err: any) {
-        if (!cancelled) setError('Không thể tải danh sách tài khoản để chọn Trưởng nhóm.');
+        if (!cancelled) notifyError('Không thể tải danh sách tài khoản để chọn Trưởng nhóm.');
       } finally {
         if (!cancelled) setLoadingUsers(false);
       }
@@ -96,8 +95,6 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
     e.preventDefault();
     if (!name.trim() || !leaderUserId || !isTeamValid) return;
     setBusy(true);
-    setError('');
-    setCreatedName('');
     try {
       const created = await workspaceService.createWorkspace({
         name: name.trim(),
@@ -107,12 +104,12 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
         members,
       });
       workspaceService.setActiveWorkspaceId(created.id);
-      setCreatedName(created.name);
+      notifySuccess(`Đã tạo thành công không gian làm việc "${created.name}" với đầy đủ đội ngũ.`);
       setName('');
       setDepartment('');
       onWorkspaceCreated?.(created);
     } catch (err: any) {
-      setError(err?.message || 'Không thể tạo không gian làm việc.');
+      notifyError(err, 'Không thể tạo không gian làm việc.');
     } finally {
       setBusy(false);
     }
@@ -293,20 +290,6 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
           )}
         </div>
       </div>
-
-      {error && (
-        <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 flex items-start space-x-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {createdName && (
-        <div role="status" className="p-3 rounded-lg bg-green-50 border border-green-200 text-green-700 flex items-start space-x-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>Đã tạo thành công không gian làm việc &quot;{createdName}&quot; với đầy đủ đội ngũ.</span>
-        </div>
-      )}
 
       <button
         type="submit"

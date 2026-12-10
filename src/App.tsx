@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { buildAppRoute, parseAppRoute } from './lib/appRoutes';
+import { dismissAppToast, showAppToast } from './lib/toast';
 import { useToasts } from './hooks/useToasts';
 import { useCompositionEditor } from './hooks/useCompositionEditor';
 import { useRenderJobController } from './hooks/useRenderJobController';
@@ -22,7 +23,7 @@ import {
 
 // Layout Components
 import { HeaderNav } from './components/layout/HeaderNav';
-import { ToastContainer } from './components/layout/ToastContainer';
+import { AppToaster } from './components/layout/ToastContainer';
 import { SessionModals } from './components/layout/SessionModals';
 
 // Studio Views
@@ -59,6 +60,7 @@ export function AppRoutes() {
   const navigate = useNavigate();
 
   const endSession = useCallback(() => {
+    dismissAppToast();
     authService.logout();
     sceneSaveQueue.clearSession();
     setIsAuthenticated(false);
@@ -71,21 +73,35 @@ export function AppRoutes() {
   }, [endSession]);
 
   if (!isAuthenticated) {
-    return <LoginScreen onAuthenticated={() => setIsAuthenticated(true)} />;
+    return (
+      <>
+        <LoginScreen
+          onAuthenticated={() => {
+            dismissAppToast();
+            setIsAuthenticated(true);
+          }}
+        />
+        <AppToaster />
+      </>
+    );
   }
 
   return (
-    <Routes>
-      <Route path="/" element={<SessionWorkspace onLogout={endSession} />} />
-      <Route path="/login" element={<Navigate to="/" replace />} />
-      <Route path="/dashboard" element={<SessionWorkspace onLogout={endSession} />} />
-      <Route path="/library" element={<SessionWorkspace onLogout={endSession} />} />
-      <Route path="/admin" element={<SessionWorkspace onLogout={endSession} />} />
-      <Route path="/writer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
-      <Route path="/reviewer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
-      <Route path="/producer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="/dashboard" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/library" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/admin" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/writer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/reviewer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/producer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/workspaces/:workspaceId/settings" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <AppToaster />
+    </>
   );
 }
 
@@ -147,8 +163,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const [youtubeModal, setYoutubeModal] = useState<{ workspaceId: string; announce: boolean } | null>(null);
 
   useEffect(() => {
-    if (peekYouTubeReturn()) window.history.replaceState(window.history.state, '', '/');
-  }, []);
+    if (peekYouTubeReturn(location.pathname) && /^\/workspaces\/[^/]+\/settings\/?$/.test(location.pathname)) {
+      navigate('/', { replace: true });
+    }
+  }, [location.pathname, navigate]);
 
   const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(
     Boolean(currentUser.requiresPasswordChange)
@@ -162,7 +180,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     (PendingDraft & { subject: STEMSubject; grade: string; requestId?: string }) | null
   >(null);
 
-  const { toasts, showToast, dismissToast } = useToasts();
+  const { showToast } = useToasts();
 
   // Domain hooks: Composition/Script editing, Render Job lifecycle, AI Assistant
   const editor = useCompositionEditor({
@@ -257,7 +275,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         return;
       }
 
-      const remembered = peekYouTubeReturn() ?? workspaceService.getCachedWorkspaceId();
+      const remembered = peekYouTubeReturn(locationPathRef.current) ?? workspaceService.getCachedWorkspaceId();
       const myWorkspaces =
         profile.systemRole === 'ADMIN'
           ? await workspaceService.getAllWorkspaces()
@@ -341,7 +359,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       if (error?.status === 401) {
         showToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'info');
       } else {
-        showToast('Không tải được dữ liệu từ máy chủ. Kiểm tra backend đã chạy chưa.', 'warn');
+        showToast('Không tải được dữ liệu từ máy chủ. Kiểm tra backend đã chạy chưa.', 'error');
       }
     } finally {
       if (request === bootstrapRequest.current) setIsBootstrapping(false);
@@ -407,7 +425,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       setNewCommentInput('');
       showToast('Máy chủ đã lưu nhận xét.', 'info');
     } catch (error: any) {
-      showToast(error.message || 'Chưa lưu được nhận xét. Nội dung vẫn được giữ để thử lại.', 'warn');
+      showToast(error.message || 'Chưa lưu được nhận xét. Nội dung vẫn được giữ để thử lại.', 'error');
     } finally {
       commentPending.current = false;
       setIsAddingComment(false);
@@ -433,7 +451,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       if (request === projectListRequest.current) setProjectsList(list);
     } catch (e: any) {
       if (request === projectListRequest.current) {
-        showToast('Không làm mới được danh sách: ' + (e?.message || 'lỗi máy chủ'), 'warn');
+        showToast('Không làm mới được danh sách: ' + (e?.message || 'lỗi máy chủ'), 'error');
       }
     } finally {
       if (request === projectListRequest.current) setIsFetchingProjects(false);
@@ -657,35 +675,30 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     }
   };
 
-  return (
-    <div className="flex flex-col h-screen w-full bg-slate-100 text-slate-900 overflow-hidden font-sans">
-      {isBootstrapping && (
-        <div className="fixed top-0 left-0 right-0 z-[60] h-1 bg-brand-100 overflow-hidden">
-          <div className="h-full w-1/3 bg-brand-600 animate-pulse" />
-        </div>
-      )}
+  const editorActionsRef = useRef({
+    retrySave: editor.retrySave,
+    loadComposition: editor.loadComposition,
+    handleReloadScript: editor.handleReloadScript,
+  });
+  editorActionsRef.current = {
+    retrySave: editor.retrySave,
+    loadComposition: editor.loadComposition,
+    handleReloadScript: editor.handleReloadScript,
+  };
 
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+  useEffect(() => {
+    const AUTOSAVE_TOAST_ID = 'stemotion-autosave-status';
+    const isSaving = editor.writerSaving || editor.isSavingComposition;
 
-      {(editor.saveError || editor.writerSaving || editor.isSavingComposition) && (
-        <div
-          className="bg-amber-50 text-amber-950 p-3 text-sm flex flex-wrap gap-3 items-center"
-          role={editor.saveError ? 'alert' : 'status'}
-        >
-          <span>{editor.saveError || 'Đang lưu thay đổi…'}</span>
-          {editor.saveError && !editor.saveConflict && (
-            <button
-              disabled={editor.writerSaving || editor.isSavingComposition}
-              onClick={() => void editor.retrySave()}
-              className="underline font-semibold"
-            >
-              Thử lưu lại
-            </button>
-          )}
-          {editor.saveConflict && (
-            <button
-              className="underline font-semibold"
-              onClick={() => {
+    if (editor.saveError) {
+      showAppToast(editor.saveError, 'error', {
+        id: AUTOSAVE_TOAST_ID,
+        title: editor.saveConflict ? 'Xung đột phiên bản' : 'Lưu thất bại',
+        duration: Infinity,
+        action: editor.saveConflict
+          ? {
+              label: editor.inProduction ? 'Tải bản dựng mới nhất' : 'Tải bản nháp mới nhất',
+              onClick: () => {
                 if (
                   window.confirm(
                     editor.inProduction
@@ -693,14 +706,47 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
                       : 'Tải bản nháp mới sẽ thay thế các chỉnh sửa chưa lưu trên màn hình. Bạn có chắc chắn muốn tải lại không?'
                   )
                 ) {
-                  if (editor.inProduction) void editor.loadComposition(script.id);
-                  else void editor.handleReloadScript(script.id);
+                  if (editor.inProduction) void editorActionsRef.current.loadComposition(script.id);
+                  else void editorActionsRef.current.handleReloadScript(script.id);
                 }
-              }}
-            >
-              {editor.inProduction ? 'Tải bản dựng mới nhất' : 'Tải bản nháp mới nhất'}
-            </button>
-          )}
+              },
+            }
+          : {
+              label: 'Thử lưu lại',
+              disabled: isSaving,
+              onClick: () => void editorActionsRef.current.retrySave(),
+            },
+      });
+      return;
+    }
+
+    if (isSaving) {
+      showAppToast('Đang lưu thay đổi…', 'info', {
+        id: AUTOSAVE_TOAST_ID,
+        title: 'Đồng bộ tự động',
+        loading: true,
+        duration: Infinity,
+      });
+      return;
+    }
+
+    dismissAppToast(AUTOSAVE_TOAST_ID);
+  }, [
+    editor.saveError,
+    editor.saveConflict,
+    editor.writerSaving,
+    editor.isSavingComposition,
+    editor.inProduction,
+    script.id,
+  ]);
+
+  useEffect(() => () => dismissAppToast('stemotion-autosave-status'), []);
+
+  return (
+    <div className="flex flex-col h-screen w-full bg-slate-100 text-slate-900 overflow-hidden font-sans">
+      {isBootstrapping && (
+        <div className="fixed top-0 left-0 right-0 z-[60] h-1 bg-brand-100 overflow-hidden">
+          <div className="h-full w-1/3 bg-brand-600 animate-pulse" />
         </div>
       )}
 

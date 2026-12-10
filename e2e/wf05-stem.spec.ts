@@ -7,12 +7,12 @@ import {
   createProject,
   getProject,
   formulaScenes,
+  syncedFormulaScenes,
   setWorkspaceStemMode,
   seedStemBrief,
   STEM_PRIMARY_POLICY_ID,
   STEM_PRIMARY_RUBRIC_ID,
   rubricCriterionKeys,
-  lengthenScenes,
 } from './support/api';
 import { signInReady, openProject } from './support/ui';
 
@@ -36,7 +36,7 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
   test.beforeAll(async ({ request }) => {
     ws = await setupWorkspace(request, run);
     await setWorkspaceStemMode(request, ws.adminToken, ws.workspaceId, 'STRICT', STEM_PRIMARY_POLICY_ID);
-    projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, projectTitle);
+    projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, projectTitle, syncedFormulaScenes());
     await seedStemBrief(request, ws.tokens.WRITER, projectId, STEM_PRIMARY_POLICY_ID);
   });
 
@@ -102,17 +102,15 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await page.getByRole('option', { name: /Dark Cyber/ }).click();
     await expect(page.getByRole('button', { name: /Kết xuất bản dựng r1/ })).toBeVisible();
 
-    // Narration is synced (captions from the voice) before the clip can go to review: revision 2.
+    // Sync narration + captions before submitting for video review (required by BE NARRATION_NOT_SYNCED rule).
+    // Until then the Producer is told which scenes still lack synced narration.
     const notSynced = page.getByTestId('narration-not-synced');
-    await notSynced.getByRole('button', { name: 'Đồng bộ giọng đọc & phụ đề' }).click();
-    await expect(notSynced).toBeHidden();
+    await expect(notSynced).toBeVisible();
+    await page.getByRole('button', { name: 'Khớp giọng đọc' }).click();
     await expect(page.getByRole('button', { name: /Kết xuất bản dựng r2/ })).toBeVisible();
-    await lengthenScenes(request, ws.tokens.PRODUCER, projectId);
-    await page.reload();
-    await expect(page.getByRole('button', { name: /Kết xuất bản dựng r3/ })).toBeVisible();
     await expect(notSynced).toBeHidden();
 
-    await page.getByRole('button', { name: /Kết xuất bản dựng r3/ }).click();
+    await page.getByRole('button', { name: /Kết xuất bản dựng r2/ }).click();
 
     // Record the composition review snapshot while the render job is running so STRICT video review has its baseline snapshot.
     await expect.poll(async () => {
