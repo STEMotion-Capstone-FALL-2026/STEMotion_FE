@@ -26,6 +26,7 @@ import {
   MessageSquare,
   Reply,
   Loader2,
+  Columns2,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
@@ -197,33 +198,48 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               <span>Phân Cảnh</span>
             </button>
             {!isStemUnavailable && (
-              <button
-                onClick={() => setActiveStudioTab('STEM_BRIEF')}
-                className={`px-3 py-1 rounded-md font-bold flex items-center gap-1.5 transition-all text-xs cursor-pointer ${
-                  activeStudioTab === 'STEM_BRIEF'
-                    ? 'bg-white text-brand-700 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Hồ Sơ STEM</span>
-                {stemProgress?.isLoaded &&
-                (stemProgress.effectiveMode === 'STRICT' || stemProgress.effectiveMode === 'ADVISORY') ? (
-                  stemProgress.missingCount > 0 ? (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-300">
-                      (Thiếu {stemProgress.missingCount} mục)
-                    </span>
+              <>
+                <button
+                  onClick={() => setActiveStudioTab('STEM_BRIEF')}
+                  className={`px-3 py-1 rounded-md font-bold flex items-center gap-1.5 transition-all text-xs cursor-pointer ${
+                    activeStudioTab === 'STEM_BRIEF'
+                      ? 'bg-white text-brand-700 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Hồ Sơ STEM</span>
+                  {stemProgress?.isLoaded &&
+                  (stemProgress.effectiveMode === 'STRICT' || stemProgress.effectiveMode === 'ADVISORY') ? (
+                    stemProgress.missingCount > 0 ? (
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-300">
+                        (Thiếu {stemProgress.missingCount} mục)
+                      </span>
+                    ) : (
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 font-semibold border border-emerald-300">
+                        ✓ Sẵn sàng
+                      </span>
+                    )
                   ) : (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 font-semibold border border-emerald-300">
-                      ✓ Sẵn sàng
+                    <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold border border-amber-300">
+                      DRAFT
                     </span>
-                  )
-                ) : (
-                  <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold border border-amber-300">
-                    DRAFT
-                  </span>
-                )}
-              </button>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStudioTab('SPLIT')}
+                  title="Xem song song Kịch bản và Hồ sơ STEM trên cùng một màn hình"
+                  className={`hidden lg:flex px-2.5 py-1 rounded-md font-bold items-center gap-1 transition-all text-xs cursor-pointer ${
+                    activeStudioTab === 'SPLIT'
+                      ? 'bg-white text-indigo-700 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Columns2 className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Song song</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -339,19 +355,17 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             : undefined
         }
       />
-      <div hidden={activeStudioTab!=='STEM_BRIEF'||isStemUnavailable} className="flex-1 min-h-0 bg-slate-50 p-6 overflow-y-auto">
-        <div className="max-w-4xl mx-auto space-y-5">
-          {stemTarget&&!isStemUnavailable&&<StemBriefPanel key={`${script.id}:${stemTarget.versionId}`} ref={stemPanel}
-            projectId={script.id} versionId={stemTarget.versionId}
-            scriptRevision={script.draftRevision??stemTarget.scriptRevision} scenes={script.scenes}
-            scriptGradeLevel={script.gradeLevel} scriptSubject={script.subject}
-            isWriter={canEdit} workspaceId={stemTarget.workspaceId} showToast={showToast}
-            onEvidenceChange={onEvidenceChange} onProgressChange={setStemProgress}
-            onSaveAndReturnToSubmit={()=>{setStemSubmitError(null);setActiveStudioTab('SCENES');}}/>}
-          {activeStudioTab==='STEM_BRIEF'&&!isStemUnavailable&&<StemGroundedAiPanel key={script.id} projectId={script.id} isWriter={canEdit}/> }
-        </div>
-      </div>
-      <div hidden={activeStudioTab!=='SCENES'} className={activeStudioTab==='SCENES'?'studio-columns flex-1 min-h-0 flex overflow-hidden':'hidden'}>
+      <div className={activeStudioTab === 'SPLIT' ? 'flex-1 min-h-0 flex overflow-hidden' : 'flex-1 min-h-0 flex flex-col overflow-hidden'}>
+        <div
+          hidden={activeStudioTab !== 'SCENES' && activeStudioTab !== 'SPLIT'}
+          className={
+            activeStudioTab === 'SCENES'
+              ? 'studio-columns flex-1 min-h-0 flex overflow-hidden'
+              : activeStudioTab === 'SPLIT'
+              ? 'studio-columns flex-1 min-w-0 min-h-0 flex overflow-hidden'
+              : 'hidden'
+          }
+        >
         {/* Cột 1: Cấu trúc phân cảnh (Cho phép Thêm / Xóa / Đổi thứ tự) */}
         <aside className="w-72 bg-white border-r border-slate-200 p-4 flex flex-col h-full min-h-0 overflow-hidden shrink-0">
           <div className="flex items-center justify-between gap-1.5 mb-2 text-xs">
@@ -1286,6 +1300,44 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             </div>
           </div>
         </aside>
+      </div>
+      <div
+        hidden={(activeStudioTab !== 'STEM_BRIEF' && activeStudioTab !== 'SPLIT') || isStemUnavailable}
+        className={
+          activeStudioTab === 'STEM_BRIEF'
+            ? 'flex-1 min-h-0 bg-slate-50 p-6 overflow-y-auto'
+            : activeStudioTab === 'SPLIT'
+            ? 'w-[500px] xl:w-[580px] shrink-0 min-h-0 border-l border-slate-200 bg-slate-50 p-4 overflow-y-auto'
+            : 'hidden'
+        }
+      >
+        <div className="max-w-4xl mx-auto space-y-5">
+          {stemTarget && !isStemUnavailable && (
+            <StemBriefPanel
+              key={`${script.id}:${stemTarget.versionId}`}
+              ref={stemPanel}
+              projectId={script.id}
+              versionId={stemTarget.versionId}
+              scriptRevision={script.draftRevision ?? stemTarget.scriptRevision}
+              scenes={script.scenes}
+              scriptGradeLevel={script.gradeLevel}
+              scriptSubject={script.subject}
+              isWriter={canEdit}
+              workspaceId={stemTarget.workspaceId}
+              showToast={showToast}
+              onEvidenceChange={onEvidenceChange}
+              onProgressChange={setStemProgress}
+              onSaveAndReturnToSubmit={() => {
+                setStemSubmitError(null);
+                setActiveStudioTab('SCENES');
+              }}
+            />
+          )}
+          {(activeStudioTab === 'STEM_BRIEF' || activeStudioTab === 'SPLIT') && !isStemUnavailable && (
+            <StemGroundedAiPanel key={script.id} projectId={script.id} isWriter={canEdit} />
+          )}
+        </div>
+      </div>
       </div>
       </fieldset>
     </section>
