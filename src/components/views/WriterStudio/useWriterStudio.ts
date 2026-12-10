@@ -33,7 +33,7 @@ export function useWriterStudio({
   handleDeleteScene,
   showToast,
 }: UseWriterStudioParams) {
-  const [activeStudioTab, setActiveStudioTab] = useState<'SCENES' | 'STEM_BRIEF'>('SCENES');
+  const [activeStudioTab, setActiveStudioTab] = useState<'SCENES' | 'STEM_BRIEF' | 'SPLIT'>('SCENES');
   const [briefEvidenceScenes, setBriefEvidenceScenes] = useState<string[]>([]);
 
   const { target: stemTarget, error: stemTargetError } = useStemTarget(

@@ -26,6 +26,7 @@ const scene = { id: 's', type: 'TITLE_HERO', title: 'Script', narration: 'Hello'
 const project = { id: 'p', title: 'Project', scenes: [scene], subject: 'Physics', scriptStatus: 'APPROVED', videoStatus: 'NOT_RENDERED' } as any;
 const draft = { projectId: 'p', revision: 1, scriptVersionNo: 1, editable: true, scenes: [{ ...scene, title: 'Saved draft' }] } as any;
 beforeEach(() => {
+  window.history.replaceState(null, '', '/');
   vi.spyOn(apiClient, 'getAuthToken').mockReturnValue('local-test');
   const profile = { id: 'u', name: 'UX', email: 'ux@example.test', role: 'producer' } as any;
   vi.spyOn(authService, 'getCurrentUser').mockReturnValue(profile);

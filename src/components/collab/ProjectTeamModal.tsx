@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Users, X } from 'lucide-react';
 import {
-  collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, ProjectTeam, ROLE_LABELS,
+  collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, ProjectMember, ProjectTeam, ROLE_LABELS,
 } from '../../services/collabService';
+import { workspaceService } from '../../services/workspaceService';
 
 interface Props {
   isOpen: boolean;
   projectId: string;
   projectTitle?: string;
+  workspaceId?: string;
   currentUserId: string;
   canManage: boolean;
   onClose: () => void;
@@ -18,9 +20,10 @@ interface Props {
  * role (BR-NEW-A: the project role is the workspace role), the
  * Leader's approval and revocation, and the contributions of each member.
  */
-export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTitle, currentUserId, canManage, onClose }) => {
+export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTitle, workspaceId, currentUserId, canManage, onClose }) => {
   const [tab, setTab] = useState<'TEAM' | 'CONTRIBUTIONS'>('TEAM');
   const [team, setTeam] = useState<ProjectTeam | null>(null);
+  const [wsMembers, setWsMembers] = useState<ProjectMember[]>([]);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [contributions, setContributions] = useState<Contributions | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,10 +40,23 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
       setTeam(t);
       setRequests(r);
       if (t) setContributions(await collabService.contributions(projectId).catch(() => null));
+      if (t && !t.usesProjectRoles && (!t.members || t.members.length === 0) && workspaceId) {
+        const members = await workspaceService.getMembers(workspaceId).catch(() => []);
+        setWsMembers(
+          members.map((m) => ({
+            userId: m.userId || m.id,
+            name: m.name,
+            role: m.role.toUpperCase() as ProjectMember['role'],
+            status: m.status === 'ACTIVE' ? 'ACTIVE' : 'REVOKED',
+          }))
+        );
+      } else {
+        setWsMembers([]);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không tải được thành viên dự án');
     }
-  }, [projectId]);
+  }, [projectId, workspaceId]);
 
   useEffect(() => { if (isOpen) void load(); }, [isOpen, load]);
   if (!isOpen) return null;
@@ -91,30 +107,58 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
           {tab === 'TEAM' && (
             <>
               {team && !team.usesProjectRoles && (
-                <p className="bg-slate-50 p-3 rounded text-slate-700">Dự án này tạo trước khi có vai trò theo dự án, nên đội ngũ theo vai trò trong workspace.</p>
+                <p className="bg-slate-50 p-3 rounded text-slate-700 border border-slate-200/70">
+                  Dự án này dùng chung đội ngũ thành viên của Workspace (mỗi người tham gia với đúng vai trò được phân trong Workspace).
+                </p>
               )}
               {team?.usesProjectRoles && team.missingRoles.length > 0 && (
                 <p className="bg-amber-50 p-3 rounded text-amber-900">Cần thêm {team.missingRoles.map(r => ROLE_LABELS[r] ?? r).join(' và ')} trước khi nộp kịch bản.</p>
               )}
-              {team?.usesProjectRoles && (
-                <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead><tr className="text-slate-500"><th className="py-1">Thành viên</th><th>Vai trò</th><th>Trạng thái</th>{canManage && <th />}</tr></thead>
-                  <tbody>
-                    {team.members.map(m => (
-                      <tr key={m.userId} className="border-t border-slate-100">
-                        <td className="py-1.5">{m.name ?? m.userId}</td>
-                        <td>{ROLE_LABELS[m.role] ?? m.role}</td>
-                        <td>{m.status === 'ACTIVE' ? 'Đang tham gia' : 'Đã thu hồi'}</td>
-                        {canManage && <td className="text-right">{m.status === 'ACTIVE' && (
-                          <button disabled={busy} onClick={() => void act(() => collabService.revoke(projectId, m.userId), 'Đã thu hồi thành viên; lịch sử đóng góp vẫn được giữ.')}
-                            className="text-rose-700 underline">Thu hồi</button>)}</td>}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                </div>
-              )}
+              {(() => {
+                const displayedMembers =
+                  team?.usesProjectRoles
+                    ? team.members
+                    : team?.members && team.members.length > 0
+                    ? team.members
+                    : wsMembers;
+                if (!team || displayedMembers.length === 0) return null;
+                return (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="text-slate-500">
+                          <th className="py-1">Thành viên</th>
+                          <th>Vai trò (Workspace)</th>
+                          <th>Trạng thái</th>
+                          {team.usesProjectRoles && canManage && <th />}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {displayedMembers.map(m => (
+                          <tr key={m.userId} className="border-t border-slate-100">
+                            <td className="py-1.5 font-medium text-slate-900">{m.name ?? m.userId}</td>
+                            <td>{ROLE_LABELS[m.role] ?? m.role}</td>
+                            <td>{m.status === 'ACTIVE' ? 'Đang tham gia' : 'Đã thu hồi'}</td>
+                            {team.usesProjectRoles && canManage && (
+                              <td className="text-right">
+                                {m.status === 'ACTIVE' && (
+                                  <button
+                                    disabled={busy}
+                                    onClick={() => void act(() => collabService.revoke(projectId, m.userId), 'Đã thu hồi thành viên; lịch sử đóng góp vẫn được giữ.')}
+                                    className="text-rose-700 underline"
+                                  >
+                                    Thu hồi
+                                  </button>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
 
               {!team && (
                 <p className="bg-slate-50 p-3 rounded text-slate-700">Bạn chưa thuộc dự án này. Hãy xin tham gia; Leader sẽ duyệt yêu cầu.</p>

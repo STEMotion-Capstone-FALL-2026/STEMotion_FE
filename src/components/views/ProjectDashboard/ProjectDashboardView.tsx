@@ -12,13 +12,10 @@ import {
   User,
   ArrowRight,
   PlayCircle,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import { STEMScript, AppView } from '../../../types/stem';
 import { pipelineStage, PipelineStage, canRoleSeeProject } from '../../../lib/pipeline';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
-import { useDashboardTheme } from '../../../hooks/useDashboardTheme';
 
 interface ProjectDashboardViewProps {
   scripts: STEMScript[];
@@ -148,7 +145,6 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   onOpenLeaderDashboard,
   onOpenTeam,
 }) => {
-  const { isDark, toggleTheme } = useDashboardTheme();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [selectedStage, setSelectedStage] = useState<string>('ALL');
@@ -324,22 +320,12 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                         ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs font-bold'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                     }`}
-                    title="Các kịch bản do bạn làm tác giả (GET /api/v1/scripts/mine)"
+                    title="Các kịch bản do bạn tạo trong không gian làm việc hiện tại"
                   >
                     Của tôi
                   </button>
                 </div>
               )}
-
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-                title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
-              </button>
 
               <button
                 onClick={onRefresh}
