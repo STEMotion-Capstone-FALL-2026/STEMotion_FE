@@ -60,6 +60,7 @@ export function AppRoutes() {
   const navigate = useNavigate();
 
   const endSession = useCallback(() => {
+    dismissAppToast();
     authService.logout();
     sceneSaveQueue.clearSession();
     setIsAuthenticated(false);
@@ -74,7 +75,12 @@ export function AppRoutes() {
   if (!isAuthenticated) {
     return (
       <>
-        <LoginScreen onAuthenticated={() => setIsAuthenticated(true)} />
+        <LoginScreen
+          onAuthenticated={() => {
+            dismissAppToast();
+            setIsAuthenticated(true);
+          }}
+        />
         <AppToaster />
       </>
     );

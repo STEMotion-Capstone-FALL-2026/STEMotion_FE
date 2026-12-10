@@ -108,10 +108,32 @@ export function formulaScenes(prefix = 'Cảnh') {
   }));
 }
 
-export async function createProject(request: APIRequestContext, writerToken: string, workspaceId: string, title: string) {
+/**
+ * Two formula scenes with enough narration (~48 words each) so that after `sync-durations`
+ * (fake worker measures ~4 words/sec), total clip duration stays >= 20 s and passes QA.
+ */
+export function syncedFormulaScenes(prefix = 'Cảnh') {
+  return [1, 2].map((n) => ({
+    type: 'MATH_FORMULA',
+    title: `${prefix} ${n}`,
+    narration:
+      `Trong ${prefix.toLowerCase()} ${n} của bài học STEM hôm nay chúng ta cùng phân tích chi tiết định luật Ôm cho đoạn mạch có điện trở không đổi, quan sát mối quan hệ tỉ lệ thuận giữa cường độ dòng điện chạy qua dây dẫn và hiệu điện thế đặt vào hai đầu đoạn mạch trong thí nghiệm thực tế.`,
+    durationInFrames: 360,
+    latex: 'I = \\frac{U}{R}',
+    steps: [{ label: 'Công thức', latexSnippet: 'I = U/R', explanation: 'Dòng điện tỉ lệ với hiệu điện thế.' }],
+  }));
+}
+
+export async function createProject(
+  request: APIRequestContext,
+  writerToken: string,
+  workspaceId: string,
+  title: string,
+  scenes = formulaScenes(),
+) {
   const res = await request.post(`${API_URL}/workspaces/${workspaceId}/scripts`, {
     headers: bearer(writerToken),
-    data: { title, subject: 'Physics', gradeLevel: 'Cơ bản', scenes: formulaScenes() },
+    data: { title, subject: 'Physics', gradeLevel: 'Cơ bản', scenes },
   });
   expect(res.status(), `create project ${title}`).toBe(201);
   return (await res.json()).id as string;
@@ -130,8 +152,13 @@ export async function post(request: APIRequestContext, token: string, path: stri
 }
 
 /** A project whose script the Reviewer already approved: where WF-03 starts. */
-export async function approvedProject(request: APIRequestContext, ws: Awaited<ReturnType<typeof setupWorkspace>>, title: string) {
-  const projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, title);
+export async function approvedProject(
+  request: APIRequestContext,
+  ws: Awaited<ReturnType<typeof setupWorkspace>>,
+  title: string,
+  scenes = formulaScenes(),
+) {
+  const projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, title, scenes);
   await post(request, ws.tokens.WRITER, `/scripts/${projectId}/submit-review`);
   await post(request, ws.tokens.REVIEWER, `/scripts/${projectId}/approve`, { note: 'E2E: đạt' });
   return projectId;

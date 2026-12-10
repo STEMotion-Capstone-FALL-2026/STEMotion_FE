@@ -31,7 +31,7 @@ export const GoogleWhitelistPanel: React.FC = () => {
     if (msg) notifyError(msg);
   }, []);
   const setNotice = useCallback((msg: string) => {
-    if (msg) notifySuccess(msg);
+    if (msg) notifySuccess(msg, { id: 'admin-whitelist-notice' });
   }, []);
 
   const load = useCallback(async () => {
@@ -252,7 +252,8 @@ export const GoogleWhitelistPanel: React.FC = () => {
                     notifySuccess(
                       r.status === 'ACTIVE'
                         ? 'Đã thu hồi quyền đăng nhập Google.'
-                        : 'Đã khôi phục quyền đăng nhập Google.'
+                        : 'Đã khôi phục quyền đăng nhập Google.',
+                      { id: 'admin-whitelist-notice' }
                     );
                   } catch (e: any) {
                     setError(e.message);

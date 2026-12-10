@@ -7,6 +7,7 @@ import {
   createProject,
   getProject,
   formulaScenes,
+  syncedFormulaScenes,
   setWorkspaceStemMode,
   seedStemBrief,
   STEM_PRIMARY_POLICY_ID,
@@ -35,7 +36,7 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
   test.beforeAll(async ({ request }) => {
     ws = await setupWorkspace(request, run);
     await setWorkspaceStemMode(request, ws.adminToken, ws.workspaceId, 'STRICT', STEM_PRIMARY_POLICY_ID);
-    projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, projectTitle);
+    projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, projectTitle, syncedFormulaScenes());
     await seedStemBrief(request, ws.tokens.WRITER, projectId, STEM_PRIMARY_POLICY_ID);
   });
 
