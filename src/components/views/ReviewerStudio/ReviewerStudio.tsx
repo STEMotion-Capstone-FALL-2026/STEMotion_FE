@@ -1,5 +1,6 @@
 import { CommentCard } from './CommentCard';
 import { VideoMetadataPanel } from '../../production/VideoMetadataPanel';
+import { StemProfilePanel } from '../../stem/StemProfilePanel';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import React from 'react';
@@ -1111,7 +1112,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <VideoMetadataPanel projectId={script.id} />
+                <div className="mt-3 space-y-3">
+                  <VideoMetadataPanel projectId={script.id} />
+                  <StemProfilePanel script={script} />
+                </div>
                 </>
               ) : reviewScript ? (
                 <div className="space-y-2">
