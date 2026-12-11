@@ -93,8 +93,12 @@ describe('P4 Writer panel',()=>{
      />
    );
    await waitFor(()=>expect(screen.getByLabelText('Phạm vi clip').hasAttribute('disabled')).toBe(false));
-   await waitFor(()=>expect((screen.getByRole('combobox',{name:/Cấp học \(lọc/}) as HTMLSelectElement).value).toBe('LOWER_SECONDARY'));
-   await waitFor(()=>expect((screen.getByRole('combobox',{name:/Khối lớp/}) as HTMLSelectElement).value).toBe('GRADE_8'));
+   const levelSelect = screen.getByRole('combobox',{name:/Cấp học/}) as HTMLSelectElement;
+   const gradeSelect = screen.getByRole('combobox',{name:/Khối lớp/}) as HTMLSelectElement;
+   await waitFor(()=>expect(levelSelect.value).toBe('LOWER_SECONDARY'));
+   await waitFor(()=>expect(gradeSelect.value).toBe('GRADE_8'));
+   expect(levelSelect.disabled).toBe(true);
+   expect(gradeSelect.disabled).toBe(true);
    await waitFor(()=>expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({effectiveMode:'STRICT',missingCount:7,isLoaded:true})));
 
    fireEvent.click(screen.getByRole('button',{name:/Gợi ý điền nhanh từ kịch bản/}));

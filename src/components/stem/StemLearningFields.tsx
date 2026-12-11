@@ -527,11 +527,12 @@ export function StemCatalogFields({
     typeof entry.data[key] === 'string' ? String(entry.data[key]) : null;
   const entryLevel = (entry: CatalogVersionEntry) =>
     text(entry, 'educationLevel') ?? text(entry, 'levelCode');
+  const lockedByScript = Boolean(parseGradeNumber(scriptGradeLevel));
   const levels = Array.from(
     new Set(catalog.map((c) => entryLevel(c)).filter((s): s is string => Boolean(s)))
   );
   useEffect(() => {
-    if (levelTouched.current || levels.length === 0) return;
+    if ((!lockedByScript && levelTouched.current) || levels.length === 0) return;
     const sourceGrade = b.gradeKey || scriptGradeLevel;
     if (!sourceGrade) return;
     const sourceNum = parseGradeNumber(sourceGrade);
@@ -545,7 +546,7 @@ export function StemCatalogFields({
     if (inferred && levels.includes(inferred) && level !== inferred) {
       setLevel(inferred);
     }
-  }, [catalog, b.gradeKey, scriptGradeLevel, levels.length]);
+  }, [catalog, b.gradeKey, scriptGradeLevel, levels.length, lockedByScript]);
   const grades = Array.from(
     new Set(
       catalog
@@ -618,10 +619,11 @@ export function StemCatalogFields({
             onChange({ ...b, topicVersionId: value })
           )}
         <label className="block text-[11px] font-semibold text-slate-700">
-          Cấp học (lọc theo danh mục)
+          Cấp học {lockedByScript ? '(theo kịch bản)' : '(lọc theo danh mục)'}
           <select
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed`}
             value={level}
+            disabled={lockedByScript}
             onChange={(e) => {
               levelTouched.current = true;
               setLevel(e.target.value);
@@ -634,11 +636,12 @@ export function StemCatalogFields({
           </select>
         </label>
         <label className="block text-[11px] font-semibold text-slate-700">
-          Khối lớp<ReqStar />
+          Khối lớp<ReqStar /> {lockedByScript && <span className="font-normal text-slate-500">(theo kịch bản)</span>}
           <select
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed`}
             name="brief.gradeKey"
             value={b.gradeKey ?? ''}
+            disabled={lockedByScript}
             onChange={(e) => onChange({ ...b, gradeKey: e.target.value || null })}
           >
             <option value="">Chưa chọn</option>
