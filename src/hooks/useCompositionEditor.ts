@@ -23,6 +23,7 @@ import {
 } from '../services';
 import type { STEMScript, SceneData } from '../types/stem';
 import { unsyncedNarrationMessage, unsyncedNarrationScenes } from '../utils/narration';
+import { scenesDurationSeconds } from '../utils/duration';
 import type { VisualTheme } from '../components/views/ProducerStudio/ProducerStudio';
 
 interface UseCompositionEditorArgs {
@@ -202,8 +203,28 @@ export function useCompositionEditor({
           ...script,
           scenes: composition.scenes,
           visualTheme: composition.visualTheme ?? 'default',
+          // The composition's own length, not the project's cached total from when it was opened.
+          totalDurationSeconds: scenesDurationSeconds(composition.scenes, script.fps),
         }
       : script;
+
+  // While scenes are editable the project length follows the scenes being edited, as the server
+  // recomputes it on every save (script draft or composition). Keeping the shared script state in
+  // step lets the dashboard card, which mirrors it, show the edited length without a reload.
+  const editedScenes = inProduction ? composition?.scenes : script.scenes;
+  const editingDurations =
+    Boolean(script.id) &&
+    (inProduction ? Boolean(composition) : ['DRAFT', 'CHANGE_REQUESTED'].includes(script.scriptStatus));
+  const editedTotalSeconds = editingDurations ? scenesDurationSeconds(editedScenes, script.fps) : null;
+  useEffect(() => {
+    if (editedTotalSeconds === null || script.totalDurationSeconds === editedTotalSeconds) return;
+    const scriptId = script.id;
+    setScript((prev) =>
+      prev.id === scriptId && prev.totalDurationSeconds !== editedTotalSeconds
+        ? { ...prev, totalDurationSeconds: editedTotalSeconds }
+        : prev
+    );
+  }, [editedTotalSeconds, script.id, script.totalDurationSeconds, setScript]);
 
   const selectedScene = viewScript.scenes.find((s) => s.id === activeSceneId) || viewScript.scenes[0];
 

@@ -119,18 +119,19 @@ it('applies the timeline template to a planned scene with fields the renderer ca
 });
 
 it('shows early QA duration warnings below 20s and above the recommended 180s in the scenes sidebar', () => {
+  // The sidebar total comes from the scenes, not a cached project value.
   const shortInput = props();
-  shortInput.script.totalDurationSeconds = 12;
+  shortInput.script.scenes = [{ ...scene, durationInFrames: 360 }] as any;
   const { rerender } = render(<WriterStudio {...shortInput} />);
   expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dưới ngưỡng 20s QA');
 
   const longInput = props();
-  longInput.script.totalDurationSeconds = 200;
+  longInput.script.scenes = [{ ...scene, durationInFrames: 6000 }] as any;
   rerender(<WriterStudio {...longInput} />);
   expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dài hơn khuyến nghị 180s');
 
   const okInput = props();
-  okInput.script.totalDurationSeconds = 120;
+  okInput.script.scenes = [{ ...scene, durationInFrames: 3600 }] as any;
   rerender(<WriterStudio {...okInput} />);
   expect(screen.queryByTestId('qa-duration-warning')).toBeNull();
 });
