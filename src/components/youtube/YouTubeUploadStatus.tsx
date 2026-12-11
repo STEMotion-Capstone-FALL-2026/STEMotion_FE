@@ -1,14 +1,60 @@
 import { useEffect, useState } from 'react';
-import { publicationService, type PublicationResponse, type YouTubeUploadStatus as UploadStatus } from '../../services/publicationService';
+import { publicationService, type PublicationResponse, type YouTubeUploadProgress, type YouTubeUploadStatus as UploadStatus } from '../../services/publicationService';
 import { translateYouTubeUploadError } from '../../lib/errorMessages';
 import { notifyError } from '../../lib/toast';
 
-export const POLL_INTERVAL_MS = 5000;
+export const POLL_INTERVAL_MS = 2000;
 const ACTIVE: UploadStatus[] = ['PENDING', 'UPLOADING'];
 
 /** The YouTube state of a project: every publication row carries it, so the first one that has it wins. */
 export function youtubeStateOf(rows: PublicationResponse[]): PublicationResponse | null {
   return rows.find(row => row.uploadStatus) ?? null;
+}
+
+const MB = 1024 * 1024;
+const mb = (bytes: number) => (bytes / MB).toFixed(1);
+const sizeOf = (progress: YouTubeUploadProgress) =>
+  progress.bytesTotal ? `${mb(progress.bytesDone)}/${mb(progress.bytesTotal)} MB` : `${mb(progress.bytesDone)} MB`;
+
+/** The line shown for each step of an upload the server is running. */
+export function progressLabel(progress: YouTubeUploadProgress): string {
+  switch (progress.phase) {
+    case 'QUEUED': return 'Đang chờ đến lượt tải lên…';
+    case 'FETCHING_VIDEO': return `Đang lấy video từ máy render ${sizeOf(progress)}`;
+    case 'STARTING': return 'Đang mở phiên tải lên YouTube…';
+    case 'SENDING': return `Đang gửi lên YouTube ${progress.percent ?? 0}% (${sizeOf(progress)})`;
+    case 'PROCESSING': return 'YouTube đang xử lý video…';
+  }
+}
+
+/**
+ * Fetching and sending are each half of the bar, so it never moves backwards from one step to the
+ * next; the bar is indeterminate while a size is unknown.
+ */
+function barPercent(progress: YouTubeUploadProgress): number | null {
+  switch (progress.phase) {
+    case 'QUEUED': return 0;
+    case 'FETCHING_VIDEO': return progress.percent == null ? null : Math.round(progress.percent / 2);
+    case 'STARTING': return 50;
+    case 'SENDING': return 50 + Math.round((progress.percent ?? 0) / 2);
+    case 'PROCESSING': return 100;
+  }
+}
+
+function UploadProgressBar({ progress }: { progress: YouTubeUploadProgress }) {
+  const value = barPercent(progress);
+  const label = progressLabel(progress);
+  return (
+    <div className="space-y-1">
+      <p className="text-xs text-slate-600">{label}</p>
+      <div role="progressbar" aria-label="Tiến độ tải lên YouTube" aria-valuemin={0} aria-valuemax={100}
+        aria-valuenow={value ?? undefined} aria-valuetext={label}
+        className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+        <div className={`h-full rounded-full bg-rose-500 transition-[width] duration-500 ${value == null || progress.phase === 'PROCESSING' ? 'animate-pulse' : ''}`}
+          style={{ width: `${value ?? 100}%` }} />
+      </div>
+    </div>
+  );
 }
 
 interface Props {
@@ -21,7 +67,10 @@ interface Props {
   onFirstUpload?: () => void;
 }
 
-/** Polls the publications every 5 seconds while the upload is PENDING/UPLOADING; stops on a final state or unmount. */
+/**
+ * Polls the publications every 2 seconds while the upload is PENDING/UPLOADING, showing the byte
+ * progress the server reports; stops on a final state or unmount.
+ */
 export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryDisabled, onFirstUpload }: Props) {
   const [state, setState] = useState<PublicationResponse | null>(initial?.uploadStatus ? initial : null);
   const [readError, setReadError] = useState(false);
@@ -68,6 +117,7 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
     <div aria-label="Trạng thái YouTube" aria-live="polite" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-sm">
       {status === 'PENDING' && <p>YouTube: đang chờ tải lên…</p>}
       {status === 'UPLOADING' && <p>YouTube: đang tải lên…</p>}
+      {ACTIVE.includes(status) && state.uploadProgress && <UploadProgressBar progress={state.uploadProgress} />}
       {status === 'UPLOADED' && <p className="text-emerald-700">YouTube: đã đăng.{' '}
         {state.youtubeUrl && /^https:\/\//.test(state.youtubeUrl) && <a href={state.youtubeUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Mở video trên YouTube</a>}
       </p>}

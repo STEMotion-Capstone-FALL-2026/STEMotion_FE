@@ -124,7 +124,40 @@ describe('YouTubeChannelPanel', () => {
 describe('YouTubeUploadStatus', () => {
   beforeEach(() => { vi.useFakeTimers(); });
 
-  it('polls every 5 seconds while uploading and stops once uploaded', async () => {
+  it('shows the byte progress the server reports for each step and hides it once uploaded', async () => {
+    const MB = 1024 * 1024;
+    vi.spyOn(publicationService, 'listPublications')
+      .mockResolvedValueOnce([publication({ uploadStatus: 'UPLOADING', uploadProgress: { phase: 'FETCHING_VIDEO', bytesDone: 3 * MB, bytesTotal: 12 * MB, percent: 25 } })])
+      .mockResolvedValueOnce([publication({ uploadStatus: 'UPLOADING', uploadProgress: { phase: 'SENDING', bytesDone: 6 * MB, bytesTotal: 12 * MB, percent: 50 } })])
+      .mockResolvedValueOnce([publication({ uploadStatus: 'UPLOADING', uploadProgress: { phase: 'PROCESSING', bytesDone: 12 * MB, bytesTotal: 12 * MB, percent: 100 } })])
+      .mockResolvedValueOnce([publication({ uploadStatus: 'UPLOADED', youtubeUrl: 'https://youtu.be/TEST_ONLY' })]);
+    render(<YouTubeUploadStatus projectId="TEST_ONLY_project" initial={publication()} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Đang lấy video từ máy render 3.0/12.0 MB')).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('13');
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
+    expect(screen.getByText('Đang gửi lên YouTube 50% (6.0/12.0 MB)')).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('75');
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
+    expect(screen.getByText('YouTube đang xử lý video…')).toBeTruthy();
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Mở video trên YouTube' })).toBeTruthy();
+  });
+
+  it('an unknown video size shows the bytes read with an indeterminate bar', async () => {
+    vi.spyOn(publicationService, 'listPublications')
+      .mockResolvedValue([publication({ uploadStatus: 'UPLOADING', uploadProgress: { phase: 'FETCHING_VIDEO', bytesDone: 5 * 1024 * 1024, bytesTotal: null, percent: null } })]);
+    render(<YouTubeUploadStatus projectId="TEST_ONLY_project" initial={publication()} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Đang lấy video từ máy render 5.0 MB')).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBeNull();
+  });
+
+  it('polls every 2 seconds while uploading and stops once uploaded', async () => {
     const list = vi.spyOn(publicationService, 'listPublications')
       .mockResolvedValueOnce([publication({ uploadStatus: 'UPLOADING' })])
       .mockResolvedValueOnce([publication({ uploadStatus: 'UPLOADED', youtubeUrl: 'https://youtu.be/TEST_ONLY' })]);
