@@ -98,6 +98,49 @@ export function getSubjectsForLevelAndGrade(
   ];
 }
 
+export interface StemBriefSubjectOption {
+  key: string;
+  label: string;
+}
+
+/**
+ * Subject options for STEM Brief (Môn chính & Môn phối hợp) matching CreateProjectModal labels
+ * for all 3 CT GDPT 2018 education levels, while keeping unique backend subjectKeys aligned
+ * with seeded STEM OUTCOME catalog keys (Science for Primary, Physics for THCS/THPT, Math, etc.).
+ */
+export function getStemBriefSubjectsForLevelAndGrade(
+  level: EducationLevelCode,
+  grade?: string | null
+): StemBriefSubjectOption[] {
+  if (level === 'PRIMARY') {
+    const g = parseGradeNumber(grade);
+    const isLowerPrimary = g != null && g >= 1 && g <= 3;
+    return [
+      { key: 'Science', label: isLowerPrimary ? 'Tự nhiên và Xã hội' : 'Khoa học' },
+      { key: 'Math', label: 'Toán' },
+      { key: 'ComputerScience', label: 'Tin học và Công nghệ' },
+    ];
+  }
+
+  if (level === 'LOWER_SECONDARY') {
+    return [
+      { key: 'Physics', label: 'Khoa học Tự nhiên (KHTN)' },
+      { key: 'Math', label: 'Toán học' },
+      { key: 'ComputerScience', label: 'Tin học' },
+      { key: 'Technology', label: 'Công nghệ' },
+    ];
+  }
+
+  return [
+    { key: 'Physics', label: 'Vật lí' },
+    { key: 'Chemistry', label: 'Hóa học' },
+    { key: 'Biology', label: 'Sinh học' },
+    { key: 'Math', label: 'Toán học' },
+    { key: 'ComputerScience', label: 'Tin học' },
+    { key: 'Technology', label: 'Công nghệ' },
+  ];
+}
+
 export function formatSubjectByGrade(subject?: string | null, grade?: string | null): string {
   if (!subject) return 'Chưa khai báo';
   const g = parseGradeNumber(grade);

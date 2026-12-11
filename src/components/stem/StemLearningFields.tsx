@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CatalogVersionEntry, StemBrief, StudentTask } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
-import { formatSubjectByGrade, inferEducationLevelFromGrade, parseGradeNumber } from '../../lib/stemCurriculum';
+import {
+  formatSubjectByGrade,
+  getStemBriefSubjectsForLevelAndGrade,
+  inferEducationLevelFromGrade,
+  parseGradeNumber,
+  type EducationLevelCode,
+} from '../../lib/stemCurriculum';
 import {
   formatCatalogKeyVi,
   formatCatalogOptionLabel,
@@ -555,9 +561,49 @@ export function StemCatalogFields({
         .filter((s): s is string => Boolean(s))
     )
   );
-  const subjects = Array.from(
-    new Set(catalog.map((c) => text(c, 'subjectKey')).filter((s): s is string => Boolean(s)))
+  const activeGrade = b.gradeKey || scriptGradeLevel || null;
+  const activeLevel = (
+    level === 'PRIMARY' || level === 'LOWER_SECONDARY' || level === 'UPPER_SECONDARY'
+      ? level
+      : inferEducationLevelFromGrade(activeGrade)
+  ) as EducationLevelCode | null;
+  const activeGradeNum = parseGradeNumber(activeGrade);
+  const catalogSubjectsForContext = Array.from(
+    new Set(
+      catalog
+        .filter((c) => {
+          const cLevel = entryLevel(c);
+          if (activeLevel && cLevel && cLevel !== activeLevel) return false;
+          const cGrade = text(c, 'gradeKey');
+          if (activeGrade && cGrade) {
+            const cNum = parseGradeNumber(cGrade);
+            if (cGrade !== activeGrade && (activeGradeNum == null || cNum !== activeGradeNum)) {
+              return false;
+            }
+          }
+          return true;
+        })
+        .map((c) => text(c, 'subjectKey'))
+        .filter((s): s is string => Boolean(s))
+    )
   );
+  const subjectOptions = (() => {
+    const base = activeLevel
+      ? getStemBriefSubjectsForLevelAndGrade(activeLevel, activeGrade)
+      : [];
+    const seen = new Set(base.map((o) => o.key));
+    const extras = catalogSubjectsForContext
+      .filter((s) => !seen.has(s))
+      .map((s) => ({ key: s, label: formatSubjectByGrade(s, activeGrade) }));
+    return [...base, ...extras];
+  })();
+  const primarySubjectOptions = (() => {
+    const seen = new Set(subjectOptions.map((o) => o.key));
+    const preserved = b.subjectKeys
+      .filter((s) => !seen.has(s))
+      .map((s) => ({ key: s, label: formatSubjectByGrade(s, activeGrade) }));
+    return [...subjectOptions, ...preserved];
+  })();
   const options = (kind: string) => catalog.filter((c) => c.kind === kind && c.status === 'DRAFT');
   const showTopicSelect = options('TOPIC_VERSION').length > 0 || Boolean(b.topicVersionId);
   const select = (
@@ -669,9 +715,9 @@ export function StemCatalogFields({
             }
           >
             <option value="">Chưa chọn</option>
-            {Array.from(new Set([...subjects, ...b.subjectKeys])).map((s) => (
-              <option key={s} value={s}>
-                {formatSubjectByGrade(s, b.gradeKey)}
+            {primarySubjectOptions.map((opt) => (
+              <option key={opt.key} value={opt.key}>
+                {opt.label}
               </option>
             ))}
           </select>
@@ -679,25 +725,25 @@ export function StemCatalogFields({
         <fieldset className="bg-white border border-slate-200 rounded-lg p-2.5">
           <legend className="text-[11px] font-semibold text-slate-700 px-1">Môn phối hợp</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-0.5">
-            {subjects
-              .filter((s) => s !== b.subjectKeys[0])
-              .map((s) => (
-                <label key={s} className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+            {subjectOptions
+              .filter((opt) => opt.key !== b.subjectKeys[0])
+              .map((opt) => (
+                <label key={opt.key} className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
                     name="brief.subjectKeys"
-                    checked={b.subjectKeys.slice(1).includes(s)}
+                    checked={b.subjectKeys.slice(1).includes(opt.key)}
                     disabled={!b.subjectKeys.length}
                     onChange={(e) =>
                       onChange({
                         ...b,
                         subjectKeys: e.target.checked
-                          ? [...b.subjectKeys, s]
-                          : b.subjectKeys.filter((x) => x !== s),
+                          ? [...b.subjectKeys, opt.key]
+                          : b.subjectKeys.filter((x) => x !== opt.key),
                       })
                     }
                   />
-                  <span>{formatSubjectByGrade(s, b.gradeKey)}</span>
+                  <span>{opt.label}</span>
                 </label>
               ))}
           </div>

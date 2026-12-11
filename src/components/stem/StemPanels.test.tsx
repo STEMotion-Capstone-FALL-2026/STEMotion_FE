@@ -185,6 +185,36 @@ describe('P4 conflict/settings UX',()=>{
    expect(screen.queryByRole('combobox',{name:/Chủ đề STEM/})).toBeNull();
    expect(screen.getByText('Danh mục STEM bản nháp — chưa thẩm định chuyên môn.')).toBeTruthy();
  });
+ it('matches CreateProjectModal subject options across all 3 CT GDPT 2018 education levels without duplicates',async()=>{
+   const rows=[
+     {id:'p4',kind:'PROFILE',logicalKey:'P4',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{levelCode:'PRIMARY',gradeKey:'GRADE_4'}},
+     {id:'p8',kind:'PROFILE',logicalKey:'P8',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{levelCode:'LOWER_SECONDARY',gradeKey:'GRADE_8'}},
+     {id:'p11',kind:'PROFILE',logicalKey:'P11',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{levelCode:'UPPER_SECONDARY',gradeKey:'GRADE_11'}},
+     {id:'o4s',kind:'OUTCOME',logicalKey:'SCI4',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{gradeKey:'GRADE_4',subjectKey:'Science'}},
+     {id:'o8p',kind:'OUTCOME',logicalKey:'KHTN8',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{gradeKey:'GRADE_8',subjectKey:'Physics'}},
+     {id:'o11p',kind:'OUTCOME',logicalKey:'PHY11',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{gradeKey:'GRADE_11',subjectKey:'Physics'}},
+   ];
+   vi.mocked(scriptService.getCatalog).mockResolvedValue(rows);
+   function CatalogFor({grade}:{grade:string}){return <StemCatalogFields brief={{...emptyStemBrief(),gradeKey:grade}} onChange={()=>{}} workspaceId="w" scriptGradeLevel={grade}/>;}
+
+   const {rerender}=render(<CatalogFor key="GRADE_4" grade="GRADE_4"/>);
+   await screen.findByRole('option',{name:'Khoa học'});
+   expect(Array.from((screen.getByRole('combobox',{name:/Môn chính/}) as HTMLSelectElement).options).slice(1).map(o=>o.text)).toEqual([
+     'Khoa học','Toán','Tin học và Công nghệ',
+   ]);
+
+   rerender(<CatalogFor key="GRADE_8" grade="GRADE_8"/>);
+   await screen.findByRole('option',{name:'Khoa học Tự nhiên (KHTN)'});
+   expect(Array.from((screen.getByRole('combobox',{name:/Môn chính/}) as HTMLSelectElement).options).slice(1).map(o=>o.text)).toEqual([
+     'Khoa học Tự nhiên (KHTN)','Toán học','Tin học','Công nghệ',
+   ]);
+
+   rerender(<CatalogFor key="GRADE_11" grade="GRADE_11"/>);
+   await screen.findByRole('option',{name:'Vật lí'});
+   expect(Array.from((screen.getByRole('combobox',{name:/Môn chính/}) as HTMLSelectElement).options).slice(1).map(o=>o.text)).toEqual([
+     'Vật lí','Hóa học','Sinh học','Toán học','Tin học','Công nghệ',
+   ]);
+ });
  it('409 reload requires an explicit user action',()=>{
    const reload=vi.fn();render(<StemErrorNotice error={new ApiError('stale','STEM_STALE_TARGET',409)} onReload={reload}/>);
    expect(screen.getByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();expect(reload).not.toHaveBeenCalled();

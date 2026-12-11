@@ -530,7 +530,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       );
       let resolvedSubjects = brief.subjectKeys;
       if (resolvedSubjects.length === 0) {
-        if (scriptSubject && catalogSubjects.includes(scriptSubject)) {
+        if (gradeNum != null && gradeNum <= 5 && scriptSubject === 'Physics' && catalogSubjects.includes('Science')) {
+          resolvedSubjects = ['Science'];
+        } else if (scriptSubject && catalogSubjects.includes(scriptSubject)) {
           resolvedSubjects = [scriptSubject];
         } else if (catalogSubjects.length > 0) {
           resolvedSubjects = [catalogSubjects[0]];
