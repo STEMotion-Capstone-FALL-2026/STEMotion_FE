@@ -204,6 +204,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   });
 
   const aiAssistant = useAiScriptAssistant({
+    onSaved: draft => {
+      setScript(draft);
+      setActiveSceneId(id => draft.scenes.some(scene => scene.id === id) ? id : draft.scenes[0].id);
+    },
     script,
     activeProjectIdRef: activeProjectId,
     showToast,

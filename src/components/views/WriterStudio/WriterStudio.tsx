@@ -39,6 +39,10 @@ import { StemBriefPanel, type StemProgressSummary } from '../../stem/StemBriefPa
 import { scriptService } from '../../../services/scriptService';
 import { useWriterStudio } from './useWriterStudio';
 
+import type { AiAnalysisResultState } from '../../../hooks/useAiScriptAssistant';
+
+const seconds = (scenes: SceneData[]) => Math.round(scenes.reduce((n, s) => n + s.durationInFrames, 0) / 30);
+
 interface WriterStudioProps {
   script: STEMScript;
   setScript: React.Dispatch<React.SetStateAction<STEMScript>>;
@@ -52,13 +56,7 @@ interface WriterStudioProps {
   onOpenVersionDiffModal: () => void;
   onOpenTemplateCatalog: () => void;
   onSetReviewerMode: (mode: 'script' | 'video') => void;
-  aiAnalysisResult: {
-    type: 'resegment' | 'grade' | 'extract' | 'terms' | null;
-    title: string;
-    details: string[];
-    requestId?: string;
-    decision?: string;
-  };
+  aiAnalysisResult: AiAnalysisResultState;
   onAiDecision: (decision: 'ACCEPTED' | 'IGNORED') => Promise<void>;
   handleTriggerAiAction: (action: 'resegment' | 'grade' | 'extract' | 'terms') => void;
   isAiRunning?: boolean;
@@ -158,7 +156,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
   return (
     <section aria-busy={isSubmitting} className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
-      <fieldset disabled={isSubmitting || isSyncingDurations} className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden border-0 p-0 m-0">
+      <fieldset disabled={isSubmitting || isSyncingDurations || mutations.pending} className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden border-0 p-0 m-0">
       {statusAllowsEdit && lease.error && <p role="alert" className="bg-amber-50 p-3 text-sm text-amber-900">{lease.error} <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
       {statusAllowsEdit && lease.heldBy && <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">{lease.heldBy} đang chỉnh sửa kịch bản này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình soạn (chậm nhất 90 giây sau khi họ rời đi). <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
       {!statusAllowsEdit && <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">Kịch bản đã gửi duyệt hoặc được khóa xuất bản. Bạn vẫn có thể xem nội dung và góp ý; chỉ chỉnh sửa sau khi Reviewer yêu cầu sửa lại.</p>}
@@ -1203,14 +1201,32 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   <Sparkles className="w-4 h-4 text-brand-600" />
                   <span>{aiAnalysisResult.title}</span>
                 </div>
-                <ul className="text-xs text-blue-800 space-y-1 pl-4 list-disc">
-                  {aiAnalysisResult.requestId && !aiAnalysisResult.decision && (
-                    <div className="flex gap-2 mb-3">
-                      <button disabled={mutations.pending} onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))} className="px-3 py-1 rounded bg-blue-600 text-white">{mutations.pending ? 'Đang lưu…' : 'Chấp nhận gợi ý'}</button>
-                      <button disabled={mutations.pending} onClick={mutations.wrap(() => onAiDecision('IGNORED'))} className="px-3 py-1 rounded border">Bỏ qua gợi ý</button>
-                    </div>
+                {aiAnalysisResult.proposal && <details key={aiAnalysisResult.requestId} className="text-xs space-y-2">
+                  <summary className="cursor-pointer font-semibold">Xem thay đổi · {aiAnalysisResult.proposal.original.length} cảnh ({seconds(aiAnalysisResult.proposal.original)}s) → {aiAnalysisResult.proposal.scenes.length} cảnh ({seconds(aiAnalysisResult.proposal.scenes)}s)</summary>
+                  {aiAnalysisResult.proposal.scenes.map((scene, i) => {
+                    const old = aiAnalysisResult.proposal!.original.find(s => s.id === scene.id);
+                    return <div key={scene.id} className="border-t pt-1">
+                      <strong>{i + 1}. {scene.title} · {scene.durationInFrames / 30}s</strong>
+                      <p>{old ? `Giữ mẫu ${getSceneTypeLabel(old.type)} của cảnh “${old.title}” (${old.durationInFrames / 30}s).` : 'Cảnh mới · Mở đầu bài học'}</p>
+                      {old && <p>Lời cũ: {old.narration}</p>}
+                      <p>Lời đề xuất: {scene.narration}</p>
+                    </div>;
+                  })}
+                  {aiAnalysisResult.proposal.original.filter(old => !aiAnalysisResult.proposal!.scenes.some(s => s.id === old.id)).map(old =>
+                    <p key={old.id}>Sẽ bỏ cảnh “{old.title}” cùng nội dung mẫu {getSceneTypeLabel(old.type)}. Minh chứng STEM liên kết cần được rà soát.</p>
                   )}
-                  {aiAnalysisResult.decision && <p>Đã lưu: {aiAnalysisResult.decision === 'ACCEPTED' ? 'Chấp nhận' : 'Bỏ qua'}. Kịch bản chưa tự thay đổi.</p>}
+                  {aiAnalysisResult.requestId && !aiAnalysisResult.decision && <button className="px-3 py-1 rounded bg-blue-600 text-white" onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>
+                    {aiAnalysisResult.applied ? 'Thử lại ghi nhận quyết định' : `Áp dụng ${aiAnalysisResult.proposal.scenes.length} cảnh vào bản nháp`}
+                  </button>}
+                </details>}
+                {aiAnalysisResult.requestId && !aiAnalysisResult.decision && !aiAnalysisResult.applied && <div className="flex gap-2">
+                  {aiAnalysisResult.proposal
+                    ? <button disabled={isAiRunning} onClick={() => handleTriggerAiAction('resegment')}>Đề xuất lại trong {seconds(script.scenes)} giây</button>
+                    : <button onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>Chấp nhận gợi ý</button>}
+                  <button onClick={mutations.wrap(() => onAiDecision('IGNORED'))}>Bỏ qua gợi ý</button>
+                </div>}
+                {aiAnalysisResult.applied ? <p>Đã áp dụng phân cảnh vào bản nháp.</p> : aiAnalysisResult.decision && <p>Đã lưu: {aiAnalysisResult.decision === 'ACCEPTED' ? 'Chấp nhận' : 'Bỏ qua'}. Kịch bản chưa tự thay đổi.</p>}
+                <ul className="text-xs text-blue-800 space-y-1 pl-4 list-disc">
                   {aiAnalysisResult.details.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}

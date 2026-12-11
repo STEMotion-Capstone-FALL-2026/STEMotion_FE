@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, type MutableRefObject } from 'react';
 import { scriptService } from '../services';
 import { ERROR_CODE_MESSAGES, formatErrorForUser } from '../lib/errorMessages';
-import type { STEMScript } from '../types/stem';
+import { buildSegmentation, segmentationInput } from '../lib/segmentation';
+import { sceneSaveQueue } from '../services/sceneSaveQueue';
+import type { SceneData, STEMScript } from '../types/stem';
 
 export interface AiAnalysisResultState {
   type: 'resegment' | 'grade' | 'extract' | 'terms' | null;
@@ -9,6 +11,8 @@ export interface AiAnalysisResultState {
   details: string[];
   requestId?: string;
   decision?: string;
+  proposal?: { scenes: SceneData[]; original: SceneData[]; revision?: number };
+  applied?: boolean;
 }
 
 const INITIAL_AI_RESULT: AiAnalysisResultState = {
@@ -19,6 +23,7 @@ const INITIAL_AI_RESULT: AiAnalysisResultState = {
 
 interface UseAiScriptAssistantArgs {
   script: STEMScript;
+  onSaved: (draft: STEMScript) => void;
   activeProjectIdRef: MutableRefObject<string>;
   showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
 }
@@ -26,6 +31,7 @@ interface UseAiScriptAssistantArgs {
 export function useAiScriptAssistant({
   script,
   activeProjectIdRef,
+  onSaved,
   showToast,
 }: UseAiScriptAssistantArgs) {
   const [aiAnalysisResult, setAiAnalysisResult] = useState<AiAnalysisResultState>(INITIAL_AI_RESULT);
@@ -42,7 +48,7 @@ export function useAiScriptAssistant({
   }, [script.id]);
 
   const handleTriggerAiAction = async (action: 'resegment' | 'grade' | 'extract' | 'terms') => {
-    if (aiPending.current) return;
+    if (aiPending.current || aiDecisionPending.current) return;
     aiPending.current = true;
     const projectId = script.id;
     setIsAiRunning(true);
@@ -54,30 +60,24 @@ export function useAiScriptAssistant({
     showToast(`Đang gửi kịch bản cho AI phân tích (${action})...`, 'info');
 
     try {
-      const res = await scriptService.runAiAction(action, rawScript, script.subject, script.gradeLevel);
+      if (action === 'resegment') await sceneSaveQueue.flush(projectId);
+      const revision = sceneSaveQueue.getDraftRevision(projectId) ?? script.draftRevision;
+      const input = action === 'resegment' ? segmentationInput(script) : rawScript;
+      const res = await scriptService.runAiAction(action, input, script.subject, script.gradeLevel);
       if (activeProjectIdRef.current !== projectId) return;
       const response = res.result;
       const footer = `— ${res.model} · ${(res.elapsedMs / 1000).toFixed(1)}s`;
 
       if (action === 'resegment') {
-        const scenesList = response?.scenes || [];
+        const scenes = buildSegmentation(script, response?.scenes);
         setAiAnalysisResult({
           requestId: res.requestId,
           type: 'resegment',
-          title: `Phân Cảnh Tự Động (${scenesList.length} Scenes)`,
-          details: [
-            ...(scenesList.length
-              ? scenesList.map(
-                  (s: any, idx: number) =>
-                    `Scene ${idx + 1} (${s.type || s.templateType || 'Scene'}, ${s.suggestedDurationSec || 15}s): ${
-                      s.title ? s.title + ' - ' : ''
-                    }${s.narration || s.narrationText || 'Phân cảnh tiêu chuẩn'}`
-                )
-              : ['AI không đề xuất phân cảnh nào.']),
-            footer,
-          ],
+          title: 'Đề xuất phân cảnh',
+          details: [footer],
+          proposal: { scenes, original: script.scenes, revision },
         });
-        showToast('AI: Đã tối ưu hóa phân cảnh thành công!', 'success');
+        showToast('Đã có đề xuất phân cảnh để xem trước.', 'success');
       } else if (action === 'grade') {
         const details: string[] = [];
         if (response?.readabilityScore !== undefined) {
@@ -159,16 +159,31 @@ export function useAiScriptAssistant({
   };
 
   const handleAiDecision = async (decision: 'ACCEPTED' | 'IGNORED') => {
-    if (!aiAnalysisResult.requestId || aiDecisionPending.current) return;
+    if (!aiAnalysisResult.requestId || aiDecisionPending.current || aiPending.current || aiAnalysisResult.decision) return;
     aiDecisionPending.current = true;
+    const { proposal, applied, requestId } = aiAnalysisResult;
+    let scenesSaved = Boolean(applied);
     try {
+      if (proposal && decision === 'ACCEPTED' && !applied) {
+        if (JSON.stringify(script.scenes) !== JSON.stringify(proposal.original) ||
+            sceneSaveQueue.isDirty(script.id) ||
+            sceneSaveQueue.getDraftRevision(script.id) !== proposal.revision) {
+          throw Error('Bản nháp đã thay đổi. Hãy lấy đề xuất mới trước khi áp dụng.');
+        }
+        const saved = await sceneSaveQueue.saveNow(script.id, proposal.scenes, proposal.revision);
+        scenesSaved = true;
+        if (activeProjectIdRef.current === script.id) {
+          onSaved(saved);
+          setAiAnalysisResult(prev => prev.requestId === requestId ? {...prev, applied: true} : prev);
+        }
+      }
       await scriptService.decideAiRequest(aiAnalysisResult.requestId, decision);
       setAiAnalysisResult((previous) =>
         previous.requestId === aiAnalysisResult.requestId ? { ...previous, decision } : previous
       );
-      showToast('Đã lưu quyết định AI; nội dung kịch bản chưa thay đổi.', 'success');
+      showToast(scenesSaved ? 'Đã áp dụng phân cảnh vào bản nháp.' : 'Đã lưu quyết định AI.', 'success');
     } catch (error: any) {
-      showToast(error.message || 'Không lưu được quyết định AI', 'warn');
+      showToast(scenesSaved ? 'Đã lưu phân cảnh. Hãy thử lại việc ghi nhận quyết định AI.' : formatErrorForUser(error, error.message || 'Không lưu được quyết định AI'), 'warn');
     } finally {
       aiDecisionPending.current = false;
     }
