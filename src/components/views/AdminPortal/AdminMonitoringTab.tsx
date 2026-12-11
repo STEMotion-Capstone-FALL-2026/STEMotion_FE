@@ -126,7 +126,7 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Lưu Trữ Media
+                Ổ Đĩa Máy Chủ
               </span>
               <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-amber-600 dark:text-amber-400">
                 <HardDrive className="w-3.5 h-3.5" />
@@ -139,7 +139,7 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
               <span className="text-[11px] text-slate-500 dark:text-slate-400">đã dùng</span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-3 leading-relaxed">
-              MP4 1080p, cache TTS MP3 &amp; SVG/PNG minh họa.
+              Dung lượng đã dùng của ổ đĩa nơi máy chủ ứng dụng chạy (gồm cả hệ điều hành), không riêng media.
             </p>
           </div>
         </div>

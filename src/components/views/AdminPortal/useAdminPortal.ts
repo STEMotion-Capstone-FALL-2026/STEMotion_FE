@@ -385,12 +385,18 @@ export function useAdminPortal() {
 
   // Handlers for FE-15 (Users & Roles)
   const handleRoleChange = actions.wrap(async (user: AdminUserDto, newRole: SystemUserRole) => {
+    if (newRole === user.systemRole) return;
+    const question =
+      newRole === 'ADMIN'
+        ? `Cấp quyền Quản trị viên hệ thống cho ${user.fullName}? Họ sẽ quản lý được mọi tài khoản, không gian làm việc và cấu hình.`
+        : `Thu hồi quyền Quản trị viên của ${user.fullName}? Họ trở thành Thành viên thường.`;
+    if (!window.confirm(question)) return;
     try {
       const updated = await adminService.updateUser(user.id, { systemRole: newRole }, user.version);
       setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
-      notify(`Đã cập nhật vai trò của ${user.fullName} thành ${newRole}`);
+      notify(`Đã chuyển ${user.fullName} thành ${newRole === 'ADMIN' ? 'Quản trị viên' : 'Thành viên'}.`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể đổi vai trò người dùng.', 'error');
+      notifyError(err, 'Không thể đổi vai trò người dùng.');
     }
   });
 
@@ -406,7 +412,7 @@ export function useAdminPortal() {
       await loadUsersAndMembers();
       notify(`Đã thêm ${user.fullName} (${user.username || user.googleEmail || user.email || user.id}) vào Không gian làm việc hiện tại!`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể thêm thành viên vào Không gian làm việc.', 'error');
+      notifyError(err, 'Không thể thêm thành viên vào Không gian làm việc.');
     }
   });
 
@@ -423,7 +429,7 @@ export function useAdminPortal() {
       setStatusChange(null);
       await loadUsersAndMembers();
     } catch (err: any) {
-      notify(err?.message || 'Không thể đổi trạng thái Không gian làm việc.', 'error');
+      notifyError(err, 'Không thể đổi trạng thái Không gian làm việc.');
     }
   });
 
@@ -436,7 +442,7 @@ export function useAdminPortal() {
       setMembers((prev) => prev.filter((m) => m.id !== member.id));
       notify(`Đã xóa ${member.username || member.googleEmail || member.email || member.id} khỏi Không gian làm việc.`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể xóa thành viên khỏi Không gian làm việc.', 'error');
+      notifyError(err, 'Không thể xóa thành viên khỏi Không gian làm việc.');
     }
   });
 
@@ -458,7 +464,7 @@ export function useAdminPortal() {
       setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
       notify(`Đã chuyển trạng thái tài khoản ${user.username || user.googleEmail || user.email || user.id} sang ${nextStatus}`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể cập nhật trạng thái tài khoản.', 'error');
+      notifyError(err, 'Không thể cập nhật trạng thái tài khoản.');
     }
   });
 
@@ -473,11 +479,11 @@ export function useAdminPortal() {
       setUsers((prev) => prev.filter((u) => u.id !== user.id));
       notify(`Đã xóa tài khoản ${user.username || user.googleEmail || user.email || user.id}`);
     } catch (err: any) {
-      const msg =
-        err?.code === 'CONCURRENT_UPDATE'
-          ? 'Không thể xóa tài khoản đã tham gia nhóm hoặc có dữ liệu hoạt động. Hãy chuyển trạng thái sang INACTIVE để vô hiệu hóa.'
-          : err?.message || 'Không thể xóa tài khoản đang có dữ liệu liên kết.';
-      notify(msg, 'error');
+      if (err?.code === 'CONCURRENT_UPDATE') {
+        notify('Không thể xóa tài khoản đã tham gia nhóm hoặc có dữ liệu hoạt động. Hãy chuyển trạng thái sang INACTIVE để vô hiệu hóa.', 'error');
+      } else {
+        notifyError(err, 'Không thể xóa tài khoản đang có dữ liệu liên kết.');
+      }
     }
   });
 
@@ -497,7 +503,7 @@ export function useAdminPortal() {
       setTemplates((prev) => prev.map((t) => (t.id === tpl.id ? updated : t)));
       notify(`Đã ${updated.isActive ? 'bật' : 'tắt'} mẫu hoạt họa "${tpl.name}"`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể cập nhật trạng thái mẫu hoạt họa.', 'error');
+      notifyError(err, 'Không thể cập nhật trạng thái mẫu hoạt họa.');
     }
   });
 
@@ -535,7 +541,7 @@ export function useAdminPortal() {
       setShowNewTemplateForm(false);
       notify(`Đã đăng ký mẫu Remotion "${created.name}" vào thư viện!`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể tạo mẫu hoạt họa mới.', 'error');
+      notifyError(err, 'Không thể tạo mẫu hoạt họa mới.');
     }
   });
 
@@ -569,7 +575,7 @@ export function useAdminPortal() {
       setEditingTemplate(null);
       notify(`Đã cập nhật mẫu Remotion "${updated.name}"!`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể cập nhật mẫu hoạt họa.', 'error');
+      notifyError(err, 'Không thể cập nhật mẫu hoạt họa.');
     }
   });
 
@@ -580,7 +586,7 @@ export function useAdminPortal() {
       setTemplates((prev) => prev.filter((t) => t.id !== tpl.id));
       notify(`Đã xóa mẫu "${tpl.name}"`);
     } catch (err: any) {
-      notify(err?.message || 'Không thể xóa mẫu hoạt họa.', 'error');
+      notifyError(err, 'Không thể xóa mẫu hoạt họa.');
     }
   });
 

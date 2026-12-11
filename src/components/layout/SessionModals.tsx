@@ -131,11 +131,12 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         isOpen={isProposeOpen}
         workspaceId={cachedWsId}
         onClose={() => setIsProposeOpen(false)}
-        onProposed={() => showToast('Đã gửi đề xuất dự án; Leader sẽ duyệt trong Bảng điều phối.', 'success')}
+        onProposed={() => showToast('Đã gửi đề xuất dự án; Trưởng nhóm sẽ duyệt trong Bảng điều phối.', 'success')}
       />
       <LeaderDashboardModal
         isOpen={isLeaderDashboardOpen}
         onClose={() => setIsLeaderDashboardOpen(false)}
+        currentUserId={currentUser.id}
         onChanged={() => void onRefreshProjectsList()}
         onOpenProject={(projectId) => {
           setIsLeaderDashboardOpen(false);

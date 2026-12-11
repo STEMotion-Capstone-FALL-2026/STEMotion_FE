@@ -30,4 +30,11 @@ describe('pipelineStage', () => {
     expect(canRoleOpenProject('reviewer', draft).allowed).toBe(false);
     expect(canRoleOpenProject('producer', returned).allowed).toBe(false);
   });
+
+  it('keeps drafts on the reviewer and producer boards so they can ask to join, without opening them', () => {
+    const draft = { scriptStatus: 'DRAFT' as const, videoStatus: 'NOT_RENDERED' as const };
+    expect(canRoleSeeProject('reviewer', draft)).toBe(true);
+    expect(canRoleSeeProject('producer', draft)).toBe(true);
+    expect(canRoleOpenProject('producer', draft).allowed).toBe(false);
+  });
 });

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Users, X } from 'lucide-react';
 import {
-  collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, ProjectMember, ProjectTeam, ROLE_LABELS,
+  collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, Lease, LeaseType, ProjectMember, ProjectTeam, ROLE_LABELS,
 } from '../../services/collabService';
 import { workspaceService } from '../../services/workspaceService';
 import { notifyError, notifySuccess } from '../../lib/toast';
@@ -29,6 +29,8 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [contributions, setContributions] = useState<Contributions | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Edit leases held by someone, shown to Leaders and Admins so they can release a stale one (force). */
+  const [leases, setLeases] = useState<Lease[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -39,6 +41,13 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
       setTeam(t);
       setRequests(r);
       if (t) setContributions(await collabService.contributions(projectId).catch(() => null));
+      if (t && canManage) {
+        const types: LeaseType[] = ['script-draft', 'composition'];
+        const found = await Promise.all(types.map(type => collabService.lease(projectId, type).catch(() => null)));
+        setLeases(found.filter((l): l is Lease => Boolean(l?.held && !l.mine)));
+      } else {
+        setLeases([]);
+      }
       if (t && !t.usesProjectRoles && (!t.members || t.members.length === 0) && workspaceId) {
         const members = await workspaceService.getMembers(workspaceId).catch(() => []);
         setWsMembers(
@@ -55,7 +64,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
     } catch (e) {
       notifyError(e, 'Không tải được thành viên dự án');
     }
-  }, [projectId, workspaceId]);
+  }, [projectId, workspaceId, canManage]);
 
   useEffect(() => { if (isOpen) void load(); }, [isOpen, load]);
   if (!isOpen) return null;
@@ -188,7 +197,10 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                                 {m.status === 'ACTIVE' && (
                                   <button
                                     disabled={busy}
-                                    onClick={() => void act(() => collabService.revoke(projectId, m.userId), 'Đã thu hồi thành viên; lịch sử đóng góp vẫn được giữ.')}
+                                    onClick={() => {
+                                      if (!window.confirm(`Thu hồi ${m.name ?? m.userId} (${ROLE_LABELS[m.role] ?? m.role}) khỏi dự án? Lịch sử đóng góp vẫn được giữ; họ có thể xin tham gia lại với đúng vai trò này.`)) return;
+                                      void act(() => collabService.revoke(projectId, m.userId), 'Đã thu hồi thành viên; lịch sử đóng góp vẫn được giữ.');
+                                    }}
                                     className="text-rose-700 underline"
                                   >
                                     Thu hồi
@@ -205,18 +217,50 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
               })()}
 
               {!team && (
-                <p className="bg-slate-50 p-3 rounded text-slate-700">Bạn chưa thuộc dự án này. Hãy xin tham gia; Leader sẽ duyệt yêu cầu.</p>
+                <p className="bg-slate-50 p-3 rounded text-slate-700">Bạn chưa thuộc dự án này. Hãy xin tham gia; Trưởng nhóm sẽ duyệt yêu cầu.</p>
               )}
-              {team?.usesProjectRoles !== false && !isMember && !canManage && (
+              {team?.usesProjectRoles !== false && !isMember && (
                 myPending
-                  ? <p className="text-slate-700">Yêu cầu tham gia với vai trò {ROLE_LABELS[myPending.role]} đang chờ Leader duyệt.</p>
+                  ? <p className="text-slate-700">Yêu cầu tham gia với vai trò {ROLE_LABELS[myPending.role]} đang chờ Trưởng nhóm duyệt.</p>
                   : (
                     <div className="flex items-center gap-2">
                       <button disabled={busy} onClick={() => void act(() => collabService.requestJoin(projectId), 'Đã gửi yêu cầu tham gia.')}
-                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold">Xin tham gia</button>
-                      <span className="text-slate-500">Bạn tham gia với đúng vai trò của mình trong workspace.</span>
+                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold shrink-0 whitespace-nowrap">Xin tham gia</button>
+                      <span className="text-slate-500">
+                        Bạn tham gia với đúng vai trò của mình trong workspace.
+                        {canManage ? ' Là Trưởng nhóm, bạn vẫn cần là thành viên dự án mới soạn, duyệt hay dựng được.' : ''}
+                      </span>
                     </div>
                   )
+              )}
+
+              {canManage && leases.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="font-bold text-slate-800">Khoá chỉnh sửa đang giữ</h4>
+                  {leases.map(l => {
+                    // The back end names the resource SCRIPT_DRAFT or COMPOSITION; the URL uses script-draft or composition.
+                    const type: LeaseType = l.resourceType.toUpperCase() === 'COMPOSITION' ? 'composition' : 'script-draft';
+                    const what = type === 'composition' ? 'bản dựng video' : 'bản nháp kịch bản';
+                    return (
+                      <div key={l.resourceType} className="flex items-center justify-between gap-2 bg-amber-50 rounded p-2 text-amber-900">
+                        <span>
+                          {l.holderName ?? 'Một thành viên'} đang giữ quyền chỉnh sửa {what}
+                          {l.expiresAt ? ` (tự hết hạn lúc ${new Date(l.expiresAt).toLocaleTimeString('vi-VN')} nếu họ rời đi)` : ''}.
+                        </span>
+                        <button
+                          disabled={busy}
+                          onClick={() => {
+                            if (!window.confirm(`Gỡ khoá ${what} của ${l.holderName ?? 'thành viên này'}? Nếu họ vẫn đang mở trình chỉnh sửa, thay đổi chưa lưu của họ có thể không lưu được.`)) return;
+                            void act(() => collabService.releaseLease(projectId, type, true), 'Đã gỡ khoá chỉnh sửa.');
+                          }}
+                          className="text-rose-700 underline shrink-0"
+                        >
+                          Gỡ khoá
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
 
               {canManage && pending.length > 0 && (
@@ -226,7 +270,8 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                     <div key={r.id} className="flex items-center justify-between bg-slate-50 rounded p-2">
                       <span>{r.userName ?? r.userId}: {ROLE_LABELS[r.role]}</span>
                       <span className="flex gap-2">
-                        <button disabled={busy} onClick={() => void act(() => collabService.approveJoin(r.id), 'Đã duyệt yêu cầu tham gia.')} className="text-emerald-700 underline">Duyệt</button>
+                        {/* D12: a Leader's own request is decided by an Admin (one Leader per workspace). */}
+                        <button disabled={busy || r.userId === currentUserId} title={r.userId === currentUserId ? 'Yêu cầu của chính bạn do Quản trị viên duyệt' : undefined} onClick={() => void act(() => collabService.approveJoin(r.id), 'Đã duyệt yêu cầu tham gia.')} className="text-emerald-700 underline disabled:opacity-40 disabled:no-underline">Duyệt</button>
                         <button disabled={busy} onClick={() => void act(() => collabService.rejectJoin(r.id), 'Đã từ chối yêu cầu.')} className="text-rose-700 underline">Từ chối</button>
                       </span>
                     </div>
