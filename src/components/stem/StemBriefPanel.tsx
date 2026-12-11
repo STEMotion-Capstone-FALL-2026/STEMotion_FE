@@ -1133,7 +1133,14 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                         </button>
                       )}
                     </div>
-                    <select name="brief.context.secondary" aria-label={`Bối cảnh phụ ${idx+1}`} value={sec.key} onChange={e=>handleUpdateSecondaryContext(idx,{key:e.target.value as ContextEntry['key']})}>
+                    <select
+                      name="brief.context.secondary"
+                      aria-label={`Bối cảnh phụ ${idx+1}`}
+                      value={sec.key}
+                      disabled={!isWriter}
+                      onChange={e=>handleUpdateSecondaryContext(idx,{key:e.target.value as ContextEntry['key']})}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100 disabled:text-slate-400"
+                    >
                       {PRIMARY_CONTEXT_OPTIONS.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}
                     </select>
                     <input
@@ -1399,14 +1406,14 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             ) : (
               <div className="space-y-2">
                 {evidence.map((ev, idx) => (
-                  <div key={ev.id || idx} className="p-2.5 rounded border border-slate-200 bg-slate-50 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                  <div key={ev.id || idx} className="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <select
                           name="evidence.component" value={ev.component}
                           onChange={(e) => handleUpdateEvidence(idx, { component: e.target.value as any })}
                           disabled={!isWriter}
-                          className="px-2 py-0.5 text-xs font-bold rounded bg-indigo-100 text-indigo-900 border border-indigo-200"
+                          className="px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-200 focus:outline-none focus:border-indigo-500 cursor-pointer"
                         >
                           <option value="S">S - Science</option>
                           <option value="T">T - Technology</option>
@@ -1417,7 +1424,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                           name="evidence.sceneId" value={ev.sceneId || ''}
                           onChange={(e) => handleUpdateEvidence(idx, { sceneId: e.target.value || null })}
                           disabled={!isWriter}
-                          className="p-1 text-[11px] border border-slate-300 rounded bg-white"
+                          className="px-2.5 py-1 text-[11px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 cursor-pointer"
                         >
                           <option value="">-- Ngoài clip (Task) --</option>{ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<option value={ev.sceneId}>Orphan: {ev.sceneId}</option>}
                           {scenes.map((s, sIdx) => (
@@ -1428,35 +1435,51 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                         </select>
                       </div>
                       {isWriter && (
-                        <button onClick={() => handleRemoveEvidence(idx)} className="text-slate-400 hover:text-rose-600">
+                        <button onClick={() => handleRemoveEvidence(idx)} className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition cursor-pointer">
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
-                    {ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<p role="alert">Minh chứng orphan: cảnh {ev.sceneId} không còn; cần xác nhận, không xóa ngầm.</p>}
+                    {ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<p role="alert" className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Minh chứng orphan: cảnh {ev.sceneId} không còn; cần xác nhận, không xóa ngầm.</p>}
                     {(() => {
                       const linkedScene = ev.sceneId ? scenes.find((sc) => sc.id === ev.sceneId) : undefined;
                       if (!linkedScene) return null;
                       return (
-                        <div className="px-2 py-1 rounded bg-white border border-slate-200 text-[10px] text-slate-600">
+                        <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600">
                           <span className="font-semibold text-slate-700">Nội dung cảnh:</span>{' '}
                           {linkedScene.narration?.trim() || linkedScene.title || 'Chưa có lời thoại.'}
                         </div>
                       );
                     })()}
-                    <select name="evidence.taskKey" aria-label={`Task minh chứng ${idx+1}`} value={ev.taskKey??''} onChange={e=>handleUpdateEvidence(idx,{taskKey:e.target.value||null})}>
-                      <option value="">Không gắn Task</option>{brief.studentTasks.map(t=><option key={t.key} value={t.key}>{t.key}</option>)}
-                    </select>
-                    <select name="evidence.objectiveKey" aria-label={`Mục tiêu minh chứng ${idx+1}`} value={ev.objectiveKey??''} onChange={e=>handleUpdateEvidence(idx,{objectiveKey:e.target.value||null})}>
-                      <option value="">Không gắn mục tiêu</option>{brief.objectives.map(o=><option key={o.key} value={o.key}>{o.key}</option>)}
-                    </select>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <select
+                        name="evidence.taskKey"
+                        aria-label={`Task minh chứng ${idx+1}`}
+                        value={ev.taskKey??''}
+                        disabled={!isWriter}
+                        onChange={e=>handleUpdateEvidence(idx,{taskKey:e.target.value||null})}
+                        className="w-full px-2.5 py-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
+                      >
+                        <option value="">Không gắn Task</option>{brief.studentTasks.map(t=><option key={t.key} value={t.key}>{t.key}</option>)}
+                      </select>
+                      <select
+                        name="evidence.objectiveKey"
+                        aria-label={`Mục tiêu minh chứng ${idx+1}`}
+                        value={ev.objectiveKey??''}
+                        disabled={!isWriter}
+                        onChange={e=>handleUpdateEvidence(idx,{objectiveKey:e.target.value||null})}
+                        className="w-full px-2.5 py-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
+                      >
+                        <option value="">Không gắn mục tiêu</option>{brief.objectives.map(o=><option key={o.key} value={o.key}>{o.key}</option>)}
+                      </select>
+                    </div>
                     <input
                       type="text"
                       placeholder="Giải trình minh chứng (Explanation)..."
                       name="evidence.explanation" value={ev.explanation || ''}
                       onChange={(e) => handleUpdateEvidence(idx, { explanation: e.target.value.slice(0, 4000) })}
                       disabled={!isWriter}
-                      className="w-full p-1.5 text-[11px] border border-slate-300 rounded bg-white"
+                      className="w-full px-2.5 py-1.5 text-[11px] border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                     />
                   </div>
                 ))}
