@@ -40,17 +40,22 @@ export const pipelineStage = ({ scriptStatus, videoStatus }: StatusPair): Pipeli
 
 export const isChangeRequested = (script: StatusPair) => script.scriptStatus === 'CHANGE_REQUESTED';
 
-/** Dashboard list: each workspace role only sees the work that is theirs to do (admin/writer see all). */
+/**
+ * Dashboard list: each workspace role sees the work that is theirs to do (admin/writer see all).
+ * Drafts stay visible to reviewers and producers: a project made from a proposal needs them to ask
+ * to join it before its script can be submitted (ProjectTeamRules.REQUIRED_BEFORE_SUBMIT), and the
+ * dashboard card is where they ask. Opening the draft itself is still refused (canRoleOpenProject).
+ */
 export function canRoleSeeProject(role: AppView, script: StatusPair): boolean {
   if (role === 'admin' || role === 'writer' || role === 'library') return true;
   const stage = pipelineStage(script);
   if (role === 'producer') {
-    return stage === 'APPROVED' || stage === 'IN_PRODUCTION' || stage === 'CLIP_REVIEW' || stage === 'PUBLISHED'
-      || stage === 'WITHDRAWN';
+    return stage === 'DRAFT' || stage === 'APPROVED' || stage === 'IN_PRODUCTION' || stage === 'CLIP_REVIEW'
+      || stage === 'PUBLISHED' || stage === 'WITHDRAWN';
   }
   if (role === 'reviewer') {
     return (
-      isChangeRequested(script) ||
+      stage === 'DRAFT' ||
       stage === 'SCRIPT_REVIEW' ||
       stage === 'APPROVED' ||
       stage === 'IN_PRODUCTION' ||

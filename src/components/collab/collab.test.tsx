@@ -52,14 +52,47 @@ describe('Leader dashboard (UC-33)', () => {
       board: { DRAFT: [{ projectId: 'c1', title: 'Mạch điện', workspaceId: 'ws1', stage: 'DRAFT', ownerId: 'u1', ownerName: 'Minh', blockers: ['MISSING_ROLE:REVIEWER', 'OPEN_NOTES:2'] }] },
     });
     const approve = vi.spyOn(collabService, 'approveProposal').mockResolvedValue({} as any);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const changed = vi.fn();
     render(<LeaderDashboardModal isOpen onClose={() => undefined} onChanged={changed} />);
     expect(await screen.findByText('Đòn bẩy')).toBeTruthy();
     expect(screen.getByText('Thiếu Thẩm định')).toBeTruthy();
     expect(screen.getByText('2 ghi chú chưa xử lý')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt' }));
+    expect(confirm).toHaveBeenCalled();
     await waitFor(() => expect(approve).toHaveBeenCalledWith('p1'));
     await waitFor(() => expect(changed).toHaveBeenCalled());
+  });
+
+  it('does not approve a proposal when the Leader cancels the confirmation', async () => {
+    vi.spyOn(collabService, 'leaderDashboard').mockResolvedValue({
+      pendingProposals: [{ id: 'p1', title: 'Đòn bẩy', subject: 'Physics', status: 'PENDING' } as any], pendingJoinRequests: [], board: {},
+    });
+    const approve = vi.spyOn(collabService, 'approveProposal').mockResolvedValue({} as any);
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<LeaderDashboardModal isOpen onClose={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt' }));
+    expect(approve).not.toHaveBeenCalled();
+  });
+
+  it('D12: a Leader cannot approve their own join request, and can reject one with a reason', async () => {
+    vi.spyOn(collabService, 'leaderDashboard').mockResolvedValue({
+      pendingProposals: [],
+      pendingJoinRequests: [
+        { id: 'j1', projectId: 'c1', projectTitle: 'Mạch điện', userId: 'me', userName: 'Tôi', role: 'WRITER', status: 'PENDING' } as any,
+        { id: 'j2', projectId: 'c1', projectTitle: 'Mạch điện', userId: 'u2', userName: 'Minh', role: 'REVIEWER', status: 'PENDING' } as any,
+      ],
+      board: {},
+    });
+    const reject = vi.spyOn(collabService, 'rejectJoin').mockResolvedValue({} as any);
+    render(<LeaderDashboardModal isOpen currentUserId="me" onClose={() => undefined} />);
+    const approves = await screen.findAllByRole('button', { name: 'Duyệt' });
+    expect(approves[0].hasAttribute('disabled')).toBe(true);
+    expect(approves[1].hasAttribute('disabled')).toBe(false);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Từ chối' })[1]);
+    fireEvent.change(screen.getByLabelText('Lý do từ chối yêu cầu tham gia'), { target: { value: 'Đủ người' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
+    await waitFor(() => expect(reject).toHaveBeenCalledWith('j2', 'Đủ người'));
   });
 
   it('asks for a reason before rejecting a proposal', async () => {
@@ -96,10 +129,34 @@ describe('project team (UC-30, UC-32)', () => {
     vi.spyOn(collabService, 'joinRequests').mockResolvedValue([]);
     vi.spyOn(collabService, 'contributions').mockResolvedValue({ projectId: 'c1', byMember: [], events: [] });
     const revoke = vi.spyOn(collabService, 'revoke').mockResolvedValue({} as any);
+    vi.spyOn(collabService, 'lease').mockResolvedValue({ resourceType: 'SCRIPT_DRAFT', projectId: 'c1', held: false, mine: false, required: true });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<ProjectTeamModal isOpen projectId="c1" currentUserId="leader" canManage onClose={() => undefined} />);
     expect(await screen.findByText('Cần thêm Dựng video trước khi nộp kịch bản.')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Thu hồi' })[1]);
     await waitFor(() => expect(revoke).toHaveBeenCalledWith('c1', 'u2'));
+  });
+
+  it('lets a Leader who is not a project member ask to join, and release an edit lease held by someone else', async () => {
+    vi.spyOn(collabService, 'team').mockResolvedValue({
+      projectId: 'c1', usesProjectRoles: true, missingRoles: [],
+      members: [{ userId: 'u1', name: 'Lan', role: 'WRITER', status: 'ACTIVE' }],
+    });
+    vi.spyOn(collabService, 'joinRequests').mockResolvedValue([]);
+    vi.spyOn(collabService, 'contributions').mockResolvedValue({ projectId: 'c1', byMember: [], events: [] });
+    vi.spyOn(collabService, 'lease').mockImplementation(async (_id, type) =>
+      type === 'script-draft'
+        ? { resourceType: 'SCRIPT_DRAFT', projectId: 'c1', holderId: 'u1', holderName: 'Lan', held: true, mine: false, required: true }
+        : { resourceType: 'COMPOSITION', projectId: 'c1', held: false, mine: false, required: true });
+    const release = vi.spyOn(collabService, 'releaseLease').mockResolvedValue({} as any);
+    const join = vi.spyOn(collabService, 'requestJoin').mockResolvedValue({} as any);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<ProjectTeamModal isOpen projectId="c1" currentUserId="leader" canManage onClose={() => undefined} />);
+    expect(await screen.findByText(/Lan đang giữ quyền chỉnh sửa bản nháp kịch bản/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Gỡ khoá' }));
+    await waitFor(() => expect(release).toHaveBeenCalledWith('c1', 'script-draft', true));
+    fireEvent.click(screen.getByRole('button', { name: 'Xin tham gia' }));
+    await waitFor(() => expect(join).toHaveBeenCalledWith('c1'));
   });
 
   it('displays only members who actually contributed to a shared-workspace project (with optional Workspace toggle)', async () => {

@@ -292,7 +292,13 @@ const EXACT_BE_MESSAGES: Record<string, string> = {
     'Quản trị viên chỉ được phê duyệt khi có vai trò Người duyệt (Reviewer) trong dự án này.',
   'Only a system administrator can change a member\'s status or leader designation':
     'Chỉ Quản trị viên hệ thống mới được thay đổi trạng thái hoặc quyền Trưởng nhóm.',
-  'The dashboard is for workspace Leaders': 'Bảng điều khiển này chỉ dành cho Trưởng nhóm không gian làm việc.',
+  'Your own request to join is decided by an Admin, not by yourself':
+    'Yêu cầu tham gia của chính bạn do Quản trị viên duyệt, bạn không tự duyệt được.',
+  'A workspace has exactly one Leader, given by leaderUserId; no other member may be marked as Leader':
+    'Mỗi không gian làm việc chỉ có đúng 1 Trưởng nhóm (người được chọn ở ô Trưởng nhóm).',
+  'Only an active member can be the Leader of the workspace':
+    'Chỉ thành viên đang hoạt động (ACTIVE) mới có thể làm Trưởng nhóm.',
+  'The dashboard is for workspace Leaders': 'Bảng điều phối chỉ dành cho Trưởng nhóm không gian làm việc.',
   'Only an Admin manages AI settings': 'Chỉ Quản trị viên mới được thay đổi cài đặt AI.',
   'Allow at least one AI provider': 'Cần bật ít nhất một nhà cung cấp AI.',
   'Only Admin assigns STEM framework': 'Chỉ Quản trị viên mới có quyền gán chính sách STEM cho không gian làm việc.',
@@ -641,7 +647,7 @@ export function translateKnownBackendMessage(
 
   // 3. Workspace role coverage & membership rules
   if ((m = msg.match(/^This change would leave the workspace without an active \[([^\]]+)\]/i))) {
-    return `Thay đổi này sẽ khiến không gian làm việc bị thiếu vai trò bắt buộc (${translateRoleList(m[1])}). Hãy phân công vai trò đó cho thành viên khác trước.`;
+    return `Thay đổi này sẽ khiến không gian làm việc bị thiếu vai trò bắt buộc (${translateRoleList(m[1])}). Hãy thêm một thành viên có vai trò đó vào không gian làm việc trước (vai trò của thành viên hiện có không đổi được).`;
   }
   if ((m = msg.match(/^A workspace needs at least 3 different members/i))) {
     return 'Không gian làm việc cần tối thiểu 3 thành viên khác nhau cho đủ 3 vai trò (Biên kịch, Người duyệt và Người sản xuất).';

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { buildAppRoute, parseAppRoute } from './lib/appRoutes';
-import { dismissAppToast, showAppToast } from './lib/toast';
+import { dismissAppToast, notifyError, notifySuccess, showAppToast } from './lib/toast';
 import { useToasts } from './hooks/useToasts';
 import { useCompositionEditor } from './hooks/useCompositionEditor';
 import { useRenderJobController } from './hooks/useRenderJobController';
@@ -462,6 +462,34 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     }
   };
 
+  /**
+   * Archiving is kept to the project's owner, the workspace Leader and Admins (canArchiveProject in
+   * the back end). The list row carries the owner's name only, so the owner is recognised by the
+   * "Mine" scope or by name; the back end still decides.
+   */
+  const canArchiveProject = (project: STEMScript) =>
+    currentUser.systemRole === 'ADMIN' ||
+    isLeader ||
+    dashboardScope === 'MINE' ||
+    (Boolean(project.ownerName) && project.ownerName === currentUser.name);
+
+  const archiveProject = async (project: STEMScript) => {
+    if (
+      !window.confirm(
+        `Lưu trữ dự án "${project.title}"? Dự án sẽ rời khỏi kho kịch bản của cả nhóm; lịch sử trạng thái vẫn được giữ.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await projectService.deleteProject(project.id);
+      notifySuccess(`Đã lưu trữ dự án "${project.title}".`);
+      await refreshProjectsList();
+    } catch (e) {
+      notifyError(e, 'Không lưu trữ được dự án.');
+    }
+  };
+
   const handleScopeChange = (newScope: 'WORKSPACE' | 'MINE') => {
     setDashboardScope(newScope);
     void refreshProjectsList(newScope);
@@ -870,6 +898,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
             isLeader || currentUser.systemRole === 'ADMIN' ? () => setIsLeaderDashboardOpen(true) : undefined
           }
           onOpenTeam={(id, title) => setTeamProject({ id, title })}
+          canArchiveProject={canArchiveProject}
+          onArchiveProject={(project) => void archiveProject(project)}
         />
       )}
 

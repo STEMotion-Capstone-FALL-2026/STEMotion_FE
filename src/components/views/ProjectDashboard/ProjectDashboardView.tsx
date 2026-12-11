@@ -14,7 +14,7 @@ import {
   PlayCircle,
 } from 'lucide-react';
 import { STEMScript, AppView } from '../../../types/stem';
-import { pipelineStage, PipelineStage, canRoleSeeProject } from '../../../lib/pipeline';
+import { pipelineStage, PipelineStage, canRoleSeeProject, canRoleOpenProject } from '../../../lib/pipeline';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 
 interface ProjectDashboardViewProps {
@@ -33,6 +33,9 @@ interface ProjectDashboardViewProps {
   onOpenLeaderDashboard?: () => void;
   /** UC-30, UC-32: members, join requests and contributions of a project. */
   onOpenTeam?: (projectId: string, title: string) => void;
+  /** Archiving (DELETE /scripts/{id}) is for the project's owner, the workspace Leader and Admins. */
+  canArchiveProject?: (project: STEMScript) => boolean;
+  onArchiveProject?: (project: STEMScript) => void;
 }
 
 const SUBJECT_COLORS: Record<string, { bg: string; text: string; border: string }> = {
@@ -144,6 +147,8 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   onProposeProject,
   onOpenLeaderDashboard,
   onOpenTeam,
+  canArchiveProject,
+  onArchiveProject,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
@@ -178,6 +183,9 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
 
     if (currentRole === 'writer' || currentRole === 'admin') {
       tabs.push({ id: 'DRAFT', label: 'Bản nháp', count: stats.drafts });
+    } else if (currentRole === 'reviewer' || currentRole === 'producer') {
+      // Drafts are listed so a reviewer or producer can ask to join before the script is submitted.
+      tabs.push({ id: 'DRAFT', label: 'Đang soạn (xin tham gia)', count: stats.drafts });
     }
 
     if (currentRole === 'writer' || currentRole === 'reviewer' || currentRole === 'admin') {
@@ -293,9 +301,9 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {currentRole === 'producer'
-                  ? 'Danh sách kịch bản đã được phê duyệt sẵn sàng để dựng video và các clip đang sản xuất.'
+                  ? 'Kịch bản đã được phê duyệt sẵn sàng để dựng video, các clip đang sản xuất và các dự án đang soạn mà bạn có thể xin tham gia.'
                   : currentRole === 'reviewer'
-                  ? 'Thẩm định kịch bản do Biên kịch gửi lên và phê duyệt video thành phẩm từ Nhà sản xuất.'
+                  ? 'Thẩm định kịch bản do Biên kịch gửi lên, phê duyệt video thành phẩm và xin tham gia các dự án đang soạn.'
                   : 'Chọn kịch bản bên dưới để soạn thảo, chỉnh sửa visual Lego hoặc theo dõi quy trình.'}
               </p>
             </div>
@@ -497,11 +505,14 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
 
                 const isReadyForProducer = stage === 'APPROVED' || stage === 'IN_PRODUCTION';
                 const isNeedsWriter = stage === 'DRAFT';
+                // A reviewer or producer cannot open a draft; the card leads to its team, where they ask to join.
+                const opensTeamInstead = Boolean(onOpenTeam) && !canRoleOpenProject(currentRole, sc).allowed;
+                const canArchive = Boolean(onArchiveProject) && Boolean(canArchiveProject?.(sc));
 
                 return (
                   <div
                     key={sc.id}
-                    onClick={() => onSelectProject(sc.id)}
+                    onClick={() => (opensTeamInstead ? onOpenTeam?.(sc.id, sc.title) : onSelectProject(sc.id))}
                     className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/80 dark:hover:border-indigo-500/70 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col p-5 cursor-pointer relative overflow-hidden"
                   >
                     {/* Top tags */}
@@ -514,6 +525,17 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                           className="order-last px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                         >
                           Thành viên
+                        </button>
+                      )}
+                      {canArchive && (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); onArchiveProject?.(sc); }}
+                          aria-label={`Lưu trữ dự án ${sc.title}`}
+                          title="Lưu trữ dự án: dự án rời khỏi kho kịch bản của cả nhóm, lịch sử vẫn được giữ"
+                          className="order-last px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        >
+                          Lưu trữ
                         </button>
                       )}
                       <span
@@ -578,6 +600,8 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                               ? 'Clip Chờ Duyệt'
                               : isReadyForProducer
                               ? 'Vào Dựng Video'
+                              : opensTeamInstead
+                              ? 'Thành viên · Xin tham gia'
                               : 'Xem Kịch Bản'}
                           </span>
                         </span>
@@ -616,7 +640,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                           ) : (
                             <>
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Xem Kịch Bản</span>
+                              <span>{opensTeamInstead ? 'Thành viên · Xin tham gia' : 'Xem Kịch Bản'}</span>
                             </>
                           )}
                         </span>
