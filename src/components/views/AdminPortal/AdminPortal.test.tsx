@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminPortal } from './AdminPortal';
 import { adminService } from '../../../services/adminService';
 import { workspaceService } from '../../../services/workspaceService';
 import { apiClient } from '../../../services/apiClient';
 import { projectService } from '../../../services/projectService';
+import * as stemClient from '../../../services/stemClient';
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const EMPTY_SUMMARY = { from: '2026-11-01', to: '2026-11-30', timezone: 'Asia/Ho_Chi_Minh', totalRequests: 0, succeeded: 0, failed: 0,
@@ -164,4 +165,50 @@ it('asks before deactivating an account and never lets an admin lock out or dele
   confirm.mockReturnValue(true);
   fireEvent.click(otherStatus);
   await waitFor(() => expect(update).toHaveBeenCalledWith('other', { status: 'INACTIVE' }, 1));
+});
+
+it('lets an admin publish an approved clip from the workspace video list', async () => {
+  vi.spyOn(adminService, 'getAllUsers').mockResolvedValue([]);
+  vi.spyOn(adminService, 'getAdminTemplates').mockResolvedValue([]);
+  vi.spyOn(adminService, 'getAiUsageHistory').mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 } as any);
+  vi.spyOn(adminService, 'getAiUsageSummary').mockResolvedValue(EMPTY_SUMMARY);
+  vi.spyOn(adminService, 'getDashboardOverview').mockResolvedValue({
+    metrics: { cpuUsage: 0, memoryUsage: 0, activeRenderJobs: 0, completedToday: 0, failedToday: 0, storageUsedGb: 0, successRate: -1 },
+    aiUsage: { avgLatencyMs: 0, monthlyBudgetUsd: 0, estimatedCostUsd: 0 }, recentRenderJobs: [], projectsBySubject: {},
+  } as any);
+  vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([{ id: 'ws1', name: 'abc', department: 'abc', membersCount: 3 }] as any);
+  vi.spyOn(workspaceService, 'resolveActiveWorkspaceId').mockResolvedValue('ws1');
+  vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
+  const clip = (id: string, title: string, videoStatus: string) =>
+    ({ id, title, subject: 'Physics', gradeLevel: 'GRADE_11', videoStatus, scriptStatus: 'APPROVED', ownerName: 'a', sceneCount: 1, totalDurationSeconds: 30 });
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) =>
+    (url === '/workspaces/ws1/scripts'
+      ? [clip('p1', 'Định luật Ôm', 'APPROVED'), clip('p2', 'Khúc xạ ánh sáng', 'PUBLISHED'), clip('p3', 'Lực đẩy', 'IN_QA')]
+      : []) as any);
+  const detail = vi.spyOn(projectService, 'getProjectById').mockResolvedValue({
+    ...clip('p1', 'Định luật Ôm', 'APPROVED'), videoUrl: 'https://worker.test/videos/p1.mp4', scenes: [],
+  } as any);
+
+  vi.spyOn(stemClient, 'getArtifactStatus').mockResolvedValue({
+    schemaVersion: 'stem-artifact.v1', target: { projectId: 'p1', versionId: 'v1' }, freshness: 'CURRENT', classification: 'CLASSIFIED',
+    integrity: 'MATCH', publishEligibility: { allowed: true, route: 'CURRENT', requiresLegacyAcknowledgement: false },
+    snapshotOrigin: {}, verificationStatus: 'UNVERIFIED', reasons: [],
+  });
+
+  render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
+  fireEvent.click(await screen.findByTitle(/video bài giảng của nhóm abc/));
+  fireEvent.click(await screen.findByRole('button', { name: /Tất cả bài giảng/ }));
+  await screen.findByText('Lực đẩy');
+
+  // Only the approved, unpublished clip can be published.
+  const publish = screen.getAllByRole('button', { name: 'Xuất bản' });
+  expect(publish).toHaveLength(1);
+  fireEvent.click(publish[0]);
+
+  const dialog = await screen.findByRole('dialog', { name: 'Xuất bản video' });
+  expect(detail).toHaveBeenCalledWith('p1');
+  expect(dialog.textContent).toContain('Video: Định luật Ôm');
+  expect(dialog.textContent).not.toContain('Producer hoặc Admin có quyền xuất bản');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Xuất bản video' })).toBeNull());
 });
