@@ -562,7 +562,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           ? brief.objectives
           : [
               {
-                key: 'objective_1',
+                key: 'OBJ1',
                 outcomeId: resolvedOutcomeIds[0] ?? null,
                 learnerAction: '',
                 observableEvidence: '',
@@ -581,7 +581,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             )
           : [
               {
-                key: 'task_1',
+                key: 'Task 1',
                 learnerAction: '',
                 teacherSupport: '',
                 materials: '',

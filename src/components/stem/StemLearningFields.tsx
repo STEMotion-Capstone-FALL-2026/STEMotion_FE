@@ -15,6 +15,13 @@ type Props = { brief: StemBrief; onChange: (brief: StemBrief) => void };
 type LearningFieldsProps = Props & { catalog?: CatalogVersionEntry[] };
 const ReqStar = () => <span aria-hidden="true" className="text-rose-600 font-bold ml-0.5">*</span>;
 
+function nextSequentialKey(existingKeys: string[], prefix: string): string {
+  const used = new Set(existingKeys.map((k) => k.trim()));
+  let n = 1;
+  while (used.has(`${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
 function formatOutcomeOptionLabel(id: string, catalog?: CatalogVersionEntry[]): string {
   const entry = catalog?.find((c) => c.id === id);
   if (!entry) return id;
@@ -70,7 +77,10 @@ export function StemLearningFields({ brief: b, onChange, catalog }: LearningFiel
                 objectives: [
                   ...b.objectives,
                   {
-                    key: `objective_${Date.now()}`,
+                    key: nextSequentialKey(
+                      b.objectives.map((o) => o.key ?? ''),
+                      'OBJ'
+                    ),
                     outcomeId: b.outcomeIds[0] ?? null,
                     learnerAction: '',
                     observableEvidence: '',
@@ -192,7 +202,10 @@ export function StemLearningFields({ brief: b, onChange, catalog }: LearningFiel
                 studentTasks: [
                   ...b.studentTasks,
                   {
-                    key: `task_${Date.now()}`,
+                    key: nextSequentialKey(
+                      b.studentTasks.map((t) => t.key ?? ''),
+                      'Task '
+                    ),
                     learnerAction: '',
                     executionContextKey: primaryContextKey,
                   },

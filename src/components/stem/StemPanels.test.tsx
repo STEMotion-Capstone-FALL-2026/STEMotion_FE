@@ -105,11 +105,18 @@ describe('P4 Writer panel',()=>{
 
    act(()=>{ref.current!.focusFinding({ruleId:'TECH-OBJECTIVE',field:'brief.objectives'});});
    expect(await screen.findByTestId('stem-objectives-section')).toBeTruthy();
-   expect((screen.getByLabelText('Mục tiêu 1 key') as HTMLInputElement).value).toBe('objective_1');
+   expect((screen.getByLabelText('Mục tiêu 1 key') as HTMLInputElement).value).toBe('OBJ1');
    const outcomeSelect = screen.getByRole('combobox', { name: /Yêu cầu cần đạt \(YCCĐ\) liên kết/ }) as HTMLSelectElement;
    expect(outcomeSelect.value).toBe('out-8');
    expect(Array.from(outcomeSelect.options).some((opt) => opt.value === 'out-8' && opt.textContent?.includes('OUT-8 — Giải thích định luật Ôm'))).toBe(true);
-   expect((screen.getByLabelText('Task 1 key') as HTMLInputElement).value).toBe('task_1');
+   expect((screen.getByLabelText('Task 1 key') as HTMLInputElement).value).toBe('Task 1');
+
+   fireEvent.click(screen.getByRole('button', { name: 'Thêm mục tiêu' }));
+   expect((screen.getByLabelText('Mục tiêu 2 key') as HTMLInputElement).value).toBe('OBJ2');
+   fireEvent.click(screen.getByRole('button', { name: 'Thêm nhiệm vụ' }));
+   expect((screen.getByLabelText('Task 2 key') as HTMLInputElement).value).toBe('Task 2');
+   fireEvent.click(screen.getByRole('button', { name: 'Xóa mục tiêu 2' }));
+   fireEvent.click(screen.getByRole('button', { name: 'Xóa nhiệm vụ 2' }));
 
    act(()=>{ref.current!.focusFinding({ruleId:'TECH-LESSON-CLOSING',field:'brief.steps.CLOSING_SHARE_REFLECT'});});
    expect(await screen.findByTestId('lesson-step-CLOSING_SHARE_REFLECT')).toBeTruthy();
