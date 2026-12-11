@@ -1,4 +1,5 @@
 import React from 'react';
+import { VideoMetadataPanel } from '../../production/VideoMetadataPanel';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -137,6 +138,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                 <span>Bài giảng đã được duyệt nhưng chưa có URL video MP4 trực tiếp trên máy chủ.</span>
               </div>
             )}
+            <VideoMetadataPanel projectId={previewVideo.id} />
           </div>
         )}
 

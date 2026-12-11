@@ -171,6 +171,7 @@ export const ERROR_CODE_MESSAGES: Record<string, string> = {
   // Publish & YouTube OAuth
   PUBLISH_TARGET_UNAVAILABLE: 'Chức năng đăng lên YouTube chưa được cấu hình trên hệ thống.',
   YOUTUBE_NOT_CONNECTED: 'Không gian làm việc chưa kết nối kênh YouTube. Hãy kết nối kênh trước khi đăng.',
+  RENDERED_VIDEO_UNAVAILABLE: 'Không đọc được video từ máy render (máy render có thể đang tắt), nên clip chưa đăng. Hãy bật máy render rồi bấm đăng lại.',
   MISSING_CODE: 'Thiếu mã xác thực từ Google/YouTube. Vui lòng thử kết nối lại.',
   TOKEN_EXCHANGE_FAILED: 'Không thể hoàn tất xác thực kênh YouTube. Vui lòng thử kết nối lại.',
   MISSING_REFRESH_TOKEN:
@@ -232,6 +233,7 @@ const CODE_OVERRIDES_MESSAGE = new Set<string>([
   'SYNC_INVALID_RESPONSE',
   'PUBLISH_TARGET_UNAVAILABLE',
   'YOUTUBE_NOT_CONNECTED',
+  'RENDERED_VIDEO_UNAVAILABLE',
   'AI_NOT_CONFIGURED',
   'AI_SERVICE_UNAVAILABLE',
   'AI_INVALID_RESPONSE',
