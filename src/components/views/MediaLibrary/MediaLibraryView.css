@@ -8,7 +8,7 @@
 
 .library-stem-filters :is(input, select):focus-visible,
 .library-pagination button:focus-visible {
-  @apply outline outline-2 outline-offset-2 outline-indigo-600;
+  @apply outline outline-2 outline-offset-2 outline-brand-600;
 }
 
 .library-pagination button {

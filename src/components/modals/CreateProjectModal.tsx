@@ -116,8 +116,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div role="dialog" aria-modal="true" aria-labelledby="create-project-heading" aria-busy={isLoading} ref={dialog} className="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+    <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 animate-fade-in">
+      <div role="dialog" aria-modal="true" aria-labelledby="create-project-heading" aria-busy={isLoading} ref={dialog} className="bg-white rounded-xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
         <div className="flex justify-between items-center border-b border-slate-100 pb-3">
           <h3 id="create-project-heading" className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
             <PlusCircle className="w-4 h-4 text-brand-600" />
@@ -192,7 +192,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               <select
                 value={targetDurationSec}
                 onChange={(e) => setTargetDurationSec(Number(e.target.value))}
-                className="w-full p-2 border border-indigo-200 rounded-lg bg-indigo-50/40 font-semibold text-indigo-950"
+                className="w-full p-2 border border-brand-200 rounded-lg bg-brand-50/40 font-semibold text-brand-950"
               >
                 <option value={0}>✨ Tự động co giãn theo độ sâu chủ đề (4 – 9 cảnh)</option>
                 <option value={60}>⚡ Ngắn gọn / Cô đọng (4 – 5 cảnh | ~60s)</option>
@@ -262,7 +262,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             </div>
           )}
 
-          <div className="flex items-center space-x-2 bg-indigo-50/80 border border-indigo-200 p-2.5 rounded-xl">
+          <div className="flex items-center space-x-2 bg-brand-50/80 border border-brand-200 p-2.5 rounded-xl">
             <input
               type="checkbox"
               id="useAiGenerate"
@@ -270,12 +270,12 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               onChange={(e) => setUseAi(e.target.checked)}
               className="rounded text-brand-600 focus:ring-brand-500 w-4 h-4 cursor-pointer"
             />
-            <label htmlFor="useAiGenerate" className="text-indigo-950 font-medium cursor-pointer select-none">
-              <span className="font-bold flex items-center gap-1.5 text-xs text-indigo-950">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+            <label htmlFor="useAiGenerate" className="text-brand-950 font-medium cursor-pointer select-none">
+              <span className="font-bold flex items-center gap-1.5 text-xs text-brand-950">
+                <Sparkles className="w-3.5 h-3.5 text-brand-600" />
                 Nhờ AI gợi ý bản nháp kịch bản
               </span>
-              <span className="text-[10px] text-indigo-600 block">Bạn xem từng cảnh rồi quyết định dùng hay tự viết; không bật thì mở dự án trống để tự viết.</span>
+              <span className="text-[10px] text-brand-600 block">Bạn xem từng cảnh rồi quyết định dùng hay tự viết; không bật thì mở dự án trống để tự viết.</span>
             </label>
           </div>
 
@@ -291,7 +291,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             <button
               type="submit"
               disabled={isLoading || isSuggesting}
-              className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold shadow-xs flex items-center space-x-1.5 disabled:opacity-75"
+              className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold flex items-center space-x-1.5 disabled:opacity-75"
             >
               {isLoading ? (
                 <>

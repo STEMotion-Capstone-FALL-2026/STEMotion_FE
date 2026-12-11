@@ -17,7 +17,7 @@ export function YouTubeChannelModal({ isOpen, onClose, workspaceId, workspaceNam
   if (!isOpen || !workspaceId) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div ref={dialog} className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+      <div ref={dialog} className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Kênh YouTube{workspaceName ? ` · ${workspaceName}` : ''}</h2>
           <button type="button" onClick={onClose} aria-label="Đóng"><X size={20} /></button>

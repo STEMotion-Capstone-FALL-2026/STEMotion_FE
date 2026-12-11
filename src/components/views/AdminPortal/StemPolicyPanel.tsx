@@ -262,7 +262,7 @@ export const StemPolicyPanel: React.FC = () => {
     <div className="space-y-4">
       {/* Workspace-level STEM Policy Assignment & Mode Configuration */}
       <section
-        className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3 text-xs"
+        className="bg-white rounded-xl border border-slate-200 p-6 space-y-3 text-xs"
         aria-label="Cấu hình chính sách STEM theo nhóm"
       >
         <div>
@@ -316,7 +316,7 @@ export const StemPolicyPanel: React.FC = () => {
         )}
       </section>
 
-      <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 text-xs" aria-label="Chính sách STEM">
+      <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-4 text-xs" aria-label="Chính sách STEM">
       <div>
         <h3 className="font-extrabold text-sm text-slate-900">Chính sách và danh mục STEM</h3>
         <p className="text-slate-600">
@@ -363,17 +363,17 @@ export const StemPolicyPanel: React.FC = () => {
           type="button"
           onClick={() => setShowAddOutcome((v) => !v)}
           disabled={busy}
-          className="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold disabled:opacity-50"
+          className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold disabled:opacity-50"
         >
           {showAddOutcome ? 'Đóng form YCCĐ' : '+ Thêm YCCĐ mới'}
         </button>
       </div>
 
       {showAddOutcome && (
-        <form onSubmit={(e) => void handleCreateOutcome(e)} className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3">
+        <form onSubmit={(e) => void handleCreateOutcome(e)} className="p-4 rounded-xl border border-brand-200 bg-brand-50/40 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="font-extrabold text-indigo-950 text-xs">Thêm Yêu cầu cần đạt (YCCĐ) trực tiếp</h4>
-            <span className="text-[11px] text-indigo-700">Lưu ở trạng thái DRAFT / UNVERIFIED</span>
+            <h4 className="font-extrabold text-brand-950 text-xs">Thêm Yêu cầu cần đạt (YCCĐ) trực tiếp</h4>
+            <span className="text-[11px] text-brand-700">Lưu ở trạng thái DRAFT / UNVERIFIED</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -526,7 +526,7 @@ export const StemPolicyPanel: React.FC = () => {
             <button
               type="submit"
               disabled={busy}
-              className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold disabled:opacity-50"
             >
               {busy ? 'Đang lưu…' : 'Lưu YCCĐ vào danh mục'}
             </button>

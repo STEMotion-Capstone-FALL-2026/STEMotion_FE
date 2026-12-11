@@ -130,7 +130,7 @@ export const VersionDiffModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
   if (!isOpen) return null;
   return <div className="fixed inset-0 z-50 bg-slate-900/50 p-4 flex items-center justify-center">
-    <div ref={dialog} className="bg-white rounded-2xl p-5 w-full max-w-4xl max-h-[90vh] overflow-y-auto space-y-4">
+    <div ref={dialog} className="bg-white rounded-xl p-5 w-full max-w-4xl max-h-[90vh] overflow-y-auto space-y-4">
       <div className="flex justify-between items-center"><h2 className="font-bold">So sánh lịch sử phiên bản</h2><button aria-label="Đóng lịch sử phiên bản" onClick={onClose}><X /></button></div>
       {loading && <p role="status">Đang tải phiên bản…</p>}
       {error && <div role="alert"><p>{error}</p><button className="underline" onClick={() => setRetry(n => n + 1)}>Thử tải lại</button></div>}

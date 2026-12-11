@@ -48,8 +48,8 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, o
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div role="dialog" aria-label="Bảng điều phối của Leader" className="bg-white rounded-2xl max-w-6xl w-full p-6 shadow-2xl space-y-4 text-xs max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+      <div role="dialog" aria-label="Bảng điều phối của Leader" className="bg-white rounded-xl max-w-6xl w-full p-6 shadow-2xl space-y-4 text-xs max-h-[92vh] flex flex-col">
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2"><LayoutDashboard className="w-4 h-4 text-brand-600" /><h3 className="font-extrabold text-sm text-slate-900">Bảng điều phối</h3></div>
           <button onClick={onClose} aria-label="Đóng bảng điều phối" className="p-1 rounded hover:bg-slate-100"><X className="w-4 h-4" /></button>

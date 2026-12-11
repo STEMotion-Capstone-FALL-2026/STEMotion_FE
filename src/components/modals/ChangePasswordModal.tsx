@@ -56,8 +56,8 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 text-xs animate-fade-in border border-slate-100">
+    <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+      <div ref={dialog} className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-5 text-xs animate-fade-in border border-slate-100">
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
             <KeyRound className="w-5 h-5" />
@@ -125,7 +125,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="ml-auto px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold transition-all disabled:opacity-50 shadow-xs flex items-center space-x-1.5"
+              className="ml-auto px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold transition-all disabled:opacity-50 flex items-center space-x-1.5"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{busy ? 'Đang lưu…' : 'Xác nhận đổi mật khẩu'}</span>

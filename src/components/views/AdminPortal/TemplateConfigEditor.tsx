@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { VIDEO_FONT } from '../../../lib/videoFont';
 import { Player, type PlayerRef } from '@remotion/player';
 import {
   AlertTriangle,
@@ -383,8 +384,8 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
   return (
     <div className="space-y-3.5">
       {/* 1. Studio Guidance Banner */}
-      <div className="p-2.5 rounded-xl bg-gradient-to-r from-indigo-50 via-sky-50 to-violet-50 border border-indigo-200 text-[11px] text-indigo-950 flex items-start gap-2">
-        <Sparkles className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+      <div className="p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-[11px] text-brand-950 flex items-start gap-2">
+        <Sparkles className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           <b>Studio Thiết Kế Mẫu Admin (2 chế độ kết hợp):</b> Bạn vừa có thể chọn{' '}
           <b>Biến thể Bố cục & Đạo diễn Cảnh</b> chuẩn, vừa có thể bật{' '}
@@ -394,13 +395,13 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
 
       {/* 2. One-Touch Structural Blueprints when SceneType === COMPOSED */}
       {isComposed && (
-        <div className="p-3 rounded-xl bg-gradient-to-br from-fuchsia-50/80 via-indigo-50/70 to-cyan-50/70 border border-indigo-200 space-y-2">
+        <div className="p-3 rounded-xl bg-fuchsia-50/80 border border-brand-200 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <span className="text-[11px] font-extrabold text-indigo-950 flex items-center gap-1.5">
-              <LayoutGrid className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="text-[11px] font-extrabold text-brand-950 flex items-center gap-1.5">
+              <LayoutGrid className="w-3.5 h-3.5 text-brand-600" />
               <span>6 Kiến Trúc Khung Xương Khác Biệt (Bấm 1 chạm rồi kéo-thả tùy biến):</span>
             </span>
-            <span className="text-[10px] text-indigo-600 font-semibold">
+            <span className="text-[10px] text-brand-600 font-semibold">
               Mỗi kiến trúc có cấu trúc khối & hướng mũi tên hoàn toàn riêng
             </span>
           </div>
@@ -411,10 +412,10 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 type="button"
                 title={bp.hint}
                 onClick={() => handleApplyComposedBlueprint(bp.id)}
-                className="text-left p-2.5 rounded-xl bg-white hover:bg-indigo-600 hover:text-white border border-indigo-200 transition group cursor-pointer shadow-2xs"
+                className="text-left p-2.5 rounded-xl bg-white hover:bg-brand-600 hover:text-white border border-brand-200 transition group cursor-pointer shadow-2xs"
               >
                 <div className="text-[11px] font-bold leading-snug">{bp.label}</div>
-                <div className="text-[9px] font-mono text-indigo-500 group-hover:text-indigo-200 mt-0.5">
+                <div className="text-[9px] font-mono text-brand-500 group-hover:text-brand-200 mt-0.5">
                   {bp.badge}
                 </div>
               </button>
@@ -425,13 +426,13 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
 
       {/* 3. Layout Variant Switcher for Fixed SceneTypes (2-4 distinct skeletons per engine) */}
       {variants.length > 1 && (
-        <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2">
+        <div className="p-3 rounded-xl bg-brand-50/60 border border-brand-200 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-indigo-950 flex items-center gap-1.5">
-              <LayoutTemplate className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="text-[11px] font-bold text-brand-950 flex items-center gap-1.5">
+              <LayoutTemplate className="w-3.5 h-3.5 text-brand-600" />
               <span>Biến thể Bố cục Mặc định của Mẫu ({variants.length} kiểu khung):</span>
             </span>
-            <span className="text-[10px] font-mono text-indigo-600">{activeVariant}</span>
+            <span className="text-[10px] font-mono text-brand-600">{activeVariant}</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {variants.map((v) => {
@@ -444,12 +445,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   onClick={() => applyDirectorPatch({ layoutVariant: v.id })}
                   className={`text-left px-2.5 py-2 rounded-lg border transition cursor-pointer ${
                     active
-                      ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
-                      : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200'
+                      ? 'bg-brand-600 text-white border-brand-700'
+                      : 'bg-white hover:bg-brand-50 text-slate-700 border-slate-200'
                   }`}
                 >
                   <div className="text-[11px] font-bold leading-tight">{v.label}</div>
-                  <div className={`text-[9px] font-mono mt-0.5 ${active ? 'text-indigo-200' : 'text-slate-400'}`}>
+                  <div className={`text-[9px] font-mono mt-0.5 ${active ? 'text-brand-200' : 'text-slate-400'}`}>
                     {v.badge}
                   </div>
                 </button>
@@ -463,7 +464,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
       {!hidePlayer && previewScene && previewInputProps && (
         <div
           data-admin-visual-canvas="true"
-          className="rounded-2xl border-2 border-indigo-500/40 bg-slate-950 overflow-hidden shadow-xl"
+          className="rounded-xl border-2 border-brand-500/40 bg-slate-950 overflow-hidden shadow-xl"
         >
           {/* Top Studio Header Bar */}
           <div className="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-200">
@@ -496,7 +497,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 }}
                 className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer border transition ${
                   canvaDesignMode
-                    ? 'bg-indigo-600 text-white border-indigo-400 shadow-xs'
+                    ? 'bg-brand-600 text-white border-brand-400'
                     : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                 }`}
               >
@@ -529,7 +530,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
               compositionHeight={1080}
               initialFrame={Math.min(45, previewDuration - 1)}
               controls={!canvaDesignMode}
-              style={{ width: '100%', height: '100%' }}
+              style={{ width: '100%', height: '100%', fontFamily: VIDEO_FONT }}
             />
 
             {canvaDesignMode && (
@@ -560,7 +561,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
               max={Math.max(1, previewDuration - 1)}
               value={Math.min(currentFrame, previewDuration - 1)}
               onChange={(e) => handleSeekFrame(Number(e.target.value))}
-              className="flex-1 accent-indigo-500 cursor-pointer"
+              className="flex-1 accent-brand-500 cursor-pointer"
             />
             <span className="text-slate-400 hidden sm:inline">
               💡 Kéo trực tiếp các khối trên màn hình để đổi vị trí/kích thước, nhấp đúp để sửa chữ/LaTeX
@@ -578,7 +579,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer"
           >
             {blocksPanelOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            <Plus className="w-3.5 h-3.5 text-indigo-600" />
+            <Plus className="w-3.5 h-3.5 text-brand-600" />
             <span>
               {isComposed
                 ? `Lắp ghép các Khối Thành Phần (${activeBlocks.length}/12 khối)`
@@ -601,7 +602,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   disabled={activeBlocks.length >= 12}
                   title={preset.label}
                   onClick={() => handleAddBlockFromPalette(preset.id)}
-                  className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  className="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-900 border border-brand-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40"
                 >
                   <span>+ {preset.label}</span>
                 </button>
@@ -617,11 +618,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                     onClick={() => setActiveLegoPieceId(blk.id)}
                     className={`p-2 rounded-lg border grid grid-cols-12 gap-2 items-center text-[11px] cursor-pointer ${
                       activeLegoPieceId === blk.id
-                        ? 'bg-indigo-50/90 border-indigo-400'
+                        ? 'bg-brand-50/90 border-brand-400'
                         : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                     }`}
                   >
-                    <div className="col-span-3 font-mono font-bold text-indigo-700 truncate">
+                    <div className="col-span-3 font-mono font-bold text-brand-700 truncate">
                       #{idx + 1} · {blk.kind.toUpperCase()}
                     </div>
                     <div className="col-span-5">

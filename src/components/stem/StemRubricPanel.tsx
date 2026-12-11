@@ -22,7 +22,7 @@ import { useDialog } from '../../hooks/useDialog';
 
 const COMPONENT_LABELS: Record<string, { short: string; badge: string }> = {
   S: { short: 'Khoa học', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-  T: { short: 'Công nghệ', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
+  T: { short: 'Công nghệ', badge: 'bg-brand-50 text-brand-700 border-brand-200' },
   E: { short: 'Kỹ thuật', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
   M: { short: 'Toán học', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
 };
@@ -421,18 +421,18 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4"
       onClick={onClose}
     >
     <aside
       onClick={(e) => e.stopPropagation()}
-      className="w-full max-w-2xl max-h-[88vh] rounded-2xl bg-slate-50 shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs"
+      className="w-full max-w-2xl max-h-[88vh] rounded-xl bg-slate-50 shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs"
       aria-label="STEM Rubric QA Drawer"
     >
       {/* Header */}
-      <div className="px-5 py-3.5 bg-gradient-to-r from-indigo-50/90 via-white to-white border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
+      <div className="px-5 py-3.5 bg-brand-50/90 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
             <Layers className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -580,7 +580,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                 idempotencyKey: stemMutationKey(),
               });
             }}
-            className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 font-semibold text-xs focus:outline-none focus:border-indigo-500"
+            className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 font-semibold text-xs focus:outline-none focus:border-brand-500"
           >
             <option value="">Chưa chọn rubric</option>
             {rubricCatalog.map(r => (
@@ -603,7 +603,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           onClick={() => setActiveTab('RUBRIC')}
           className={`flex-1 py-2.5 text-center border-b-2 transition-colors cursor-pointer ${
             activeTab === 'RUBRIC'
-              ? 'border-indigo-600 text-indigo-700 bg-indigo-50/40 font-bold'
+              ? 'border-brand-600 text-brand-700 bg-brand-50/40 font-bold'
               : 'border-transparent hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
@@ -613,7 +613,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           onClick={() => setActiveTab('BRIEF_VIEW')}
           className={`flex-1 py-2.5 text-center border-b-2 transition-colors cursor-pointer ${
             activeTab === 'BRIEF_VIEW'
-              ? 'border-indigo-600 text-indigo-700 bg-indigo-50/40 font-bold'
+              ? 'border-brand-600 text-brand-700 bg-brand-50/40 font-bold'
               : 'border-transparent hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
@@ -637,7 +637,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         type="button"
                         disabled={decisionPending || loadingStem}
                         onClick={handleCarryFromScriptReview}
-                        className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
                       >
                         ↻ Lấy nhận xét từ vòng Kịch bản
                       </button>
@@ -653,7 +653,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                   </div>
                 </div>
                 {carriedNotice && (
-                  <p role="status" className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-900">
+                  <p role="status" className="px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-[11px] text-brand-900">
                     {carriedNotice}
                   </p>
                 )}
@@ -679,7 +679,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="text-[10px] font-mono text-indigo-600 font-bold">Tiêu chí #{idx + 1}</span>
+                        <span className="text-[10px] font-mono text-brand-600 font-bold">Tiêu chí #{idx + 1}</span>
                         <h4 className="font-bold text-slate-900 text-xs leading-snug mt-0.5">{crit.label}</h4>
                       </div>
                       <span
@@ -712,7 +712,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                               checked={currentJudgment === judgmentOption}
                               disabled={isReadOnly || loadingStem || Boolean(apiError) || !stemData || decisionPending}
                               onChange={() => handleJudgmentChange(crit.key, judgmentOption)}
-                              className="text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 shrink-0"
+                              className="text-brand-600 focus:ring-brand-500 w-3.5 h-3.5 shrink-0"
                             />
                             <span className="truncate">{JUDGMENT_LABELS[judgmentOption].label}</span>
                           </label>
@@ -725,7 +725,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         disabled={!isReviewerActive || !stemData || Boolean(apiError) || decisionPending}
                         className="pt-1.5 space-y-1.5"
                       >
-                        <legend className="text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1">
+                        <legend className="text-[10px] font-bold text-slate-600 mb-1">
                           Minh chứng tham chiếu
                         </legend>
                         {evidenceList.filter((e) => e.id).map((e) => {
@@ -737,7 +737,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                               key={e.id}
                               className={`flex items-start gap-2 p-2 rounded-lg border text-[10px] leading-relaxed cursor-pointer transition-colors ${
                                 isChecked
-                                  ? 'bg-indigo-50/70 border-indigo-200 text-slate-800'
+                                  ? 'bg-brand-50/70 border-brand-200 text-slate-800'
                                   : 'bg-slate-50/70 border-slate-200/80 text-slate-600 hover:bg-slate-100/70'
                               }`}
                             >
@@ -751,7 +751,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                                       : current?.evidenceIds.filter((id) => id !== e.id) ?? [],
                                   })
                                 }
-                                className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+                                className="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500 shrink-0"
                               />
                               <span className="min-w-0">
                                 <span
@@ -779,7 +779,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         value={currentRationale}
                         disabled={isReadOnly || loadingStem || Boolean(apiError) || !stemData || decisionPending}
                         onChange={(e) => handleRationaleChange(crit.key, e.target.value)}
-                        className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 disabled:bg-slate-100 transition-colors ${
+                        className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-500 disabled:bg-slate-100 transition-colors ${
                           hasRationale ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200 bg-white'
                         }`}
                       />
@@ -865,7 +865,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       </div>
 
       {/* Footer / Actions */}
-      <div className="p-4 bg-white border-t border-slate-200 shrink-0 space-y-2.5 shadow-xs">
+      <div className="p-4 bg-white border-t border-slate-200 shrink-0 space-y-2.5">
         {phaseCompleted ? (
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
@@ -905,7 +905,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             type="button"
             disabled={approvalBlocked || Boolean(staleFingerprintError) || isReloadingLatest || decisionPending || loadingStem || Boolean(apiError) || !assessment || completed !== criteriaDefs.length || (strictMode && !assessment.rubricVersionId) || (phase === 'VIDEO' && compositionRevision === undefined)}
             onClick={() => void onApproveWithAssessment()}
-            className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{decisionPending ? 'Đang gửi quyết định…' : phase === 'VIDEO' ? 'Duyệt video và gửi phiếu chấm' : 'Duyệt kịch bản và gửi phiếu chấm'}</span>
@@ -929,7 +929,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       {/* Modal chọn đích sửa đổi (Change Target Modal) */}
       {showTargetModal && (
         <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-          <div ref={targetDialog} className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl border border-slate-200 text-xs">
+          <div ref={targetDialog} className="bg-white rounded-xl max-w-md w-full p-5 space-y-3 shadow-2xl border border-slate-200 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 text-amber-600" />
@@ -969,7 +969,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                 type="button"
                 disabled={decisionPending || !stemData || Boolean(apiError)}
                 onClick={handleTriggerChangeRequest}
-                className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-xs transition-colors"
+                className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors"
               >
                 {decisionPending ? 'Đang gửi…' : 'Xác nhận yêu cầu sửa'}
               </button>

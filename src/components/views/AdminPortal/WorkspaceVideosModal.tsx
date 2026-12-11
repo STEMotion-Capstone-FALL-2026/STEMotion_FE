@@ -54,20 +54,20 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
     videoFilterTab === 'completed' ? wsVideosList.filter(isCompletedVideo) : wsVideosList;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 animate-in fade-in duration-150">
       <div
         ref={dialogRef}
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
+        <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center">
               <Film className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
                 <span>Video Bài Giảng — {selectedWsForVideos.workspaceName}</span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200">
                   Khoa: {selectedWsForVideos.department}
                 </span>
               </h3>
@@ -151,14 +151,14 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
             <button
               type="button"
               onClick={() => setVideoFilterTab('completed')}
-              className={'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ' + (videoFilterTab === 'completed' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200/60')}
+              className={'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ' + (videoFilterTab === 'completed' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-200/60')}
             >
               Đã hoàn thành ({wsVideosList.filter(isCompletedVideo).length})
             </button>
             <button
               type="button"
               onClick={() => setVideoFilterTab('all')}
-              className={'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ' + (videoFilterTab === 'all' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200/60')}
+              className={'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ' + (videoFilterTab === 'all' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-200/60')}
             >
               Tất cả bài giảng ({wsVideosList.length})
             </button>
@@ -187,7 +187,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
               return (
                 <div
                   key={script.id}
-                  className={'p-4 rounded-xl border transition-all ' + (previewVideo?.id === script.id ? 'border-indigo-500 bg-indigo-50/30 ring-1 ring-indigo-500' : 'border-slate-200 hover:border-slate-300 bg-white')}
+                  className={'p-4 rounded-xl border transition-all ' + (previewVideo?.id === script.id ? 'border-brand-500 bg-brand-50/30 ring-1 ring-brand-500' : 'border-slate-200 hover:border-slate-300 bg-white')}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1.5 flex-1">
@@ -216,7 +216,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                             Đang kết xuất MP4
                           </span>
                         ) : isQa ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-brand-50 text-brand-700 border border-brand-200 flex items-center gap-1">
                             <ShieldCheck className="w-3 h-3" />
                             Đang kiểm định QA
                           </span>
@@ -249,7 +249,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                           onClick={() => onPublish(script)}
                           disabled={loadingPublishId !== null}
                           aria-busy={loadingPublishId === script.id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                           title="Xuất bản clip đã duyệt vào thư viện (mã nhúng LMS) và YouTube"
                         >
                           {loadingPublishId === script.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
@@ -274,7 +274,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                           <button
                             type="button"
                             onClick={() => onPreviewVideo(script)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-xs cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white transition-all cursor-pointer"
                             title="Phát video này"
                           >
                             <Play className="w-3.5 h-3.5 fill-current" />
@@ -285,7 +285,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                             download={script.title + '.mp4'}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-indigo-600 hover:bg-slate-50 transition"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-brand-600 hover:bg-slate-50 transition"
                             title="Tải MP4 về máy"
                           >
                             <Download className="w-4 h-4" />
@@ -295,7 +295,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                         <button
                           type="button"
                           onClick={() => onPreviewVideo(script)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100 transition cursor-pointer"
                         >
                           <span>Xem chi tiết</span>
                         </button>

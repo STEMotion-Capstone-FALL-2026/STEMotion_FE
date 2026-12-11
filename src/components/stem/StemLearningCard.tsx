@@ -112,7 +112,7 @@ export function StemLearningSummaryBadge({
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           <span className="text-[11px] font-bold text-emerald-800 truncate">Đã kiểm định hồ sơ STEM</span>
           {card.capturedMode === 'STRICT' && (
-            <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900 shrink-0">
+            <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900 shrink-0">
               Strict
             </span>
           )}
@@ -171,21 +171,21 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
           {/* Metadata Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 rounded-xl p-3 border border-slate-100">
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Khối lớp & Cấp học</span>
+              <span className="text-[10px] font-semibold text-slate-400 block">Khối lớp & Cấp học</span>
               <span className="font-semibold text-slate-800">
                 Lớp: {formatGradeLabel(card.gradeKey)} · Cấp: {formatEducationLevel(card.educationLevel, card.gradeKey)}
               </span>
             </div>
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Môn tích hợp</span>
+              <span className="text-[10px] font-semibold text-slate-400 block">Môn tích hợp</span>
               <span className="font-semibold text-slate-800">Môn chính/phối hợp: {formatSubjectList(card.subjectKeys, card.gradeKey)}</span>
             </div>
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Bối cảnh tổ chức</span>
+              <span className="text-[10px] font-semibold text-slate-400 block">Bối cảnh tổ chức</span>
               <span className="font-medium text-slate-700">Bối cảnh chính: {contextName(card.context?.primary?.key)}</span>
             </div>
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Kênh phân phối</span>
+              <span className="text-[10px] font-semibold text-slate-400 block">Kênh phân phối</span>
               <span className="font-medium text-slate-700">
                 Kênh sử dụng: {card.distributionChannels?.includes('DEPARTMENT_LIBRARY') ? 'Kho học liệu tổ chuyên môn' : 'Chưa khai báo'}
               </span>
@@ -201,12 +201,12 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
           {card.objectives && card.objectives.length > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                <Sparkles className="w-3.5 h-3.5 text-brand-600" />
                 <strong>Mục tiêu học tập</strong>
               </div>
               <ul className="space-y-1.5 pl-1">
                 {card.objectives.map((o) => (
-                  <li key={o.key} className="rounded-lg bg-indigo-50/50 border border-indigo-100 px-3 py-2 leading-relaxed">
+                  <li key={o.key} className="rounded-lg bg-brand-50/50 border border-brand-100 px-3 py-2 leading-relaxed">
                     <span className="font-medium text-slate-800">{o.learnerAction || 'Chưa khai báo'}</span>
                     {o.observableEvidence && (
                       <span className="block text-[11px] text-slate-600 mt-0.5">Minh chứng: {o.observableEvidence}</span>

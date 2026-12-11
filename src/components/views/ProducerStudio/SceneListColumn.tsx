@@ -83,7 +83,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
     <aside className="w-72 bg-white border-r border-slate-200 flex flex-col p-4 h-full min-h-0 overflow-hidden shrink-0">
       <div className="flex items-center justify-between mb-3 text-xs">
         <div className="flex items-center gap-1.5">
-          <span className="font-bold uppercase tracking-wider text-slate-500">
+          <span className="font-bold text-slate-500">
             Phân cảnh ({scenes.length})
           </span>
           {!disabled && structureLocked && (
@@ -151,11 +151,11 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
               onClick={() => onSelectScene(sc.id)}
               className={`p-3 rounded-xl border text-left cursor-pointer transition-all select-none ${
                 isDragging
-                  ? 'opacity-40 border-dashed border-indigo-400 scale-[0.98]'
+                  ? 'opacity-40 border-dashed border-brand-400 scale-[0.98]'
                   : isOver
-                  ? 'bg-indigo-50 border-indigo-500 shadow-md ring-2 ring-indigo-400 scale-[1.01]'
+                  ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-400 scale-[1.01]'
                   : isActive
-                  ? 'bg-indigo-50/90 border-indigo-500 shadow-xs ring-2 ring-indigo-500/20'
+                  ? 'bg-brand-50/90 border-brand-500 ring-2 ring-brand-500/20'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
@@ -172,7 +172,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                   )}
                   <span
                     className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                      isActive ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                      isActive ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'
                     }`}
                   >
                     {String(idx + 1).padStart(2, '0')}
@@ -187,7 +187,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                             e.stopPropagation();
                             onMoveScene(idx, 'up');
                           }}
-                          className="text-slate-400 hover:text-indigo-600 p-0.5 transition-colors cursor-pointer"
+                          className="text-slate-400 hover:text-brand-600 p-0.5 transition-colors cursor-pointer"
                           title="Di chuyển phân cảnh lên trước"
                         >
                           <ChevronUp className="w-3.5 h-3.5" />
@@ -199,7 +199,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                             e.stopPropagation();
                             onMoveScene(idx, 'down');
                           }}
-                          className="text-slate-400 hover:text-indigo-600 p-0.5 transition-colors cursor-pointer"
+                          className="text-slate-400 hover:text-brand-600 p-0.5 transition-colors cursor-pointer"
                           title="Di chuyển phân cảnh xuống sau"
                         >
                           <ChevronDown className="w-3.5 h-3.5" />
@@ -224,7 +224,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                         }}
                         onClick={(e) => e.stopPropagation()}
                         className={`text-[10px] font-mono font-bold text-slate-600 bg-white border border-slate-200 rounded px-1 py-0.5 shadow-2xs ${
-                          disabled ? 'cursor-not-allowed opacity-75' : 'hover:border-indigo-400 cursor-pointer focus:outline-none'
+                          disabled ? 'cursor-not-allowed opacity-75' : 'hover:border-brand-400 cursor-pointer focus:outline-none'
                         }`}
                         title={disabled ? 'Bản dựng đang khóa' : 'Thời lượng phân cảnh'}
                       >
@@ -248,7 +248,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                           e.stopPropagation();
                           onDuplicateScene(sc);
                         }}
-                        className="text-slate-400 hover:text-indigo-600 transition-colors p-1 cursor-pointer"
+                        className="text-slate-400 hover:text-brand-600 transition-colors p-1 cursor-pointer"
                         title="Nhân bản phân cảnh này"
                       >
                         <Copy className="w-3 h-3" />
@@ -282,11 +282,11 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                     }}
                     autoFocus
                     placeholder="Nhập tên cảnh..."
-                    className="w-full px-2 py-1 text-xs font-bold border border-indigo-500 rounded-lg bg-white focus:outline-none shadow-inner"
+                    className="w-full px-2 py-1 text-xs font-bold border border-brand-500 rounded-lg bg-white focus:outline-none shadow-inner"
                   />
                   <button
                     onClick={() => handleSaveInlineTitle(sc.id)}
-                    className="p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-2xs shrink-0"
+                    className="p-1.5 bg-brand-600 text-white rounded-lg hover:bg-brand-700 shadow-2xs shrink-0"
                     title="Lưu tên mới"
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -300,7 +300,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                       handleStartEditTitle(e, sc.id, sc.title);
                     }}
                     className={`text-xs font-bold text-slate-800 line-clamp-1 flex-1 pr-1 ${
-                      disabled ? 'cursor-default' : 'hover:text-indigo-600 transition-colors cursor-text'
+                      disabled ? 'cursor-default' : 'hover:text-brand-600 transition-colors cursor-text'
                     }`}
                     title={disabled ? sc.title : 'Nhấp đúp chuột để đổi tên nhanh phân cảnh này'}
                   >
@@ -309,7 +309,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                   {!disabled && (
                     <button
                       onClick={(e) => handleStartEditTitle(e, sc.id, sc.title)}
-                      className="text-slate-300 hover:text-indigo-600 transition-colors opacity-0 group-hover/title:opacity-100 p-0.5 shrink-0 cursor-pointer"
+                      className="text-slate-300 hover:text-brand-600 transition-colors opacity-0 group-hover/title:opacity-100 p-0.5 shrink-0 cursor-pointer"
                       title="Sửa tên cảnh trực tiếp"
                     >
                       <Edit2 className="w-3 h-3" />
@@ -320,11 +320,11 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
 
               {/* Loại template và chỉ dẫn */}
               <div className="flex items-center justify-between gap-2 mt-1.5 pt-1 border-t border-slate-100/80 min-w-0">
-                <span className="text-[10px] text-indigo-600 font-bold truncate min-w-0" title={sc.type}>
+                <span className="text-[10px] text-brand-600 font-bold truncate min-w-0" title={sc.type}>
                   {getSceneTypeLabel(sc.type)}
                 </span>
                 {isActive && (
-                  <span className="text-[9px] text-indigo-600 bg-indigo-100/80 px-1.5 py-0.5 rounded font-semibold shrink-0 whitespace-nowrap">
+                  <span className="text-[9px] text-brand-600 bg-brand-100/80 px-1.5 py-0.5 rounded font-semibold shrink-0 whitespace-nowrap">
                     Đang sửa ➔
                   </span>
                 )}

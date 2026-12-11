@@ -128,11 +128,11 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
 
   const getSubjectColor = (subj: STEMSubject) => {
     switch (subj) {
-      case 'Math': return 'from-blue-600 to-indigo-800 text-blue-200 border-blue-400';
-      case 'Physics': return 'from-indigo-600 to-purple-800 text-indigo-200 border-indigo-400';
+      case 'Math': return 'from-brand-600 to-brand-800 text-brand-200 border-brand-400';
+      case 'Physics': return 'from-brand-600 to-brand-800 text-brand-200 border-brand-400';
       case 'Chemistry': return 'from-emerald-600 to-teal-800 text-emerald-200 border-emerald-400';
       case 'Biology': return 'from-amber-600 to-orange-800 text-amber-200 border-amber-400';
-      case 'ComputerScience': return 'from-cyan-600 to-blue-800 text-cyan-200 border-cyan-400';
+      case 'ComputerScience': return 'from-cyan-600 to-brand-800 text-cyan-200 border-cyan-400';
       default: return 'from-slate-700 to-slate-900 text-slate-200 border-slate-400';
     }
   };
@@ -141,10 +141,10 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
     <main className="flex-1 bg-slate-50 p-6 flex flex-col overflow-y-auto">
       <div className="max-w-6xl w-full mx-auto space-y-6">
         {/* Header Bar */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-wrap justify-between items-center gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-wrap justify-between items-center gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Film className="w-6 h-6 text-indigo-600" />
+              <Film className="w-6 h-6 text-brand-600" />
               <h1 className="text-xl font-extrabold text-slate-900">
                 Thư Viện Clip STEM Học Liệu Số (Media Library)
               </h1>
@@ -167,7 +167,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
 
             <button
               onClick={onOpenPublishModal}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
+              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
             >
               <Code className="w-4 h-4" />
               <span>Xuất Bản Bài Giảng Mới</span>
@@ -185,7 +185,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               value={searchQuery}
               onChange={(e) => {setPage(0);setSearchQuery(e.target.value);}}
               placeholder="Tìm kiếm clip giải thích STEM theo tiêu đề, tác giả, bộ môn..."
-              className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-indigo-500"
+              className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-brand-500"
             />
           </div>
 
@@ -196,7 +196,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               value={selectedSubject}
               onChange={(e) => {setPage(0);setSelectedSubject(e.target.value as STEMSubject | '');}}
               aria-label="Lọc theo môn học"
-              className="px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-indigo-500 font-medium text-slate-700"
+              className="px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-brand-500 font-medium text-slate-700"
             >
               <option value="">Tất cả môn STEM</option>
               <option value="Physics">KHTN / Khoa học / Vật lí</option>
@@ -208,7 +208,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
           </div>
 
           <button type="button" onClick={()=>void openFilters()} aria-expanded={advanced} aria-controls="library-stem-filters"
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 aria-expanded:border-indigo-300 aria-expanded:bg-indigo-50 aria-expanded:text-indigo-700 focus-visible:outline-indigo-600">
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 aria-expanded:border-brand-300 aria-expanded:bg-brand-50 aria-expanded:text-brand-700 focus-visible:outline-brand-600">
             Bộ lọc STEM <ChevronDown aria-hidden="true" size={15} className={advanced ? 'rotate-180' : ''} />
           </button>
           </div>
@@ -274,7 +274,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
         )}
         {loading && clips.length === 0 ? (
           <div className="py-20 text-center space-y-3">
-            <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
+            <RefreshCw className="w-8 h-8 text-brand-500 animate-spin mx-auto" />
             <p className="text-xs font-semibold text-slate-500">Đang tải kho học liệu số từ máy chủ...</p>
           </div>
         ) : filteredClips.length > 0 ? (
@@ -284,12 +284,12 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               return (
                 <div
                   key={clip.id}
-                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+                  className="bg-white border border-slate-200 rounded-xl overflow-hidden transition-shadow flex flex-col justify-between"
                 >
                   {/* Video Thumbnail Header */}
-                  <div className={`aspect-video bg-gradient-to-br ${bgGradient} p-4 text-white flex flex-col justify-between relative`}>
+                  <div className={`aspect-video ${bgGradient} p-4 text-white flex flex-col justify-between relative`}>
                     <div className="flex justify-between items-start">
-                      <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-black/30 backdrop-blur-xs border border-white/20">
+                      <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-black/30 border border-white/20">
                         {formatSubjectByGrade(clip.subject, clip.learningCard?.gradeKey || clip.gradeLevel)}
                       </span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/40 text-slate-200">
@@ -298,7 +298,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                     </div>
 
                     <div>
-                      <h2 className="font-bold text-base leading-snug line-clamp-2 drop-shadow-xs">
+                      <h2 className="font-bold text-base leading-snug line-clamp-2 drop-">
                         {clip.title}
                       </h2>
                     </div>
@@ -337,7 +337,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                           href={clip.videoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1 py-2 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl text-center flex items-center justify-center gap-1 transition-colors"
+                          className="flex-1 py-2 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl text-center flex items-center justify-center gap-1 transition-colors"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Mở / Tải MP4</span>
@@ -366,8 +366,8 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
           </div>
         ) : loadError ? null : (
           /* Empty State */
-          <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-4 shadow-xs">
-            <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto">
+          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-4">
+            <div className="w-16 h-16 bg-brand-50 text-brand-600 rounded-full flex items-center justify-center mx-auto">
               <Film className="w-8 h-8" />
             </div>
             <div className="max-w-md mx-auto space-y-1">
@@ -383,7 +383,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
             {script.videoStatus === 'PUBLISHED' || script.videoStatus === 'APPROVED' ? (
               <button
                 onClick={onOpenPublishModal}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs"
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl"
               >
                 Xuất Bản Bài Giảng Hiện Tại ({script.title})
               </button>
@@ -398,16 +398,16 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={`Hồ sơ kiểm định STEM — ${selectedStemClip.title}`}
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
           onClick={() => setSelectedStemClip(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-slate-50/70">
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                <p className="text-[11px] font-bold text-emerald-700">
                   Hồ Sơ Học Liệu STEM
                 </p>
                 <h2 className="text-base font-extrabold text-slate-900 leading-snug mt-0.5 line-clamp-2">

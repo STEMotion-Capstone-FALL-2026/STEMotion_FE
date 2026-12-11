@@ -41,7 +41,7 @@ export function AiUsageSummaryPanel({ summary, loading }: Props) {
   if (loading && !summary) {
     return (
       <div className="py-6 text-center text-slate-500 dark:text-slate-400 text-xs">
-        <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-indigo-600 dark:text-indigo-400" />
+        <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2 text-brand-600 dark:text-brand-400" />
         Đang tải báo cáo thành công/lỗi...
       </div>
     );
@@ -102,14 +102,14 @@ export function AiUsageSummaryPanel({ summary, loading }: Props) {
               {models.map((m) => (
                 <li key={m.model} className="text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-indigo-700 dark:text-indigo-400" title={m.model}>{m.shortName || m.model}</span>
+                    <span className="font-mono font-semibold text-brand-700 dark:text-brand-400" title={m.model}>{m.shortName || m.model}</span>
                     <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                       {m.provider} · {m.calls} lượt · {usd(m.costUsd)}
                     </span>
                   </div>
                   <div className="mt-1 w-full bg-slate-200/70 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
                     <div
-                      className="bg-indigo-600 dark:bg-indigo-500 h-full rounded-full transition-all duration-500"
+                      className="bg-brand-600 dark:bg-brand-500 h-full rounded-full transition-all duration-500"
                       style={{ width: `${Math.max(0, Math.min(100, m.costSharePercent ?? 0))}%` }}
                     />
                   </div>

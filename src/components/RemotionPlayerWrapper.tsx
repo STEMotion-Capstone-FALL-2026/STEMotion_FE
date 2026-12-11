@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
+import { VIDEO_FONT } from '../lib/videoFont';
 import { Player, PlayerRef } from '@remotion/player';
 import { CaptionTrack } from '../remotion/captions/CaptionTrack';
 import { getSceneDirector } from '../remotion/flat/sceneDirector';
@@ -298,7 +299,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
 
   const renderPlayerErrorFallback = () => (
     <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center p-6 text-center text-white select-none">
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 max-w-md shadow-2xl">
+      <div className="p-6 rounded-xl bg-slate-900 border border-slate-800 max-w-md shadow-2xl">
         <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-3">
           <AlertTriangle className="w-5 h-5" />
         </div>
@@ -314,7 +315,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
               setCurrentFrame(0);
             }
           }}
-          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-xs font-bold text-white transition-all cursor-pointer"
+          className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 rounded-lg text-xs font-bold text-white transition-all cursor-pointer"
         >
           Phát lại từ đầu
         </button>
@@ -428,7 +429,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
       className={`transition-all ${
         isFullscreen
           ? 'fixed inset-0 z-50 bg-black flex flex-col justify-between'
-          : 'bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col'
+          : 'bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl flex flex-col'
       }`}
     >
       {/* Player Top Bar */}
@@ -492,12 +493,12 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
               onClick={() => setIsCanvaModeEnabled(!isCanvaModeEnabled)}
               className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all border shrink-0 whitespace-nowrap cursor-pointer ${
                 isCanvaModeEnabled
-                  ? 'bg-blue-600/20 text-blue-400 border-blue-500/50 shadow-xs'
+                  ? 'bg-brand-600/20 text-brand-400 border-brand-500/50'
                   : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
               }`}
               title="Click trực tiếp lên video để sửa chữ, chỉnh cỡ như Canva"
             >
-              <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-brand-400 shrink-0" />
               <span>Canva Mode: {isCanvaModeEnabled ? 'BẬT' : 'TẮT'}</span>
             </button>
           )}
@@ -508,7 +509,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
               onClick={() => setViewMode('FULL')}
               className={`px-2.5 py-1 rounded-md font-medium transition-all whitespace-nowrap cursor-pointer ${
                 viewMode === 'FULL'
-                  ? 'bg-blue-600 text-white shadow'
+                  ? 'bg-brand-600 text-white shadow'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -520,7 +521,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
               title={`Xem riêng cảnh hiện tại (${selectedScene?.type || 'Scene'})`}
               className={`px-2.5 py-1 rounded-md font-medium transition-all whitespace-nowrap cursor-pointer ${
                 viewMode === 'SINGLE'
-                  ? 'bg-blue-600 text-white shadow'
+                  ? 'bg-brand-600 text-white shadow'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -555,6 +556,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             style={{
               width: '100%',
               height: '100%',
+              fontFamily: VIDEO_FONT,
             }}
             inputProps={fullInputProps}
             controls={false}
@@ -572,6 +574,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             style={{
               width: '100%',
               height: '100%',
+              fontFamily: VIDEO_FONT,
             }}
             inputProps={singleInputProps}
             controls={false}
@@ -639,7 +642,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
               title={`${idx + 1}. ${sc.title || getSceneTypeLabel(sc.type)} (${sc.type})`}
               className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-all flex items-center gap-1.5 ${
                 isActive
-                  ? 'bg-blue-600/30 text-blue-300 border border-blue-500/50 font-bold'
+                  ? 'bg-brand-600/30 text-brand-300 border border-brand-500/50 font-bold'
                   : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
               }`}
             >
@@ -659,7 +662,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             onClick={togglePlay}
             aria-label={isPlaying ? 'Tạm dừng' : 'Phát video'}
             title={isPlaying ? 'Tạm dừng để bật Lego Mode chỉnh sửa' : 'Phát video'}
-            className="w-9 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-500/30 transition-transform active:scale-95 shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/30 transition-transform active:scale-95 shrink-0 cursor-pointer"
           >
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
           </button>
@@ -686,7 +689,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
 
           {/* Timecode */}
           <div className="font-mono text-xs text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800 whitespace-nowrap shrink-0">
-            <span className="text-blue-400 font-bold">{formatTime(currentFrame)}</span>
+            <span className="text-brand-400 font-bold">{formatTime(currentFrame)}</span>
             <span className="text-slate-600 mx-1">/</span>
             <span className="text-slate-400">
               {formatTime(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150)}
@@ -717,7 +720,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
               }
               setCurrentFrame(frame);
             }}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
+            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-500"
           />
         </div>
 
@@ -728,10 +731,10 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg border border-slate-700 font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg border border-slate-700 font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
             title={isFullscreen ? 'Thu nhỏ màn hình (Esc)' : 'Phóng to toàn màn hình'}
           >
-            {isFullscreen ? <Minimize className="w-3.5 h-3.5 text-blue-400 shrink-0" /> : <Maximize className="w-3.5 h-3.5 text-blue-400 shrink-0" />}
+            {isFullscreen ? <Minimize className="w-3.5 h-3.5 text-brand-400 shrink-0" /> : <Maximize className="w-3.5 h-3.5 text-brand-400 shrink-0" />}
             <span>{isFullscreen ? 'Thu Nhỏ' : 'Toàn Màn Hình'}</span>
           </button>
         </div>

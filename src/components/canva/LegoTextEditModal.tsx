@@ -27,12 +27,12 @@ export const LegoTextEditModal: React.FC<LegoTextEditModalProps> = ({
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
-      className="absolute inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+      className="absolute inset-0 bg-slate-950/75 flex items-center justify-center p-4 z-50"
     >
-      <div className="w-full max-w-lg bg-slate-900 border-2 border-blue-500 rounded-2xl shadow-2xl p-5 space-y-4">
+      <div className="w-full max-w-lg bg-slate-900 border-2 border-brand-500 rounded-xl shadow-2xl p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
           <div className="flex items-center gap-2">
-            <Edit3 className="w-4 h-4 text-blue-400" />
+            <Edit3 className="w-4 h-4 text-brand-400" />
             <span className="font-bold text-sm text-white">Chỉnh sửa: {selectedPiece.label}</span>
           </div>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer">
@@ -51,7 +51,7 @@ export const LegoTextEditModal: React.FC<LegoTextEditModalProps> = ({
                 value={editPrimary}
                 onChange={(e) => setEditPrimary(e.target.value)}
                 autoFocus
-                className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-2.5 text-sm text-white outline-hidden"
+                className="w-full bg-slate-950 border border-slate-700 focus:border-brand-500 rounded-xl p-2.5 text-sm text-white outline-hidden"
               />
             ) : (
               <input
@@ -63,7 +63,7 @@ export const LegoTextEditModal: React.FC<LegoTextEditModalProps> = ({
                   if (e.key === 'Escape') onClose();
                 }}
                 autoFocus
-                className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-2.5 text-sm text-white outline-hidden"
+                className="w-full bg-slate-950 border border-slate-700 focus:border-brand-500 rounded-xl p-2.5 text-sm text-white outline-hidden"
               />
             )}
           </div>
@@ -81,7 +81,7 @@ export const LegoTextEditModal: React.FC<LegoTextEditModalProps> = ({
                     type="text"
                     value={editSecondary}
                     onChange={(e) => setEditSecondary(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-2 text-xs text-white outline-hidden font-mono"
+                    className="w-full bg-slate-950 border border-slate-700 focus:border-brand-500 rounded-xl p-2 text-xs text-white outline-hidden font-mono"
                   />
                   <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto p-1.5 bg-slate-950/80 rounded-xl border border-slate-800">
                     {STEM_ICON_PRESETS.map((ic) => (
@@ -91,7 +91,7 @@ export const LegoTextEditModal: React.FC<LegoTextEditModalProps> = ({
                         onClick={() => setEditSecondary(ic.id)}
                         className={`px-2 py-1 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
                           editSecondary === ic.id
-                            ? 'bg-blue-600 text-white font-bold'
+                            ? 'bg-brand-600 text-white font-bold'
                             : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                         }`}
                       >
@@ -105,7 +105,7 @@ export const LegoTextEditModal: React.FC<LegoTextEditModalProps> = ({
                   rows={3}
                   value={editSecondary}
                   onChange={(e) => setEditSecondary(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-2.5 text-sm text-white outline-hidden font-mono"
+                  className="w-full bg-slate-950 border border-slate-700 focus:border-brand-500 rounded-xl p-2.5 text-sm text-white outline-hidden font-mono"
                 />
               )}
             </div>
@@ -123,7 +123,7 @@ export const LegoTextEditModal: React.FC<LegoTextEditModalProps> = ({
           <button
             type="button"
             onClick={onSave}
-            className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-lg shadow-blue-500/30"
+            className="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-lg shadow-brand-500/30"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Lưu Thay Đổi</span>

@@ -116,10 +116,10 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
   });
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs text-xs">
+    <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-6 text-xs">
       <fieldset disabled={busy} className="space-y-4 border-0 p-0 m-0">
       <div className="flex items-center space-x-2.5">
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
+        <div className="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center border border-brand-100">
           <Building2 className="w-4 h-4" />
         </div>
         <div>
@@ -204,14 +204,14 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
       <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2 font-bold text-slate-800">
-            <Users className="w-4 h-4 text-indigo-600" />
+            <Users className="w-4 h-4 text-brand-600" />
             <span>Thành viên bổ sung ({members.length})</span>
           </div>
           <button
             type="button"
             onClick={handleAddMember}
             disabled={loadingUsers || users.length === 0}
-            className="px-2.5 py-1 text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg font-semibold border border-indigo-200 transition-colors flex items-center space-x-1"
+            className="px-2.5 py-1 text-xs bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg font-semibold border border-brand-200 transition-colors flex items-center space-x-1"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             <span>Thêm thành viên</span>
@@ -294,7 +294,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
       <button
         type="submit"
         disabled={busy || !name.trim() || !leaderUserId || !isTeamValid}
-        className="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold transition-all disabled:opacity-50 flex items-center space-x-1.5 shadow-xs cursor-pointer"
+        className="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold transition-all disabled:opacity-50 flex items-center space-x-1.5 cursor-pointer"
       >
         <PlusCircle className="w-4 h-4" />
         <span>{busy ? 'Đang tạo…' : 'Tạo không gian làm việc'}</span>

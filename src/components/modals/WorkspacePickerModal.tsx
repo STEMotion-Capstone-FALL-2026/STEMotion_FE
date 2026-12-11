@@ -24,8 +24,8 @@ export const WorkspacePickerModal: React.FC<{
   const open = workspaces.filter((w) => w.status !== 'ARCHIVED');
   const shown = open.length > 0 ? open : workspaces;
   return (
-  <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div ref={dialog} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+  <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div ref={dialog} className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
       <div>
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
           <Building2 className="w-4 h-4 text-brand-600" />

@@ -58,7 +58,7 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
               }
               className={`py-1.5 px-2 rounded-lg font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
                 activeChartType === id
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                  ? 'bg-emerald-600 text-white'
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >

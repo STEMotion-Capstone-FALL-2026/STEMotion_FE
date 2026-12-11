@@ -21,20 +21,20 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
       ? 'bg-rose-500'
       : budgetPercent >= 70
       ? 'bg-amber-500'
-      : 'bg-indigo-600 dark:bg-indigo-500';
+      : 'bg-brand-600 dark:bg-brand-500';
 
   return (
     <div className="space-y-4">
       {/* Row 1: Asymmetric Bento KPI Grid (Hero 5 cols + Secondary Trio 7 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Featured Hero KPI: AI Cost & Monthly Cap */}
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200 flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 hover:-translate-y-0.5 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-all duration-200 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 Chi Phí &amp; Hạn Mức AI (Monthly Cap)
               </span>
-              <span className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">
+              <span className="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-950/70 text-brand-600 dark:text-brand-400">
                 <DollarSign className="w-4 h-4" />
               </span>
             </div>
@@ -71,12 +71,12 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
         {/* Secondary KPI Cluster */}
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
           {/* CPU & JVM RAM */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200 flex flex-col justify-between">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 hover:-translate-y-0.5 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-all duration-200 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 Tải CPU &amp; Bộ nhớ JVM
               </span>
-              <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">
+              <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-brand-400">
                 <Cpu className="w-3.5 h-3.5" />
               </span>
             </div>
@@ -90,16 +90,16 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
             </div>
             <div className="mt-3 w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
               <div
-                className="bg-indigo-600 dark:bg-indigo-500 h-full rounded-full transition-all duration-500"
+                className="bg-brand-600 dark:bg-brand-500 h-full rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, Math.max(0, metrics?.memoryUsage ?? 0))}%` }}
               />
             </div>
           </div>
 
           {/* Render Queue */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200 flex flex-col justify-between">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 hover:-translate-y-0.5 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-all duration-200 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 Hàng Đợi Render
               </span>
               <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400">
@@ -123,9 +123,9 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
           </div>
 
           {/* Storage */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200 flex flex-col justify-between">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 hover:-translate-y-0.5 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-all duration-200 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 Ổ Đĩa Máy Chủ
               </span>
               <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-amber-600 dark:text-amber-400">
@@ -147,42 +147,42 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
 
       {/* Row 2: Bento Analytics (8 cols AI Telemetry + 4 cols STEM Subject Chart) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4 flex flex-col justify-between">
+        <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-4 flex flex-col justify-between">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <Sparkles className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                 <span>Giám Sát Chi Phí &amp; Hiệu Năng AI</span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Theo dõi lưu lượng sinh kịch bản AI, thẩm định sư phạm &amp; tổng hợp giọng đọc tiếng Việt.
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold border border-indigo-200/80 dark:border-indigo-800/70">
+            <span className="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 font-mono text-[11px] font-bold border border-brand-200/80 dark:border-brand-800/70">
               {aiUsage?.modelName || '—'}
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-colors">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-colors">
               <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tổng Dự Án STEM</div>
               <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
                 {aiUsage?.totalProjects ?? 0}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-colors">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-colors">
               <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Phiên Bản Kịch Bản</div>
               <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
                 {aiUsage?.totalScriptVersions ?? 0}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-colors">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-colors">
               <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Phân Cảnh Đã Sinh</div>
               <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
                 {aiUsage?.totalScenesGenerated ?? 0}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-colors">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-colors">
               <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Độ Trễ AI TB (SLA &lt; 15s)</div>
               <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1 tabular-nums">
                 <Clock className="w-4 h-4 shrink-0" />
@@ -210,7 +210,7 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
         </div>
 
         {/* STEM Subject Distribution */}
-        <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4">
+        <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-4">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               Phân Bổ Học Liệu Theo 5 Môn STEM
@@ -242,7 +242,7 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
                     </div>
                     <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
                       <div
-                        className="bg-indigo-600 dark:bg-indigo-500 h-full rounded-full transition-all duration-500"
+                        className="bg-brand-600 dark:bg-brand-500 h-full rounded-full transition-all duration-500"
                         style={{ width: `${Math.max(count > 0 ? 12 : 3, pct)}%` }}
                       />
                     </div>

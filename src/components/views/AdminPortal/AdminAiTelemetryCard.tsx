@@ -16,11 +16,11 @@ export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ p
   } = portal;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4 transition-colors">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-4 transition-colors">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <BarChart3 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
             <span>Nhật Ký Sử Dụng AI &amp; Chi Phí Chi Tiết</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -33,7 +33,7 @@ export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ p
             disabled={loadingAiUsage || loadingAiUsageSummary}
             className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loadingAiUsage || loadingAiUsageSummary ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingAiUsage || loadingAiUsageSummary ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
             <span>Tải lại</span>
           </button>
         </div>
@@ -94,7 +94,7 @@ export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ p
       {/* Table */}
       {loadingAiUsage ? (
         <div className="py-8 text-center text-slate-500 dark:text-slate-400 text-xs">
-          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-indigo-600 dark:text-indigo-400" />
+          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-brand-600 dark:text-brand-400" />
           Đang tải dữ liệu AI Usage...
         </div>
       ) : !aiUsagePage || aiUsagePage.content.length === 0 ? (
@@ -120,7 +120,7 @@ export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ p
               {aiUsagePage.content.map((row, rIdx) => (
                 <tr key={rIdx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
                   <td className="py-2.5 px-3 font-mono font-medium text-slate-700 dark:text-slate-300 tabular-nums">{row.day}</td>
-                  <td className="py-2.5 px-3 font-mono font-semibold text-indigo-700 dark:text-indigo-400">{row.model}</td>
+                  <td className="py-2.5 px-3 font-mono font-semibold text-brand-700 dark:text-brand-400">{row.model}</td>
                   <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-mono text-[11px]">{row.userId || 'Hệ thống / Chung'}</td>
                   <td className="py-2.5 px-3 text-right font-semibold text-slate-900 dark:text-white tabular-nums">{row.requestCount.toLocaleString()}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-slate-600 dark:text-slate-300 tabular-nums">{(row.tokensIn ?? 0).toLocaleString()}</td>

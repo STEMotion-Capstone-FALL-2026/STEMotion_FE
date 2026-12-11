@@ -53,14 +53,14 @@ export type VisualTheme =
   | 'notebook';
 
 export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previewClass: string }[] = [
-  { id: 'default', name: 'Hiện đại (Indigo)', icon: '✨', previewClass: 'from-indigo-600 to-purple-700' },
+  { id: 'default', name: 'Hiện đại (Indigo)', icon: '✨', previewClass: 'from-brand-600 to-brand-700' },
   { id: 'cyber', name: 'Dark Cyber (Tin / Lý)', icon: '⚡', previewClass: 'from-slate-900 via-cyan-950 to-slate-900' },
   { id: 'emerald', name: 'Nature Lab (Sinh / Hóa)', icon: '🌿', previewClass: 'from-emerald-700 to-teal-800' },
   { id: 'sunset', name: 'Sáng tạo (Đại chúng)', icon: '🌅', previewClass: 'from-amber-600 to-rose-600' },
   { id: 'academic', name: 'Học thuật (Toán học)', icon: '📘', previewClass: 'from-slate-800 to-slate-900' },
   { id: 'chalkboard', name: 'Bảng Phấn Lớp Học (Toán / Lý)', icon: '🖍️', previewClass: 'from-emerald-950 to-green-900' },
-  { id: 'daylight', name: 'Canva Pastel Sáng (Bài giảng)', icon: '☀️', previewClass: 'from-amber-100 via-sky-100 to-indigo-100' },
-  { id: 'blueprint', name: 'Kỹ thuật & Robotics (Blueprint)', icon: '📐', previewClass: 'from-blue-800 to-indigo-950' },
+  { id: 'daylight', name: 'Canva Pastel Sáng (Bài giảng)', icon: '☀️', previewClass: 'from-amber-100 via-sky-100 to-brand-100' },
+  { id: 'blueprint', name: 'Kỹ thuật & Robotics (Blueprint)', icon: '📐', previewClass: 'from-brand-800 to-brand-950' },
   { id: 'solar', name: 'Quang học & Thực nghiệm (Vids Lab)', icon: '🧪', previewClass: 'from-teal-800 to-amber-700' },
   { id: 'notebook', name: 'Sổ tay STEM (Nền giấy, viền mực)', icon: '📒', previewClass: 'from-amber-50 via-orange-50 to-yellow-100' },
 ];
@@ -437,7 +437,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 [&>button]:whitespace-nowrap">
           {/* Google Vids Theme Selector (scrollable popover) */}
           <div ref={themeMenuRef} className="relative flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
-            <Palette className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <Palette className="w-3.5 h-3.5 text-brand-600 shrink-0" />
             <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap">Phong cách</span>
             <button
               type="button"
@@ -453,7 +453,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                 setThemeMenuOpen((prev) => !prev);
               }}
               className={`bg-transparent text-xs font-semibold border-none outline-none flex items-center gap-1.5 pr-0.5 whitespace-nowrap ${
-                isLocked ? 'cursor-not-allowed opacity-60 text-slate-500' : 'cursor-pointer text-slate-800 hover:text-indigo-700'
+                isLocked ? 'cursor-not-allowed opacity-60 text-slate-500' : 'cursor-pointer text-slate-800 hover:text-brand-700'
               }`}
               title={isLocked ? lockReason : 'Chọn bộ Theme màu & phong cách hình ảnh đồng nhất (Google Vids style)'}
             >
@@ -482,18 +482,18 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                       }}
                       className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-indigo-50 text-indigo-700 font-bold'
+                          ? 'bg-brand-50 text-brand-700 font-bold'
                           : 'text-slate-700 hover:bg-slate-50 font-medium'
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <span
                           aria-hidden="true"
-                          className={`w-3 h-3 rounded-full shrink-0 bg-gradient-to-r ${theme.previewClass} border border-black/10`}
+                          className={`w-3 h-3 rounded-full shrink-0 ${theme.previewClass} border border-black/10`}
                         />
                         <span className="truncate">{theme.icon} {theme.name}</span>
                       </span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-brand-600 shrink-0" />}
                     </button>
                   );
                 })}
@@ -504,9 +504,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           {!production && !isLocked && (
             <button
               onClick={onOpenTemplateCatalog}
-              className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg flex items-center space-x-1 shadow-xs cursor-pointer"
+              className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg flex items-center space-x-1 cursor-pointer"
             >
-              <Image className="w-3.5 h-3.5 text-indigo-600" />
+              <Image className="w-3.5 h-3.5 text-brand-600" />
               <span>Đổi Tài Nguyên STEM</span>
             </button>
           )}
@@ -535,7 +535,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               });
               showToast?.(`⚡ Đã tự động khớp thời lượng cho ${adjustedCount} phân cảnh theo lời thoại`, 'success');
             }}
-            className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 shadow-xs transition-colors ${
+            className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 transition-colors ${
               isLocked
                 ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
                 : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200 cursor-pointer'
@@ -556,7 +556,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             disabled={ttsPreview.isPreloadingAll || ttsPreview.narrationSceneCount === 0}
             aria-busy={ttsPreview.isPreloadingAll}
             onClick={() => void ttsPreview.preloadAllScenes()}
-            className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 shadow-xs transition-colors ${
+            className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 transition-colors ${
               ttsPreview.isPreloadingAll || ttsPreview.narrationSceneCount === 0
                 ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
                 : ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount && ttsPreview.narrationSceneCount > 0
@@ -585,9 +585,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               onClick={onSubmitForReview}
               aria-busy={isSubmittingForReview}
               disabled={isLocked}
-              className={`px-4 py-1.5 rounded-lg shadow-xs flex items-center space-x-1.5 transition-colors font-bold ${
+              className={`px-4 py-1.5 rounded-lg flex items-center space-x-1.5 transition-colors font-bold ${
                 isLocked ? 'bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed'
-                  : 'bg-purple-600 hover:bg-purple-700 text-white cursor-pointer'
+                  : 'bg-brand-600 hover:bg-brand-700 text-white cursor-pointer'
               }`}
               title={isLocked ? lockReason : 'Gửi bản dựng cho Reviewer thẩm định'}
             >
@@ -613,7 +613,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           )}
           <button
             onClick={() => void handleOpenHistory()}
-            className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg flex items-center space-x-1 shadow-xs cursor-pointer"
+            className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg flex items-center space-x-1 cursor-pointer"
             title="Xem danh sách các lần kết xuất và thử lại nếu thất bại"
           >
             <History className="w-3.5 h-3.5 text-slate-600" />
@@ -665,12 +665,12 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Chi tiết lỗi kiểm định kỹ thuật"
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
           onClick={() => setShowQaPanel(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-slate-200 max-w-xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden text-xs"
+            className="bg-white rounded-xl border border-slate-200 max-w-xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden text-xs"
           >
             <div className="px-5 py-4 border-b border-slate-100 bg-rose-50/80 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
@@ -861,11 +861,11 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
 
       {/* Modal Lịch Sử Render & Retry Job */}
       {showHistoryModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div ref={historyDialog} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div ref={historyDialog} className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div className="flex items-center gap-2">
-                <History className="w-5 h-5 text-indigo-600" />
+                <History className="w-5 h-5 text-brand-600" />
                 <h2 className="text-base font-bold text-slate-900">Lịch Sử Kết Xuất Video (Render Jobs)</h2>
               </div>
               <button
@@ -880,7 +880,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               {historyError && <div role="alert" className="mb-3 rounded-lg bg-rose-50 p-3 text-rose-800">{historyError} <button disabled={loadingHistory} onClick={() => void handleOpenHistory()} className="font-bold underline">Tải lại lịch sử</button></div>}
               {loadingHistory ? (
                 <div className="py-12 text-center text-slate-500">
-                  <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-600" />
+                  <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-brand-600" />
                   Đang tải danh sách các tiến trình render...
                 </div>
               ) : historyJobs.length === 0 && !historyError ? (
@@ -913,7 +913,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                                 <AlertTriangle className="w-3 h-3" /> Thất bại
                               </span>
                             ) : isProcessing ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-brand-100 text-brand-800">
                                 <Loader2 className="w-3 h-3 animate-spin" /> Đang render
                               </span>
                             ) : (
@@ -952,7 +952,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                               type="button"
                               onClick={() => void handleCancelJob(job.jobId)}
                               disabled={cancellingJobId === job.jobId}
-                              className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
                               title="Hủy tiến trình kết xuất đang chờ hoặc đang chạy"
                             >
                               {cancellingJobId === job.jobId ? (
@@ -967,7 +967,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                             <button
                               onClick={() => void handleRetryJob(job.jobId)}
                               disabled={retryingJobId === job.jobId}
-                              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
                               title="Thử kết xuất lại tác vụ này"
                             >
                               <RotateCcw className={`w-3.5 h-3.5 ${retryingJobId === job.jobId ? 'animate-spin' : ''}`} />

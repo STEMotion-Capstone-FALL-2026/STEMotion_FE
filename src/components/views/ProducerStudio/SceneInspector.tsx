@@ -110,11 +110,11 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
   return (
     <aside className="w-80 bg-white border-l border-slate-200 p-4 overflow-y-auto custom-scrollbar text-xs h-full min-h-0 shrink-0">
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4">
-        <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] whitespace-nowrap shrink-0">
+        <span className="font-bold text-slate-800 text-[11px] whitespace-nowrap shrink-0">
           Props Inspector
         </span>
         <span
-          className="px-2 py-0.5 rounded bg-blue-100 text-brand-700 text-[10px] font-bold truncate min-w-0"
+          className="px-2 py-0.5 rounded bg-brand-100 text-brand-700 text-[10px] font-bold truncate min-w-0"
           title={selectedScene.type}
         >
           {getSceneTypeLabel(selectedScene.type)}
@@ -168,7 +168,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                   ? 'bg-rose-100 text-rose-700 hover:bg-rose-200'
                   : hasServerTtsAudio
                     ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
+                    : 'bg-brand-50 text-brand-600 hover:bg-brand-100'
               }`}
               title={
                 hasServerTtsAudio

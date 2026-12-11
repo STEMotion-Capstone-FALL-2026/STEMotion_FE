@@ -74,7 +74,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Full-width System Users RBAC Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -92,7 +92,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
               placeholder="Tìm theo tên, tài khoản hoặc Gmail..."
               value={userSearch}
               onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
-              className="w-64 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
+              className="w-64 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-brand-500"
             />
             <select
               value={roleFilter}
@@ -106,7 +106,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             <button
               type="button"
               onClick={() => setShowProvisionModal(true)}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Cấp tài khoản</span>
@@ -133,9 +133,9 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         <span>Người dùng</span>
                         {userSortField === 'name' ? (
                           userSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
+                            <ArrowUp className="w-3 h-3 text-brand-600" />
                           ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
+                            <ArrowDown className="w-3 h-3 text-brand-600" />
                           )
                         ) : (
                           <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
@@ -151,9 +151,9 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         <span>Vai trò hệ thống</span>
                         {userSortField === 'role' ? (
                           userSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
+                            <ArrowUp className="w-3 h-3 text-brand-600" />
                           ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
+                            <ArrowDown className="w-3 h-3 text-brand-600" />
                           )
                         ) : (
                           <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
@@ -170,9 +170,9 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         <span>Trạng thái</span>
                         {userSortField === 'status' ? (
                           userSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
+                            <ArrowUp className="w-3 h-3 text-brand-600" />
                           ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
+                            <ArrowDown className="w-3 h-3 text-brand-600" />
                           )
                         ) : (
                           <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
@@ -219,7 +219,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                           {u.systemRole === 'ADMIN' ? (
                             <span className="text-[11px] text-slate-400 font-medium">Toàn hệ thống</span>
                           ) : isInWorkspace ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-brand-700 border border-blue-200 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200 whitespace-nowrap">
                               <CheckCircle2 className="w-3 h-3" />
                               <span>Đã trong Nhóm</span>
                             </span>
@@ -244,7 +244,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                               <button
                                 disabled={!assignmentRoles[u.id] || u.status !== 'ACTIVE'}
                                 onClick={() => void handleQuickAddToWorkspace(u)}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-50 transition whitespace-nowrap cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100 disabled:opacity-50 transition whitespace-nowrap cursor-pointer"
                               >
                                 + Thêm vào Nhóm
                               </button>
@@ -307,7 +307,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
         </div>
 
         {/* Workspace Members & Lifecycle Card */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900">
@@ -350,7 +350,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-100 text-brand-700 font-semibold shrink-0">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-100 text-brand-700 font-semibold shrink-0">
                   {currentWorkspaceId.slice(0, 6)}
                 </span>
               </div>
@@ -449,7 +449,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                       Trưởng nhóm
                     </span>
                   )}
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-brand-700 font-bold text-[10px] border border-blue-200">
+                  <span className="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-bold text-[10px] border border-brand-200">
                     {m.role}
                   </span>
                   <button
@@ -469,14 +469,14 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
       {/* Modal: Cấp tài khoản hệ thống */}
       {showProvisionModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Cấp tài khoản hệ thống"
           onClick={() => setShowProvisionModal(false)}
         >
           <div
-            className="relative w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-xl p-6"
+            className="relative w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-xl p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <button

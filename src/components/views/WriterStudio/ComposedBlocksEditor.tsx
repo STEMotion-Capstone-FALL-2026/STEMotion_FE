@@ -65,7 +65,7 @@ export const ComposedBlocksEditor: React.FC<{
     });
 
   return (
-    <div className="p-4 bg-fuchsia-50/70 border border-fuchsia-200 rounded-2xl space-y-3">
+    <div className="p-4 bg-fuchsia-50/70 border border-fuchsia-200 rounded-xl space-y-3">
       <div className="flex items-center justify-between gap-2">
         <label className="text-xs font-bold text-fuchsia-950">Cảnh tự do (lắp ghép từ khối):</label>
         <select
@@ -84,7 +84,7 @@ export const ComposedBlocksEditor: React.FC<{
         return (
           <div key={b.id} className="p-2.5 rounded-xl bg-white border border-fuchsia-100 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wide text-fuchsia-800">
+              <span className="text-[10px] font-bold text-fuchsia-800">
                 {KIND_LABELS[b.kind] ?? b.kind} <span className="text-slate-400 normal-case">#{b.id}</span>
               </span>
               <div className="flex items-center gap-1">

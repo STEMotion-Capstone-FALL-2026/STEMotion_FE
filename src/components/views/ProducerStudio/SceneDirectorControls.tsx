@@ -78,10 +78,10 @@ export const SceneDirectorControls: React.FC<SceneDirectorControlsProps> = ({
     <div className="space-y-3">
       {/* 1. Layout Variant Switcher */}
       {variants.length > 1 && (
-        <div className="p-3 bg-gradient-to-br from-violet-50/90 via-indigo-50/70 to-sky-50/80 border border-indigo-200 rounded-xl space-y-2">
+        <div className="p-3 bg-brand-50/90 border border-brand-200 rounded-xl space-y-2">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="text-[11px] font-bold text-indigo-950 flex items-center gap-1.5">
-              <LayoutTemplate className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span className="text-[11px] font-bold text-brand-950 flex items-center gap-1.5">
+              <LayoutTemplate className="w-3.5 h-3.5 text-brand-600 shrink-0" />
               <span>Biến thể Bố cục Mẫu ({variants.length} kiểu):</span>
             </span>
           </div>
@@ -97,14 +97,14 @@ export const SceneDirectorControls: React.FC<SceneDirectorControlsProps> = ({
                   title={v.hint}
                   className={`text-left px-2.5 py-2 rounded-lg border transition-all cursor-pointer flex flex-col justify-between gap-0.5 ${
                     active
-                      ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
-                      : 'bg-white hover:bg-indigo-50/80 text-slate-700 border-slate-200'
+                      ? 'bg-brand-600 text-white border-brand-700'
+                      : 'bg-white hover:bg-brand-50/80 text-slate-700 border-slate-200'
                   }`}
                 >
                   <span className="text-[11px] font-bold leading-tight">{v.label}</span>
                   <span
                     className={`text-[9px] font-mono ${
-                      active ? 'text-indigo-200' : 'text-slate-400'
+                      active ? 'text-brand-200' : 'text-slate-400'
                     }`}
                   >
                     {v.badge}

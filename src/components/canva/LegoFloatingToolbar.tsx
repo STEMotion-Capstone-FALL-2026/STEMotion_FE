@@ -63,12 +63,12 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
-      className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[97%] bg-slate-950/95 border border-blue-500/60 rounded-2xl shadow-2xl px-3 py-2 flex flex-wrap items-center gap-2 text-xs text-white z-40 backdrop-blur-md"
+      className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[97%] bg-slate-950/95 border border-brand-500/60 rounded-xl shadow-2xl px-3 py-2 flex flex-wrap items-center gap-2 text-xs text-white z-40"
     >
       {/* Piece Name */}
       <div className="flex items-center gap-1.5 pr-2 border-r border-slate-800">
-        <Layers className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-        <span className="font-bold text-blue-300 text-[11px] max-w-[165px] truncate">{selectedPiece.label}</span>
+        <Layers className="w-3.5 h-3.5 text-brand-400 shrink-0" />
+        <span className="font-bold text-brand-300 text-[11px] max-w-[165px] truncate">{selectedPiece.label}</span>
       </div>
 
       {disabled ? (
@@ -83,7 +83,7 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
             <button
               type="button"
               onClick={() => onOpenTextEdit(selectedPiece)}
-              className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold flex items-center gap-1 text-[11px] cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-semibold flex items-center gap-1 text-[11px] cursor-pointer"
             >
               <Edit3 className="w-3 h-3" />
               <span>Sửa Nội Dung</span>
@@ -101,7 +101,7 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
             >
               -
             </button>
-            <span className="font-mono text-[11px] text-blue-300 px-1 min-w-[38px] text-center">{curFontSize}px</span>
+            <span className="font-mono text-[11px] text-brand-300 px-1 min-w-[38px] text-center">{curFontSize}px</span>
             <button
               type="button"
               onClick={() => onUpdateLayout({ fontSize: Math.min(96, curFontSize + 2) })}
@@ -114,7 +114,7 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
 
           {/* Scale Controls */}
           <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-            <Maximize2 className="w-3.5 h-3.5 text-indigo-400" />
+            <Maximize2 className="w-3.5 h-3.5 text-brand-400" />
             <button
               type="button"
               onClick={() => onUpdateLayout({ scale: Number(Math.max(0.4, curScale - 0.08).toFixed(2)) })}
@@ -123,7 +123,7 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
             >
               -
             </button>
-            <span className="font-mono text-[11px] text-indigo-300 px-1 min-w-[42px] text-center">
+            <span className="font-mono text-[11px] text-brand-300 px-1 min-w-[42px] text-center">
               {Math.round(curScale * 100)}%
             </span>
             <button

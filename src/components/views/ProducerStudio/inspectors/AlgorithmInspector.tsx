@@ -92,7 +92,7 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
               }
               className={`py-1 rounded font-bold transition-all text-center cursor-pointer ${
                 (scene.layoutSplit || 'equal') === item.split
-                  ? 'bg-amber-600 text-white shadow-xs'
+                  ? 'bg-amber-600 text-white'
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >

@@ -147,8 +147,8 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
           className={`px-2 py-1 rounded-md flex items-center justify-center gap-1 cursor-pointer transition-colors ${
             activeTab === 'text'
               ? isDark
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white text-indigo-700 shadow-2xs'
+                ? 'bg-brand-600 text-white'
+                : 'bg-white text-brand-700 shadow-2xs'
               : isDark
               ? 'text-slate-400 hover:text-slate-200'
               : 'text-slate-600 hover:text-slate-900'
@@ -171,8 +171,8 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
           className={`px-2 py-1 rounded-md flex items-center justify-center gap-1 cursor-pointer transition-colors ${
             activeTab === 'frame'
               ? isDark
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white text-indigo-700 shadow-2xs'
+                ? 'bg-brand-600 text-white'
+                : 'bg-white text-brand-700 shadow-2xs'
               : isDark
               ? 'text-slate-400 hover:text-slate-200'
               : 'text-slate-600 hover:text-slate-900'
@@ -209,7 +209,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
                   selected
                     ? isDark
                       ? 'ring-2 ring-white scale-110 border-white'
-                      : 'ring-2 ring-indigo-600 scale-110 border-indigo-700'
+                      : 'ring-2 ring-brand-600 scale-110 border-brand-700'
                     : isDark
                     ? 'border-white/20 hover:scale-105'
                     : 'border-slate-300/90 hover:scale-105'
@@ -296,7 +296,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
         />
       );
     }
-    return <Palette className={`${sizeClass} ${isDark ? 'text-sky-400' : 'text-indigo-500'} shrink-0`} />;
+    return <Palette className={`${sizeClass} ${isDark ? 'text-sky-400' : 'text-brand-500'} shrink-0`} />;
   };
 
   if (variant === 'popover-up') {
@@ -311,7 +311,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
           title="Đổi màu chữ hoặc màu khung khối Lego (16,7 triệu màu)"
           className={`px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
             open || hasCustom
-              ? 'bg-slate-800 border-indigo-400 text-white'
+              ? 'bg-slate-800 border-brand-400 text-white'
               : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
           }`}
         >
@@ -362,7 +362,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
             onClick={() => setOpen((v) => !v)}
             className={`px-2 py-1 rounded-md border text-[10px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors max-w-[148px] ${
               open || hasCustom
-                ? 'bg-indigo-50 border-indigo-300 text-indigo-800'
+                ? 'bg-brand-50 border-brand-300 text-brand-800'
                 : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
             }`}
           >

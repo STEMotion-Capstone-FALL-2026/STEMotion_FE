@@ -105,11 +105,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
       <fieldset disabled={actions.pending} aria-busy={actions.pending} className="min-w-0">
         <div className="max-w-7xl w-full mx-auto space-y-4 pb-10">
           {/* Bento Header Banner */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4 transition-colors">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 transition-colors">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70">
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-50 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/70">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-600 dark:bg-brand-400" />
                   TRUNG TÂM QUẢN TRỊ HỆ THỐNG
                 </span>
               </div>
@@ -127,7 +127,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                 onClick={refreshAll}
                 className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isAnyLoading ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${isAnyLoading ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
                 <span>
                   {isAnyLoading ? 'Đang tải số liệu…' : 'Làm mới số liệu'}
                 </span>
@@ -135,7 +135,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
 
               <button
                 onClick={onOpenManageMembersModal}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>Quản lý thành viên nhóm</span>
@@ -146,13 +146,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           {/* Segmented Bento Navigation Tabs */}
           <nav
             aria-label="Điều hướng quản trị"
-            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-1.5 shadow-xs flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5"
+            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-1.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5"
           >
             <button
               onClick={() => setActiveTab('MONITORING')}
               className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 activeTab === 'MONITORING'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
+                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -164,7 +164,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               onClick={() => setActiveTab('USERS')}
               className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
                 activeTab === 'USERS'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
+                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -176,7 +176,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               onClick={() => setActiveTab('GOOGLE_WHITELIST')}
               className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 activeTab === 'GOOGLE_WHITELIST'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
+                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -188,7 +188,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               onClick={() => setActiveTab('TEMPLATES')}
               className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
                 activeTab === 'TEMPLATES'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
+                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -200,7 +200,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               onClick={() => setActiveTab('AI_SETTINGS')}
               className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 activeTab === 'AI_SETTINGS'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
+                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -212,7 +212,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               onClick={() => setActiveTab('STEM_POLICY')}
               className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 activeTab === 'STEM_POLICY'
-                  ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
+                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >

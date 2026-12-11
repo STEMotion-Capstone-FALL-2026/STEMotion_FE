@@ -22,11 +22,11 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
   } = portal;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4 transition-colors">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-4 transition-colors">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Film className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <Film className="w-4 h-4 text-brand-600 dark:text-brand-400" />
             <span>Giám Sát Hàng Đợi Kết Xuất Video</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -59,9 +59,9 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                       <span>Dự án bài giảng</span>
                       {jobSortField === 'title' ? (
                         jobSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <ArrowUp className="w-3 h-3 text-brand-600 dark:text-brand-400" />
                         ) : (
-                          <ArrowDown className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <ArrowDown className="w-3 h-3 text-brand-600 dark:text-brand-400" />
                         )
                       ) : (
                         <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
@@ -77,9 +77,9 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                       <span>Môn STEM</span>
                       {jobSortField === 'subject' ? (
                         jobSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <ArrowUp className="w-3 h-3 text-brand-600 dark:text-brand-400" />
                         ) : (
-                          <ArrowDown className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <ArrowDown className="w-3 h-3 text-brand-600 dark:text-brand-400" />
                         )
                       ) : (
                         <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
@@ -95,9 +95,9 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                       <span>Người yêu cầu</span>
                       {jobSortField === 'requester' ? (
                         jobSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <ArrowUp className="w-3 h-3 text-brand-600 dark:text-brand-400" />
                         ) : (
-                          <ArrowDown className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <ArrowDown className="w-3 h-3 text-brand-600 dark:text-brand-400" />
                         )
                       ) : (
                         <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
@@ -114,9 +114,9 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                       <span>Trạng thái &amp; Tiến độ</span>
                       {jobSortField === 'status' ? (
                         jobSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <ArrowUp className="w-3 h-3 text-brand-600 dark:text-brand-400" />
                         ) : (
-                          <ArrowDown className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                          <ArrowDown className="w-3 h-3 text-brand-600 dark:text-brand-400" />
                         )
                       ) : (
                         <ArrowUpDown className="w-3 h-3 text-slate-300 dark:text-slate-600" />
@@ -158,7 +158,7 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                                 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70'
                                 : job.status === 'FAILED'
                                 ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70'
-                                : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70'
+                                : 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/70'
                             }`}
                           >
                             {job.status} ({job.progress}%)
@@ -185,7 +185,7 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                             href={job.videoUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-indigo-600 dark:text-indigo-400 hover:underline font-bold"
+                            className="text-brand-600 dark:text-brand-400 hover:underline font-bold"
                           >
                             Xem MP4 ↗
                           </a>

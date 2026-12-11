@@ -367,8 +367,8 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 text-xs animate-fade-in max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+      <div ref={dialog} className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-5 text-xs animate-fade-in max-h-[90vh] flex flex-col">
         {actionBusy && <p role="status">Đang cập nhật thành viên…</p>}
         {/* Header */}
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
@@ -387,7 +387,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                     <select
                       value={activeWorkspaceId} disabled={actionBusy}
                       onChange={(e) => handleSwitchWorkspace(e.target.value)}
-                      className="font-bold text-xs text-brand-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg pl-8 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer transition-colors shadow-2xs appearance-none max-w-xs truncate"
+                      className="font-bold text-xs text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg pl-8 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer transition-colors shadow-2xs appearance-none max-w-xs truncate"
                       title="Chuyển sang không gian làm việc khác: cả ứng dụng cũng chuyển theo không gian làm việc này"
                     >
                       {workspaceList.map((ws) => (
@@ -404,7 +404,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                     <select
                       value={activeWorkspaceId}
                       disabled
-                      className="font-bold text-xs text-brand-800 bg-blue-50 border border-blue-200 rounded-lg pl-8 pr-7 py-1 appearance-none max-w-xs truncate cursor-default"
+                      className="font-bold text-xs text-brand-800 bg-brand-50 border border-brand-200 rounded-lg pl-8 pr-7 py-1 appearance-none max-w-xs truncate cursor-default"
                       title="Không gian làm việc hiện tại"
                     >
                       <option value={activeWorkspaceId} disabled={actionBusy}>
@@ -591,7 +591,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                   <span
                     aria-label={`Vai trò của ${m.name}`}
                     title="Vai trò cố định từ lúc vào workspace"
-                    className="px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-700 font-semibold border border-blue-200 flex items-center space-x-1"
+                    className="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-semibold border border-brand-200 flex items-center space-x-1"
                   >
                     <Lock className="w-3 h-3" aria-hidden="true" />
                     <span>

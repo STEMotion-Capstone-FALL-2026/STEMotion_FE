@@ -84,7 +84,7 @@ export const MetaphorPanel: React.FC<{
   };
 
   return (
-    <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/60 space-y-3">
+    <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/60 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950">

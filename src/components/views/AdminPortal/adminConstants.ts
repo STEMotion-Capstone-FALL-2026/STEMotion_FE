@@ -5,7 +5,7 @@ export const SUBJECT_LABELS: Record<string, { label: string; pillar: string; bad
   Chemistry: { label: 'Hóa Học', pillar: 'S — Science', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   Biology: { label: 'Sinh Học', pillar: 'S — Science', badgeClass: 'bg-teal-50 text-teal-700 border-teal-200' },
   ComputerScience: { label: 'Tin Học', pillar: 'T — Technology', badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
-  Math: { label: 'Toán Học', pillar: 'M — Mathematics', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  Math: { label: 'Toán Học', pillar: 'M — Mathematics', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
 };
 
 export const ROLE_LABELS: Record<SystemUserRole, { label: string; badge: string }> = {

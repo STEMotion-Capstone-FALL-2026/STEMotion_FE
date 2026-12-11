@@ -61,7 +61,7 @@ const taskTextFields: Array<[Exclude<keyof Omit<StudentTask, 'key'>, 'executionC
 ];
 
 const INPUT_CLASS =
-  'mt-1 block w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white font-normal focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-colors';
+  'mt-1 block w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-colors';
 
 export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }: LearningFieldsProps) {
   const [fetchedOutcomes, setFetchedOutcomes] = useState<CatalogVersionEntry[]>([]);
@@ -98,7 +98,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }:
           </h3>
           <button
             type="button"
-            className="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] disabled:opacity-50 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold text-[11px] disabled:opacity-50 cursor-pointer"
             disabled={b.objectives.length >= 20}
             onClick={() =>
               onChange({
@@ -128,7 +128,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }:
             className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-indigo-700">Mục tiêu #{i + 1}</span>
+              <span className="text-[11px] font-bold text-brand-700">Mục tiêu #{i + 1}</span>
               <button
                 type="button"
                 className="text-[11px] text-rose-600 hover:underline font-medium cursor-pointer"
@@ -225,7 +225,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }:
           </h3>
           <button
             type="button"
-            className="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] disabled:opacity-50 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold text-[11px] disabled:opacity-50 cursor-pointer"
             disabled={b.studentTasks.length >= 20}
             onClick={() =>
               onChange({
@@ -260,7 +260,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }:
               className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-indigo-700">Nhiệm vụ #{i + 1}</span>
+                <span className="text-[11px] font-bold text-brand-700">Nhiệm vụ #{i + 1}</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <label className="block text-[11px] font-semibold text-slate-700">
@@ -399,7 +399,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }:
                 key={component}
                 className="border border-slate-200 rounded-xl p-3 bg-white space-y-2"
               >
-                <legend className="px-1.5 font-bold text-indigo-700">{component}</legend>
+                <legend className="px-1.5 font-bold text-brand-700">{component}</legend>
                 <label className="block text-[11px] font-semibold text-slate-700">
                   Giải trình {component}
                   <textarea

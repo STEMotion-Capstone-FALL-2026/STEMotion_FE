@@ -35,7 +35,7 @@ export function TablePagination({
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer focus:outline-none focus:border-indigo-500 tabular-nums"
+              className="px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer focus:outline-none focus:border-brand-500 tabular-nums"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -73,7 +73,7 @@ export function TablePagination({
                     onClick={() => onPageChange(p)}
                     className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer tabular-nums ${
                       p === currentPage
-                        ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
+                        ? 'bg-brand-600 dark:bg-brand-500 text-white'
                         : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >

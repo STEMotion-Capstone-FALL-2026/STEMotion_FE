@@ -21,7 +21,7 @@ export function StemotionMark({ size = 32, className, simple = false }: Stemotio
       role="img"
       aria-label="STEMotion"
     >
-      <rect width="64" height="64" rx="15" fill="#2563EB" />
+      <rect width="64" height="64" rx="15" fill="#1B6C80" />
       <path
         d="M43 19 C40 13 21 13 21 23 C21 33 43 30 43 41 C43 51 24 52 20 45"
         fill="none"
@@ -31,7 +31,7 @@ export function StemotionMark({ size = 32, className, simple = false }: Stemotio
       />
       <circle cx={simple ? 46 : 45.5} cy={simple ? 17 : 17.5} r={simple ? 5.5 : 4.6} fill="#FBBF24" />
       {!simple && (
-        <path d="M9 44h6M11 50h5" stroke="#93C5FD" strokeWidth="3" strokeLinecap="round" />
+        <path d="M9 44h6M11 50h5" stroke="#7BBCC6" strokeWidth="3" strokeLinecap="round" />
       )}
     </svg>
   );

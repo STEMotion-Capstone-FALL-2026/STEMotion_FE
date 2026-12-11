@@ -74,10 +74,10 @@ export const AiSettingsPanel: React.FC = () => {
   const spentRatio = settings && settings.monthlyBudgetUsd > 0 ? Math.min(1, settings.spentThisMonthUsd / settings.monthlyBudgetUsd) : 0;
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 text-xs shadow-xs" aria-label="AI và ngân sách">
+    <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 text-xs" aria-label="AI và ngân sách">
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
         <div className="flex items-start gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
             <Cpu className="w-4 h-4" />
           </div>
           <div>
@@ -101,7 +101,7 @@ export const AiSettingsPanel: React.FC = () => {
         <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-bold text-slate-800">
-              Đã dùng tháng này: <span className="text-indigo-700">${settings.spentThisMonthUsd.toFixed(2)}</span> / ${Number(settings.monthlyBudgetUsd).toFixed(2)} USD
+              Đã dùng tháng này: <span className="text-brand-700">${settings.spentThisMonthUsd.toFixed(2)}</span> / ${Number(settings.monthlyBudgetUsd).toFixed(2)} USD
             </p>
             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
               spentRatio >= 1
@@ -140,7 +140,7 @@ export const AiSettingsPanel: React.FC = () => {
                     onClick={() => setForm((f) => ({ ...f, providers: toggleToken(f.providers, preset) }))}
                     className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        ? 'bg-brand-600 text-white border-brand-600'
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
@@ -166,7 +166,7 @@ export const AiSettingsPanel: React.FC = () => {
                     onClick={() => setForm((f) => ({ ...f, models: toggleToken(f.models, preset) }))}
                     className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        ? 'bg-brand-600 text-white border-brand-600'
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                   >

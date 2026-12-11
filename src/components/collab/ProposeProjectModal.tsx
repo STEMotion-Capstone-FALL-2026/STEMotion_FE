@@ -83,9 +83,9 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
       <form onSubmit={submit} role="dialog" aria-label="Đề xuất dự án"
-        className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
+        className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <Lightbulb className="w-4 h-4 text-amber-500" />

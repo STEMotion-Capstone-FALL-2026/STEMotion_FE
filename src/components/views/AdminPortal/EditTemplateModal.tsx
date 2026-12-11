@@ -20,11 +20,11 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div ref={editDialog} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+      <div ref={editDialog} className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2">
-            <Edit3 className="w-4 h-4 text-indigo-600" />
+            <Edit3 className="w-4 h-4 text-brand-600" />
             <h2 className="text-sm font-bold text-slate-900">Sửa Mẫu Remotion Template</h2>
           </div>
           <button
@@ -134,7 +134,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
                           : cur.filter((s) => s !== subj);
                         setEditingTemplate({ ...editingTemplate, recommendedSubjects: next });
                       }}
-                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                     />
                     <span>{formatSubjectByGrade(subj)}</span>
                   </label>
@@ -169,7 +169,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
             <button
               type="submit"
               disabled={!validation.valid}
-              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               Lưu Thay Đổi
             </button>

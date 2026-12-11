@@ -54,16 +54,16 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
           hasToolbarHost
             ? disabled
               ? 'bg-amber-950/50 border border-amber-500/40 text-amber-200'
-              : 'bg-slate-900/90 border border-blue-500/35'
+              : 'bg-slate-900/90 border border-brand-500/35'
             : disabled
-            ? 'bg-slate-950/90 border border-amber-500/40 text-amber-200 px-2.5 py-1 rounded-xl backdrop-blur-md shadow-xl'
-            : 'bg-slate-950/90 border border-blue-500/40 px-2.5 py-1 rounded-xl backdrop-blur-md shadow-xl'
+            ? 'bg-slate-950/90 border border-amber-500/40 text-amber-200 px-2.5 py-1 rounded-xl shadow-xl'
+            : 'bg-slate-950/90 border border-brand-500/40 px-2.5 py-1 rounded-xl shadow-xl'
         }`}
       >
         {disabled ? (
           <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
         ) : (
-          <Puzzle className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+          <Puzzle className="w-3.5 h-3.5 text-brand-400 shrink-0" />
         )}
         <span className="text-[11px] font-bold text-slate-200 whitespace-nowrap shrink-0">
           {disabled ? `Chỉ đọc (${visibleCount} khối)` : `Lego Mode (${visibleCount} khối độc lập)`}
@@ -80,14 +80,14 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
             <button
               type="button"
               onClick={() => setShowAddMenu((v) => !v)}
-              className="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-md border border-emerald-400/40 cursor-pointer transition-all whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 border border-emerald-400/40 cursor-pointer transition-all whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Thêm Khối Lego</span>
             </button>
 
             {showAddMenu && (
-              <div className="absolute right-0 mt-1.5 w-64 max-h-[min(20rem,60vh)] overflow-y-auto bg-slate-950/95 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50 backdrop-blur-md space-y-1">
+              <div className="absolute right-0 mt-1.5 w-64 max-h-[min(20rem,60vh)] overflow-y-auto bg-slate-950/95 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50 space-y-1">
                 <div className="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800 flex items-center justify-between">
                   <span>Chọn loại khối STEM mới</span>
                   <span className={isBlocksFull ? 'text-amber-400 font-bold' : 'text-slate-400'}>
@@ -129,7 +129,7 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
                       isBlocksFull
                         ? 'text-slate-500 cursor-not-allowed'
-                        : 'text-slate-200 hover:bg-blue-600/30 hover:text-white cursor-pointer'
+                        : 'text-slate-200 hover:bg-brand-600/30 hover:text-white cursor-pointer'
                     }`}
                   >
                     {item.label}

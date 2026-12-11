@@ -33,22 +33,22 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in">
+    <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 animate-fade-in">
       <div
         ref={dialog}
-        className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs max-h-[90vh] flex flex-col"
+        className="bg-white rounded-xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs max-h-[90vh] flex flex-col"
       >
         {/* Header */}
         <div className="flex justify-between items-center border-b border-slate-100 pb-3 shrink-0">
           <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+            <div className="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-600">
               <Library className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 flex-wrap">
                 <span>Kho Template Phân Cảnh STEMotion 4.0</span>
                 {!loading && !error && (
-                  <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 text-[10px] font-mono font-bold">
                     {templates.length} Mẫu đang bật
                   </span>
                 )}
@@ -84,7 +84,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
               onClick={() => setTemplateCatalogFilter(tab.id as any)}
               className={`px-3 py-1.5 rounded-lg font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
                 templateCatalogFilter === tab.id
-                  ? 'bg-brand-600 text-white shadow-xs'
+                  ? 'bg-brand-600 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -97,7 +97,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
         <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 min-h-[220px]">
           {loading ? (
             <div role="status" className="py-16 flex flex-col items-center justify-center gap-2 text-slate-500">
-              <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
+              <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
               <span>Đang tải danh mục mẫu phân cảnh từ máy chủ…</span>
             </div>
           ) : error ? (
@@ -145,7 +145,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
                 <div
                   key={tpl.id}
                   data-template-id={tpl.id}
-                  className="border border-slate-200 rounded-xl p-3.5 hover:border-brand-500 hover:shadow-md transition-all flex flex-col justify-between group bg-white"
+                  className="border border-slate-200 rounded-xl p-3.5 hover:border-brand-500 transition-all flex flex-col justify-between group bg-white"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1.5 mb-2">

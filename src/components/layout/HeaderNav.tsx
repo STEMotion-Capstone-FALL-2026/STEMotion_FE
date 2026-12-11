@@ -1,5 +1,5 @@
 import { initialsOf } from '../../utils/initials';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Building,
   ChevronDown,
@@ -11,16 +11,17 @@ import {
   Library,
   FolderKanban,
   Youtube,
+  Settings,
+  X,
 } from 'lucide-react';
 import { AppView } from '../../services';
 import { StemotionMark } from '../brand/StemotionLogo';
-import { NotificationBell } from './NotificationBell';
 
 interface HeaderNavProps {
   currentRole: AppView;
   accountRole: import('../../types/stem').SystemRole;
   isLeader?: boolean;
-  /** The signed-in user, so the header shows who is actually logged in. */
+  /** The signed-in user, so the shell shows who is actually logged in. */
   userName: string;
   userEmail: string;
   onLogout: () => void;
@@ -37,10 +38,34 @@ interface HeaderNavProps {
   isInStudio?: boolean;
   /** Library is a view, not a workspace role — keep the working role underneath. */
   isLibraryView?: boolean;
-  /** Opens the project a notification is about; without it the bell is not shown. */
-  onOpenProject?: (projectId: string) => void;
+  /** Below the lg breakpoint the sidebar is a drawer; these open and close it. */
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+  /** Studios need the full width: the sidebar is then a drawer at every size. */
+  collapsed?: boolean;
 }
 
+export const roleLabel = (accountRole: string, currentRole: AppView, isLeader: boolean) =>
+  (accountRole === 'ADMIN'
+    ? 'Admin (Quản trị)'
+    : currentRole === 'producer'
+    ? 'Producer (Dựng Video)'
+    : currentRole === 'writer'
+    ? 'Writer (Biên kịch)'
+    : currentRole === 'reviewer'
+    ? 'Reviewer (Thẩm định)'
+    : 'User (Chưa có vai trò workspace)') + (accountRole !== 'ADMIN' && isLeader ? ' • Trưởng nhóm' : '');
+
+const navItem = (active: boolean) =>
+  `w-full flex items-center gap-2.5 rounded-lg px-2.5 h-9 text-sm text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${
+    active ? 'bg-[#DFE6E8] text-slate-900 font-medium' : 'text-slate-600 hover:bg-[#E5EBED] hover:text-slate-900'
+  }`;
+
+/**
+ * The app's sidebar: product mark, workspace switcher, the screens, and the signed-in user.
+ * It sits on the tinted frame with the top bar; the work itself is on the white sheet beside it.
+ * (Named HeaderNav for history: it was a top header before the 2026-12 redesign.)
+ */
 export const HeaderNav: React.FC<HeaderNavProps> = ({
   currentRole,
   accountRole,
@@ -60,130 +85,142 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   onNavigateToDashboard,
   isInStudio = false,
   isLibraryView = false,
-  onOpenProject,
+  mobileOpen = false,
+  onCloseMobile,
+  collapsed = false,
 }) => {
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
   /** BR-NEW-D: archived workspaces stay reachable, but are hidden from the list unless asked for. */
   const [showArchived, setShowArchived] = useState(false);
+  const switcher = useRef<HTMLDivElement>(null);
   const isActiveGroup = (id: string) => (activeGroup.id ? activeGroup.id === id : activeGroup.code === id.slice(0, 6));
   const activeStatus = groups.find((g) => isActiveGroup(g.id))?.status;
   const visibleGroups = groups.filter((g) => showArchived || g.status !== 'ARCHIVED' || isActiveGroup(g.id));
   const hasArchived = groups.some((g) => g.status === 'ARCHIVED');
 
   const canManageMembers = accountRole === 'ADMIN';
-  const showBoardButton = isInStudio || isLibraryView || currentRole === 'admin';
+  const onBoard = !isInStudio && !isLibraryView && currentRole !== 'admin';
+  const onAdmin = currentRole === 'admin' && !isLibraryView;
+
+  useEffect(() => {
+    if (!isGroupDropdownOpen) return;
+    const close = (event: MouseEvent) => {
+      if (switcher.current && !switcher.current.contains(event.target as Node)) setIsGroupDropdownOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsGroupDropdownOpen(false); };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isGroupDropdownOpen]);
+
+  const go = (action?: () => void) => () => {
+    onCloseMobile?.();
+    action?.();
+  };
 
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-40 px-3 sm:px-6 py-2.5 flex flex-wrap gap-2 items-center justify-between shadow-xs">
-      <div className="flex flex-wrap items-center gap-2 min-w-0">
-        <div
-          onClick={() => onNavigateToDashboard?.()}
-          className="flex items-center space-x-2.5 cursor-pointer"
-          role="button"
-          tabIndex={0}
-          onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onNavigateToDashboard?.(); } }}
-          title="Về danh sách kịch bản & dự án"
-        >
-          <StemotionMark size={32} className="shrink-0" />
-          <span className="font-bold text-slate-900 tracking-tight text-base">STEMotion</span>
-        </div>
-
-        <span className="text-slate-300">|</span>
-
-        {showBoardButton && onNavigateToDashboard && (
-          <button
-            onClick={onNavigateToDashboard}
-            title="Quay lại danh sách kịch bản của tổ"
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-brand-500 hover:bg-blue-50 text-xs font-bold text-slate-700 hover:text-brand-700 flex items-center space-x-1.5 transition-all shadow-xs cursor-pointer"
+    <>
+      {mobileOpen && (
+        <div className={`fixed inset-0 z-40 bg-slate-900/40 ${collapsed ? '' : 'lg:hidden'}`} onClick={onCloseMobile} aria-hidden="true" />
+      )}
+      <aside
+        aria-label="Điều hướng chính"
+        className={`fixed inset-y-0 left-0 z-50 w-[248px] shrink-0 flex flex-col bg-frame transition-transform duration-200 ${
+          collapsed ? '' : 'lg:static lg:z-auto lg:translate-x-0'
+        } ${mobileOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'}`}
+      >
+        <div className="flex items-center justify-between px-4 h-14 shrink-0">
+          <div
+            onClick={go(onNavigateToDashboard)}
+            className="flex items-center gap-2.5 cursor-pointer rounded-md"
+            role="button"
+            tabIndex={0}
+            onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go(onNavigateToDashboard)(); } }}
+            title="Về danh sách kịch bản & dự án"
           >
-            <FolderKanban className="w-3.5 h-3.5 text-brand-600" />
-            <span>Kho kịch bản</span>
-          </button>
-        )}
-
-
-
-        {/* WORKSPACE SELECTOR */}
-        <div className="relative flex items-center space-x-1.5">
-          <button
-            onClick={() => setIsGroupDropdownOpen(!isGroupDropdownOpen)}
-            className="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50 text-xs font-medium text-slate-800 transition-colors"
-          >
-            <Building className="w-3.5 h-3.5 text-brand-600" />
-            <span className="font-bold">{activeGroup.name}</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded bg-blue-100 text-brand-700 font-semibold">
-              {activeGroup.code}
-            </span>
-            {activeStatus && activeStatus !== 'ACTIVE' && (
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold">
-                {activeStatus === 'ARCHIVED' ? 'Đã lưu trữ' : 'Tạm ngưng'}
-              </span>
-            )}
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </button>
-
-          {/* Xem / Quản lý Thành Viên (Mọi thành viên đều được xem danh sách nhóm mình) */}
-          {onOpenManageMembersModal && (
-            <button
-              onClick={onOpenManageMembersModal}
-              title={canManageMembers ? 'Quản lý thành viên trong nhóm này' : 'Xem danh sách thành viên trong nhóm này'}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-brand-500 hover:bg-blue-50 text-xs font-bold text-slate-700 flex items-center space-x-1.5 transition-all shadow-xs cursor-pointer"
-            >
-              <Users className="w-3.5 h-3.5 text-brand-600" />
-              <span>Thành viên</span>
+            <StemotionMark size={28} className="shrink-0" />
+            <span className="font-semibold text-slate-900 text-[17px] tracking-tight">STEMotion</span>
+          </div>
+          {onCloseMobile && (
+            <button type="button" onClick={onCloseMobile} aria-label="Đóng menu" className={`${collapsed ? '' : 'lg:hidden'} grid h-8 w-8 place-items-center rounded-md text-slate-500 hover:bg-[#E5EBED]`}>
+              <X className="h-4 w-4" />
             </button>
           )}
+        </div>
 
-          {/* Dropdown danh sách nhóm */}
+        {/* WORKSPACE SELECTOR */}
+        <div ref={switcher} className="relative px-3 pb-3 shrink-0">
+          <button
+            onClick={() => setIsGroupDropdownOpen(!isGroupDropdownOpen)}
+            aria-expanded={isGroupDropdownOpen}
+            className="w-full flex items-center gap-2.5 rounded-lg bg-white px-2.5 py-2 text-left border border-[#DCE3E6] hover:border-slate-300 transition-colors"
+          >
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+              <Building className="w-4 h-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-slate-900">{activeGroup.name}</span>
+              <span className="flex items-center gap-1.5 text-xs text-slate-500">
+                <span className="tabular-nums">{activeGroup.code}</span>
+                {activeStatus && activeStatus !== 'ACTIVE' && (
+                  <span className="rounded px-1 bg-amber-100 text-amber-800 font-medium">
+                    {activeStatus === 'ARCHIVED' ? 'Đã lưu trữ' : 'Tạm ngưng'}
+                  </span>
+                )}
+              </span>
+            </span>
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          </button>
+
           {isGroupDropdownOpen && (
-            <div className="absolute top-full left-0 mt-1.5 w-72 max-h-[calc(100vh-5rem)] flex flex-col bg-white border border-slate-200 rounded-xl shadow-lg p-2 space-y-1.5 z-50 text-xs animate-fade-in">
-              <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider flex justify-between items-center shrink-0">
-                <span>Không gian làm việc:</span>
-                <span className="text-brand-600 font-semibold">Multi-Workspace</span>
-              </div>
-              <div className="space-y-1 overflow-y-auto max-h-64 pr-1 min-h-0">
+            <div className="absolute top-full left-3 right-3 mt-1 max-h-[calc(100vh-8rem)] flex flex-col bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 space-y-1 z-50 text-sm animate-fade-in">
+              <div className="px-2 pt-1 pb-0.5 text-xs text-slate-500 shrink-0">Không gian làm việc</div>
+              <div className="space-y-0.5 overflow-y-auto max-h-64 min-h-0">
                 {visibleGroups.map((group) => (
                   <button
                     key={group.id}
                     onClick={() => {
                       onSelectGroup(group.id);
                       setIsGroupDropdownOpen(false);
+                      onCloseMobile?.();
                     }}
-                    className="w-full p-2 rounded-lg hover:bg-blue-50 text-left flex items-center justify-between gap-2"
+                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-slate-900 truncate">{group.name}</div>
-                      <div className="text-[10px] text-slate-500 truncate">
+                      <div className="font-medium text-slate-900 truncate">{group.name}</div>
+                      <div className="text-xs text-slate-500 truncate">
                         {group.department}
                         {group.status && group.status !== 'ACTIVE' && (
-                          <span className="ml-1 text-amber-700 font-semibold">
+                          <span className="ml-1 text-amber-700 font-medium">
                             · {group.status === 'ARCHIVED' ? 'Đã lưu trữ' : 'Tạm ngưng'}
                           </span>
                         )}
                       </div>
                     </div>
-                    {isActiveGroup(group.id) && (
-                      <Check className="w-3.5 h-3.5 text-brand-600 shrink-0" />
-                    )}
+                    {isActiveGroup(group.id) && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
                   </button>
                 ))}
               </div>
               {hasArchived && (
-                <label className="px-2 flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none shrink-0">
+                <label className="px-2 py-1 flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer select-none shrink-0">
                   <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
                   <span>Hiện tổ đã lưu trữ</span>
                 </label>
               )}
-              <div className="pt-1.5 border-t border-slate-100 space-y-1 shrink-0">
+              <div className="pt-1 border-t border-slate-100 space-y-0.5 shrink-0">
                 {accountRole === 'ADMIN' && onCreateWorkspace && (
                   <button
                     onClick={() => {
                       setIsGroupDropdownOpen(false);
+                      onCloseMobile?.();
                       onCreateWorkspace();
                     }}
-                    className="w-full p-2 rounded-lg hover:bg-emerald-50 text-left flex items-center space-x-2 text-emerald-700 font-bold"
+                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800"
                   >
-                    <PlusCircle className="w-4 h-4 text-emerald-600" />
+                    <PlusCircle className="w-4 h-4 text-slate-500" />
                     <span>+ Tạo Không Gian Làm Việc Mới</span>
                   </button>
                 )}
@@ -191,11 +228,12 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                   <button
                     onClick={() => {
                       setIsGroupDropdownOpen(false);
+                      onCloseMobile?.();
                       onOpenCreateProjectModal();
                     }}
-                    className="w-full p-2 rounded-lg hover:bg-blue-50 text-left flex items-center space-x-2 text-brand-600 font-bold cursor-pointer"
+                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800 cursor-pointer"
                   >
-                    <PlusCircle className="w-4 h-4" />
+                    <PlusCircle className="w-4 h-4 text-slate-500" />
                     <span>+ Tạo Dự Án Kịch Bản Mới</span>
                   </button>
                 )}
@@ -203,9 +241,10 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                   <button
                     onClick={() => {
                       setIsGroupDropdownOpen(false);
+                      onCloseMobile?.();
                       onOpenManageMembersModal();
                     }}
-                    className="w-full p-2 rounded-lg hover:bg-slate-50 text-left flex items-center space-x-2 text-slate-700 font-medium cursor-pointer"
+                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800 cursor-pointer"
                   >
                     <Users className="w-4 h-4 text-slate-500" />
                     <span>{canManageMembers ? 'Quản lý thành viên nhóm...' : 'Xem thành viên nhóm...'}</span>
@@ -215,11 +254,12 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                   <button
                     onClick={() => {
                       setIsGroupDropdownOpen(false);
+                      onCloseMobile?.();
                       onOpenYouTubeChannel();
                     }}
-                    className="w-full p-2 rounded-lg hover:bg-rose-50 text-left flex items-center space-x-2 text-slate-700 font-medium cursor-pointer"
+                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800 cursor-pointer"
                   >
-                    <Youtube className="w-4 h-4 text-rose-600" />
+                    <Youtube className="w-4 h-4 text-slate-500" />
                     <span>Kênh YouTube...</span>
                   </button>
                 )}
@@ -227,78 +267,93 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             </div>
           )}
         </div>
-      </div>
 
-      {/* Main Navigation: Admin Portal (if admin) & Media Library */}
-      <div className="flex items-center space-x-2">
-        {accountRole === 'ADMIN' && (
-          <button
-            onClick={() => onRoleChange('admin')}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer ${
-              currentRole === 'admin' && !isLibraryView
-                ? 'bg-rose-50 text-rose-600 border-rose-300 ring-2 ring-rose-500/20 shadow-xs'
-                : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
-            title="Trang quản trị hệ thống"
-          >
-            <Shield className="w-3.5 h-3.5 text-rose-500" />
-            <span>Admin Portal</span>
-          </button>
-        )}
-
-        <button
-          onClick={() => (isLibraryView ? onNavigateToDashboard?.() : onRoleChange('library'))}
-          className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer ${
-            isLibraryView
-              ? 'bg-indigo-50 text-indigo-700 border-indigo-300 ring-2 ring-indigo-500/20 shadow-xs'
-              : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-          }`}
-          title={isLibraryView ? 'Quay lại kho kịch bản' : 'Kho học liệu & tư liệu dùng chung'}
-        >
-          <Library className="w-3.5 h-3.5 text-indigo-600" />
-          <span>Thư Viện Media</span>
-        </button>
-      </div>
-
-      {/* User Profile */}
-      <div className="flex items-center space-x-3">
-        {onOpenProject && <NotificationBell onOpenProject={onOpenProject} />}
-        <div className="text-xs px-2.5 py-1 rounded-full font-medium bg-blue-50 text-brand-700 border border-blue-200 flex items-center space-x-1.5">
-          <span>
-            Vai trò:{' '}
-            {accountRole === 'ADMIN'
-              ? 'Admin (Quản trị)'
-              : currentRole === 'producer'
-              ? 'Producer (Dựng Video)'
-              : currentRole === 'writer'
-              ? 'Writer (Biên kịch)'
-              : currentRole === 'reviewer'
-              ? 'Reviewer (Thẩm định)'
-              : 'User (Chưa có vai trò workspace)'}
-            {accountRole !== 'ADMIN' && isLeader && ' • Trưởng nhóm'}
-          </span>
-        </div>
-
-        <div className="flex items-center space-x-2 pl-2 border-l border-slate-200">
-          <button type="button" onClick={onOpenProfile} className="text-xs border rounded px-2 py-1">Cài đặt hồ sơ</button>
-          <div className="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold shadow-xs">
-            {initialsOf(userName)}
+        <nav className="flex-1 min-h-0 overflow-y-auto px-3 space-y-5">
+          <div className="space-y-0.5">
+            <p className="px-2.5 pb-1 text-xs text-slate-500">Sản xuất</p>
+            {onNavigateToDashboard && (
+              <button
+                onClick={go(onNavigateToDashboard)}
+                title="Quay lại danh sách kịch bản của tổ"
+                aria-current={onBoard ? 'page' : undefined}
+                className={navItem(onBoard)}
+              >
+                <FolderKanban className="w-4 h-4 text-slate-500" />
+                <span>Kho kịch bản</span>
+              </button>
+            )}
+            <button
+              onClick={go(() => (isLibraryView ? onNavigateToDashboard?.() : onRoleChange('library')))}
+              title={isLibraryView ? 'Quay lại kho kịch bản' : 'Kho học liệu & tư liệu dùng chung'}
+              aria-current={isLibraryView ? 'page' : undefined}
+              className={navItem(isLibraryView)}
+            >
+              <Library className="w-4 h-4 text-slate-500" />
+              <span>Thư Viện Media</span>
+            </button>
+            {onOpenManageMembersModal && (
+              <button
+                onClick={go(onOpenManageMembersModal)}
+                title={canManageMembers ? 'Quản lý thành viên trong nhóm này' : 'Xem danh sách thành viên trong nhóm này'}
+                className={navItem(false)}
+              >
+                <Users className="w-4 h-4 text-slate-500" />
+                <span>Thành viên</span>
+              </button>
+            )}
           </div>
-          <div className="text-left hidden md:block">
-            <div className="text-xs font-bold text-slate-800 leading-tight">{userName}</div>
-            <div className="text-[10px] text-slate-400">{userEmail}</div>
+
+          {accountRole === 'ADMIN' && (
+            <div className="space-y-0.5">
+              <p className="px-2.5 pb-1 text-xs text-slate-500">Quản trị</p>
+              <button
+                onClick={go(() => onRoleChange('admin'))}
+                title="Trang quản trị hệ thống"
+                aria-current={onAdmin ? 'page' : undefined}
+                className={navItem(onAdmin)}
+              >
+                <Shield className="w-4 h-4 text-slate-500" />
+                <span>Admin Portal</span>
+              </button>
+            </div>
+          )}
+        </nav>
+
+        {/* User Profile */}
+        <div className="shrink-0 p-3 space-y-2">
+          <p className="px-2.5 text-xs text-slate-500">
+            Vai trò: <span className="text-slate-800 font-medium">{roleLabel(accountRole, currentRole, isLeader)}</span>
+          </p>
+          <div className="flex items-center gap-2.5 rounded-lg bg-white border border-[#DCE3E6] p-2">
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800 text-xs font-semibold">
+              {initialsOf(userName)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium text-slate-900 leading-tight">{userName}</div>
+              <div className="truncate text-xs text-slate-500">{userEmail}</div>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            title="Đăng xuất khỏi STEMotion"
-            className="ml-2 flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 hover:border-rose-300 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Đăng xuất</span>
-          </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={go(onOpenProfile)}
+              className="flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-medium text-slate-700 hover:bg-[#E5EBED]"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              Cài đặt hồ sơ
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Đăng xuất khỏi STEMotion"
+              className="flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-medium text-rose-700 hover:bg-rose-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Đăng xuất</span>
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </aside>
+    </>
   );
 };

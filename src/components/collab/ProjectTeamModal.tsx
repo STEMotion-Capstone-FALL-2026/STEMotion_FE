@@ -87,8 +87,8 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
   const pending = requests.filter(r => r.status === 'PENDING');
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div role="dialog" aria-label="Thành viên dự án" className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 text-xs max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+      <div role="dialog" aria-label="Thành viên dự án" className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-4 text-xs max-h-[90vh] flex flex-col">
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2 min-w-0">
             <Users className="w-4 h-4 text-brand-600" />
@@ -118,7 +118,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                     <button
                       type="button"
                       onClick={() => setShowAllWorkspace((v) => !v)}
-                      className="text-indigo-600 hover:underline font-semibold shrink-0 cursor-pointer"
+                      className="text-brand-600 hover:underline font-semibold shrink-0 cursor-pointer"
                     >
                       {showAllWorkspace ? 'Chỉ hiện người tham gia dự án' : `Xem cả Workspace (${wsMembers.length})`}
                     </button>

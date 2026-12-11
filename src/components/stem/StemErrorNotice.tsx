@@ -198,11 +198,11 @@ export function StemErrorNotice({
         onClick={(ev) => {
           if (ev.target === ev.currentTarget) closeModal();
         }}
-        className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+        className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
       >
         <div
           ref={dialog}
-          className="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs"
+          className="bg-white rounded-xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs"
         >
           {/* Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 shrink-0">
@@ -325,7 +325,7 @@ export function StemErrorNotice({
                   closeModal();
                   onOpenStemBrief();
                 }}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer transition-colors shadow-xs"
+                className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs cursor-pointer transition-colors"
               >
                 Mở Hồ Sơ STEM để bổ sung
               </button>
@@ -405,7 +405,7 @@ export function StemErrorNotice({
             <button
               type="button"
               onClick={onOpenStemBrief}
-              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs cursor-pointer transition-colors shadow-2xs"
+              className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg text-xs cursor-pointer transition-colors shadow-2xs"
             >
               Mở Hồ Sơ STEM để bổ sung
             </button>
@@ -429,7 +429,7 @@ export function StemErrorNotice({
         </div>
       )}
       {(e.status === 400 || e.status === 0) && onRetryReady && (
-        <button type="button" onClick={onRetryReady} className="text-xs text-indigo-600 underline">
+        <button type="button" onClick={onRetryReady} className="text-xs text-brand-600 underline">
           Đã hiểu, ẩn thông báo
         </button>
       )}

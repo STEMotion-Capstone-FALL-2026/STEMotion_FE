@@ -47,13 +47,13 @@ export function CommentCard({
       className={`p-3 rounded-xl text-xs space-y-1.5 transition-colors border ${
         isResolved
           ? 'bg-slate-100/70 border-slate-200 opacity-80'
-          : 'bg-white border-slate-200 hover:border-purple-300 shadow-2xs'
+          : 'bg-white border-slate-200 hover:border-brand-300 shadow-2xs'
       }`}
     >
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-1.5 flex-wrap">
           {comment.timestampSec !== undefined && comment.timestampSec !== null && !comment.sceneId && (
-            <span className="font-mono font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200 text-[10px]">
+            <span className="font-mono font-bold text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded border border-brand-200 text-[10px]">
               ⏱ {Math.floor(comment.timestampSec / 60).toString().padStart(2, '0')}:
               {(Math.floor(comment.timestampSec) % 60).toString().padStart(2, '0')}
             </span>
@@ -78,7 +78,7 @@ export function CommentCard({
           <button
             type="button"
             onClick={() => onSeek(comment.timestampSec)}
-            className="text-[10px] text-blue-600 font-semibold hover:underline cursor-pointer"
+            className="text-[10px] text-brand-600 font-semibold hover:underline cursor-pointer"
           >
             Nhảy tới ▶
           </button>
@@ -102,7 +102,7 @@ export function CommentCard({
               setReplyInput('');
             }
           }}
-          className="text-[10px] text-purple-700 hover:text-purple-800 font-semibold flex items-center gap-0.5 cursor-pointer"
+          className="text-[10px] text-brand-700 hover:text-brand-800 font-semibold flex items-center gap-0.5 cursor-pointer"
         >
           <Reply className="w-3 h-3" /> Trả lời
         </button>
@@ -140,7 +140,7 @@ export function CommentCard({
 
       {/* Nested Replies (Bug 2.2: Note that reply items do NOT have a resolve button) */}
       {hasReplies && (
-        <div className="ml-3 pl-3 border-l-2 border-purple-200 space-y-1.5 mt-2 pt-1">
+        <div className="ml-3 pl-3 border-l-2 border-brand-200 space-y-1.5 mt-2 pt-1">
           {comment.replies!.map((reply) => (
             <div key={reply.id} className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px] space-y-1">
               <div className="flex items-center justify-between text-[10px]">
@@ -165,13 +165,13 @@ export function CommentCard({
 
       {/* Inline Reply Form */}
       {isReplying && (
-        <div className="ml-3 pl-3 border-l-2 border-purple-300 space-y-1.5 mt-2 pt-1">
+        <div className="ml-3 pl-3 border-l-2 border-brand-300 space-y-1.5 mt-2 pt-1">
           <textarea
             rows={2}
             value={replyInput}
             onChange={(e) => setReplyInput(e.target.value)}
             placeholder="Nhập câu trả lời cho nhận xét này..."
-            className="w-full p-2 border border-purple-200 rounded-lg text-xs bg-white focus:outline-none focus:border-purple-400"
+            className="w-full p-2 border border-brand-200 rounded-lg text-xs bg-white focus:outline-none focus:border-brand-400"
             autoFocus
           />
           <div className="flex justify-end gap-1.5">
@@ -189,7 +189,7 @@ export function CommentCard({
               type="button"
               disabled={submittingReply || !replyInput.trim()}
               onClick={() => void onReply(comment.id)}
-              className="px-3 py-1 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer"
             >
               {submittingReply && <Loader2 className="w-3 h-3 animate-spin" />}
               <span>Gửi Phản Hồi</span>

@@ -220,7 +220,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div ref={dialog} className="bg-white rounded-xl shadow-xl max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="font-bold text-xl">Video: {script.title}</h2>
           <button onClick={onClose} disabled={busy} aria-label="Đóng"><X size={20} /></button>
