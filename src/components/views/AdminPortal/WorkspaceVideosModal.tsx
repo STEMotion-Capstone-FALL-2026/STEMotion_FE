@@ -1,5 +1,6 @@
 import React from 'react';
 import { VideoMetadataPanel } from '../../production/VideoMetadataPanel';
+import { StemProfilePanel } from '../../stem/StemProfilePanel';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -138,7 +139,10 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                 <span>Bài giảng đã được duyệt nhưng chưa có URL video MP4 trực tiếp trên máy chủ.</span>
               </div>
             )}
-            <VideoMetadataPanel projectId={previewVideo.id} />
+            <div className="mt-3 space-y-3">
+              <VideoMetadataPanel projectId={previewVideo.id} />
+              <StemProfilePanel script={previewVideo} />
+            </div>
           </div>
         )}
 
