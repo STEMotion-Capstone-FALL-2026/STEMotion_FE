@@ -26,6 +26,11 @@ interface SceneListColumnProps {
   onUpdateSceneTitle: (sceneId: string, newTitle: string) => void;
   onOpenTemplateCatalog: () => void;
   disabled?: boolean;
+  /**
+   * The approved script fixes which scenes there are and their order: a producer edits each
+   * scene's properties only. Hides add, reorder, duplicate and delete, which would be refused.
+   */
+  structureLocked?: boolean;
 }
 
 export const SceneListColumn: React.FC<SceneListColumnProps> = ({
@@ -40,7 +45,9 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
   onUpdateSceneTitle,
   onOpenTemplateCatalog,
   disabled = false,
+  structureLocked = false,
 }) => {
+  const canRestructure = !disabled && !structureLocked;
   const [editingSceneTitleId, setEditingSceneTitleId] = useState<string | null>(null);
   const [inlineTitleValue, setInlineTitleValue] = useState<string>('');
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
@@ -79,13 +86,22 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
           <span className="font-bold uppercase tracking-wider text-slate-500">
             Phân cảnh ({scenes.length})
           </span>
+          {!disabled && structureLocked && (
+            <span
+              data-testid="scene-order-locked"
+              className="text-[10px] text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded font-medium"
+              title="Danh sách và thứ tự cảnh giữ theo kịch bản đã duyệt. Producer chỉnh thuộc tính, tên và thời lượng từng cảnh."
+            >
+              Thứ tự theo kịch bản đã duyệt
+            </span>
+          )}
           {disabled && (
             <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5">
               <Lock className="w-2.5 h-2.5" /> Khóa
             </span>
           )}
         </div>
-        {!disabled && (
+        {canRestructure && (
           <button
             type="button"
             onClick={onOpenTemplateCatalog}
@@ -107,14 +123,14 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
             <div
               key={sc.id}
               data-scene-card-id={sc.id}
-              draggable={!disabled && !isEditingTitle}
+              draggable={canRestructure && !isEditingTitle}
               onDragStart={(e) => {
-                if (disabled) return;
+                if (!canRestructure) return;
                 setDraggedIdx(idx);
                 e.dataTransfer.effectAllowed = 'move';
               }}
               onDragOver={(e) => {
-                if (disabled) return;
+                if (!canRestructure) return;
                 e.preventDefault();
                 e.dataTransfer.dropEffect = 'move';
                 if (dragOverIdx !== idx) setDragOverIdx(idx);
@@ -124,7 +140,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                 setDragOverIdx(null);
               }}
               onDrop={(e) => {
-                if (disabled) return;
+                if (!canRestructure) return;
                 e.preventDefault();
                 if (draggedIdx !== null && draggedIdx !== idx) {
                   onReorderScenes(draggedIdx, idx);
@@ -146,7 +162,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
               {/* Top Header of Card: Index, Reorder arrows, Duration select, Duplicate & Delete */}
               <div className="flex items-center justify-between gap-1 mb-1.5 text-xs">
                 <div className="flex items-center gap-1 shrink-0">
-                  {!disabled && (
+                  {canRestructure && (
                     <span
                       className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5"
                       title="Kéo thả chuột để di chuyển thứ tự phân cảnh"
@@ -163,7 +179,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                   </span>
 
                   {/* Reorder Up / Down */}
-                  {!disabled && (
+                  {canRestructure && (
                     <div className="flex items-center">
                       {idx > 0 && (
                         <button
@@ -225,7 +241,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
                   })()}
 
                   {/* Nhân bản & Xóa Scene */}
-                  {!disabled && (
+                  {canRestructure && (
                     <>
                       <button
                         onClick={(e) => {

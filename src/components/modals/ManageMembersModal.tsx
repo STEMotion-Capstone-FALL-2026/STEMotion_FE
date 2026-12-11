@@ -178,6 +178,24 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   const soleActiveLeaderId = activeLeaders.length === 1 ? activeLeaders[0].id : null;
   const primaryLeader = activeLeaders[0] || currentLeaders[0] || null;
 
+  /**
+   * The back end refuses any change that leaves WRITER, REVIEWER or PRODUCER without an active member,
+   * or the workspace without an active Leader. Those buttons are disabled up front with the reason.
+   */
+  const ROLE_VI: Record<string, string> = { WRITER: 'Biên kịch', REVIEWER: 'Người duyệt', PRODUCER: 'Người sản xuất' };
+  const blockReason = (member: WorkspaceMemberDto, action: 'deactivate' | 'remove'): string | null => {
+    if (member.status !== 'ACTIVE') return null;
+    const role = member.role.toUpperCase();
+    const activeWithRole = members.filter((m) => m.status === 'ACTIVE' && m.role.toUpperCase() === role).length;
+    if (activeWithRole <= 1) {
+      return `${member.name} là ${ROLE_VI[role] ?? role} duy nhất đang hoạt động. Hãy thêm một thành viên có vai trò này trước.`;
+    }
+    if (member.isLeader && soleActiveLeaderId === member.id) {
+      return `${member.name} là Trưởng nhóm duy nhất. Hãy bổ nhiệm Trưởng nhóm khác trước khi ${action === 'remove' ? 'xóa' : 'tắt'}.`;
+    }
+    return null;
+  };
+
   useEffect(() => {
     if (hasActiveLeader) {
       setNewMemberIsLeader(false);
@@ -301,15 +319,21 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
   const handleToggleStatus = actions.wrap(async (member: WorkspaceMemberDto) => {
     if (!activeWorkspaceId || !canAdmin) return;
+    const newStatus = member.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    if (
+      newStatus === 'INACTIVE' &&
+      !window.confirm(`Tắt ${member.name}? Họ vẫn ở trong nhóm nhưng không thao tác được cho đến khi được bật lại.`)
+    ) {
+      return;
+    }
     setActionBusy(true);
     setError(null);
     setSuccessMsg(null);
-    const newStatus = member.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
     try {
       await workspaceService.updateMember(activeWorkspaceId, member.id, {
         status: newStatus,
       });
-      setSuccessMsg(`Đã chuyển trạng thái ${member.name} sang ${newStatus}.`);
+      setSuccessMsg(`Đã ${newStatus === 'ACTIVE' ? 'bật' : 'tắt'} ${member.name}.`);
       await loadData(activeWorkspaceId);
       onMembersUpdated?.();
     } catch (err: any) {
@@ -364,7 +388,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                       value={activeWorkspaceId} disabled={actionBusy}
                       onChange={(e) => handleSwitchWorkspace(e.target.value)}
                       className="font-bold text-xs text-brand-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg pl-8 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer transition-colors shadow-2xs appearance-none max-w-xs truncate"
-                      title="Chuyển đổi Không gian làm việc để quản lý"
+                      title="Chuyển sang không gian làm việc khác: cả ứng dụng cũng chuyển theo không gian làm việc này"
                     >
                       {workspaceList.map((ws) => (
                         <option key={ws.id} value={ws.id}>
@@ -393,8 +417,8 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 {canAdmin
-                  ? 'Quản lý thành viên, bổ nhiệm Trưởng nhóm, phân công vai trò và trạng thái hoạt động.'
-                  : 'Danh sách các thành viên cùng tham gia trong không gian làm việc này. Chỉ Quản trị viên (Admin) mới có quyền thay đổi vai trò.'}
+                  ? 'Thêm/xóa thành viên, bổ nhiệm Trưởng nhóm và bật/tắt hoạt động. Vai trò chọn khi thêm và không đổi được sau đó.'
+                  : 'Danh sách thành viên của không gian làm việc này. Vai trò cố định từ lúc tham gia, không ai đổi được; chỉ Quản trị viên (Admin) mới thêm/xóa thành viên hoặc bổ nhiệm Trưởng nhóm.'}
               </p>
             </div>
           </div>
@@ -629,10 +653,10 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                           {/* Toggle Status */}
                           <button
                             type="button"
-                            disabled={actionBusy}
+                            disabled={actionBusy || Boolean(blockReason(m, 'deactivate'))}
                             onClick={() => handleToggleStatus(m)}
-                            title={m.status === 'ACTIVE' ? 'Vô hiệu hóa' : 'Kích hoạt lại'}
-                            className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
+                            title={blockReason(m, 'deactivate') ?? (m.status === 'ACTIVE' ? 'Tắt (vô hiệu hóa) thành viên này' : 'Bật (kích hoạt lại) thành viên này')}
+                            className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                               m.status === 'ACTIVE'
                                 ? 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                 : 'border-green-300 bg-green-50 text-green-700 hover:bg-green-100'
@@ -664,11 +688,11 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                           ) : (
                             <button
                               type="button"
-                              disabled={actionBusy}
+                              disabled={actionBusy || Boolean(blockReason(m, 'remove'))}
                               onClick={() => setConfirmRemoveId(m.id)}
-                              title={`Xóa ${m.name} khỏi ${currentWsDisplayName}`}
+                              title={blockReason(m, 'remove') ?? `Xóa ${m.name} khỏi ${currentWsDisplayName}`}
                               aria-label={`Xóa thành viên ${m.name}`}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>

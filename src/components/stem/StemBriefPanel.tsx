@@ -245,6 +245,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const [focusRequest,setFocusRequest]=useState<{tab:StemBriefTab;fieldName?:string;testId?:string;nonce:number}|null>(null);
   const [catalogEntries,setCatalogEntries]=useState<CatalogVersionEntry[]>([]);
   const catalogCache=useRef<{catalog:CatalogVersionEntry[];settings:WorkspaceStemSettings|null}|null>(null);
+  const autoFilledGradeKey=useRef<string|null>(null);
   const highlightCleanup=useRef<(() => void) | null>(null);
   const root=useRef<HTMLDivElement>(null);
   const loaded=useRef(false);
@@ -422,6 +423,39 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
     },
     []
   );
+
+  useEffect(() => {
+    const scopeKey = `${projectId}:${versionId}`;
+    if (
+      isLoading ||
+      !loaded.current ||
+      !isWriter ||
+      !scriptGradeLevel ||
+      brief.gradeKey ||
+      catalogEntries.length === 0 ||
+      autoFilledGradeKey.current === scopeKey
+    ) {
+      return;
+    }
+    const gradeNum = parseGradeNumber(scriptGradeLevel);
+    if (gradeNum == null) return;
+    const catalogGrades = Array.from(
+      new Set(
+        catalogEntries
+          .map((c) => (typeof c.data.gradeKey === 'string' ? c.data.gradeKey : null))
+          .filter((s): s is string => Boolean(s))
+      )
+    );
+    const candidates = [`GRADE_${gradeNum}`, String(gradeNum)];
+    const resolvedGradeKey =
+      catalogGrades.find((g) => candidates.includes(g.toUpperCase())) ??
+      catalogGrades.find((g) => parseGradeNumber(g) === gradeNum) ??
+      `GRADE_${gradeNum}`;
+    autoFilledGradeKey.current = scopeKey;
+    const nextBrief = { ...brief, gradeKey: resolvedGradeKey };
+    snapshot.current = JSON.stringify([nextBrief, latest.current.evidence]);
+    setBrief(nextBrief);
+  }, [projectId, versionId, isLoading, isWriter, scriptGradeLevel, brief, catalogEntries]);
 
   useEffect(() => {
     if (activeTab !== 'OBJECTIVES' || catalogEntries.length > 0 || brief.outcomeIds.length === 0) return;
@@ -970,7 +1004,13 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       <div className="p-5 space-y-5">
         {activeTab === 'OVERVIEW' && (
           <div className="space-y-4">
-            <StemCatalogFields brief={brief} onChange={setBrief} workspaceId={workspaceId} onCatalogLoaded={handleCatalogLoaded} />
+            <StemCatalogFields
+              brief={brief}
+              onChange={setBrief}
+              workspaceId={workspaceId}
+              scriptGradeLevel={scriptGradeLevel}
+              onCatalogLoaded={handleCatalogLoaded}
+            />
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                 Phạm vi bài giảng trong clip<ReqStar />

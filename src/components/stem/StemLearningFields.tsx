@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CatalogVersionEntry, StemBrief, StudentTask } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
-import { formatSubjectByGrade } from '../../lib/stemCurriculum';
+import { formatSubjectByGrade, inferEducationLevelFromGrade, parseGradeNumber } from '../../lib/stemCurriculum';
 import {
   formatCatalogKeyVi,
   formatCatalogOptionLabel,
@@ -480,9 +480,11 @@ export function StemCatalogFields({
   brief: b,
   onChange,
   workspaceId,
+  scriptGradeLevel,
   onCatalogLoaded,
 }: {
   workspaceId: string;
+  scriptGradeLevel?: string;
   onCatalogLoaded?: (
     catalog: CatalogVersionEntry[],
     settings: Awaited<ReturnType<typeof scriptService.getWorkspaceStemSettings>> | null
@@ -495,6 +497,7 @@ export function StemCatalogFields({
   > | null>(null);
   const [reload, setReload] = useState(0);
   const [level, setLevel] = useState('');
+  const levelTouched = useRef(false);
   useEffect(() => {
     let current = true;
     const load = async () => {
@@ -527,6 +530,22 @@ export function StemCatalogFields({
   const levels = Array.from(
     new Set(catalog.map((c) => entryLevel(c)).filter((s): s is string => Boolean(s)))
   );
+  useEffect(() => {
+    if (levelTouched.current || levels.length === 0) return;
+    const sourceGrade = b.gradeKey || scriptGradeLevel;
+    if (!sourceGrade) return;
+    const sourceNum = parseGradeNumber(sourceGrade);
+    const matchedEntry = catalog.find((c) => {
+      const g = text(c, 'gradeKey');
+      if (!g) return false;
+      return g === sourceGrade || (sourceNum != null && parseGradeNumber(g) === sourceNum);
+    });
+    const inferred =
+      (matchedEntry ? entryLevel(matchedEntry) : null) ?? inferEducationLevelFromGrade(sourceGrade);
+    if (inferred && levels.includes(inferred) && level !== inferred) {
+      setLevel(inferred);
+    }
+  }, [catalog, b.gradeKey, scriptGradeLevel, levels.length]);
   const grades = Array.from(
     new Set(
       catalog
@@ -539,14 +558,16 @@ export function StemCatalogFields({
     new Set(catalog.map((c) => text(c, 'subjectKey')).filter((s): s is string => Boolean(s)))
   );
   const options = (kind: string) => catalog.filter((c) => c.kind === kind && c.status === 'DRAFT');
+  const showTopicSelect = options('TOPIC_VERSION').length > 0 || Boolean(b.topicVersionId);
   const select = (
     label: string,
     kind: string,
     value: string | null | undefined,
     change: (value: string | null) => void,
-    required = false
+    required = false,
+    wrapperClassName = ''
   ) => (
-    <label className="block text-[11px] font-semibold text-slate-700">
+    <label className={`block text-[11px] font-semibold text-slate-700 ${wrapperClassName}`}>
       {label}{required && <ReqStar />}
       <select
         className={INPUT_CLASS}
@@ -584,15 +605,28 @@ export function StemCatalogFields({
       <StemErrorNotice error={error} onReload={() => setReload((n) => n + 1)} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {select('Chính sách STEM cho hồ sơ', 'POLICY', b.policyVersionId, (value) =>
-          onChange({ ...b, policyVersionId: value }), true
+        {select(
+          'Chính sách STEM cho hồ sơ',
+          'POLICY',
+          b.policyVersionId,
+          (value) => onChange({ ...b, policyVersionId: value }),
+          true,
+          showTopicSelect ? '' : 'md:col-span-2'
         )}
-        {select('Chủ đề STEM (tùy chọn)', 'TOPIC_VERSION', b.topicVersionId, (value) =>
-          onChange({ ...b, topicVersionId: value })
-        )}
+        {showTopicSelect &&
+          select('Chủ đề STEM (tùy chọn)', 'TOPIC_VERSION', b.topicVersionId, (value) =>
+            onChange({ ...b, topicVersionId: value })
+          )}
         <label className="block text-[11px] font-semibold text-slate-700">
           Cấp học (lọc theo danh mục)
-          <select className={INPUT_CLASS} value={level} onChange={(e) => setLevel(e.target.value)}>
+          <select
+            className={INPUT_CLASS}
+            value={level}
+            onChange={(e) => {
+              levelTouched.current = true;
+              setLevel(e.target.value);
+            }}
+          >
             <option value="">Tất cả cấp học</option>
             {levels.map((l) => (
               <option key={l} value={l}>{formatEducationLevelVi(l)}</option>

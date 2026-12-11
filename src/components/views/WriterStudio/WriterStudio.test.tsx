@@ -119,18 +119,19 @@ it('applies the timeline template to a planned scene with fields the renderer ca
 });
 
 it('shows early QA duration warnings below 20s and above the recommended 180s in the scenes sidebar', () => {
+  // The sidebar total comes from the scenes, not a cached project value.
   const shortInput = props();
-  shortInput.script.totalDurationSeconds = 12;
+  shortInput.script.scenes = [{ ...scene, durationInFrames: 360 }] as any;
   const { rerender } = render(<WriterStudio {...shortInput} />);
   expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dưới ngưỡng 20s QA');
 
   const longInput = props();
-  longInput.script.totalDurationSeconds = 200;
+  longInput.script.scenes = [{ ...scene, durationInFrames: 6000 }] as any;
   rerender(<WriterStudio {...longInput} />);
   expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dài hơn khuyến nghị 180s');
 
   const okInput = props();
-  okInput.script.totalDurationSeconds = 120;
+  okInput.script.scenes = [{ ...scene, durationInFrames: 3600 }] as any;
   rerender(<WriterStudio {...okInput} />);
   expect(screen.queryByTestId('qa-duration-warning')).toBeNull();
 });
@@ -248,4 +249,42 @@ it('jumps from STEM_VALIDATION_FAILED finding directly to the matching StemBrief
 
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
   expect(await screen.findByRole('combobox', { name: 'Bối cảnh học tập chính' })).toBeTruthy();
+});
+
+it('shows a single no-change message for an identical proposal and hides apply', () => {
+  const input = props();
+  input.aiAnalysisResult = {type: 'resegment', title: 'Đề xuất phân cảnh', details: [], requestId: 'r',
+    proposal: {original: input.script.scenes, scenes: input.script.scenes.map(scene => ({...scene}))}};
+  render(<WriterStudio {...input}/>);
+  expect(screen.getByText(/Không có thay đổi để áp dụng/)).toBeTruthy();
+  expect(screen.queryByText(/cảnh vào bản nháp/)).toBeNull();
+  expect(screen.queryByText(/Lời cũ:/)).toBeNull();
+});
+
+it('shows changed narration even when scene count and duration match', () => {
+  const input = props();
+  input.aiAnalysisResult = {type: 'resegment', title: 'Đề xuất phân cảnh', details: [], requestId: 'r',
+    proposal: {original: input.script.scenes, scenes: input.script.scenes.map(scene => ({...scene, narration: 'Different narration'}))}};
+  render(<WriterStudio {...input}/>);
+  expect(screen.getByText('Lời đề xuất: Different narration')).toBeTruthy();
+  expect(screen.getByText(/Áp dụng 1 cảnh/)).toBeTruthy();
+});
+
+it('offers automatic scene segmentation only while the draft can be edited', async () => {
+  const locked = props(); locked.script.scriptStatus = 'IN_REVIEW';
+  const view = render(<WriterStudio {...locked} />);
+  const segment = () => screen.getByRole('button', { name: /Phân Cảnh Tự Động/ }) as HTMLButtonElement;
+  expect(segment().disabled).toBe(true);
+  fireEvent.click(segment());
+  expect(locked.handleTriggerAiAction).not.toHaveBeenCalled();
+  view.unmount();
+
+  vi.mocked(collabService.acquireLease).mockResolvedValue({
+    projectId: 'p', resourceType: 'script-draft', mine: true, required: true, held: true,
+  } as any);
+  const editable = props();
+  render(<WriterStudio {...editable} />);
+  await waitFor(() => expect(segment().disabled).toBe(false));
+  fireEvent.click(segment());
+  expect(editable.handleTriggerAiAction).toHaveBeenCalledWith('resegment');
 });

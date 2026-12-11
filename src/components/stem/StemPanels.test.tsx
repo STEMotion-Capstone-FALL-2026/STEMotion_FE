@@ -93,6 +93,8 @@ describe('P4 Writer panel',()=>{
      />
    );
    await waitFor(()=>expect(screen.getByLabelText('Phạm vi clip').hasAttribute('disabled')).toBe(false));
+   await waitFor(()=>expect((screen.getByRole('combobox',{name:/Cấp học \(lọc/}) as HTMLSelectElement).value).toBe('LOWER_SECONDARY'));
+   await waitFor(()=>expect((screen.getByRole('combobox',{name:/Khối lớp/}) as HTMLSelectElement).value).toBe('GRADE_8'));
    await waitFor(()=>expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({effectiveMode:'STRICT',missingCount:7,isLoaded:true})));
 
    fireEvent.click(screen.getByRole('button',{name:/Gợi ý điền nhanh từ kịch bản/}));
@@ -176,6 +178,7 @@ describe('P4 conflict/settings UX',()=>{
    fireEvent.change(screen.getByRole('combobox',{name:/Khối lớp/}),{target:{value:'4'}});
    fireEvent.change(screen.getByRole('combobox',{name:/Môn chính/}),{target:{value:'TEST_ONLY_SCIENCE'}});
    expect(screen.getByText(/TEST_ONLY_OUTCOME_NOT_CURRICULUM v1 · nguồn: TEST_ONLY_SOURCE_NOT_OFFICIAL/)).toBeTruthy();
+   expect(screen.queryByRole('combobox',{name:/Chủ đề STEM/})).toBeNull();
    expect(screen.getByText('Danh mục STEM bản nháp — chưa thẩm định chuyên môn.')).toBeTruthy();
  });
  it('409 reload requires an explicit user action',()=>{

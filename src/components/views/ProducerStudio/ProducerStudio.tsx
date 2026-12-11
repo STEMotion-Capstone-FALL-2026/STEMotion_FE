@@ -35,6 +35,7 @@ import { useStemOverlay } from '../../stem/useStemOverlay';
 import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../../services/stemClient';
 import { SceneInspector } from './SceneInspector';
 import { useTtsPreview } from './useTtsPreview';
+import { scenesDurationSeconds } from '../../../utils/duration';
 
 /** BR-08: recommended maximum clip length in seconds; longer clips only get a warning. */
 const RECOMMENDED_MAX_CLIP_SECONDS = 180;
@@ -177,7 +178,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const action = withdrawn
     ? { label: 'Đã gỡ xuất bản', run: undefined, disabled: true }
     : status === 'APPROVED' || status === 'PUBLISHED'
-    ? { label: status === 'PUBLISHED' ? 'Xuất bản lại' : 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
+    ? { label: status === 'PUBLISHED' ? 'Xem clip đã xuất bản' : 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
     : rendering
       ? { label: 'Đang kết xuất…', run: undefined, disabled: true }
       : { label: production ? `Kết xuất bản dựng r${production.revision} (Tùy chọn)` : 'Kết xuất MP4 (Tùy chọn)', run: startRender, disabled: isRendering };
@@ -210,9 +211,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     void refreshQaReport();
   }, [script.id, production?.revision, script.videoStatus]);
 
-  const totalDurationSec = Math.round(
-    script.scenes.reduce((acc, s) => acc + (s.durationInFrames || 150), 0) / 30
-  );
+  // From the scenes on screen, so the header matches the timeline right after a duration edit.
+  const totalDurationSec = scenesDurationSeconds(script.scenes, script.fps);
   const actionableQaFails = useMemo(() => {
     const serverFails = (qaReport?.findings || []).filter(
       (f) => f.severity === 'FAIL' && !(status === 'NOT_RENDERED' && f.check === 'RENDER_FRESHNESS')
@@ -390,7 +390,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2">
           <h1 className="min-w-0 break-words text-base font-bold text-slate-900">{script.title}</h1>
           <span className="text-slate-500 whitespace-nowrap">
-            {script.scenes.length} cảnh · {script.totalDurationSeconds}s
+            {script.scenes.length} cảnh · {totalDurationSec}s
           </span>
           {overRecommendedLength && (
             <span
@@ -628,7 +628,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                 : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs'
             }`}
             title={
-              status === 'APPROVED' || status === 'PUBLISHED'
+              status === 'PUBLISHED'
+                ? 'Clip đã xuất bản: tải MP4 và xem trạng thái tải lên YouTube'
+                : status === 'APPROVED'
                 ? 'Clip đã được Reviewer duyệt - xuất bản YouTube hoặc thư viện'
                 : 'Kết xuất MP4 1080p từ bản dựng hiện tại, rồi chuyển Reviewer duyệt clip'
             }
@@ -801,6 +803,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           onUpdateSceneTitle={handleUpdateSceneTitle}
           onOpenTemplateCatalog={onOpenTemplateCatalog}
           disabled={isLocked}
+          structureLocked={script.scriptStatus === 'APPROVED'}
         />
 
         {/* Cột 2: LIVE REMOTION PLAYER (Chạy Animation, KaTeX thật) */}

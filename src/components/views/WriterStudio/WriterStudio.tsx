@@ -40,6 +40,8 @@ import { scriptService } from '../../../services/scriptService';
 import { useWriterStudio } from './useWriterStudio';
 
 import type { AiAnalysisResultState } from '../../../hooks/useAiScriptAssistant';
+import { segmentationChanged, sceneChanged } from '../../../lib/segmentation';
+import { scenesDurationSeconds } from '../../../utils/duration';
 
 const seconds = (scenes: SceneData[]) => Math.round(scenes.reduce((n, s) => n + s.durationInFrames, 0) / 30);
 
@@ -82,6 +84,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
   isAiRunning = false,
   showToast,
 }) => {
+  const proposal = aiAnalysisResult?.proposal;
+  const hasChanges = proposal && segmentationChanged(proposal.original, proposal.scenes);
   const {
     activeStudioTab,
     setActiveStudioTab,
@@ -143,10 +147,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
     setStemProgress(null);
   }, [script.id]);
 
-  const totalDurationSec =
-    typeof script.totalDurationSeconds === 'number'
-      ? script.totalDurationSeconds
-      : Math.round(script.scenes.reduce((acc, sc) => acc + (sc.durationInFrames || 150), 0) / 30);
+  // From the scenes being edited: the cached project total lags behind unsaved/inspector edits.
+  const totalDurationSec = scenesDurationSeconds(script.scenes, script.fps);
   const qaDurationWarning =
     totalDurationSec < 20
       ? 'Dưới ngưỡng 20s QA'
@@ -386,7 +388,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
           <button
             onClick={handleSyncDurationsWithBackend}
             disabled={isSyncingDurations || !canEdit}
-            className="w-full mb-3 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-200 flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer"
+            className="w-full mb-3 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-200 flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-50"
             title="Đồng bộ thời lượng tất cả phân cảnh theo giọng đọc TTS chuẩn Whisper (POST /scripts/{id}/sync-durations)"
           >
             <Clock className={`w-3.5 h-3.5 text-indigo-600 ${isSyncingDurations ? 'animate-spin' : ''}`} />
@@ -463,7 +465,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                             e.stopPropagation();
                             handleMoveScene(i, 'up');
                           }}
-                          className="text-slate-400 hover:text-brand-600 p-0.5"
+                          className="text-slate-400 hover:text-brand-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-400"
                           title="Di chuyển lên"
                         >
                           <ChevronUp className="w-3 h-3" />
@@ -475,7 +477,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                             e.stopPropagation();
                             handleMoveScene(i, 'down');
                           }}
-                          className="text-slate-400 hover:text-brand-600 p-0.5"
+                          className="text-slate-400 hover:text-brand-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-400"
                           title="Di chuyển xuống"
                         >
                           <ChevronDown className="w-3 h-3" />
@@ -486,7 +488,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           e.stopPropagation();
                           handleDeleteSceneWithStemCheck(sc.id);
                         }}
-                        className="text-slate-300 hover:text-rose-600 p-0.5"
+                        className="text-slate-300 hover:text-rose-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-300"
                         title="Xóa cảnh"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -507,7 +509,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             <button
               type="button"
               onClick={onOpenTemplateCatalog}
-              className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[11px] cursor-pointer"
+              className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[11px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50"
             >
               <Library className="w-3.5 h-3.5 text-brand-600" />
               <span>+ Kho Template STEM</span>
@@ -1201,27 +1203,33 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   <Sparkles className="w-4 h-4 text-brand-600" />
                   <span>{aiAnalysisResult.title}</span>
                 </div>
-                {aiAnalysisResult.proposal && <details key={aiAnalysisResult.requestId} className="text-xs space-y-2">
-                  <summary className="cursor-pointer font-semibold">Xem thay đổi · {aiAnalysisResult.proposal.original.length} cảnh ({seconds(aiAnalysisResult.proposal.original)}s) → {aiAnalysisResult.proposal.scenes.length} cảnh ({seconds(aiAnalysisResult.proposal.scenes)}s)</summary>
-                  {aiAnalysisResult.proposal.scenes.map((scene, i) => {
-                    const old = aiAnalysisResult.proposal!.original.find(s => s.id === scene.id);
+                {proposal && !hasChanges && <p role="status" className="text-xs">AI đề xuất giữ nguyên {proposal.original.length} cảnh ({seconds(proposal.original)}s). Không có thay đổi để áp dụng.</p>}
+                {proposal && hasChanges && <details key={aiAnalysisResult.requestId} className="text-xs space-y-2">
+                  <summary className="cursor-pointer font-semibold">Xem thay đổi · {proposal.original.length} cảnh ({seconds(proposal.original)}s) → {proposal.scenes.length} cảnh ({seconds(proposal.scenes)}s)</summary>
+                  {proposal.scenes.map((scene, i) => {
+                    if (!sceneChanged(proposal.original[i], scene)) return null;
+                    const previousIndex = proposal.original.findIndex(s => s.id === scene.id);
+                    const old = proposal.original[previousIndex];
                     return <div key={scene.id} className="border-t pt-1">
                       <strong>{i + 1}. {scene.title} · {scene.durationInFrames / 30}s</strong>
-                      <p>{old ? `Giữ mẫu ${getSceneTypeLabel(old.type)} của cảnh “${old.title}” (${old.durationInFrames / 30}s).` : 'Cảnh mới · Mở đầu bài học'}</p>
-                      {old && <p>Lời cũ: {old.narration}</p>}
-                      <p>Lời đề xuất: {scene.narration}</p>
+                      {!old && <p>Cảnh mới · {getSceneTypeLabel(scene.type)}</p>}
+                      {old && previousIndex !== i && <p>Vị trí: cảnh {previousIndex + 1} → cảnh {i + 1}</p>}
+                      {old && old.title !== scene.title && <p>Tiêu đề cũ: {old.title}</p>}
+                      {old && old.durationInFrames !== scene.durationInFrames && <p>Thời lượng: {old.durationInFrames / 30}s → {scene.durationInFrames / 30}s</p>}
+                      {old && old.narration !== scene.narration && <p>Lời cũ: {old.narration}</p>}
+                      {old?.narration !== scene.narration && <p>Lời đề xuất: {scene.narration}</p>}
                     </div>;
                   })}
-                  {aiAnalysisResult.proposal.original.filter(old => !aiAnalysisResult.proposal!.scenes.some(s => s.id === old.id)).map(old =>
+                  {proposal.original.filter(old => !proposal.scenes.some(s => s.id === old.id)).map(old =>
                     <p key={old.id}>Sẽ bỏ cảnh “{old.title}” cùng nội dung mẫu {getSceneTypeLabel(old.type)}. Minh chứng STEM liên kết cần được rà soát.</p>
                   )}
                   {aiAnalysisResult.requestId && !aiAnalysisResult.decision && <button className="px-3 py-1 rounded bg-blue-600 text-white" onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>
-                    {aiAnalysisResult.applied ? 'Thử lại ghi nhận quyết định' : `Áp dụng ${aiAnalysisResult.proposal.scenes.length} cảnh vào bản nháp`}
+                    {aiAnalysisResult.applied ? 'Thử lại ghi nhận quyết định' : `Áp dụng ${proposal.scenes.length} cảnh vào bản nháp`}
                   </button>}
                 </details>}
                 {aiAnalysisResult.requestId && !aiAnalysisResult.decision && !aiAnalysisResult.applied && <div className="flex gap-2">
                   {aiAnalysisResult.proposal
-                    ? <button disabled={isAiRunning} onClick={() => handleTriggerAiAction('resegment')}>Đề xuất lại trong {seconds(script.scenes)} giây</button>
+                    ? <button disabled={isAiRunning || !canEdit} onClick={() => handleTriggerAiAction('resegment')}>Đề xuất lại trong {seconds(script.scenes)} giây</button>
                     : <button onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>Chấp nhận gợi ý</button>}
                   <button onClick={mutations.wrap(() => onAiDecision('IGNORED'))}>Bỏ qua gợi ý</button>
                 </div>}
@@ -1253,9 +1261,10 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             <div className="space-y-2" aria-busy={isAiRunning}>
               {isAiRunning && <p role="status" className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />Đang phân tích AI…</p>}
               <button
-                disabled={isAiRunning}
+                disabled={isAiRunning || !canEdit}
                 onClick={() => handleTriggerAiAction('resegment')}
-                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition-all"
+                title={canEdit ? undefined : 'Chỉ đề xuất phân cảnh khi bạn đang sửa được bản nháp (kịch bản chưa gửi duyệt và không ai khác đang sửa).'}
+                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:bg-transparent"
               >
                 <div className="flex items-center gap-2 font-bold text-slate-800 text-xs">
                   <Split className="w-4 h-4 text-emerald-600" />

@@ -272,8 +272,42 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     });
   });
 
-  it('displays backend error message when Admin member role update violates role coverage (D10)', async () => {
+  it('disables Tắt and delete for the only active holder of a role, with the reason (D10)', async () => {
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue(mockMembers);
+    vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, isLeader: true, status: 'ACTIVE' },
+    ]);
+    const updateSpy = vi.spyOn(workspaceService, 'updateMember');
+
+    render(
+      <ManageMembersModal
+        isOpen={true}
+        onClose={vi.fn()}
+        workspaceId="ws-1"
+        workspaceName="Tổ Toán"
+        isAdmin={true}
+        isCurrentUserAdminOrLeader={true}
+      />
+    );
+
+    await screen.findByText('User Reviewer');
+    const toggle = screen.getAllByText('Tắt')[1] as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.title).toContain('Người duyệt duy nhất');
+    const remove = screen.getByLabelText('Xóa thành viên User Reviewer') as HTMLButtonElement;
+    expect(remove.disabled).toBe(true);
+    fireEvent.click(toggle);
+    expect(updateSpy).not.toHaveBeenCalled();
+  });
+
+  it('displays backend error message when Admin member role update violates role coverage (D10)', async () => {
+    // Two active reviewers on screen: the FE lets it through, the back end may still refuse (another change won).
+    vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([
+      ...mockMembers,
+      { id: 'm5', userId: 'u5', name: 'Second Reviewer', email: 'r2@test.com', role: 'reviewer', status: 'ACTIVE', isLeader: false },
+    ]);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.spyOn(workspaceService, 'getCandidates').mockResolvedValue([]);
     vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
       { id: 'ws-1', name: 'Tổ Toán', membersCount: 3, activeProjects: 1, isLeader: true, status: 'ACTIVE' },
@@ -300,6 +334,7 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
 
     await screen.findByRole('alert');
     expect(screen.getByRole('alert').textContent).toContain('thiếu vai trò bắt buộc (Người duyệt)');
+    expect(screen.getByRole('alert').textContent).toContain('Hãy thêm một thành viên có vai trò đó');
     expect(screen.getByRole('alert').textContent).not.toContain('This change would leave');
     expect(updateSpy).toHaveBeenCalledWith('ws-1', 'm2', { status: 'INACTIVE' });
   });

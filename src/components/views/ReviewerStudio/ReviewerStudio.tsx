@@ -216,8 +216,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
           )}
           <button
             onClick={() => handleOpenRejectModal('VIDEO')}
-            disabled={decisionPending}
-            className="mt-2 px-3 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-amber-800 font-bold cursor-pointer disabled:opacity-50"
+            disabled={decisionPending || (script.videoStatus === 'APPROVED' && approvedRenderRunning)}
+            title={script.videoStatus === 'APPROVED' && approvedRenderRunning ? 'Đợi kết xuất MP4 xong để trả về' : undefined}
+            className="mt-2 px-3 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-amber-800 font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Trả về sản xuất
           </button>
@@ -413,12 +414,21 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     </span>
                   )}
                 </div>
+              ) : script.scriptStatus !== 'IN_REVIEW' ? (
+                <span
+                  data-testid="script-not-in-review"
+                  className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-xs"
+                >
+                  {script.scriptStatus === 'CHANGE_REQUESTED'
+                    ? 'Đã yêu cầu Writer sửa · chờ Writer gửi lại'
+                    : 'Writer chưa gửi kịch bản để duyệt'}
+                </span>
               ) : (
                 <>
                   <button
                     onClick={() => handleOpenRejectModal('SCRIPT')}
                     disabled={decisionPending}
-                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center space-x-1 cursor-pointer"
+                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Yêu Cầu Writer Sửa Lại</span>
@@ -489,6 +499,13 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     </button>
                   ) : null}
                 </div>
+              ) : script.videoStatus !== 'IN_QA' ? (
+                <span
+                  data-testid="video-no-decision"
+                  className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-xs"
+                >
+                  {script.videoStatus === 'WITHDRAWN' ? 'Clip đã gỡ xuất bản · không còn duyệt được' : 'Clip chưa được gửi duyệt'}
+                </span>
               ) : (
                 <>
                   <button

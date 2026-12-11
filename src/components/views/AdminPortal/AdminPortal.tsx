@@ -9,6 +9,7 @@ import { AdminMonitoringTab } from './AdminMonitoringTab';
 import { AdminUsersTab } from './AdminUsersTab';
 import { AdminTemplatesTab } from './AdminTemplatesTab';
 import { useAdminPortal } from './useAdminPortal';
+import { PublishModal } from '../../modals/PublishModal';
 import { UserPlus, Activity, Users, Layers, RefreshCw, Mail, Cpu, BookOpen } from 'lucide-react';
 
 interface AdminPortalProps {
@@ -48,6 +49,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     loadAiUsage,
     loadAiUsageSummary,
     handlePreviewVideo,
+    publishTarget,
+    loadingPublishId,
+    handleOpenPublish,
+    handleClosePublish,
+    handlePublished,
+    notify,
   } = portal;
 
   const isAnyLoading = loadingOverview || loadingUsers || loadingTemplates || loadingAiUsage;
@@ -243,11 +250,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           setPreviewVideo={setPreviewVideo}
           loadingPreviewUrl={loadingPreviewUrl}
           onPreviewVideo={(script) => void handlePreviewVideo(script)}
+          onPublish={(script) => void handleOpenPublish(script)}
+          loadingPublishId={loadingPublishId}
           onClose={() => {
             setSelectedWsForVideos(null);
             setPreviewVideo(null);
           }}
           dialogRef={wsVideosDialog}
+        />
+      )}
+      {publishTarget && (
+        <PublishModal
+          isOpen
+          canPublish
+          script={publishTarget}
+          onClose={handleClosePublish}
+          onNotify={(message, type) => notify(message, type ?? 'info')}
+          onPublished={handlePublished}
         />
       )}
     </main>
