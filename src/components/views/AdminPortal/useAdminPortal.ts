@@ -167,6 +167,42 @@ export function useAdminPortal() {
     }
   };
 
+  // An admin publishes an approved clip from the workspace video list. The list holds summaries,
+  // so the dialog gets the full project (video link, artifact status) first.
+  const [publishTarget, setPublishTarget] = useState<STEMScript | null>(null);
+  const [loadingPublishId, setLoadingPublishId] = useState<string | null>(null);
+  const publishRequest = useRef(0);
+
+  const handleOpenPublish = async (script: STEMScript) => {
+    const request = ++publishRequest.current;
+    setLoadingPublishId(script.id);
+    try {
+      const detail = await projectService.getProjectById(script.id);
+      if (request === publishRequest.current) setPublishTarget(detail);
+    } catch (err: any) {
+      if (request === publishRequest.current) {
+        notify('Không mở được video để xuất bản: ' + (err?.message || 'lỗi máy chủ'), 'error');
+      }
+    } finally {
+      if (request === publishRequest.current) setLoadingPublishId(null);
+    }
+  };
+
+  const handleClosePublish = () => {
+    publishRequest.current++;
+    setPublishTarget(null);
+  };
+
+  /** After a publish, the dialog and the list show the clip's new state. */
+  const handlePublished = async () => {
+    if (!publishTarget) return;
+    const fresh = await projectService.getProjectById(publishTarget.id);
+    setPublishTarget((current) => (current?.id === fresh.id ? fresh : current));
+    setWsVideosList((list) =>
+      list.map((s) => (s.id === fresh.id ? { ...s, videoStatus: fresh.videoStatus, videoUrl: fresh.videoUrl ?? s.videoUrl } : s))
+    );
+  };
+
   const handlePreviewVideo = async (script: STEMScript) => {
     const request = ++previewRequest.current;
     setPreviewVideo(script);
@@ -706,6 +742,12 @@ export function useAdminPortal() {
 
   return {
     isSelf,
+    publishTarget,
+    loadingPublishId,
+    handleOpenPublish,
+    handleClosePublish,
+    handlePublished,
+    notify,
     actions,
     loadErrors,
     activeTab,
