@@ -1,4 +1,5 @@
 import { CommentCard } from './CommentCard';
+import { VideoMetadataPanel } from '../../production/VideoMetadataPanel';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import React from 'react';
@@ -1095,6 +1096,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   <span className="text-sm">Đang tải bản dựng Producer...</span>
                 </div>
               ) : script.videoUrl && videoPlayerSource === 'mp4' ? (
+                <>
                 <div className="aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-slate-700">
                   <video
                     ref={mp4Ref}
@@ -1109,6 +1111,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     className="w-full h-full object-contain"
                   />
                 </div>
+                <VideoMetadataPanel projectId={script.id} />
+                </>
               ) : reviewScript ? (
                 <div className="space-y-2">
                   {reviewTts.narrationSceneCount > 0 && (

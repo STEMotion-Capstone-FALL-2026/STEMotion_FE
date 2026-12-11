@@ -84,4 +84,12 @@ describe('Vietnamese error message localization', () => {
     expect(translateKnownBackendMessage('Outcome grade mismatch')).toContain('không khớp với lớp học');
     expect(formatErrorForUser(new Error('Policy is not assigned'))).toContain('chưa được gán cho nhóm làm việc');
   });
+
+  it('tells the publisher the render worker is off when the video cannot be read', () => {
+    const msg = formatApiErrorMessage(
+      'The rendered video cannot be read right now (HTTP 502); the render worker may be offline. Nothing was published.',
+      'RENDERED_VIDEO_UNAVAILABLE', 503);
+    expect(msg).toContain('máy render');
+    expect(msg).toContain('chưa đăng');
+  });
 });
