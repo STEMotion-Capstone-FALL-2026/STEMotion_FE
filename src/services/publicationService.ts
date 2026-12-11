@@ -8,6 +8,21 @@ import { apiClient } from './apiClient';
 export type YouTubeUploadStatus = 'PENDING' | 'UPLOADING' | 'UPLOADED' | 'FAILED' | 'WITHDRAW_MANUAL_REQUIRED' | 'WITHDRAWN';
 export type YouTubePrivacy = 'private' | 'unlisted' | 'public';
 
+/**
+ * Live progress of a YouTube upload, counted in real bytes by the server: QUEUED (waiting for a
+ * free upload thread), FETCHING_VIDEO (reading the MP4 from the render worker), STARTING (opening
+ * the upload on YouTube), SENDING (to YouTube) and PROCESSING (sent, waiting for YouTube).
+ * bytesTotal and percent are null while the size is unknown.
+ */
+export type YouTubeUploadPhase = 'QUEUED' | 'FETCHING_VIDEO' | 'STARTING' | 'SENDING' | 'PROCESSING';
+
+export interface YouTubeUploadProgress {
+  phase: YouTubeUploadPhase;
+  bytesDone: number;
+  bytesTotal: number | null;
+  percent: number | null;
+}
+
 export interface PublicationResponse {
   id: string;
   projectId: string;
@@ -21,6 +36,8 @@ export interface PublicationResponse {
   withdrawnAt?: string | null;
   withdrawnByName?: string | null;
   withdrawReason?: string | null;
+  /** Set only while the upload runs on the server; null otherwise (also after a server restart). */
+  uploadProgress?: YouTubeUploadProgress | null;
 }
 
 /** Prefix of uploadError when the YouTube channel must be connected again to hide the video. */
