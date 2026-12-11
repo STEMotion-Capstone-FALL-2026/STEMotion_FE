@@ -35,6 +35,7 @@ import { useStemOverlay } from '../../stem/useStemOverlay';
 import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../../services/stemClient';
 import { SceneInspector } from './SceneInspector';
 import { useTtsPreview } from './useTtsPreview';
+import { scenesDurationSeconds } from '../../../utils/duration';
 
 /** BR-08: recommended maximum clip length in seconds; longer clips only get a warning. */
 const RECOMMENDED_MAX_CLIP_SECONDS = 180;
@@ -210,9 +211,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     void refreshQaReport();
   }, [script.id, production?.revision, script.videoStatus]);
 
-  const totalDurationSec = Math.round(
-    script.scenes.reduce((acc, s) => acc + (s.durationInFrames || 150), 0) / 30
-  );
+  // From the scenes on screen, so the header matches the timeline right after a duration edit.
+  const totalDurationSec = scenesDurationSeconds(script.scenes, script.fps);
   const actionableQaFails = useMemo(() => {
     const serverFails = (qaReport?.findings || []).filter(
       (f) => f.severity === 'FAIL' && !(status === 'NOT_RENDERED' && f.check === 'RENDER_FRESHNESS')
@@ -390,7 +390,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2">
           <h1 className="min-w-0 break-words text-base font-bold text-slate-900">{script.title}</h1>
           <span className="text-slate-500 whitespace-nowrap">
-            {script.scenes.length} cảnh · {script.totalDurationSeconds}s
+            {script.scenes.length} cảnh · {totalDurationSec}s
           </span>
           {overRecommendedLength && (
             <span

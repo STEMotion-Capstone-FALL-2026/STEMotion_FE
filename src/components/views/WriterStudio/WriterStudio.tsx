@@ -41,6 +41,7 @@ import { useWriterStudio } from './useWriterStudio';
 
 import type { AiAnalysisResultState } from '../../../hooks/useAiScriptAssistant';
 import { segmentationChanged, sceneChanged } from '../../../lib/segmentation';
+import { scenesDurationSeconds } from '../../../utils/duration';
 
 const seconds = (scenes: SceneData[]) => Math.round(scenes.reduce((n, s) => n + s.durationInFrames, 0) / 30);
 
@@ -146,10 +147,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
     setStemProgress(null);
   }, [script.id]);
 
-  const totalDurationSec =
-    typeof script.totalDurationSeconds === 'number'
-      ? script.totalDurationSeconds
-      : Math.round(script.scenes.reduce((acc, sc) => acc + (sc.durationInFrames || 150), 0) / 30);
+  // From the scenes being edited: the cached project total lags behind unsaved/inspector edits.
+  const totalDurationSec = scenesDurationSeconds(script.scenes, script.fps);
   const qaDurationWarning =
     totalDurationSec < 20
       ? 'Dưới ngưỡng 20s QA'
