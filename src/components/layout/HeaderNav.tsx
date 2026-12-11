@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AppView } from '../../services';
 import { StemotionMark } from '../brand/StemotionLogo';
+import { NotificationBell } from './NotificationBell';
 
 interface HeaderNavProps {
   currentRole: AppView;
@@ -36,6 +37,8 @@ interface HeaderNavProps {
   isInStudio?: boolean;
   /** Library is a view, not a workspace role — keep the working role underneath. */
   isLibraryView?: boolean;
+  /** Opens the project a notification is about; without it the bell is not shown. */
+  onOpenProject?: (projectId: string) => void;
 }
 
 export const HeaderNav: React.FC<HeaderNavProps> = ({
@@ -57,6 +60,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   onNavigateToDashboard,
   isInStudio = false,
   isLibraryView = false,
+  onOpenProject,
 }) => {
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
   /** BR-NEW-D: archived workspaces stay reachable, but are hidden from the list unless asked for. */
@@ -258,6 +262,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
       {/* User Profile */}
       <div className="flex items-center space-x-3">
+        {onOpenProject && <NotificationBell onOpenProject={onOpenProject} />}
         <div className="text-xs px-2.5 py-1 rounded-full font-medium bg-blue-50 text-brand-700 border border-blue-200 flex items-center space-x-1.5">
           <span>
             Vai trò:{' '}

@@ -790,6 +790,11 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         userName={currentUser.name}
         userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
         onOpenProfile={() => setProfileOpen(true)}
+        onOpenProject={(projectId) => {
+          const studio = (role: AppView | null): role is AppView =>
+            role === 'writer' || role === 'reviewer' || role === 'producer';
+          void openProject(projectId, studio(currentRole) ? currentRole : studio(workspaceRole) ? workspaceRole : 'reviewer');
+        }}
         onLogout={async () => {
           if (!(await editor.saveBeforeLeave())) return;
           onLogout();
