@@ -19,13 +19,13 @@ interface AppTopBarProps {
  */
 export function AppTopBar({ workspaceName, section, projectTitle, onOpenNav, onOpenProject, navCollapsed = false }: AppTopBarProps) {
   return (
-    <div className={`h-12 shrink-0 flex items-center justify-between gap-3 pl-3 pr-3 ${navCollapsed ? 'lg:pl-3' : 'lg:pl-1'} lg:pr-4 bg-frame`}>
+    <div className={`h-12 shrink-0 flex items-center justify-between gap-3 pl-3 pr-3 ${navCollapsed ? 'lg:pl-0' : 'lg:pl-1'} lg:pr-4 bg-frame`}>
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
           onClick={onOpenNav}
           aria-label="Mở menu"
-          className={`${navCollapsed ? '' : 'lg:hidden'} grid h-9 w-9 place-items-center rounded-md text-slate-600 hover:bg-[#E5EBED]`}
+          className={`lg:hidden grid h-9 w-9 place-items-center rounded-md text-slate-600 hover:bg-[#E5EBED]`}
         >
           <Menu className="h-5 w-5" />
         </button>

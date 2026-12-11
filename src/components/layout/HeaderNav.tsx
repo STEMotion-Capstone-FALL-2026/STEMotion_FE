@@ -13,6 +13,7 @@ import {
   Youtube,
   Settings,
   X,
+  Menu,
 } from 'lucide-react';
 import { AppView } from '../../services';
 import { StemotionMark } from '../brand/StemotionLogo';
@@ -41,6 +42,7 @@ interface HeaderNavProps {
   /** Below the lg breakpoint the sidebar is a drawer; these open and close it. */
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  onOpenMobile?: () => void;
   /** Studios need the full width: the sidebar is then a drawer at every size. */
   collapsed?: boolean;
 }
@@ -87,6 +89,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   isLibraryView = false,
   mobileOpen = false,
   onCloseMobile,
+  onOpenMobile,
   collapsed = false,
 }) => {
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
@@ -121,8 +124,45 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
     action?.();
   };
 
+  const railItem = (active: boolean) =>
+    `grid h-10 w-10 place-items-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${
+      active ? 'bg-[#DFE6E8] text-slate-900' : 'text-slate-600 hover:bg-[#E5EBED] hover:text-slate-900'
+    }`;
+
   return (
     <>
+      {/* In a studio the sidebar is a drawer; this rail keeps the screens one click away on desktops. */}
+      {collapsed && (
+        <nav aria-label="Điều hướng nhanh" className="hidden lg:flex w-14 shrink-0 flex-col items-center gap-1 bg-frame pt-2">
+          <button type="button" onClick={() => (mobileOpen ? onCloseMobile?.() : onOpenMobile?.())} aria-label="Mở menu" title="Mở menu" className={railItem(false)}>
+            <Menu className="h-5 w-5" />
+          </button>
+          {onNavigateToDashboard && (
+            <button type="button" onClick={onNavigateToDashboard} aria-label="Kho kịch bản" title="Quay lại danh sách kịch bản của tổ" className={railItem(onBoard)}>
+              <FolderKanban className="h-5 w-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (isLibraryView ? onNavigateToDashboard?.() : onRoleChange('library'))}
+            aria-label="Thư Viện Media"
+            title="Kho học liệu & tư liệu dùng chung"
+            className={railItem(isLibraryView)}
+          >
+            <Library className="h-5 w-5" />
+          </button>
+          {onOpenManageMembersModal && (
+            <button type="button" onClick={onOpenManageMembersModal} aria-label="Thành viên" title="Thành viên trong nhóm" className={railItem(false)}>
+              <Users className="h-5 w-5" />
+            </button>
+          )}
+          {accountRole === 'ADMIN' && (
+            <button type="button" onClick={() => onRoleChange('admin')} aria-label="Admin Portal" title="Trang quản trị hệ thống" className={railItem(onAdmin)}>
+              <Shield className="h-5 w-5" />
+            </button>
+          )}
+        </nav>
+      )}
       {mobileOpen && (
         <div className={`fixed inset-0 z-40 bg-slate-900/40 ${collapsed ? '' : 'lg:hidden'}`} onClick={onCloseMobile} aria-hidden="true" />
       )}
@@ -130,7 +170,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         aria-label="Điều hướng chính"
         className={`fixed inset-y-0 left-0 z-50 w-[248px] shrink-0 flex flex-col bg-frame transition-transform duration-200 ${
           collapsed ? '' : 'lg:static lg:z-auto lg:translate-x-0'
-        } ${mobileOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'}`}
+        } ${mobileOpen ? 'translate-x-0 shadow-xl' : `-translate-x-full ${collapsed ? 'invisible' : 'max-lg:invisible'}`}`}
       >
         <div className="flex items-center justify-between px-4 h-14 shrink-0">
           <div

@@ -797,6 +797,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         mobileOpen={isNavOpen}
         onCloseMobile={() => setIsNavOpen(false)}
         collapsed={studioOpen}
+        onOpenMobile={() => setIsNavOpen(true)}
         onLogout={async () => {
           if (!(await editor.saveBeforeLeave())) return;
           onLogout();
@@ -861,7 +862,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           void openProject(projectId, studio(currentRole) ? currentRole : studio(workspaceRole) ? workspaceRole : 'reviewer');
         }}
       />
-      <div className={`app-sheet flex-1 min-h-0 flex flex-col overflow-hidden bg-white ${studioOpen ? 'lg:ml-2' : ''} lg:mr-2 lg:mb-2 lg:rounded-2xl lg:border lg:border-[#DCE3E6]`}>
+      <div className={`app-sheet flex-1 min-h-0 flex flex-col overflow-hidden bg-white lg:mr-2 lg:mb-2 lg:rounded-2xl lg:border lg:border-[#DCE3E6]`}>
       {(() => {
         // BR-NEW-D: an INACTIVE or ARCHIVED workspace can be opened but nothing in it can change.
         const ws = workspaces.find((w) => w.id === activeGroup.id);
