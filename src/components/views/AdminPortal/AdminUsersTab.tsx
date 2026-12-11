@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Trash2,
+  UserPlus,
   ShieldCheck,
   Building2,
   ChevronDown,
