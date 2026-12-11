@@ -106,6 +106,9 @@ describe('P4 Writer panel',()=>{
    act(()=>{ref.current!.focusFinding({ruleId:'TECH-OBJECTIVE',field:'brief.objectives'});});
    expect(await screen.findByTestId('stem-objectives-section')).toBeTruthy();
    expect((screen.getByLabelText('Mục tiêu 1 key') as HTMLInputElement).value).toBe('objective_1');
+   const outcomeSelect = screen.getByRole('combobox', { name: /Yêu cầu cần đạt \(YCCĐ\) liên kết/ }) as HTMLSelectElement;
+   expect(outcomeSelect.value).toBe('out-8');
+   expect(Array.from(outcomeSelect.options).some((opt) => opt.value === 'out-8' && opt.textContent?.includes('OUT-8 — Giải thích định luật Ôm'))).toBe(true);
    expect((screen.getByLabelText('Task 1 key') as HTMLInputElement).value).toBe('task_1');
 
    act(()=>{ref.current!.focusFinding({ruleId:'TECH-LESSON-CLOSING',field:'brief.steps.CLOSING_SHARE_REFLECT'});});

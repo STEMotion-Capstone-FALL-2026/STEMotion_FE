@@ -12,7 +12,22 @@ import {
 import { StemErrorNotice } from './StemErrorNotice';
 
 type Props = { brief: StemBrief; onChange: (brief: StemBrief) => void };
+type LearningFieldsProps = Props & { catalog?: CatalogVersionEntry[] };
 const ReqStar = () => <span aria-hidden="true" className="text-rose-600 font-bold ml-0.5">*</span>;
+
+function formatOutcomeOptionLabel(id: string, catalog?: CatalogVersionEntry[]): string {
+  const entry = catalog?.find((c) => c.id === id);
+  if (!entry) return id;
+  const statement =
+    (typeof entry.data.statement === 'string' && entry.data.statement.trim()) ||
+    (typeof entry.data.text === 'string' && entry.data.text.trim()) ||
+    (typeof entry.data.title === 'string' && entry.data.title.trim()) ||
+    (typeof entry.data.summary === 'string' && entry.data.summary.trim()) ||
+    '';
+  if (!statement) return `${entry.logicalKey} (v${entry.version})`;
+  const shortStatement = statement.length > 90 ? `${statement.slice(0, 87)}…` : statement;
+  return `${entry.logicalKey} — ${shortStatement}`;
+}
 
 const OBJECTIVE_FIELD_LABELS: Record<'key' | 'learnerAction' | 'observableEvidence', string> = {
   key: 'Mã mục tiêu',
@@ -31,7 +46,7 @@ const taskTextFields: Array<[Exclude<keyof Omit<StudentTask, 'key'>, 'executionC
 const INPUT_CLASS =
   'mt-1 block w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white font-normal focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-colors';
 
-export function StemLearningFields({ brief: b, onChange }: Props) {
+export function StemLearningFields({ brief: b, onChange, catalog }: LearningFieldsProps) {
   const declaredContexts = new Set<string>([
     ...(b.context.primary ? [b.context.primary.key] : []),
     ...b.context.secondary.map((s) => s.key),
@@ -92,7 +107,7 @@ export function StemLearningFields({ brief: b, onChange }: Props) {
               </label>
 
               <label className="block text-[11px] font-semibold text-slate-700">
-                Outcome mục tiêu<ReqStar />
+                Yêu cầu cần đạt (YCCĐ) liên kết<ReqStar />
                 <select
                   className={INPUT_CLASS}
                   name="brief.objectives.outcomeId"
@@ -107,8 +122,15 @@ export function StemLearningFields({ brief: b, onChange }: Props) {
                   }
                 >
                   <option value="">Chưa gắn</option>
+                  {o.outcomeId && !b.outcomeIds.includes(o.outcomeId) && (
+                    <option value={o.outcomeId}>
+                      (Chưa chọn ở tab Tổng quan) {formatOutcomeOptionLabel(o.outcomeId, catalog)}
+                    </option>
+                  )}
                   {b.outcomeIds.map((id) => (
-                    <option key={id}>{id}</option>
+                    <option key={id} value={id}>
+                      {formatOutcomeOptionLabel(id, catalog)}
+                    </option>
                   ))}
                 </select>
               </label>

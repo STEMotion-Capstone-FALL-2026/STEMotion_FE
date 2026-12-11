@@ -243,6 +243,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const [legacyPending,setLegacyPending]=useState(false);
   const [prefillPending,setPrefillPending]=useState(false);
   const [focusRequest,setFocusRequest]=useState<{tab:StemBriefTab;fieldName?:string;testId?:string;nonce:number}|null>(null);
+  const [catalogEntries,setCatalogEntries]=useState<CatalogVersionEntry[]>([]);
   const catalogCache=useRef<{catalog:CatalogVersionEntry[];settings:WorkspaceStemSettings|null}|null>(null);
   const highlightCleanup=useRef<(() => void) | null>(null);
   const root=useRef<HTMLDivElement>(null);
@@ -417,9 +418,24 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const handleCatalogLoaded = useCallback(
     (catalog: CatalogVersionEntry[], settings: WorkspaceStemSettings | null) => {
       catalogCache.current = { catalog, settings };
+      setCatalogEntries(catalog);
     },
     []
   );
+
+  useEffect(() => {
+    if (activeTab !== 'OBJECTIVES' || catalogEntries.length > 0 || brief.outcomeIds.length === 0) return;
+    let current = true;
+    void scriptService
+      .getCatalog('OUTCOME', 0, 100)
+      .then((rows) => {
+        if (current && rows.length > 0) setCatalogEntries(rows);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [activeTab, catalogEntries.length, brief.outcomeIds.length]);
 
   const handleSmartPrefill = async () => {
     if (!isWriter || isPrefilling || !loaded.current) return;
@@ -436,6 +452,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         const settings = await scriptService.getWorkspaceStemSettings(workspaceId).catch(() => null);
         cached = { catalog: rows, settings };
         catalogCache.current = cached;
+        setCatalogEntries(rows);
       }
 
       const { catalog, settings } = cached;
@@ -1171,7 +1188,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             <div className="p-3 bg-amber-50 rounded border border-amber-200 text-amber-800 text-[11px]">
               Mục tiêu học tập và nhiệm vụ của học sinh cần liên kết trực tiếp với yêu cầu cần đạt của bài học.
             </div>
-            <StemLearningFields brief={brief} onChange={setBrief} />
+            <StemLearningFields brief={brief} onChange={setBrief} catalog={catalogEntries} />
             <p>Biến thể, nhiệm vụ hoặc yêu cầu an toàn mâu thuẫn: đề nghị tách brief/version để người có chuyên môn quyết định.</p>
           </div>
         )}
