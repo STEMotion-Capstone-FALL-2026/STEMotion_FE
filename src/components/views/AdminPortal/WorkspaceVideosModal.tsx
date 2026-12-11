@@ -5,7 +5,9 @@ import {
   Clock,
   Download,
   Film,
+  Loader2,
   Play,
+  Send,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -23,6 +25,9 @@ interface WorkspaceVideosModalProps {
   setPreviewVideo: (video: STEMScript | null) => void;
   loadingPreviewUrl: boolean;
   onPreviewVideo: (script: STEMScript) => void;
+  /** Opens the publish dialog for an approved clip (an admin may publish any clip). */
+  onPublish?: (script: STEMScript) => void;
+  loadingPublishId?: string | null;
   onClose: () => void;
   dialogRef: React.RefObject<HTMLDivElement>;
 }
@@ -37,6 +42,8 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
   setPreviewVideo,
   loadingPreviewUrl,
   onPreviewVideo,
+  onPublish,
+  loadingPublishId = null,
   onClose,
   dialogRef,
 }) => {
@@ -229,6 +236,19 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                      {onPublish && script.videoStatus === 'APPROVED' && (
+                        <button
+                          type="button"
+                          onClick={() => onPublish(script)}
+                          disabled={loadingPublishId !== null}
+                          aria-busy={loadingPublishId === script.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                          title="Xuất bản clip đã duyệt vào thư viện (mã nhúng LMS) và YouTube"
+                        >
+                          {loadingPublishId === script.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                          <span>Xuất bản</span>
+                        </button>
+                      )}
                       {script.videoUrl ? (
                         <>
                           <button
