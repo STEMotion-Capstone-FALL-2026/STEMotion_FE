@@ -249,3 +249,22 @@ it('jumps from STEM_VALIDATION_FAILED finding directly to the matching StemBrief
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
   expect(await screen.findByRole('combobox', { name: 'Bối cảnh học tập chính' })).toBeTruthy();
 });
+
+it('shows a single no-change message for an identical proposal and hides apply', () => {
+  const input = props();
+  input.aiAnalysisResult = {type: 'resegment', title: 'Đề xuất phân cảnh', details: [], requestId: 'r',
+    proposal: {original: input.script.scenes, scenes: input.script.scenes.map(scene => ({...scene}))}};
+  render(<WriterStudio {...input}/>);
+  expect(screen.getByText(/Không có thay đổi để áp dụng/)).toBeTruthy();
+  expect(screen.queryByText(/cảnh vào bản nháp/)).toBeNull();
+  expect(screen.queryByText(/Lời cũ:/)).toBeNull();
+});
+
+it('shows changed narration even when scene count and duration match', () => {
+  const input = props();
+  input.aiAnalysisResult = {type: 'resegment', title: 'Đề xuất phân cảnh', details: [], requestId: 'r',
+    proposal: {original: input.script.scenes, scenes: input.script.scenes.map(scene => ({...scene, narration: 'Different narration'}))}};
+  render(<WriterStudio {...input}/>);
+  expect(screen.getByText('Lời đề xuất: Different narration')).toBeTruthy();
+  expect(screen.getByText(/Áp dụng 1 cảnh/)).toBeTruthy();
+});

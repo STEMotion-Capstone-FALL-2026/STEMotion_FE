@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, type MutableRefObject } from 'react';
 import { scriptService } from '../services';
 import { ERROR_CODE_MESSAGES, formatErrorForUser } from '../lib/errorMessages';
-import { buildSegmentation, segmentationInput } from '../lib/segmentation';
+import { buildSegmentation, segmentationInput, segmentationChanged } from '../lib/segmentation';
 import { sceneSaveQueue } from '../services/sceneSaveQueue';
 import type { SceneData, STEMScript } from '../types/stem';
 
@@ -77,7 +77,7 @@ export function useAiScriptAssistant({
           details: [footer],
           proposal: { scenes, original: script.scenes, revision },
         });
-        showToast('Đã có đề xuất phân cảnh để xem trước.', 'success');
+        if (segmentationChanged(script.scenes, scenes)) showToast('Đã có đề xuất phân cảnh để xem trước.', 'success');
       } else if (action === 'grade') {
         const details: string[] = [];
         if (response?.readabilityScore !== undefined) {
@@ -165,6 +165,7 @@ export function useAiScriptAssistant({
     let scenesSaved = Boolean(applied);
     try {
       if (proposal && decision === 'ACCEPTED' && !applied) {
+        if (!segmentationChanged(proposal.original, proposal.scenes)) return;
         if (JSON.stringify(script.scenes) !== JSON.stringify(proposal.original) ||
             sceneSaveQueue.isDirty(script.id) ||
             sceneSaveQueue.getDraftRevision(script.id) !== proposal.revision) {

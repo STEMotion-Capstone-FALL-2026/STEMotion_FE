@@ -4,9 +4,24 @@ export function segmentationInput(script: STEMScript) {
   const seconds = script.scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0) / 30;
   return [
     `Chia lại lời thoại của "${script.title}" trong tổng thời lượng mục tiêu ${seconds} giây. Tổng suggestedDurationSec của các cảnh cần bằng ${seconds}.`,
+    'Xem xét chỗ chuyển ý, số bước học sinh cần quan sát và thời gian đọc. Tách cảnh chứa nhiều bước hoặc gộp các cảnh lặp ý khi có ích. Giữ nguyên dữ kiện khoa học.',
     'Nếu tiếp tục một cảnh cũ, bắt đầu title bằng [số thứ tự cảnh gốc]. Khi tách cảnh, chỉ dùng số đó một lần. Cảnh mới dùng tiêu đề không có tiền tố.',
     ...script.scenes.map((scene, i) => `[${i + 1}] ${scene.title} (${scene.type}, ${scene.durationInFrames / 30}s): ${scene.narration}`),
   ].join('\n');
+}
+
+function sameText(a: string, b: string) {
+  const normalize = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ');
+  return normalize(a) === normalize(b);
+}
+
+export function sceneChanged(old: SceneData | undefined, scene: SceneData) {
+  return !old || old.id !== scene.id || old.title !== scene.title ||
+    old.narration !== scene.narration || old.durationInFrames !== scene.durationInFrames;
+}
+
+export function segmentationChanged(original: SceneData[], scenes: SceneData[]) {
+  return original.length !== scenes.length || scenes.some((scene, i) => sceneChanged(original[i], scene));
 }
 
 export function buildSegmentation(script: STEMScript, result: unknown): SceneData[] {
@@ -23,16 +38,18 @@ export function buildSegmentation(script: STEMScript, result: unknown): SceneDat
     const prefix = rawTitle.trim().match(/^\[(\d+)\]\s*/);
     const title = rawTitle.trim().slice(prefix?.[0].length ?? 0).trim();
     if (!title) throw Error('Một cảnh AI thiếu tiêu đề. Hãy đề xuất lại.');
-    const source = prefix ? script.scenes[Number(prefix[1]) - 1] : script.scenes.find(s => s.title === title && !used.has(s.id));
+    const source = prefix ? script.scenes[Number(prefix[1]) - 1] : script.scenes.find(s => sameText(s.title, title) && !used.has(s.id));
     const scene: SceneData = source && !used.has(source.id) ? {...source} : {
       id: 'scene_' + crypto.randomUUID(), type: 'TITLE_HERO', subject: script.subject, gradeLevel: script.gradeLevel,
       subtitle: '', badgeText: '', title, narration, durationInFrames: 0, motionVersion: 1,
     };
     used.add(scene.id);
-    if (scene.narration !== narration || scene.durationInFrames !== Math.round(seconds * 30)) {
+    const nextNarration = sameText(scene.narration, narration) ? scene.narration : narration.trim();
+    const nextTitle = sameText(scene.title, title) ? scene.title : title;
+    if (scene.narration !== nextNarration || scene.durationInFrames !== Math.round(seconds * 30)) {
       delete scene.narrationAudioUrl;
       delete scene.captionWords;
     }
-    return {...scene, title, narration, durationInFrames: Math.round(seconds * 30)};
+    return {...scene, title: nextTitle, narration: nextNarration, durationInFrames: Math.round(seconds * 30)};
   });
 }
