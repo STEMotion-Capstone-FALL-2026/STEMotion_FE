@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminPortal } from './AdminPortal';
 import { adminService } from '../../../services/adminService';
@@ -128,4 +128,40 @@ it('BR-NEW-D: a workspace is never deleted; the administrator archives it with a
   fireEvent.change(screen.getByLabelText('Lý do đổi trạng thái'), { target: { value: 'Tổ giải thể cuối năm' } });
   fireEvent.click(confirm);
   await waitFor(() => expect(change).toHaveBeenCalledWith('ws1', 'ARCHIVED', 'Tổ giải thể cuối năm'));
+});
+
+it('asks before deactivating an account and never lets an admin lock out or delete their own', async () => {
+  const { authService } = await import('../../../services/authService');
+  vi.spyOn(authService, 'getCurrentUser').mockReturnValue({ id: 'me', name: 'Admin', email: 'a@test', systemRole: 'ADMIN' });
+  const user = (id: string, fullName: string) =>
+    ({ id, fullName, username: id, email: null, systemRole: id === 'me' ? 'ADMIN' : 'USER', status: 'ACTIVE', createdAt: '2026-12-01', version: 1 });
+  vi.spyOn(adminService, 'getAllUsers').mockResolvedValue([user('me', 'Quản trị'), user('other', 'Giáo viên')] as any);
+  vi.spyOn(adminService, 'getAdminTemplates').mockResolvedValue([]);
+  vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([]);
+  vi.spyOn(workspaceService, 'resolveActiveWorkspaceId').mockResolvedValue(null);
+  vi.spyOn(adminService, 'getAiUsageHistory').mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 } as any);
+  vi.spyOn(adminService, 'getAiUsageSummary').mockResolvedValue(EMPTY_SUMMARY);
+  vi.spyOn(adminService, 'getDashboardOverview').mockResolvedValue({
+    metrics: { cpuUsage: 0, memoryUsage: 0, activeRenderJobs: 0, completedToday: 0, failedToday: 0, storageUsedGb: 0, successRate: -1 },
+    aiUsage: { avgLatencyMs: 0, monthlyBudgetUsd: 0, estimatedCostUsd: 0 }, recentRenderJobs: [], projectsBySubject: {},
+  } as any);
+  const update = vi.spyOn(adminService, 'updateUser').mockResolvedValue({ ...user('other', 'Giáo viên'), status: 'INACTIVE' } as any);
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+  render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: /Người Dùng & Phân Quyền/ }));
+  await screen.findByText('Giáo viên');
+
+  const ownStatus = screen.getByTitle('Đây là tài khoản bạn đang đăng nhập') as HTMLButtonElement;
+  expect(ownStatus.disabled).toBe(true);
+  expect((screen.getByTitle('Không thể xóa tài khoản bạn đang đăng nhập') as HTMLButtonElement).disabled).toBe(true);
+
+  const otherStatus = screen.getAllByTitle('Bấm để chuyển đổi ACTIVE / INACTIVE')[0];
+  await act(async () => { fireEvent.click(otherStatus); });
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Vô hiệu hóa tài khoản other'));
+  expect(update).not.toHaveBeenCalled();
+
+  confirm.mockReturnValue(true);
+  fireEvent.click(otherStatus);
+  await waitFor(() => expect(update).toHaveBeenCalledWith('other', { status: 'INACTIVE' }, 1));
 });

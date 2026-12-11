@@ -267,3 +267,39 @@ describe('script version diff action in script review mode', () => {
     expect(screen.getByRole('button', { name: 'So sánh bản render' })).toBeTruthy();
   });
 });
+
+describe('decision buttons follow the state the server accepts', () => {
+  it('offers script decisions only while the script is in review', async () => {
+    for (const status of ['DRAFT', 'CHANGE_REQUESTED']) {
+      const input = props();
+      input.reviewerMode = 'script';
+      input.script.scriptStatus = status as any;
+      input.script.videoStatus = 'NOT_RENDERED' as any;
+      const view = render(<ReviewerStudio {...input} />);
+      await waitFor(() => expect(scriptService.getStemTarget).toHaveBeenCalled());
+      expect(screen.queryByRole('button', { name: /Duyệt Kịch Bản ➔/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Yêu Cầu Writer Sửa Lại' })).toBeNull();
+      expect(screen.getByTestId('script-not-in-review').textContent).toContain(
+        status === 'DRAFT' ? 'chưa gửi kịch bản' : 'chờ Writer gửi lại');
+      view.unmount();
+    }
+    const inReview = props();
+    inReview.reviewerMode = 'script';
+    inReview.script.scriptStatus = 'IN_REVIEW' as any;
+    render(<ReviewerStudio {...inReview} />);
+    expect(await screen.findByRole('button', { name: /Duyệt Kịch Bản ➔/ })).toBeTruthy();
+  });
+
+  it('offers no video decision on a withdrawn clip', async () => {
+    vi.spyOn(compositionService, 'get').mockResolvedValue(composition());
+    const input = props();
+    input.script.videoStatus = 'WITHDRAWN' as any;
+    input.script.videoUrl = '/clip.mp4';
+    render(<ReviewerStudio {...input} />);
+    await waitFor(() => expect(reviewService.getQaReport).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /Duyệt Video ➔/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Yêu Cầu Producer Sửa Clip' })).toBeNull();
+    expect(screen.getByTestId('video-no-decision').textContent).toContain('Clip đã gỡ xuất bản');
+  });
+});
+

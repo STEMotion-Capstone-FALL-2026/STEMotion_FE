@@ -567,7 +567,19 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                           }`}
                         >
                           <PlayCircle className="w-3.5 h-3.5" />
-                          <span>{sc.videoStatus === 'APPROVED' ? 'Video Đã Duyệt' : isReadyForProducer ? 'Vào Dựng Video' : 'Xem Kịch Bản'}</span>
+                          <span>
+                            {sc.videoStatus === 'APPROVED'
+                              ? 'Video Đã Duyệt'
+                              : sc.videoStatus === 'PUBLISHED'
+                              ? 'Đã Xuất Bản'
+                              : sc.videoStatus === 'WITHDRAWN'
+                              ? 'Đã Gỡ Xuất Bản'
+                              : sc.videoStatus === 'IN_QA'
+                              ? 'Clip Chờ Duyệt'
+                              : isReadyForProducer
+                              ? 'Vào Dựng Video'
+                              : 'Xem Kịch Bản'}
+                          </span>
                         </span>
                       ) : currentRole === 'reviewer' ? (
                         <span
@@ -585,6 +597,11 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                             <>
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Video Đã Duyệt</span>
+                            </>
+                          ) : sc.videoStatus === 'PUBLISHED' || sc.videoStatus === 'WITHDRAWN' ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{sc.videoStatus === 'PUBLISHED' ? 'Đã Xuất Bản' : 'Đã Gỡ Xuất Bản'}</span>
                             </>
                           ) : stage === 'CLIP_REVIEW' ? (
                             <>

@@ -268,3 +268,22 @@ it('shows changed narration even when scene count and duration match', () => {
   expect(screen.getByText('Lời đề xuất: Different narration')).toBeTruthy();
   expect(screen.getByText(/Áp dụng 1 cảnh/)).toBeTruthy();
 });
+
+it('offers automatic scene segmentation only while the draft can be edited', async () => {
+  const locked = props(); locked.script.scriptStatus = 'IN_REVIEW';
+  const view = render(<WriterStudio {...locked} />);
+  const segment = () => screen.getByRole('button', { name: /Phân Cảnh Tự Động/ }) as HTMLButtonElement;
+  expect(segment().disabled).toBe(true);
+  fireEvent.click(segment());
+  expect(locked.handleTriggerAiAction).not.toHaveBeenCalled();
+  view.unmount();
+
+  vi.mocked(collabService.acquireLease).mockResolvedValue({
+    projectId: 'p', resourceType: 'script-draft', mine: true, required: true, held: true,
+  } as any);
+  const editable = props();
+  render(<WriterStudio {...editable} />);
+  await waitFor(() => expect(segment().disabled).toBe(false));
+  fireEvent.click(segment());
+  expect(editable.handleTriggerAiAction).toHaveBeenCalledWith('resegment');
+});

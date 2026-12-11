@@ -177,7 +177,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const action = withdrawn
     ? { label: 'Đã gỡ xuất bản', run: undefined, disabled: true }
     : status === 'APPROVED' || status === 'PUBLISHED'
-    ? { label: status === 'PUBLISHED' ? 'Xuất bản lại' : 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
+    ? { label: status === 'PUBLISHED' ? 'Xem clip đã xuất bản' : 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
     : rendering
       ? { label: 'Đang kết xuất…', run: undefined, disabled: true }
       : { label: production ? `Kết xuất bản dựng r${production.revision} (Tùy chọn)` : 'Kết xuất MP4 (Tùy chọn)', run: startRender, disabled: isRendering };
@@ -628,7 +628,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                 : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs'
             }`}
             title={
-              status === 'APPROVED' || status === 'PUBLISHED'
+              status === 'PUBLISHED'
+                ? 'Clip đã xuất bản: tải MP4 và xem trạng thái tải lên YouTube'
+                : status === 'APPROVED'
                 ? 'Clip đã được Reviewer duyệt - xuất bản YouTube hoặc thư viện'
                 : 'Kết xuất MP4 1080p từ bản dựng hiện tại, rồi chuyển Reviewer duyệt clip'
             }
@@ -801,6 +803,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           onUpdateSceneTitle={handleUpdateSceneTitle}
           onOpenTemplateCatalog={onOpenTemplateCatalog}
           disabled={isLocked}
+          structureLocked={script.scriptStatus === 'APPROVED'}
         />
 
         {/* Cột 2: LIVE REMOTION PLAYER (Chạy Animation, KaTeX thật) */}
