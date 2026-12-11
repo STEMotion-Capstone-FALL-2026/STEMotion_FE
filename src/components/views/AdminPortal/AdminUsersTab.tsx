@@ -65,6 +65,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
     setShowArchivedWorkspaces,
     handleRemoveWorkspaceMember,
     handleStatusToggle,
+    isSelf,
     handleDeleteUser,
   } = portal;
 
@@ -253,12 +254,13 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         <td className="py-3 px-3">
                           <button
                             onClick={() => void handleStatusToggle(u)}
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                            disabled={isSelf(u) && u.status === 'ACTIVE'}
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
                               u.status === 'ACTIVE'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-slate-100 text-slate-600 border-slate-300'
                             }`}
-                            title="Bấm để chuyển đổi ACTIVE / INACTIVE"
+                            title={isSelf(u) ? 'Đây là tài khoản bạn đang đăng nhập' : 'Bấm để chuyển đổi ACTIVE / INACTIVE'}
                           >
                             {u.status}
                           </button>
@@ -266,8 +268,9 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         <td className="py-3 pl-3 text-right">
                           <button
                             onClick={() => void handleDeleteUser(u)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer"
-                            title="Xóa tài khoản"
+                            disabled={isSelf(u)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-slate-400 disabled:hover:bg-transparent"
+                            title={isSelf(u) ? 'Không thể xóa tài khoản bạn đang đăng nhập' : 'Xóa tài khoản'}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

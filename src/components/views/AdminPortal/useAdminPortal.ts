@@ -14,6 +14,7 @@ import {
   AiUsageSummary,
 } from '../../../services/adminService';
 import { apiClient } from '../../../services/apiClient';
+import { authService } from '../../../services/authService';
 import { projectService } from '../../../services/projectService';
 import type { STEMScript, WorkspaceStatus } from '../../../types/stem';
 import { loadWorkspaceVideoStat, type WorkspaceVideoStat } from './workspaceVideoStats';
@@ -403,8 +404,19 @@ export function useAdminPortal() {
     }
   });
 
+  /** An admin cannot lock out or delete the account they are signed in with. */
+  const isSelf = (user: AdminUserDto) => Boolean(user.id) && user.id === authService.getCurrentUser().id;
+
   const handleStatusToggle = actions.wrap(async (user: AdminUserDto) => {
     const nextStatus: SystemUserStatus = user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    const label = user.username || user.googleEmail || user.email || user.id;
+    if (nextStatus === 'INACTIVE') {
+      if (isSelf(user)) {
+        notify('Không thể vô hiệu hóa tài khoản bạn đang đăng nhập.', 'error');
+        return;
+      }
+      if (!window.confirm(`Vô hiệu hóa tài khoản ${label}? Người này sẽ không đăng nhập được cho tới khi được bật lại.`)) return;
+    }
     try {
       const updated = await adminService.updateUser(user.id, { status: nextStatus }, user.version);
       setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
@@ -415,6 +427,10 @@ export function useAdminPortal() {
   });
 
   const handleDeleteUser = actions.wrap(async (user: AdminUserDto) => {
+    if (isSelf(user)) {
+      notify('Không thể xóa tài khoản bạn đang đăng nhập.', 'error');
+      return;
+    }
     if (!window.confirm(`Xác nhận xóa tài khoản ${user.fullName} (${user.username || user.googleEmail || user.email || user.id})?`)) return;
     try {
       await adminService.deleteUser(user.id, user.version);
@@ -689,6 +705,7 @@ export function useAdminPortal() {
     : 0;
 
   return {
+    isSelf,
     actions,
     loadErrors,
     activeTab,
