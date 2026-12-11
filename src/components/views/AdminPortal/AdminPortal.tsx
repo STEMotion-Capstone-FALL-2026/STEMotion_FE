@@ -139,7 +139,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           {/* Segmented Bento Navigation Tabs */}
           <nav
             aria-label="Điều hướng quản trị"
-            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-1.5 shadow-xs grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-1.5"
+            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-1.5 shadow-xs flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5"
           >
             <button
               onClick={() => setActiveTab('MONITORING')}

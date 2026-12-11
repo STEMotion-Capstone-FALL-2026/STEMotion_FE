@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   UserPlus,
   Trash2,
@@ -9,6 +9,7 @@ import {
   ArrowUp,
   ArrowDown,
   CheckCircle2,
+  X,
 } from 'lucide-react';
 import { initialsOf } from '../../../utils/initials';
 import { workspaceService, WorkspaceSummary, WORKSPACE_STATUS_LABELS } from '../../../services/workspaceService';
@@ -68,197 +69,30 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
     handleDeleteUser,
   } = portal;
 
+  const [showProvisionModal, setShowProvisionModal] = useState(false);
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-1 space-y-6">
-        <AccountProvisionForm onUserCreated={() => void loadUsersAndMembers()} />
-
-        <CreateWorkspaceForm
-          onWorkspaceCreated={(workspace) => {
-            workspaceService.setActiveWorkspaceId(workspace.id);
-            void loadUsersAndMembers();
-            onWorkspaceCreated?.(workspace);
-          }}
-        />
-
-        {/* Workspace Members Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                2. Thành viên Không gian làm việc ({members.length})
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Danh sách thành viên đang tham gia Không gian làm việc hiện tại
-              </p>
-            </div>
-            <button
-              onClick={onOpenManageMembersModal}
-              className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-100 transition cursor-pointer"
-            >
-              + Thêm vào Nhóm
-            </button>
-          </div>
-
-          {/* Workspace Switcher Selector */}
-          {workspaceList.length > 0 && (
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-              <div className="flex items-center space-x-2 min-w-0">
-                <Building2 className="w-4 h-4 text-brand-600 shrink-0" />
-                <span className="text-xs font-semibold text-slate-700 shrink-0">Nhóm:</span>
-                <div className="relative inline-flex items-center">
-                  <select
-                    value={currentWorkspaceId}
-                    onChange={(e) => void handleSwitchWorkspace(e.target.value)}
-                    className="text-xs font-bold text-brand-700 bg-white border border-slate-300 rounded-lg pl-2 pr-6 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer truncate max-w-[180px] appearance-none"
-                  >
-                    {workspaceList
-                      .filter((ws) => showArchivedWorkspaces || ws.status !== 'ARCHIVED' || ws.id === currentWorkspaceId)
-                      .map((ws) => (
-                        <option key={ws.id} value={ws.id}>
-                          {ws.name} {ws.department ? `(${ws.department})` : ''}
-                          {ws.status && ws.status !== 'ACTIVE' ? ` · ${WORKSPACE_STATUS_LABELS[ws.status]}` : ''}
-                        </option>
-                      ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-1.5 pointer-events-none" />
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 text-brand-700 font-semibold shrink-0">
-                  {currentWorkspaceId.slice(0, 6)}
-                </span>
-              </div>
-            </div>
-          )}
-          {workspaceList.length > 0 && (() => {
-            // BR-NEW-D: lifecycle instead of deletion.
-            const curWs = workspaceList.find((w) => w.id === currentWorkspaceId);
-            if (!curWs) return null;
-            const status: WorkspaceStatus = curWs.status ?? 'ACTIVE';
-            const targets: WorkspaceStatus[] =
-              status === 'ACTIVE' ? ['INACTIVE', 'ARCHIVED'] : status === 'INACTIVE' ? ['ACTIVE', 'ARCHIVED'] : ['ACTIVE'];
-            const actionLabel: Record<WorkspaceStatus, string> = { ACTIVE: 'Kích hoạt lại', INACTIVE: 'Tạm ngưng', ARCHIVED: 'Lưu trữ' };
-            const reasonNeeded = statusChange != null && !(status === 'INACTIVE' && statusChange.to === 'ACTIVE');
-            return (
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span
-                    className={`px-2 py-0.5 rounded-full font-bold text-[10px] border ${
-                      status === 'ACTIVE'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : status === 'INACTIVE'
-                        ? 'bg-amber-50 text-amber-700 border-amber-200'
-                        : 'bg-slate-200 text-slate-600 border-slate-300'
-                    }`}
-                    title={curWs.statusReason ? `Lý do: ${curWs.statusReason}` : undefined}
-                  >
-                    {WORKSPACE_STATUS_LABELS[status]}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {targets.map((to) => (
-                      <button
-                        key={to}
-                        type="button"
-                        onClick={() => setStatusChange({ to, reason: '' })}
-                        className="px-2 py-1 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-                      >
-                        {actionLabel[to]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {status !== 'ACTIVE' && (
-                  <p className="text-slate-500 text-[11px]">Chỉ xem: không tạo, sửa, duyệt, render hay xuất bản được trong nhóm này.</p>
-                )}
-                {statusChange && (
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      aria-label="Lý do đổi trạng thái"
-                      value={statusChange.reason}
-                      onChange={(e) => setStatusChange({ ...statusChange, reason: e.target.value })}
-                      placeholder={reasonNeeded ? 'Lý do (bắt buộc)' : 'Lý do (không bắt buộc)'}
-                      className="flex-1 border border-slate-300 rounded-lg px-2 py-1"
-                    />
-                    <button
-                      type="button"
-                      disabled={reasonNeeded && !statusChange.reason.trim()}
-                      onClick={() => void handleChangeWorkspaceStatus()}
-                      className="px-2 py-1 rounded-lg bg-slate-900 text-white font-bold disabled:opacity-40 cursor-pointer"
-                    >
-                      Xác nhận: {actionLabel[statusChange.to]}
-                    </button>
-                    <button type="button" onClick={() => setStatusChange(null)} className="px-2 py-1 text-slate-500 underline cursor-pointer">
-                      Huỷ
-                    </button>
-                  </div>
-                )}
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showArchivedWorkspaces}
-                    onChange={(e) => setShowArchivedWorkspaces(e.target.checked)}
-                  />
-                  <span>Hiện nhóm đã lưu trữ trong danh sách</span>
-                </label>
-              </div>
-            );
-          })()}
-          <div className="divide-y divide-slate-100 text-xs max-h-72 overflow-y-auto">
-            {members.map((m) => (
-              <div key={m.id} className="py-2.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold shrink-0">
-                    {initialsOf(m.name)}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-800 truncate">{m.name}</div>
-                    <div className="text-slate-400 font-mono text-[10px] truncate">{m.username || m.googleEmail || m.email || m.id}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {m.isLeader && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px] border border-amber-200">
-                      Trưởng nhóm
-                    </span>
-                  )}
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-brand-700 font-bold text-[10px] border border-blue-200">
-                    {m.role}
-                  </span>
-                  <button
-                    onClick={() => void handleRemoveWorkspaceMember(m)}
-                    title="Xóa khỏi Nhóm này"
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Full System Users RBAC Table */}
-      <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+    <div className="space-y-6">
+      {/* Full-width System Users RBAC Table */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-rose-600" />
-              <span>Quản Lý Tài Khoản & Phân Quyền Hệ Thống (RBAC — FE-15)</span>
+              <span>Quản lý Tài khoản &amp; Phân quyền Hệ thống</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Loại tài khoản (Thành viên / Quản trị viên), thêm vào Không gian làm việc, khóa hoặc xóa tài khoản. Vai trò Writer / Reviewer / Producer được gán riêng trong từng nhóm.
+              Quản lý loại tài khoản (Thành viên / Quản trị viên), gán vào Không gian làm việc, khóa hoặc xóa tài khoản. Vai trò Writer / Reviewer / Producer được gán riêng trong từng nhóm.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <input
               type="text"
               placeholder="Tìm theo tên, tài khoản hoặc Gmail..."
               value={userSearch}
               onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
-              className="border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
+              className="w-64 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
             />
             <select
               value={roleFilter}
@@ -269,6 +103,14 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
               <option value="USER">Thành viên</option>
               <option value="ADMIN">Quản trị viên</option>
             </select>
+            <button
+              type="button"
+              onClick={() => setShowProvisionModal(true)}
+              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Cấp tài khoản</span>
+            </button>
           </div>
         </div>
 
@@ -306,7 +148,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         onClick={() => handleUserSort('role')}
                         className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
                       >
-                        <span>Vai trò RBAC</span>
+                        <span>Vai trò hệ thống</span>
                         {userSortField === 'role' ? (
                           userSortOrder === 'asc' ? (
                             <ArrowUp className="w-3 h-3 text-indigo-600" />
@@ -341,102 +183,319 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                {paginatedUsers.map((u) => {
-                  const roleInfo = ROLE_LABELS[u.systemRole] || ROLE_LABELS.USER;
-                  const isInWorkspace = members.some(
-                    (m) => m.userId === u.id
-                  );
-                  return (
-                    <tr key={u.id} className="hover:bg-slate-50/80">
-                      <td className="py-3 pr-3">
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center text-[11px] font-bold">
-                            {initialsOf(u.fullName)}
-                          </span>
-                          <div>
-                            <div className="font-bold text-slate-900">{u.fullName}</div>
-                            <div className="text-[11px] font-mono text-slate-400">{u.username || u.googleEmail || u.email || u.id}</div>
+                  {paginatedUsers.map((u) => {
+                    const roleInfo = ROLE_LABELS[u.systemRole] || ROLE_LABELS.USER;
+                    const isInWorkspace = members.some((m) => m.userId === u.id);
+                    const accountIdentifier = u.username || u.googleEmail || u.email || u.id;
+                    return (
+                      <tr key={u.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 pr-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center text-[11px] font-bold shrink-0">
+                              {initialsOf(u.fullName)}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-900 truncate max-w-[240px]">{u.fullName}</div>
+                              <div
+                                className="text-[11px] font-mono text-slate-400 truncate max-w-[260px]"
+                                title={accountIdentifier}
+                              >
+                                {accountIdentifier}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-3">
-                        <select
-                          value={u.systemRole}
-                          onChange={(e) =>
-                            void handleRoleChange(u, e.target.value as SystemUserRole)
-                          }
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${roleInfo.badge}`}
-                        >
-                          <option value="USER">Thành viên</option>
-                          <option value="ADMIN">Quản trị viên</option>
-                        </select>
-                      </td>
-                      <td className="py-3 px-3">
-                        {u.systemRole === 'ADMIN' ? (
-                          <span className="text-[10px] text-slate-400 font-medium">Toàn hệ thống</span>
-                        ) : isInWorkspace ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-brand-700 border border-blue-200">
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>Đã trong Nhóm</span>
-                          </span>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                          <select aria-label={`Vai trò workspace của ${u.fullName}`} value={assignmentRoles[u.id]||''}
-                            onChange={e=>setAssignmentRoles(prev=>({...prev,[u.id]:e.target.value as 'writer'|'reviewer'|'producer'}))}
-                            className="border rounded px-2 py-1 text-xs">
-                            <option value="" disabled>Chọn vai trò workspace</option>
-                            <option value="writer">Writer</option><option value="reviewer">Reviewer</option><option value="producer">Producer</option>
-                          </select>
-                          <button
-                            disabled={!assignmentRoles[u.id]||u.status!=='ACTIVE'}
-                            onClick={() => void handleQuickAddToWorkspace(u)}
-                            className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+                        </td>
+                        <td className="py-3 px-3">
+                          <select
+                            value={u.systemRole}
+                            onChange={(e) => void handleRoleChange(u, e.target.value as SystemUserRole)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${roleInfo.badge}`}
                           >
-                            + Thêm vào Nhóm
+                            <option value="USER">Thành viên</option>
+                            <option value="ADMIN">Quản trị viên</option>
+                          </select>
+                        </td>
+                        <td className="py-3 px-3">
+                          {u.systemRole === 'ADMIN' ? (
+                            <span className="text-[11px] text-slate-400 font-medium">Toàn hệ thống</span>
+                          ) : isInWorkspace ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-brand-700 border border-blue-200 whitespace-nowrap">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Đã trong Nhóm</span>
+                            </span>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <select
+                                aria-label={`Vai trò workspace của ${u.fullName}`}
+                                value={assignmentRoles[u.id] || ''}
+                                onChange={(e) =>
+                                  setAssignmentRoles((prev) => ({
+                                    ...prev,
+                                    [u.id]: e.target.value as 'writer' | 'reviewer' | 'producer',
+                                  }))
+                                }
+                                className="border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white"
+                              >
+                                <option value="" disabled>Chọn vai trò workspace</option>
+                                <option value="writer">Writer</option>
+                                <option value="reviewer">Reviewer</option>
+                                <option value="producer">Producer</option>
+                              </select>
+                              <button
+                                disabled={!assignmentRoles[u.id] || u.status !== 'ACTIVE'}
+                                onClick={() => void handleQuickAddToWorkspace(u)}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-50 transition whitespace-nowrap cursor-pointer"
+                              >
+                                + Thêm vào Nhóm
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-3">
+                          <button
+                            onClick={() => void handleStatusToggle(u)}
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                              u.status === 'ACTIVE'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-slate-100 text-slate-600 border-slate-300'
+                            }`}
+                            title="Bấm để chuyển đổi ACTIVE / INACTIVE"
+                          >
+                            {u.status}
                           </button>
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-3">
-                        <button
-                          onClick={() => void handleStatusToggle(u)}
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                            u.status === 'ACTIVE'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-slate-100 text-slate-600 border-slate-300'
-                          }`}
-                          title="Bấm để chuyển đổi ACTIVE / INACTIVE"
-                        >
-                          {u.status}
-                        </button>
-                      </td>
-                      <td className="py-3 pl-3 text-right">
-                        <button
-                          onClick={() => void handleDeleteUser(u)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
-                          title="Xóa tài khoản"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <TablePagination
-            currentPage={userPage}
-            totalPages={totalUserPages}
-            totalItems={sortedUsers.length}
-            pageSize={userPageSize}
-            onPageChange={setUserPage}
-            onPageSizeChange={setUserPageSize}
-            pageSizeOptions={[5, 8, 15, 30]}
+                        </td>
+                        <td className="py-3 pl-3 text-right">
+                          <button
+                            onClick={() => void handleDeleteUser(u)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+                            title="Xóa tài khoản"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              currentPage={userPage}
+              totalPages={totalUserPages}
+              totalItems={sortedUsers.length}
+              pageSize={userPageSize}
+              onPageChange={setUserPage}
+              onPageSizeChange={setUserPageSize}
+              pageSizeOptions={[5, 8, 15, 30]}
+            />
+          </>
+        )}
+      </div>
+
+      {/* Workspace Management Row (2 balanced columns) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-5">
+          <CreateWorkspaceForm
+            onWorkspaceCreated={(workspace) => {
+              workspaceService.setActiveWorkspaceId(workspace.id);
+              void loadUsersAndMembers();
+              onWorkspaceCreated?.(workspace);
+            }}
           />
-        </>
+        </div>
+
+        {/* Workspace Members & Lifecycle Card */}
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Không gian làm việc &amp; Thành viên ({members.length})
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Danh sách thành viên và trạng thái của Không gian làm việc hiện tại
+              </p>
+            </div>
+            <button
+              onClick={onOpenManageMembersModal}
+              className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-100 transition cursor-pointer whitespace-nowrap"
+            >
+              + Thêm vào Nhóm
+            </button>
+          </div>
+
+          {/* Workspace Switcher Selector */}
+          {workspaceList.length > 0 && (
+            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+              <div className="flex items-center space-x-2 min-w-0">
+                <Building2 className="w-4 h-4 text-brand-600 shrink-0" />
+                <span className="text-xs font-semibold text-slate-700 shrink-0">Nhóm:</span>
+                <div className="relative inline-flex items-center">
+                  <select
+                    value={currentWorkspaceId}
+                    onChange={(e) => void handleSwitchWorkspace(e.target.value)}
+                    className="text-xs font-bold text-brand-700 bg-white border border-slate-300 rounded-lg pl-2.5 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer truncate max-w-[280px] appearance-none"
+                  >
+                    {workspaceList
+                      .filter((ws) => showArchivedWorkspaces || ws.status !== 'ARCHIVED' || ws.id === currentWorkspaceId)
+                      .map((ws) => (
+                        <option key={ws.id} value={ws.id}>
+                          {ws.name} {ws.department ? `(${ws.department})` : ''}
+                          {ws.status && ws.status !== 'ACTIVE' ? ` · ${WORKSPACE_STATUS_LABELS[ws.status]}` : ''}
+                        </option>
+                      ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2 pointer-events-none" />
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-100 text-brand-700 font-semibold shrink-0">
+                  {currentWorkspaceId.slice(0, 6)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {workspaceList.length > 0 && (() => {
+            // BR-NEW-D: lifecycle instead of deletion.
+            const curWs = workspaceList.find((w) => w.id === currentWorkspaceId);
+            if (!curWs) return null;
+            const status: WorkspaceStatus = curWs.status ?? 'ACTIVE';
+            const targets: WorkspaceStatus[] =
+              status === 'ACTIVE' ? ['INACTIVE', 'ARCHIVED'] : status === 'INACTIVE' ? ['ACTIVE', 'ARCHIVED'] : ['ACTIVE'];
+            const actionLabel: Record<WorkspaceStatus, string> = { ACTIVE: 'Kích hoạt lại', INACTIVE: 'Tạm ngưng', ARCHIVED: 'Lưu trữ' };
+            const reasonNeeded = statusChange != null && !(status === 'INACTIVE' && statusChange.to === 'ACTIVE');
+            return (
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] border ${
+                      status === 'ACTIVE'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : status === 'INACTIVE'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-slate-200 text-slate-600 border-slate-300'
+                    }`}
+                    title={curWs.statusReason ? `Lý do: ${curWs.statusReason}` : undefined}
+                  >
+                    {WORKSPACE_STATUS_LABELS[status]}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {targets.map((to) => (
+                      <button
+                        key={to}
+                        type="button"
+                        onClick={() => setStatusChange({ to, reason: '' })}
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        {actionLabel[to]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {status !== 'ACTIVE' && (
+                  <p className="text-slate-500 text-[11px]">Chỉ xem: không tạo, sửa, duyệt, render hay xuất bản được trong nhóm này.</p>
+                )}
+                {statusChange && (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      aria-label="Lý do đổi trạng thái"
+                      value={statusChange.reason}
+                      onChange={(e) => setStatusChange({ ...statusChange, reason: e.target.value })}
+                      placeholder={reasonNeeded ? 'Lý do (bắt buộc)' : 'Lý do (không bắt buộc)'}
+                      className="flex-1 border border-slate-300 rounded-lg px-2.5 py-1 bg-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={reasonNeeded && !statusChange.reason.trim()}
+                      onClick={() => void handleChangeWorkspaceStatus()}
+                      className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold disabled:opacity-40 cursor-pointer"
+                    >
+                      Xác nhận: {actionLabel[statusChange.to]}
+                    </button>
+                    <button type="button" onClick={() => setStatusChange(null)} className="px-2 py-1 text-slate-500 underline cursor-pointer">
+                      Huỷ
+                    </button>
+                  </div>
+                )}
+                <label className="flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showArchivedWorkspaces}
+                    onChange={(e) => setShowArchivedWorkspaces(e.target.checked)}
+                  />
+                  <span>Hiện nhóm đã lưu trữ trong danh sách</span>
+                </label>
+              </div>
+            );
+          })()}
+
+          <div className="divide-y divide-slate-100 text-xs max-h-80 overflow-y-auto">
+            {members.map((m) => (
+              <div key={m.id} className="py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                    {initialsOf(m.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-800 truncate">{m.name}</div>
+                    <div className="text-slate-400 font-mono text-[10px] truncate">{m.username || m.googleEmail || m.email || m.id}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {m.isLeader && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px] border border-amber-200">
+                      Trưởng nhóm
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-brand-700 font-bold text-[10px] border border-blue-200">
+                    {m.role}
+                  </span>
+                  <button
+                    onClick={() => void handleRemoveWorkspaceMember(m)}
+                    title="Xóa khỏi Nhóm này"
+                    className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Modal: Cấp tài khoản hệ thống */}
+      {showProvisionModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cấp tài khoản hệ thống"
+          onClick={() => setShowProvisionModal(false)}
+        >
+          <div
+            className="relative w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-xl p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowProvisionModal(false)}
+              aria-label="Đóng"
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <AccountProvisionForm
+              inModal
+              onCancel={() => setShowProvisionModal(false)}
+              onUserCreated={() => {
+                setShowProvisionModal(false);
+                void loadUsersAndMembers();
+              }}
+            />
+          </div>
+        </div>
       )}
-    </div>
     </div>
   );
 };
