@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ProducerStudio, THEME_OPTIONS } from './ProducerStudio';
@@ -96,14 +95,12 @@ const baseProps = {
   activeSceneId: sampleScene.id,
   setActiveSceneId: vi.fn(),
   updateSceneProperty: vi.fn(),
-  handleAddNewScene: vi.fn(),
   handleDeleteScene: vi.fn(),
   handleMoveScene: vi.fn(),
   handleReorderScenes: vi.fn(),
   handleDuplicateScene: vi.fn(),
   handleChangeDuration: vi.fn(),
   handleUpdateSceneTitle: vi.fn(),
-  onOpenCreateProjectModal: vi.fn(),
   onOpenTemplateCatalog: vi.fn(),
   isRendering: false,
   renderProgress: 0,

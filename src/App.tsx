@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { buildAppRoute, parseAppRoute } from './lib/appRoutes';
 import { dismissAppToast, showAppToast } from './lib/toast';
@@ -927,14 +927,12 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           activeSceneId={activeSceneId}
           setActiveSceneId={setActiveSceneId}
           updateSceneProperty={editor.updateSceneProperty}
-          handleAddNewScene={editor.handleAddNewScene}
           handleDeleteScene={editor.handleDeleteScene}
           handleMoveScene={editor.handleMoveScene}
           handleReorderScenes={editor.handleReorderScenes}
           handleDuplicateScene={editor.handleDuplicateScene}
           handleChangeDuration={editor.handleChangeDuration}
           handleUpdateSceneTitle={editor.handleUpdateSceneTitle}
-          onOpenCreateProjectModal={() => setIsCreateProjectModalOpen(true)}
           onOpenTemplateCatalog={() => setIsSwapAssetModalOpen(true)}
           isRendering={renderJob.isRendering}
           renderProgress={renderJob.renderProgress}
@@ -967,7 +965,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           setNewCommentInput={setNewCommentInput}
           handleAddComment={handleAddComment}
           isAddingComment={isAddingComment}
-          onRoleChange={handleRoleChange}
           onOpenPublishModal={() => setIsPublishModalOpen(true)}
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenProject={openProject}
@@ -984,14 +981,12 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           selectedScene={editor.selectedScene}
           setActiveSceneId={setActiveSceneId}
           updateSceneProperty={editor.updateSceneProperty}
-          handleAddNewScene={editor.handleAddNewScene}
           handleDeleteScene={editor.handleDeleteScene}
           handleMoveScene={editor.handleMoveScene}
           handleReorderScenes={editor.handleReorderScenes}
           onOpenCreateProjectModal={() => setIsCreateProjectModalOpen(true)}
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenTemplateCatalog={() => setIsSwapAssetModalOpen(true)}
-          onRoleChange={handleRoleChange}
           onSetReviewerMode={setReviewerMode}
           aiAnalysisResult={aiAssistant.aiAnalysisResult}
           isAiRunning={aiAssistant.isAiRunning}

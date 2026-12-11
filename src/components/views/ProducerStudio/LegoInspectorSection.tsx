@@ -5,7 +5,6 @@ import {
   EyeOff,
   RotateCcw,
   Plus,
-  Sparkles,
   Trash2,
   Move,
   Maximize2,

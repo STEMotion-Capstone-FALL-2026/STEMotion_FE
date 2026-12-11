@@ -5,7 +5,6 @@ import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
 import { notifyError } from '../../../lib/toast';
 import {
-  PlusCircle,
   Image,
   Play,
   Cpu,
@@ -84,14 +83,12 @@ interface ProducerStudioProps {
   activeSceneId: string;
   setActiveSceneId: (id: string) => void;
   updateSceneProperty: (updater: (s: any) => any) => void;
-  handleAddNewScene: (type?: SceneData['type']) => void;
   handleDeleteScene: (sceneId: string) => void;
   handleMoveScene: (index: number, direction: 'up' | 'down') => void;
   handleReorderScenes: (fromIndex: number, toIndex: number) => void;
   handleDuplicateScene: (scene: SceneData) => void;
   handleChangeDuration: (sceneId: string, seconds: number) => void;
   handleUpdateSceneTitle: (sceneId: string, newTitle: string) => void;
-  onOpenCreateProjectModal: () => void;
   onOpenTemplateCatalog: () => void;
   isRendering: boolean;
   renderProgress: number;
@@ -116,14 +113,12 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   activeSceneId,
   setActiveSceneId,
   updateSceneProperty,
-  handleAddNewScene,
   handleDeleteScene,
   handleMoveScene,
   handleReorderScenes,
   handleDuplicateScene,
   handleChangeDuration,
   handleUpdateSceneTitle,
-  onOpenCreateProjectModal,
   onOpenTemplateCatalog,
   isRendering,
   renderProgress,
@@ -798,7 +793,6 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           scenes={script.scenes}
           activeSceneId={activeSceneId}
           onSelectScene={setActiveSceneId}
-          onAddNewScene={handleAddNewScene}
           onDeleteScene={handleDeleteScene}
           onMoveScene={handleMoveScene}
           onReorderScenes={handleReorderScenes}

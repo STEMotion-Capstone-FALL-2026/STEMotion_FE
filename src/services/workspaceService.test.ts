@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from './apiClient';
 import { workspaceService } from './workspaceService';
 
 describe('workspaceService', () => {

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { AbsoluteFill, random, useCurrentFrame } from 'remotion';
-import { AmbiencePalette, FlatAmbience, FlatDetail, THEME_ACCENTS, mix, paletteFor } from './theme';
+import { FlatAmbience, FlatDetail, THEME_ACCENTS, mix, paletteFor } from './theme';
 import { useDrift } from './motion';
 import { VisualThemeId, useVisualTheme } from './variation';
 
@@ -215,7 +215,7 @@ const NearLayer: React.FC<{ ambience: FlatAmbience; hueShift: number; theme: Vis
  * Style-specific educational backdrop motifs inspired by Google Vids & Canva Education templates.
  * Only rendered when a non-default VisualThemeId is active ('default' stays 100% untouched).
  */
-const ThemeMotifLayer: React.FC<{ theme: VisualThemeId; palette: AmbiencePalette }> = ({ theme, palette }) => {
+const ThemeMotifLayer: React.FC<{ theme: VisualThemeId }> = ({ theme }) => {
   const frame = useCurrentFrame();
   if (theme === 'default') return null;
 
@@ -477,7 +477,7 @@ export const Backdrop: React.FC<{
           overflow: 'hidden',
         }}
       >
-        <ThemeMotifLayer theme={theme} palette={palette} />
+        <ThemeMotifLayer theme={theme} />
       </AbsoluteFill>
     );
   }
@@ -489,7 +489,7 @@ export const Backdrop: React.FC<{
       }}
     >
       <DepthRings ambience={ambience} hueShift={hueShift} theme={theme} />
-      <ThemeMotifLayer theme={theme} palette={palette} />
+      <ThemeMotifLayer theme={theme} />
       <Specks ambience={ambience} seed={seed} hueShift={hueShift} theme={theme} count={rich ? 120 : ambience === 'space' ? 80 : 36} />
       <Sparkles ambience={ambience} seed={seed} theme={theme} count={rich ? 18 : 10} />
       {rich ? (

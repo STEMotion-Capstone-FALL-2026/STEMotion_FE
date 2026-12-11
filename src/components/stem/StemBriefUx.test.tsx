@@ -1,4 +1,3 @@
-import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { scriptService } from '../../services/scriptService';
@@ -130,14 +129,12 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
         selectedScene={scenes[0]}
         setActiveSceneId={vi.fn()}
         updateSceneProperty={vi.fn()}
-        handleAddNewScene={vi.fn()}
         handleDeleteScene={vi.fn()}
         handleMoveScene={vi.fn()}
         handleReorderScenes={vi.fn()}
         onOpenCreateProjectModal={vi.fn()}
         onOpenVersionDiffModal={vi.fn()}
         onOpenTemplateCatalog={vi.fn()}
-        onRoleChange={vi.fn()}
         onSetReviewerMode={vi.fn()}
         aiAnalysisResult={{ type: null, title: '', details: [] }}
         onAiDecision={vi.fn()}

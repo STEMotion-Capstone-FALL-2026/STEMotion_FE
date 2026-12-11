@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { AlgorithmWalkthrough } from './AlgorithmWalkthrough';
@@ -13,7 +12,7 @@ vi.mock('remotion', async () => {
     useCurrentFrame: () => 30, // Frame 30 corresponds to step index 0
     useVideoConfig: () => ({ fps: 30, width: 1920, height: 1080, durationInFrames: 180 }),
     spring: () => 1,
-    interpolate: (val: number, [inMin, inMax]: number[], [outMin, outMax]: number[]) => outMax,
+    interpolate: (_val: number, _input: number[], [, outMax]: number[]) => outMax,
   };
 });
 

@@ -12,10 +12,6 @@ const FRESHNESS: Record<string, string> = {
   CURRENT: 'Khớp nội dung đã duyệt',
   NEEDS_REVIEW: 'Nội dung đã đổi, cần duyệt lại',
 };
-const CLASSIFICATION: Record<string, string> = {
-  CLASSIFIED: 'Đã phân loại thay đổi',
-  UNKNOWN: 'Chưa phân loại thay đổi',
-};
 const INTEGRITY: Record<string, string> = {
   MATCH: 'Video khớp bản đã duyệt',
   MISMATCH: 'Video không khớp bản đã duyệt',
@@ -83,7 +79,6 @@ const RULE: Record<string, string> = {
 };
 
 export const freshnessLabel = (v?: string | null) => pick(FRESHNESS, v);
-export const classificationLabel = (v?: string | null) => pick(CLASSIFICATION, v);
 export const integrityLabel = (v?: string | null) => pick(INTEGRITY, v);
 export const routeLabel = (v?: string | null) => pick(ROUTE, v);
 export const reasonLabel = (v?: string | null) => pick(REASON, v);

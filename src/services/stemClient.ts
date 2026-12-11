@@ -1,5 +1,5 @@
 import { ApiError, apiClient } from './apiClient';
-import type { StemBrief, StemEvidence, StemSaveRequest, StemValidationFinding, WorkspaceStemSettings, WorkspaceStemSettingsWire, SceneData, StemAssessment, StemChangeTarget } from '../types/stem';
+import type { StemBrief, StemSaveRequest, StemValidationFinding, WorkspaceStemSettings, WorkspaceStemSettingsWire, SceneData, StemAssessment, StemChangeTarget } from '../types/stem';
 
 export const STEM_CONTEXT_KEYS = ['IN_CLASS_SCREEN', 'GROUP_PRACTICE'] as const;
 export const getArtifactStatus = (projectId:string) => apiClient.get<import('../types/stem').StemArtifactStatus>(`/scripts/${projectId}/stem-artifact-status`);

@@ -18,7 +18,6 @@ interface SceneListColumnProps {
   scenes: SceneData[];
   activeSceneId: string;
   onSelectScene: (id: string) => void;
-  onAddNewScene: (type?: SceneData['type']) => void;
   onDeleteScene: (id: string) => void;
   onMoveScene: (index: number, direction: 'up' | 'down') => void;
   onReorderScenes: (fromIndex: number, toIndex: number) => void;
@@ -33,7 +32,6 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
   scenes,
   activeSceneId,
   onSelectScene,
-  onAddNewScene,
   onDeleteScene,
   onMoveScene,
   onReorderScenes,

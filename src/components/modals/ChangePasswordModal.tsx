@@ -7,14 +7,12 @@ import { authService } from '../../services';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
-  isMandatory?: boolean;
   onSuccess: () => void;
   onLogout?: () => void;
 }
 
 export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   isOpen,
-  isMandatory = true,
   onSuccess,
   onLogout,
 }) => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReviewerStudio } from './ReviewerStudio';
@@ -97,7 +97,6 @@ function ReviewerHarness({
       newCommentInput=""
       setNewCommentInput={vi.fn()}
       handleAddComment={vi.fn()}
-      onRoleChange={vi.fn()}
       onOpenPublishModal={vi.fn()}
       showToast={showToast as (message: string, type?: 'success' | 'info' | 'warn') => void}
     />
@@ -284,7 +283,6 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
       newCommentInput: '',
       setNewCommentInput: vi.fn(),
       handleAddComment: vi.fn(),
-      onRoleChange: vi.fn(),
       onOpenPublishModal: vi.fn(),
       showToast: showToast as (message: string, type?: 'success' | 'info' | 'warn') => void,
     };

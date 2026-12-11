@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { publicationService, type PublicationResponse, type VideoFileResult, type WithdrawResponse } from '../../services/publicationService';
 import { describeVideoFiles, needsReconnect } from './withdrawalText';
 import { notifyError } from '../../lib/toast';

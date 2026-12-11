@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Cpu, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { RefreshCw, Cpu, AlertTriangle } from 'lucide-react';
 import { collabService, AiSettings } from '../../../services/collabService';
 
 const csv = (values: string[]) => values.join(', ');

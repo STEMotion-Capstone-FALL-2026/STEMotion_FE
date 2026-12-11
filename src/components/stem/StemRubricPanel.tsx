@@ -4,11 +4,7 @@ import {
   ShieldAlert,
   AlertTriangle,
   CheckCircle2,
-  FileText,
-  Sparkles,
   Layers,
-  ChevronRight,
-  ExternalLink,
 } from 'lucide-react';
 import {
   StemViewResponse,

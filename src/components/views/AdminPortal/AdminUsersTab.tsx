@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  UserPlus,
   Trash2,
   ShieldCheck,
   Building2,
@@ -33,7 +32,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   onWorkspaceCreated,
 }) => {
   const {
-    users,
     members,
     workspaceList,
     currentWorkspaceId,

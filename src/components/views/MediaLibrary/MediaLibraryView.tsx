@@ -11,7 +11,6 @@ import {
   Calendar,
   User,
   Building,
-  ExternalLink,
   Copy,
   Check,
   RefreshCw,

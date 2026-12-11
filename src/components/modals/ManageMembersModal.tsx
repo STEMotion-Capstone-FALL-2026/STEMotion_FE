@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Trash2,
   AlertCircle,
-  CheckCircle2,
   RefreshCw,
   Building,
   ChevronDown,

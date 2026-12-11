@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { authService } from '../../services/authService';
 import { scriptService } from '../../services/scriptService';
 import { stemMutationKey } from '../../services/stemClient';
