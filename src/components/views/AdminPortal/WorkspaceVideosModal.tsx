@@ -10,6 +10,7 @@ import {
   Send,
   ShieldCheck,
   X,
+  Youtube,
 } from 'lucide-react';
 import type { STEMScript } from '../../../types/stem';
 import { SUBJECT_LABELS } from './adminConstants';
@@ -25,7 +26,7 @@ interface WorkspaceVideosModalProps {
   setPreviewVideo: (video: STEMScript | null) => void;
   loadingPreviewUrl: boolean;
   onPreviewVideo: (script: STEMScript) => void;
-  /** Opens the publish dialog for an approved clip (an admin may publish any clip). */
+  /** Opens the publish dialog: for an approved clip, or a published one to send it to YouTube. */
   onPublish?: (script: STEMScript) => void;
   loadingPublishId?: string | null;
   onClose: () => void;
@@ -247,6 +248,19 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                         >
                           {loadingPublishId === script.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                           <span>Xuất bản</span>
+                        </button>
+                      )}
+                      {onPublish && isPublished && (
+                        <button
+                          type="button"
+                          onClick={() => onPublish(script)}
+                          disabled={loadingPublishId !== null}
+                          aria-busy={loadingPublishId === script.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                          title="Xem trạng thái YouTube; đăng lên YouTube nếu clip chưa có trên kênh"
+                        >
+                          {loadingPublishId === script.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Youtube className="w-3.5 h-3.5" />}
+                          <span>YouTube</span>
                         </button>
                       )}
                       {script.videoUrl ? (

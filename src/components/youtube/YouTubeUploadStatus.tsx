@@ -17,12 +17,15 @@ interface Props {
   initial?: PublicationResponse | null;
   onRetry?: () => void;
   retryDisabled?: boolean;
+  /** Offered when the project was never sent to YouTube (published to the library only). */
+  onFirstUpload?: () => void;
 }
 
 /** Polls the publications every 5 seconds while the upload is PENDING/UPLOADING; stops on a final state or unmount. */
-export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryDisabled }: Props) {
+export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryDisabled, onFirstUpload }: Props) {
   const [state, setState] = useState<PublicationResponse | null>(initial?.uploadStatus ? initial : null);
   const [readError, setReadError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => { if (initial?.uploadStatus) setState(initial); }, [initial]);
 
@@ -34,6 +37,7 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
         const next = youtubeStateOf(await publicationService.listPublications(projectId));
         if (!current) return;
         setReadError(false);
+        setLoaded(true);
         if (next) setState(next);
         // No YouTube row means the project was never sent to YouTube: one read, no polling.
         if (next?.uploadStatus && ACTIVE.includes(next.uploadStatus)) timer = setTimeout(poll, POLL_INTERVAL_MS);
@@ -49,7 +53,16 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
     return () => { current = false; if (timer) clearTimeout(timer); };
   }, [projectId, initial]);
 
-  if (!state?.uploadStatus) return readError ? <p className="text-xs text-amber-700">Chưa đọc được trạng thái YouTube, đang thử lại…</p> : null;
+  if (!state?.uploadStatus) {
+    if (readError) return <p className="text-xs text-amber-700">Chưa đọc được trạng thái YouTube, đang thử lại…</p>;
+    if (loaded && onFirstUpload) return (
+      <div aria-label="Trạng thái YouTube" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+        <p>YouTube: clip này chưa được đăng lên YouTube.</p>
+        <button type="button" onClick={onFirstUpload} disabled={retryDisabled} className="rounded-lg border border-rose-300 px-3 py-1.5 text-rose-700 disabled:opacity-50">Đăng lên YouTube</button>
+      </div>
+    );
+    return null;
+  }
   const status = state.uploadStatus;
   return (
     <div aria-label="Trạng thái YouTube" aria-live="polite" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-sm">

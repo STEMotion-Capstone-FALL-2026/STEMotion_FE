@@ -203,6 +203,8 @@ it('lets an admin publish an approved clip from the workspace video list', async
   // Only the approved, unpublished clip can be published.
   const publish = screen.getAllByRole('button', { name: 'Xuất bản' });
   expect(publish).toHaveLength(1);
+  // A published clip opens the same dialog, where it can still be sent to YouTube.
+  expect(screen.getAllByRole('button', { name: 'YouTube' })).toHaveLength(1);
   fireEvent.click(publish[0]);
 
   const dialog = await screen.findByRole('dialog', { name: 'Xuất bản video' });

@@ -165,6 +165,19 @@ describe('YouTubeUploadStatus', () => {
     expect(list).toHaveBeenCalledTimes(1);
     expect(container.textContent).toBe('');
   });
+
+  it('a project never sent to YouTube offers a first send once the read confirms it', async () => {
+    let answer: (rows: PublicationResponse[]) => void = () => {};
+    vi.spyOn(publicationService, 'listPublications').mockReturnValue(new Promise(resolve => { answer = resolve; }));
+    const first = vi.fn();
+    render(<YouTubeUploadStatus projectId="TEST_ONLY_project" onFirstUpload={first} />);
+    // Nothing is offered while the state is unknown.
+    expect(screen.queryByRole('button', { name: 'Đăng lên YouTube' })).toBeNull();
+    await act(async () => { answer([publication({ uploadStatus: null })]); });
+    expect(screen.getByText('YouTube: clip này chưa được đăng lên YouTube.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng lên YouTube' }));
+    expect(first).toHaveBeenCalled();
+  });
 });
 
 describe('PublishModal with YouTube', () => {
@@ -260,5 +273,27 @@ describe('PublishModal with YouTube', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Đăng lại lên YouTube' }));
     fireEvent.click(screen.getByRole('button', { name: 'Gửi lại lên YouTube' }));
     await waitFor(() => expect(youtube).toHaveBeenCalledWith(script.id, expect.anything(), expect.objectContaining({ retryFailedUpload: true })));
+  });
+
+  it('a clip published to the library only can be sent to YouTube later with YOUTUBE alone', async () => {
+    vi.mocked(publicationService.listPublications).mockResolvedValue([publication({ uploadStatus: null })]);
+    const youtube = vi.spyOn(publicationService, 'publishYoutube').mockResolvedValue(publication());
+    const notify = vi.fn();
+    render(<PublishModal isOpen canPublish script={{ ...script, videoStatus: 'PUBLISHED' }} onClose={() => {}} onNotify={notify} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Đăng lên YouTube' }));
+    // The channel is shown so it can be connected before the first send.
+    expect(await screen.findByText('Đã kết nối: Kênh STEM')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi lên YouTube' }));
+    await waitFor(() => expect(youtube).toHaveBeenCalledWith(script.id,
+      expect.objectContaining({ title: 'Đèn dung nham' }), expect.objectContaining({ retryFailedUpload: true })));
+    expect(await screen.findByText('YouTube: đang chờ tải lên…')).toBeTruthy();
+    expect(notify).toHaveBeenCalledWith('Đã gửi video lên YouTube.', 'info');
+  });
+
+  it('without the right to publish, a library-only clip offers no YouTube send', async () => {
+    vi.mocked(publicationService.listPublications).mockResolvedValue([publication({ uploadStatus: null })]);
+    render(<PublishModal isOpen canPublish={false} script={{ ...script, videoStatus: 'PUBLISHED' }} onClose={() => {}} onNotify={() => {}} />);
+    await waitFor(() => expect(publicationService.listPublications).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Đăng lên YouTube' })).toBeNull();
   });
 });

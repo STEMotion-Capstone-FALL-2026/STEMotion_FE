@@ -46,6 +46,8 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
   const [ytUnavailable,setYtUnavailable]=useState(false);
   const [ytResult,setYtResult]=useState<PublicationResponse|null>(null);
   const [ytRetrying,setYtRetrying]=useState(false);
+  // True when the send is the clip's first one to YouTube (published to the library only), not a retry.
+  const [ytFirstSend,setYtFirstSend]=useState(false);
   // A retry happens after the clip is PUBLISHED, when the modal no longer holds the artifact status:
   // it is read again, and an UNVERIFIED clip asks for the acknowledgement again.
   const [retryArtifact,setRetryArtifact]=useState<StemArtifactStatus|null>(null);
@@ -79,7 +81,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
   }, [isOpen, script.id]);
   useEffect(() => {
     setEmbedCode(null); setPublished(false); setInlineError(null);
-    setYoutubeOn(false); setYtForm(initialYouTubeForm(script.title)); setYtError(null); setYtResult(null); setYtRetrying(false);
+    setYoutubeOn(false); setYtForm(initialYouTubeForm(script.title)); setYtError(null); setYtResult(null); setYtRetrying(false); setYtFirstSend(false);
   }, [script.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const workspaceId = script.workspaceId || workspaceService.getCachedWorkspaceId() || '';
   const dialog = useDialog(isOpen, 'Xuất bản video', onClose, busy);
@@ -169,20 +171,26 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
     const projectId = script.id;
     setBusy(true); setYtError(null);
     try {
-      if (retryArtifact?.publishEligibility.requiresLegacyAcknowledgement && !retryAck) throw new Error('Cần xác nhận đăng lại nội dung chưa thẩm định.');
+      if (retryArtifact?.publishEligibility.requiresLegacyAcknowledgement && !retryAck) throw new Error(ytFirstSend ? 'Cần xác nhận đăng nội dung chưa thẩm định.' : 'Cần xác nhận đăng lại nội dung chưa thẩm định.');
       const result = await publicationService.publishYoutube(script.id, toMetadata(ytForm), {
         retryFailedUpload: true, idempotencyKey: stemMutationKey(),
         ...(retryArtifact ? { legacyUnverifiedAcknowledged: retryAck, artifactExpectation: artifactExpectation(retryArtifact) } : {}),
       });
       if (activeProject.current !== projectId) return;
       setYtResult(result); setYtRetrying(false);
-      onNotify('Đã gửi lại video lên YouTube.', 'info');
+      onNotify(ytFirstSend ? 'Đã gửi video lên YouTube.' : 'Đã gửi lại video lên YouTube.', 'info');
     } catch (error: any) {
-      const msg = youtubeErrorMessage(error) ?? error.message ?? 'Không gửi lại được lên YouTube.';
+      const msg = youtubeErrorMessage(error) ?? error.message ?? (ytFirstSend ? 'Không gửi được lên YouTube.' : 'Không gửi lại được lên YouTube.');
       if (activeProject.current === projectId) setYtError(msg);
       onNotify(msg, 'warn');
     } finally { setBusy(false); }
   });
+
+  /** Opens the YouTube form for a clip already published: a first send, or a retry after a failed upload. */
+  const openYoutubeSend = (first: boolean) => {
+    setYtFirstSend(first); setYtRetrying(true); setYtError(null); setRetryAck(false); setRetryArtifact(null);
+    void getArtifactStatus(script.id).then(setRetryArtifact).catch(() => setRetryArtifact(null));
+  };
 
   const download = actions.wrap(async () => {
     if (busy) return;
@@ -279,18 +287,18 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
               </div>)}
           {ytError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">{ytError}</p>}
           {(published || script.videoStatus === 'PUBLISHED') && <YouTubeUploadStatus projectId={script.id} initial={ytResult}
-            onRetry={canPublish ? () => {
-              setYtRetrying(true); setYtError(null); setRetryAck(false); setRetryArtifact(null);
-              void getArtifactStatus(script.id).then(setRetryArtifact).catch(() => setRetryArtifact(null));
-            } : undefined} retryDisabled={busy || ytRetrying} />}
+            onRetry={canPublish ? () => openYoutubeSend(false) : undefined}
+            onFirstUpload={canPublish ? () => openYoutubeSend(true) : undefined}
+            retryDisabled={busy || ytRetrying} />}
           {ytRetrying && <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+            {ytFirstSend && workspaceId && <YouTubeChannelPanel workspaceId={workspaceId} canManage={canPublish} onNotify={onNotify} />}
             <YouTubeMetadataForm value={ytForm} onChange={setYtForm} disabled={busy} />
             {retryArtifact?.publishEligibility.requiresLegacyAcknowledgement && <label className="flex items-center gap-2">
               <input type="checkbox" checked={retryAck} onChange={event => setRetryAck(event.target.checked)} />
-              Tôi xác nhận đăng lại nội dung chưa được thẩm định STEM.
+              {ytFirstSend ? 'Tôi xác nhận đăng nội dung chưa được thẩm định STEM lên YouTube.' : 'Tôi xác nhận đăng lại nội dung chưa được thẩm định STEM.'}
             </label>}
             <div className="flex gap-2">
-              <button type="button" onClick={retryYoutube} disabled={busy || Boolean(retryArtifact?.publishEligibility.requiresLegacyAcknowledgement && !retryAck)} className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Gửi lại lên YouTube</button>
+              <button type="button" onClick={retryYoutube} disabled={busy || Boolean(retryArtifact?.publishEligibility.requiresLegacyAcknowledgement && !retryAck)} className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">{ytFirstSend ? 'Gửi lên YouTube' : 'Gửi lại lên YouTube'}</button>
               <button type="button" onClick={() => setYtRetrying(false)} disabled={busy} className="rounded-lg border px-3 py-1.5">Hủy</button>
             </div>
           </div>}
