@@ -22,9 +22,13 @@ function nextSequentialKey(existingKeys: string[], prefix: string): string {
   return `${prefix}${n}`;
 }
 
-function formatOutcomeOptionLabel(id: string, catalog?: CatalogVersionEntry[]): string {
+function formatOutcomeOptionLabel(id: string, catalog?: CatalogVersionEntry[], fallbackIdx?: number): string {
   const entry = catalog?.find((c) => c.id === id);
-  if (!entry) return id;
+  if (!entry) {
+    return typeof fallbackIdx === 'number'
+      ? `YCCĐ #${fallbackIdx + 1} (${id.length > 12 ? `${id.slice(0, 8)}…` : id})`
+      : id;
+  }
   const statement =
     (typeof entry.data.statement === 'string' && entry.data.statement.trim()) ||
     (typeof entry.data.text === 'string' && entry.data.text.trim()) ||
@@ -37,7 +41,7 @@ function formatOutcomeOptionLabel(id: string, catalog?: CatalogVersionEntry[]): 
 }
 
 const OBJECTIVE_FIELD_LABELS: Record<'key' | 'learnerAction' | 'observableEvidence', string> = {
-  key: 'Mã mục tiêu',
+  key: 'Mã mục tiêu (định danh ngắn)',
   learnerAction: 'Hành động học sinh',
   observableEvidence: 'Minh chứng quan sát được',
 };
@@ -53,7 +57,26 @@ const taskTextFields: Array<[Exclude<keyof Omit<StudentTask, 'key'>, 'executionC
 const INPUT_CLASS =
   'mt-1 block w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white font-normal focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-colors';
 
-export function StemLearningFields({ brief: b, onChange, catalog }: LearningFieldsProps) {
+export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }: LearningFieldsProps) {
+  const [fetchedOutcomes, setFetchedOutcomes] = useState<CatalogVersionEntry[]>([]);
+  useEffect(() => {
+    if (propCatalog && propCatalog.length > 0) return;
+    if (b.outcomeIds.length === 0 || fetchedOutcomes.length > 0) return;
+    let active = true;
+    scriptService
+      .getCatalog('OUTCOME', 0, 100)
+      .then((rows) => {
+        if (active && Array.isArray(rows)) setFetchedOutcomes(rows);
+      })
+      .catch(() => {
+        // Fallback silently to short ID label if catalog is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [b.outcomeIds.length, propCatalog, fetchedOutcomes.length]);
+
+  const catalog = propCatalog && propCatalog.length > 0 ? propCatalog : fetchedOutcomes;
   const declaredContexts = new Set<string>([
     ...(b.context.primary ? [b.context.primary.key] : []),
     ...b.context.secondary.map((s) => s.key),
@@ -98,6 +121,16 @@ export function StemLearningFields({ brief: b, onChange, catalog }: LearningFiel
             key={i}
             className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3"
           >
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-indigo-700">Mục tiêu #{i + 1}</span>
+              <button
+                type="button"
+                className="text-[11px] text-rose-600 hover:underline font-medium cursor-pointer"
+                onClick={() => onChange({ ...b, objectives: b.objectives.filter((_, n) => n !== i) })}
+              >
+                Xóa mục tiêu {i + 1}
+              </button>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <label className="block text-[11px] font-semibold text-slate-700">
                 {OBJECTIVE_FIELD_LABELS.key}<ReqStar />
@@ -106,6 +139,7 @@ export function StemLearningFields({ brief: b, onChange, catalog }: LearningFiel
                   name="brief.objectives.key"
                   aria-label={`Mục tiêu ${i + 1} key`}
                   maxLength={128}
+                  placeholder="VD: MT-1"
                   value={o.key ?? ''}
                   onChange={(e) =>
                     onChange({
@@ -131,15 +165,15 @@ export function StemLearningFields({ brief: b, onChange, catalog }: LearningFiel
                     })
                   }
                 >
-                  <option value="">Chưa gắn</option>
+                  <option value="">Chưa gắn YCCĐ</option>
                   {o.outcomeId && !b.outcomeIds.includes(o.outcomeId) && (
                     <option value={o.outcomeId}>
                       (Chưa chọn ở tab Tổng quan) {formatOutcomeOptionLabel(o.outcomeId, catalog)}
                     </option>
                   )}
-                  {b.outcomeIds.map((id) => (
+                  {b.outcomeIds.map((id, oIdx) => (
                     <option key={id} value={id}>
-                      {formatOutcomeOptionLabel(id, catalog)}
+                      {formatOutcomeOptionLabel(id, catalog, oIdx)}
                     </option>
                   ))}
                 </select>
@@ -174,15 +208,6 @@ export function StemLearningFields({ brief: b, onChange, catalog }: LearningFiel
               ))}
             </div>
 
-            <div className="flex justify-end">
-              <button
-                type="button"
-                className="text-[11px] text-rose-600 hover:underline font-medium cursor-pointer"
-                onClick={() => onChange({ ...b, objectives: b.objectives.filter((_, n) => n !== i) })}
-              >
-                Xóa mục tiêu {i + 1}
-              </button>
-            </div>
           </fieldset>
         ))}
       </div>
@@ -228,14 +253,18 @@ export function StemLearningFields({ brief: b, onChange, catalog }: LearningFiel
               key={i}
               className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3"
             >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-indigo-700">Nhiệm vụ #{i + 1}</span>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <label className="block text-[11px] font-semibold text-slate-700">
-                  Mã nhiệm vụ<ReqStar />
+                  Mã nhiệm vụ (định danh ngắn)<ReqStar />
                   <input
                     className={INPUT_CLASS}
                     name="brief.studentTasks.key"
                     aria-label={`Task ${i + 1} key`}
                     maxLength={128}
+                    placeholder="VD: NV-1"
                     value={t.key}
                     onChange={(e) =>
                       onChange({

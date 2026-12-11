@@ -1351,9 +1351,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                           className="w-full text-[10px] px-2 py-1 border border-slate-300 rounded bg-white"
                         >
                           <option value="">Không gắn nhiệm vụ</option>
-                          {brief.studentTasks.map(t => (
+                          {brief.studentTasks.map((t, tIdx) => (
                             <option key={t.key} value={t.key}>
-                              {t.key} ({t.learnerAction?.slice(0, 30) || 'Chưa ghi'})
+                              Nhiệm vụ #{tIdx + 1}: {t.learnerAction?.trim() ? t.learnerAction.slice(0, 45) : t.key}
                             </option>
                           ))}
                         </select>
@@ -1375,9 +1375,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                           className="w-full text-[10px] px-2 py-1 border border-slate-300 rounded bg-white"
                         >
                           <option value="">Không chọn mục tiêu</option>
-                          {brief.objectives.map(o => (
+                          {brief.objectives.map((o, oIdx) => (
                             <option key={o.key} value={o.key}>
-                              {o.key} ({o.learnerAction?.slice(0, 30) || 'Chưa ghi'})
+                              Mục tiêu #{oIdx + 1}: {o.learnerAction?.trim() ? o.learnerAction.slice(0, 45) : o.key}
                             </option>
                           ))}
                         </select>
@@ -1477,7 +1477,12 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                         onChange={e=>handleUpdateEvidence(idx,{taskKey:e.target.value||null})}
                         className="w-full px-2.5 py-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
                       >
-                        <option value="">Không gắn Task</option>{brief.studentTasks.map(t=><option key={t.key} value={t.key}>{t.key}</option>)}
+                        <option value="">Không gắn nhiệm vụ</option>
+                        {brief.studentTasks.map((t, tIdx) => (
+                          <option key={t.key} value={t.key}>
+                            Nhiệm vụ #{tIdx + 1}: {t.learnerAction?.trim() ? t.learnerAction.slice(0, 45) : t.key}
+                          </option>
+                        ))}
                       </select>
                       <select
                         name="evidence.objectiveKey"
@@ -1487,7 +1492,12 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                         onChange={e=>handleUpdateEvidence(idx,{objectiveKey:e.target.value||null})}
                         className="w-full px-2.5 py-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
                       >
-                        <option value="">Không gắn mục tiêu</option>{brief.objectives.map(o=><option key={o.key} value={o.key}>{o.key}</option>)}
+                        <option value="">Không gắn mục tiêu</option>
+                        {brief.objectives.map((o, oIdx) => (
+                          <option key={o.key} value={o.key}>
+                            Mục tiêu #{oIdx + 1}: {o.learnerAction?.trim() ? o.learnerAction.slice(0, 45) : o.key}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <input
