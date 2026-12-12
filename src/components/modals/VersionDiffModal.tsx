@@ -136,7 +136,7 @@ export const VersionDiffModal: React.FC<{ isOpen: boolean; onClose: () => void; 
       {error && <div role="alert"><p>{error}</p><button className="underline" onClick={() => setRetry(n => n + 1)}>Thử tải lại</button></div>}
       {!loading && !error && versions.length < 2 && <p>Cần ít nhất hai phiên bản đã lưu để so sánh.</p>}
       {computed && (
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
           <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
             +{computed.summary.added} mới thêm
           </span>
@@ -160,10 +160,10 @@ export const VersionDiffModal: React.FC<{ isOpen: boolean; onClose: () => void; 
             const meta = (side === 'left' ? computed?.leftMeta : computed?.rightMeta)?.get(scene.id);
             const style = STATUS_STYLE[meta?.status ?? 'UNCHANGED'];
             return (
-              <li key={scene.id} className={`border p-3 rounded-lg text-sm whitespace-pre-wrap ${style.card}`}>
+              <li key={scene.id} className={`border p-3 rounded-lg text-[15px] whitespace-pre-wrap ${style.card}`}>
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <b>{i + 1}. {scene.title}</b>
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${style.badge}`}>
+                  <span className={`px-1.5 py-0.5 rounded text-xs font-bold border shrink-0 ${style.badge}`}>
                     {style.label}
                   </span>
                 </div>

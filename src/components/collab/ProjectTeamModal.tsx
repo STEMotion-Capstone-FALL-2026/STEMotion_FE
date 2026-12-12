@@ -88,13 +88,13 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
 
   return (
     <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-      <div role="dialog" aria-label="Thành viên dự án" className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-4 text-xs max-h-[90vh] flex flex-col">
+      <div role="dialog" aria-label="Thành viên dự án" className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-4 text-[13px] max-h-[90vh] flex flex-col">
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2 min-w-0">
-            <Users className="w-4 h-4 text-brand-600" />
-            <h3 className="font-extrabold text-sm text-slate-900 truncate">Thành viên dự án{projectTitle ? `: ${projectTitle}` : ''}</h3>
+            <Users className="w-[18px] h-[18px] text-brand-600" />
+            <h3 className="font-extrabold text-[15px] text-slate-900 truncate">Thành viên dự án{projectTitle ? `: ${projectTitle}` : ''}</h3>
           </div>
-          <button onClick={onClose} aria-label="Đóng thành viên dự án" className="p-1 rounded hover:bg-slate-100"><X className="w-4 h-4" /></button>
+          <button onClick={onClose} aria-label="Đóng thành viên dự án" className="p-1 rounded hover:bg-slate-100"><X className="w-[18px] h-[18px]" /></button>
         </div>
 
         <div className="flex gap-2" role="tablist">

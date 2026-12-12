@@ -426,23 +426,23 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
     >
     <aside
       onClick={(e) => e.stopPropagation()}
-      className="w-full max-w-2xl max-h-[88vh] rounded-xl bg-slate-50 shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-xs"
+      className="w-full max-w-2xl max-h-[88vh] rounded-xl bg-slate-50 shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-[13px]"
       aria-label="STEM Rubric QA Drawer"
     >
       {/* Header */}
       <div className="px-5 py-3.5 bg-brand-50/90 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
         <div className="flex items-start gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4" />
+            <Layers className="w-[18px] h-[18px]" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-extrabold text-sm text-slate-900">Rubric Thẩm Định STEM</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              <span className="font-extrabold text-[15px] text-slate-900">Rubric Thẩm Định STEM</span>
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
                 Bản nháp
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+            <p className="text-[13px] text-slate-500 mt-0.5 leading-snug">
               Đề xuất giao diện bản nháp; chưa phải rubric P2 đã khóa/chuyên môn đã thẩm định
             </p>
           </div>
@@ -452,19 +452,19 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
           title="Đóng bảng thẩm định"
         >
-          <X className="w-4 h-4" />
+          <X className="w-[18px] h-[18px]" />
         </button>
       </div>
 
       {/* Ranh giới phân quyền / Check ghế REVIEWER active (P4-Q04) */}
       {phaseCompleted && (
         <div role="status" className="bg-emerald-50 border-b border-emerald-200 px-5 py-2.5 text-emerald-900 flex items-center gap-2.5 shrink-0">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <CheckCircle2 className="w-[18px] h-[18px] text-emerald-600 shrink-0" />
           <div>
-            <span className="font-bold text-xs">
+            <span className="font-bold text-[13px]">
               Đã hoàn tất thẩm định Rubric cho vòng {phase === 'VIDEO' ? 'Duyệt Video' : 'Duyệt Kịch Bản'}
             </span>
-            <p className="text-[11px] text-emerald-800">
+            <p className="text-[13px] text-emerald-800">
               {phase === 'VIDEO' ? 'Video này đã được phê duyệt' : 'Kịch bản này đã được phê duyệt'}. Bảng dưới đây chỉ hiển thị để đối chiếu, không cần chấm lại.
             </p>
           </div>
@@ -472,10 +472,10 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       )}
       {!isReviewerActive && !phaseCompleted && (
         <div className="bg-rose-50 border-b border-rose-200 px-4 py-2.5 text-rose-900 flex items-start gap-2 shrink-0">
-          <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <ShieldAlert className="w-[18px] h-[18px] text-rose-600 shrink-0 mt-0.5" />
           <div>
-            <span className="font-bold block text-[11px]">Chặn Bypass Quản Trị Viên (Admin)</span>
-            <p className="text-[10px] text-rose-700 leading-tight">
+            <span className="font-bold block text-[13px]">Chặn Bypass Quản Trị Viên (Admin)</span>
+            <p className="text-xs text-rose-700 leading-tight">
               Tài khoản hiện tại ({userRole || 'Không xác định'}) chưa kích hoạt ghế <b>REVIEWER</b> hợp lệ trong workspace. Form chấm điểm bị khóa chỉ đọc nhằm đảm bảo tính trung thực chuyên môn.
             </p>
           </div>
@@ -499,7 +499,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       {Boolean(staleFingerprintError) && staleNoticeDismissed && (
         <div
           role="status"
-          className="px-3.5 py-2 bg-amber-50 border-b border-amber-300 text-amber-950 flex items-center justify-between gap-2 shrink-0 text-[11px]"
+          className="px-3.5 py-2 bg-amber-50 border-b border-amber-300 text-amber-950 flex items-center justify-between gap-2 shrink-0 text-[13px]"
         >
           <span className="font-semibold">
             {phase === 'VIDEO' ? 'Bản dựng đã thay đổi — cần mở bản mới nhất.' : 'Kịch bản đã thay đổi — cần mở bản mới nhất.'}
@@ -524,7 +524,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       {recheckAfterReloadNotice && !staleFingerprintError && (
         <div
           role="status"
-          className="px-3.5 py-2.5 bg-sky-50 border-b border-sky-200 text-sky-950 space-y-1 shrink-0 text-[11px]"
+          className="px-3.5 py-2.5 bg-sky-50 border-b border-sky-200 text-sky-950 space-y-1 shrink-0 text-[13px]"
         >
           <div className="flex items-start justify-between gap-2">
             <p className="font-bold">
@@ -534,7 +534,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               <button
                 type="button"
                 onClick={onClearRecheckNotice}
-                className="text-[10px] underline text-sky-800 shrink-0 cursor-pointer"
+                className="text-xs underline text-sky-800 shrink-0 cursor-pointer"
               >
                 Đã hiểu
               </button>
@@ -546,7 +546,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             </p>
           )}
           {unmatchedPreservedRationales.length > 0 && (
-            <div className="mt-1 p-2 rounded bg-white/80 border border-sky-200 space-y-1 text-[10px] text-slate-700">
+            <div className="mt-1 p-2 rounded bg-white/80 border border-sky-200 space-y-1 text-xs text-slate-700">
               <p className="font-bold text-slate-800">
                 Nhận xét cũ từ tiêu chí đã thay đổi (chỉ để tham khảo, không tự ghép sang tiêu chí mới):
               </p>
@@ -562,7 +562,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       <StemErrorNotice error={apiError} phase={phase} onReload={()=>setReload(n=>n+1)} />
       {loadingStem&&<p role="status">Đang tải hồ sơ STEM…</p>}
       {rubricCatalog.length > 0 && (
-        <div className="px-5 py-2.5 bg-white border-b border-slate-200 flex items-center gap-2 text-[11px] shrink-0">
+        <div className="px-5 py-2.5 bg-white border-b border-slate-200 flex items-center gap-2 text-[13px] shrink-0">
           <span className="font-semibold text-slate-600 shrink-0">Bộ tiêu chí:</span>
           <select
             aria-label="Chọn Rubric"
@@ -580,7 +580,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                 idempotencyKey: stemMutationKey(),
               });
             }}
-            className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 font-semibold text-xs focus:outline-none focus:border-brand-500"
+            className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 font-semibold text-[13px] focus:outline-none focus:border-brand-500"
           >
             <option value="">Chưa chọn rubric</option>
             {rubricCatalog.map(r => (
@@ -591,14 +591,14 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           </select>
         </div>
       )}
-      <div className="px-5 py-1.5 bg-slate-100/80 text-[10px] text-slate-500 flex items-center justify-between border-b border-slate-200 shrink-0">
+      <div className="px-5 py-1.5 bg-slate-100/80 text-xs text-slate-500 flex items-center justify-between border-b border-slate-200 shrink-0">
         <span>{phase === 'VIDEO' ? 'Mã kiểm tra bản dựng:' : 'Mã kiểm tra kịch bản:'}</span>
-        <code className="font-mono text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700">
+        <code className="font-mono text-xs bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700">
           {assessment?.expectedFingerprint ? `${assessment.expectedFingerprint.slice(0, 12)}…` : 'Chờ máy chủ cấp'}
         </code>
       </div>
       {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-200 bg-white shrink-0 text-slate-600 font-semibold text-xs">
+      <div className="flex border-b border-slate-200 bg-white shrink-0 text-slate-600 font-semibold text-[13px]">
         <button
           onClick={() => setActiveTab('RUBRIC')}
           className={`flex-1 py-2.5 text-center border-b-2 transition-colors cursor-pointer ${
@@ -628,7 +628,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             {!isReadOnly && stemData && !apiError && criteriaDefs.length > 0 && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2">
-                  <span className="text-[11px] text-slate-600 font-medium">
+                  <span className="text-[13px] text-slate-600 font-medium">
                     Tiến độ chấm: <b className="text-slate-900">{completed}/{criteriaDefs.length}</b> tiêu chí
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -637,7 +637,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         type="button"
                         disabled={decisionPending || loadingStem}
                         onClick={handleCarryFromScriptReview}
-                        className="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 font-bold text-[13px] transition-colors cursor-pointer disabled:opacity-50"
                       >
                         ↻ Lấy nhận xét từ vòng Kịch bản
                       </button>
@@ -646,14 +646,14 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                       type="button"
                       disabled={decisionPending || loadingStem}
                       onClick={handleMarkAllAdequate}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[13px] transition-colors cursor-pointer disabled:opacity-50"
                     >
                       ✓ Chọn tất cả "Đạt yêu cầu"
                     </button>
                   </div>
                 </div>
                 {carriedNotice && (
-                  <p role="status" className="px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-[11px] text-brand-900">
+                  <p role="status" className="px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-[13px] text-brand-900">
                     {carriedNotice}
                   </p>
                 )}
@@ -679,18 +679,18 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="text-[10px] font-mono text-brand-600 font-bold">Tiêu chí #{idx + 1}</span>
-                        <h4 className="font-bold text-slate-900 text-xs leading-snug mt-0.5">{crit.label}</h4>
+                        <span className="text-xs font-mono text-brand-600 font-bold">Tiêu chí #{idx + 1}</span>
+                        <h4 className="font-bold text-slate-900 text-[13px] leading-snug mt-0.5">{crit.label}</h4>
                       </div>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold shrink-0 whitespace-nowrap ${judgmentMeta.badge}`}
+                        className={`text-xs px-2 py-0.5 rounded-full border font-semibold shrink-0 whitespace-nowrap ${judgmentMeta.badge}`}
                       >
                         {judgmentMeta.label}
                       </span>
                     </div>
 
                     {crit.description && (
-                      <p className="text-[11px] text-slate-500 leading-relaxed">{crit.description}</p>
+                      <p className="text-[13px] text-slate-500 leading-relaxed">{crit.description}</p>
                     )}
 
                     {/* Radio Options */}
@@ -699,7 +699,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         (judgmentOption) => (
                           <label
                             key={judgmentOption}
-                            className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-[11px] cursor-pointer transition-colors ${
+                            className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-[13px] cursor-pointer transition-colors ${
                               currentJudgment === judgmentOption
                                 ? JUDGMENT_LABELS[judgmentOption].activePill
                                 : 'bg-slate-50/80 border-slate-200 text-slate-600 hover:bg-slate-100'
@@ -725,7 +725,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         disabled={!isReviewerActive || !stemData || Boolean(apiError) || decisionPending}
                         className="pt-1.5 space-y-1.5"
                       >
-                        <legend className="text-[10px] font-bold text-slate-600 mb-1">
+                        <legend className="text-xs font-bold text-slate-600 mb-1">
                           Minh chứng tham chiếu
                         </legend>
                         {evidenceList.filter((e) => e.id).map((e) => {
@@ -735,7 +735,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                           return (
                             <label
                               key={e.id}
-                              className={`flex items-start gap-2 p-2 rounded-lg border text-[10px] leading-relaxed cursor-pointer transition-colors ${
+                              className={`flex items-start gap-2 p-2 rounded-lg border text-xs leading-relaxed cursor-pointer transition-colors ${
                                 isChecked
                                   ? 'bg-brand-50/70 border-brand-200 text-slate-800'
                                   : 'bg-slate-50/70 border-slate-200/80 text-slate-600 hover:bg-slate-100/70'
@@ -755,14 +755,14 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                               />
                               <span className="min-w-0">
                                 <span
-                                  className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9px] font-bold mr-1.5 ${
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-bold mr-1.5 ${
                                     comp?.badge ?? 'bg-slate-100 text-slate-700 border-slate-200'
                                   }`}
                                 >
                                   {e.component}{comp ? ` · ${comp.short}` : ''}
                                 </span>
                                 {refLabel && (
-                                  <span className="text-[9px] text-slate-400 font-medium mr-1">({refLabel})</span>
+                                  <span className="text-[11px] text-slate-400 font-medium mr-1">({refLabel})</span>
                                 )}
                                 <span>{e.explanation}</span>
                               </span>
@@ -779,7 +779,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         value={currentRationale}
                         disabled={isReadOnly || loadingStem || Boolean(apiError) || !stemData || decisionPending}
                         onChange={(e) => handleRationaleChange(crit.key, e.target.value)}
-                        className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-500 disabled:bg-slate-100 transition-colors ${
+                        className={`w-full text-[13px] px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-500 disabled:bg-slate-100 transition-colors ${
                           hasRationale ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200 bg-white'
                         }`}
                       />
@@ -796,13 +796,13 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               <p className="text-slate-500 italic text-center py-4">Đang tải hồ sơ STEM của tác giả...</p>
             ) : stemError ? (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800">
-                <AlertTriangle className="w-4 h-4 text-amber-600 inline mr-1" />
+                <AlertTriangle className="w-[18px] h-[18px] text-amber-600 inline mr-1" />
                 {stemError}
               </div>
             ) : !brief ? (
               <p className="text-slate-400 italic text-center py-4">Chưa có hồ sơ STEM được khai báo cho kịch bản này.</p>
             ) : (
-              <div className="space-y-3 text-[11px]">
+              <div className="space-y-3 text-[13px]">
                 <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
                   <span className="font-bold text-slate-800 block mb-1">Mục tiêu & Bối cảnh</span>
                   <p className="text-slate-600">
@@ -842,13 +842,13 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                         return (
                           <li key={i} className="text-slate-600 border-b border-slate-200/60 pb-1.5 last:border-b-0 last:pb-0">
                             <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9px] font-bold mr-1.5 ${
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-bold mr-1.5 ${
                                 comp?.badge ?? 'bg-slate-100 text-slate-700 border-slate-200'
                               }`}
                             >
                               {ev.component}{comp ? ` · ${comp.short}` : ''}
                             </span>
-                            {refLabel && <span className="text-[10px] text-slate-400 mr-1">({refLabel})</span>}
+                            {refLabel && <span className="text-xs text-slate-400 mr-1">({refLabel})</span>}
                             <span>{ev.explanation}</span>
                           </li>
                         );
@@ -868,14 +868,14 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       <div className="p-4 bg-white border-t border-slate-200 shrink-0 space-y-2.5">
         {phaseCompleted ? (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" />
+            <span className="text-[13px] font-semibold text-emerald-700 flex items-center gap-1.5">
+              <CheckCircle2 className="w-[18px] h-[18px]" />
               <span>Đã thẩm định đạt cho vòng {phase === 'VIDEO' ? 'Video' : 'Kịch bản'}</span>
             </span>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-[13px] cursor-pointer"
             >
               Đóng
             </button>
@@ -883,7 +883,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         ) : (
         <>
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-[13px]">
             <span className="font-semibold text-slate-700">
               Đã hoàn tất {completed}/{criteriaDefs.length} tiêu chí
             </span>
@@ -895,7 +895,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               style={{ width: `${progressPct}%` }}
             />
           </div>
-          <p className="text-[10px] text-slate-500 leading-snug">
+          <p className="text-xs text-slate-500 leading-snug">
             {strictMode ? 'Chọn mức đánh giá và nhập nhận xét cho từng tiêu chí để mở khóa nút duyệt.' : 'Nhập nhận xét cho từng tiêu chí.'}
           </p>
         </div>
@@ -907,7 +907,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             onClick={() => void onApproveWithAssessment()}
             className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <CheckCircle2 className="w-4 h-4" />
+            <CheckCircle2 className="w-[18px] h-[18px]" />
             <span>{decisionPending ? 'Đang gửi quyết định…' : phase === 'VIDEO' ? 'Duyệt video và gửi phiếu chấm' : 'Duyệt kịch bản và gửi phiếu chấm'}</span>
           </button>
         )}
@@ -918,7 +918,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             disabled={decisionPending || !stemData || Boolean(apiError)}
             className="w-full py-2 px-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
           >
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
+            <AlertTriangle className="w-4 h-4 text-amber-700" />
             <span>Yêu cầu chỉnh sửa theo tiêu chí</span>
           </button>
         )}
@@ -929,14 +929,14 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       {/* Modal chọn đích sửa đổi (Change Target Modal) */}
       {showTargetModal && (
         <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-          <div ref={targetDialog} className="bg-white rounded-xl max-w-md w-full p-5 space-y-3 shadow-2xl border border-slate-200 text-xs">
+          <div ref={targetDialog} className="bg-white rounded-xl max-w-md w-full p-5 space-y-3 shadow-2xl border border-slate-200 text-[13px]">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <h3 className="font-bold text-slate-900 text-[15px] flex items-center gap-1.5">
+                <AlertTriangle className="w-[18px] h-[18px] text-amber-600" />
                 Yêu cầu chỉnh sửa hồ sơ & kịch bản STEM
               </h3>
               <button onClick={() => setShowTargetModal(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
-                <X className="w-4 h-4" />
+                <X className="w-[18px] h-[18px]" />
               </button>
             </div>
 
@@ -945,7 +945,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             </p>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-800 mb-1">
+              <label className="block text-[13px] font-bold text-slate-800 mb-1">
                 Lý do yêu cầu sửa đổi (sẽ gửi cho Tác giả):
               </label>
               <textarea
@@ -953,7 +953,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                 maxLength={4000} value={changeTargetNote}
                 onChange={(e) => setChangeTargetNote(e.target.value)}
                 placeholder="Ghi rõ nội dung tác giả cần chỉnh sửa trong kịch bản hoặc hồ sơ STEM..."
-                className="w-full text-xs p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                className="w-full text-[13px] p-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
               />
             </div>
 

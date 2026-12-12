@@ -79,7 +79,7 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
   };
 
   return (
-    <section aria-label="Kênh YouTube" className="space-y-3 text-sm">
+    <section aria-label="Kênh YouTube" className="space-y-3 text-[15px]">
       <h3 className="flex items-center gap-2 font-semibold text-slate-900"><Youtube size={18} className="text-rose-600" /> Kênh YouTube của workspace</h3>
       {!connection && !loadFailed && <p>Đang đọc trạng thái kênh…</p>}
       {connection && (connection.connected ? (
@@ -118,7 +118,7 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
         </div>
       ))}
       {connection && !canManage && <p className="text-slate-500">Producer của workspace hoặc Admin mới kết nối hay ngắt kết nối được kênh.</p>}
-      <p className="text-xs text-slate-500">Video có thể bị giữ ở chế độ riêng tư cho tới khi dự án Google được kiểm định.</p>
+      <p className="text-[13px] text-slate-500">Video có thể bị giữ ở chế độ riêng tư cho tới khi dự án Google được kiểm định.</p>
     </section>
   );
 }

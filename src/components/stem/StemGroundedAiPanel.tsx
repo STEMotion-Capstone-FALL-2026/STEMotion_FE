@@ -22,7 +22,7 @@ export function StemGroundedAiPanel({projectId,isWriter}: {projectId:string;isWr
     if(!result?.requestId)return;const id=request.current;setBusy(true);setError(null);
     try{await scriptService.decideAiRequest(result.requestId,value,{projectId,target:result.grounding.target,contextDigest:result.grounding.contextDigest});if(id===request.current)setDecision(value);}catch(e){if(id===request.current)setError(e);}finally{if(id===request.current)setBusy(false);}
   };
-  return <section aria-label="AI theo hồ sơ STEM" className="mt-5 rounded-xl border bg-white p-4 space-y-3 text-sm">
+  return <section aria-label="AI theo hồ sơ STEM" className="mt-5 rounded-xl border bg-white p-4 space-y-3 text-[15px]">
     <h3 className="font-semibold">AI theo hồ sơ STEM</h3>
     <p>Gợi ý nháp, chưa thẩm định. AI dùng bản kịch bản và hồ sơ đã lưu trên máy chủ. Hãy lưu thay đổi trước khi yêu cầu.</p>
     <label>Loại gợi ý <select aria-label="Loại gợi ý STEM" value={operation} disabled={busy} onChange={e=>setOperation(e.target.value as GroundedAiResult['operation'])}>

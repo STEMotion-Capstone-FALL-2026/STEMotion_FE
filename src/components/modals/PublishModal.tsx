@@ -225,8 +225,8 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           <h2 className="font-bold text-xl">Video: {script.title}</h2>
           <button onClick={onClose} disabled={busy} aria-label="Đóng"><X size={20} /></button>
         </div>
-        <p className="text-sm text-slate-600">Trạng thái: {script.videoStatus}. File tải xuống là video đã kết xuất trên máy chủ.</p>
-        {artifact&&<div className="text-sm space-y-1"><p>Trạng thái video: {integrityLabel(artifact.integrity)} · {freshnessLabel(artifact.freshness)}</p>
+        <p className="text-[15px] text-slate-600">Trạng thái: {script.videoStatus}. File tải xuống là video đã kết xuất trên máy chủ.</p>
+        {artifact&&<div className="text-[15px] space-y-1"><p>Trạng thái video: {integrityLabel(artifact.integrity)} · {freshnessLabel(artifact.freshness)}</p>
           {artifact.verificationStatus === 'UNVERIFIED' && <p>Hồ sơ STEM chưa được thẩm định chuyên môn.</p>}
           {artifact.verificationStatus === 'LEGACY_UNMAPPED' && <p>Video cũ chưa có liên kết với hồ sơ STEM.</p>}
           {artifact.reasons.map(reason=><p key={reason}>{reasonLabel(reason)}</p>)}
@@ -235,9 +235,9 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
 
         {/* Automated Pre-publish QA Failures — show concrete findings directly inside PublishModal */}
         {qaReport && !qaReport.passed && (
-          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 space-y-2 text-xs text-rose-900">
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 space-y-2 text-[13px] text-rose-900">
             <div className="font-bold flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <AlertTriangle className="w-[18px] h-[18px] text-rose-600 shrink-0" />
               <span>Kiểm định kỹ thuật tự động chưa đạt ({qaReport.failCount} lỗi)</span>
             </div>
             <ul className="space-y-1.5 list-disc pl-4">
@@ -249,7 +249,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
                   </li>
                 ))}
             </ul>
-            <p className="text-[11px] text-rose-700">
+            <p className="text-[13px] text-rose-700">
               Cần xử lý các lỗi kỹ thuật trên (hoặc render lại bản mới đạt chuẩn) trước khi xuất bản vào Thư viện Media.
             </p>
           </div>
@@ -260,8 +260,8 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           void getArtifactStatus(script.id).then(result=>{setArtifact(result);setAcknowledged(false);setPublicationError(null);}).catch(error=>setPublicationError(error));
         }} onRetryReady={()=>setPublicationError(null)}/>
         {inlineError && (
-          <div role="alert" className="flex items-start gap-2.5 rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+          <div role="alert" className="flex items-start gap-2.5 rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-[15px] text-rose-800">
+            <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-rose-500" />
             <span>{inlineError}</span>
           </div>
         )}
@@ -270,8 +270,8 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           className="bg-brand-600 text-white rounded-lg px-4 py-2 flex items-center gap-2 disabled:opacity-50">
           <Download size={18} /> {busy ? 'Đang lấy video…' : 'Mở / tải video MP4'}
         </button>
-        {!script.videoUrl && <p className="text-sm text-amber-700">Chưa có video. Dịch vụ kết xuất phải được cấu hình trước.</p>}
-        <div className="border-t pt-4 text-sm text-slate-600 space-y-3">
+        {!script.videoUrl && <p className="text-[15px] text-amber-700">Chưa có video. Dịch vụ kết xuất phải được cấu hình trước.</p>}
+        <div className="border-t pt-4 text-[15px] text-slate-600 space-y-3">
           {canPublish && script.videoStatus === 'APPROVED' && !published && (ytUnavailable
             ? <p className="flex items-center gap-2"><Youtube size={18} /> YouTube đang tắt trên máy chủ; chỉ xuất bản vào thư viện.</p>
             : <div className="space-y-3 rounded-lg border border-slate-200 p-3">
@@ -282,7 +282,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
                 {youtubeOn && <>
                   {workspaceId && <YouTubeChannelPanel workspaceId={workspaceId} canManage={canPublish} onNotify={onNotify} />}
                   <YouTubeMetadataForm value={ytForm} onChange={setYtForm} disabled={busy} />
-                  <p className="text-xs text-slate-500">Bấm xuất bản thì video vào thư viện và được gửi lên YouTube cùng lúc.</p>
+                  <p className="text-[13px] text-slate-500">Bấm xuất bản thì video vào thư viện và được gửi lên YouTube cùng lúc.</p>
                 </>}
               </div>)}
           {ytError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">{ytError}</p>}

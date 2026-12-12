@@ -203,7 +203,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
       <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
       {reviewerMode === 'video' && qaRefusal && (script.videoStatus === 'IN_QA' || script.videoStatus === 'APPROVED') && (
-        <div role="alert" aria-label="Clip chưa qua kiểm tra tự động" className="mx-4 mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+        <div role="alert" aria-label="Clip chưa qua kiểm tra tự động" className="mx-4 mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-900">
           <p className="font-bold">Clip chưa qua kiểm tra tự động</p>
           <p className="mt-0.5">Máy chủ không cho duyệt vì clip sẽ bị chặn ở bước xuất bản. Hãy trả về Producer sửa các lỗi sau:</p>
           {qaRefusal.length > 0 && (
@@ -229,7 +229,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
       {Boolean(staleFingerprintError) && !isStemRubricOpen && (
         <div
           role="status"
-          className="px-6 py-2 bg-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950"
+          className="px-6 py-2 bg-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2 text-[13px] text-amber-950"
         >
           <span className="font-semibold">
             {reviewerMode === 'video'
@@ -260,12 +260,12 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
       )}
       {isReviewerActive&&!isStemUnavailable&&(
         isStrictMode ? (
-          <div className="px-6 py-2 bg-brand-50 border-b border-brand-100 flex items-center justify-between text-xs text-brand-900 font-semibold">
+          <div className="px-6 py-2 bg-brand-50 border-b border-brand-100 flex items-center justify-between text-[13px] text-brand-900 font-semibold">
             <span>Chế độ STRICT: Thẩm định Rubric STEM là bắt buộc trước khi phê duyệt.</span>
             <button type="button" onClick={()=>setIsStemRubricOpen(true)} className="underline text-brand-700">Mở Rubric</button>
           </div>
         ) : (
-          <label className="px-6 py-2 block text-xs"><input type="checkbox" checked={attachAssessment} onChange={e=>{setAttachAssessment(e.target.checked);if(e.target.checked)setIsStemRubricOpen(true);}}/> Gửi kèm assessment STEM (DRAFT UI)</label>
+          <label className="px-6 py-2 block text-[13px]"><input type="checkbox" checked={attachAssessment} onChange={e=>{setAttachAssessment(e.target.checked);if(e.target.checked)setIsStemRubricOpen(true);}}/> Gửi kèm assessment STEM (DRAFT UI)</label>
         )
       )}
       {stemTarget&&!isStemUnavailable&&<StemRubricPanel key={`${script.id}:${stemTarget.versionId}:${reviewerMode}`} isOpen={isStemRubricOpen} onClose={()=>setIsStemRubricOpen(false)}
@@ -298,34 +298,34 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         onClearRecheckNotice={()=>setRecheckAfterReloadNotice(false)}
         onRequestChangesWithTarget={reviewerMode==='script'?async(target,note)=>Boolean(await decide('CHANGE_REQUESTED',note,target)):undefined}/>}
       {/* Top Bar Reviewer với Bộ Chuyển Chế Độ Duyệt */}
-      <div className="studio-toolbar bg-white border-b px-6 py-2.5 flex justify-between items-center text-xs shrink-0 z-10 shadow-2xs">
+      <div className="studio-toolbar bg-white border-b px-6 py-2.5 flex flex-wrap gap-x-3 gap-y-2 justify-between items-center text-[13px] shrink-0 z-10 shadow-2xs">
         <div className="flex items-center space-x-3">
           <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold border border-amber-200">
             REVIEWER QA WORKSPACE
           </span>
           <span className="text-slate-300">/</span>
-          <span className="font-bold text-sm text-slate-900">{script.title}</span>
+          <span className="font-bold text-[15px] text-slate-900">{script.title}</span>
           <button
             onClick={() => void handleOpenQueue()}
-            className="px-2.5 py-1 bg-slate-100 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-2.5 py-1 bg-slate-100 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300 border border-slate-200 text-slate-700 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Xem danh sách kịch bản và video đang chờ kiểm định"
           >
-            <ListOrdered className="w-3.5 h-3.5 text-amber-600" />
+            <ListOrdered className="w-4 h-4 text-amber-600" />
             <span>Hàng đợi chờ duyệt</span>
           </button>
           {!isStemUnavailable && (
             <button
               onClick={() => setIsStemRubricOpen((prev) => !prev)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
+              className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors border ${
                 isStemRubricOpen
                   ? 'bg-amber-100 text-amber-800 border-amber-300'
                   : 'bg-slate-100 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300 border-slate-200 text-slate-700'
               }`}
               title="Mở bảng thẩm định Rubric STEM (Drawer)"
             >
-              <Layers className="w-3.5 h-3.5 text-amber-600" />
+              <Layers className="w-4 h-4 text-amber-600" />
               <span>Rubric STEM</span>
-              <span className={`text-[10px] px-1 py-0.2 rounded font-bold ${isStrictMode ? 'bg-brand-200 text-brand-900' : 'bg-amber-200 text-amber-900'}`}>{isStrictMode ? 'STRICT' : 'DRAFT'}</span>
+              <span className={`text-xs px-1 py-0.2 rounded font-bold ${isStrictMode ? 'bg-brand-200 text-brand-900' : 'bg-amber-200 text-amber-900'}`}>{isStrictMode ? 'STRICT' : 'DRAFT'}</span>
             </button>
           )}
         </div>
@@ -334,16 +334,16 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
           <button
             onClick={() => setReviewerMode('script')}
-            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
               reviewerMode === 'script'
                 ? 'bg-white text-amber-700 shadow-xs ring-1 ring-amber-400/30'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <FileText className="w-3.5 h-3.5" />
+            <FileText className="w-4 h-4" />
             <span>1. Duyệt Kịch Bản Chữ</span>
             {script.scriptStatus === 'APPROVED' && (
-              <Check className="w-3 h-3 text-emerald-500 font-bold" />
+              <Check className="w-3.5 h-3.5 text-emerald-500 font-bold" />
             )}
           </button>
 
@@ -357,7 +357,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               setReviewerMode('video');
             }}
             disabled={!isVideoReadyForReview}
-            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 whitespace-nowrap transition-all ${
               !isVideoReadyForReview
                 ? 'opacity-50 cursor-not-allowed text-slate-400 bg-slate-100'
                 : reviewerMode === 'video'
@@ -371,19 +371,19 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             }
           >
             {!isVideoReadyForReview ? (
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
+              <Lock className="w-4 h-4 text-slate-400" />
             ) : (
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-4 h-4" />
             )}
             <span>2. Duyệt Video Thành Phẩm</span>
             {!isVideoReadyForReview ? (
-              <span className="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.2 rounded font-normal">
+              <span className="text-xs bg-slate-200 text-slate-600 px-1.5 py-0.2 rounded font-normal">
                 Chờ Producer nộp
               </span>
             ) : script.videoStatus === 'APPROVED' ? (
-              <Check className="w-3 h-3 text-emerald-500 font-bold" />
+              <Check className="w-3.5 h-3.5 text-emerald-500 font-bold" />
             ) : script.videoStatus === 'IN_QA' ? (
-              <span className="text-[10px] bg-brand-100 text-brand-700 px-1.5 py-0.2 rounded font-bold animate-pulse">
+              <span className="text-xs bg-brand-100 text-brand-700 px-1.5 py-0.2 rounded font-bold animate-pulse">
                 Cần duyệt
               </span>
             ) : null}
@@ -400,18 +400,18 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold flex items-center space-x-1 shadow-2xs cursor-pointer"
                   title="So sánh các phiên bản kịch bản qua các vòng chỉnh sửa"
                 >
-                  <GitCompare className="w-3.5 h-3.5 text-amber-600" />
+                  <GitCompare className="w-4 h-4 text-amber-600" />
                   <span>Lịch Sử (Diff)</span>
                 </button>
               )}
               {script.scriptStatus === 'APPROVED' ? (
                 <div className="flex items-center space-x-2">
-                  <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-xs flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" />
+                  <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[13px] flex items-center gap-1">
+                    <Check className="w-4 h-4" />
                     <span>Kịch bản đã được duyệt</span>
                   </span>
                   {!isVideoReadyForReview && (
-                    <span className="text-[11px] text-slate-500 italic">
+                    <span className="text-[13px] text-slate-500 italic">
                       • Đang chờ Producer dựng và nộp video
                     </span>
                   )}
@@ -419,7 +419,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               ) : script.scriptStatus !== 'IN_REVIEW' ? (
                 <span
                   data-testid="script-not-in-review"
-                  className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-xs"
+                  className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-[13px]"
                 >
                   {script.scriptStatus === 'CHANGE_REQUESTED'
                     ? 'Đã yêu cầu Writer sửa · chờ Writer gửi lại'
@@ -430,18 +430,18 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   <button
                     onClick={() => handleOpenRejectModal('SCRIPT')}
                     disabled={decisionPending}
-                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center whitespace-nowrap space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-4 h-4" />
                     <span>Yêu Cầu Writer Sửa Lại</span>
                   </button>
                   <button
                     onClick={() => void decide('APPROVED')}
                     disabled={decisionPending}
-                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center space-x-1.5 cursor-pointer"
+                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center whitespace-nowrap space-x-1.5 cursor-pointer"
                   >
-                    <CheckCheck className="w-4 h-4" />
-                    {decisionPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <CheckCheck className="w-[18px] h-[18px]" />
+                    {decisionPending && <Loader2 className="w-4 h-4 animate-spin" />}
                     <span>{decisionPending ? 'Đang lưu quyết định…' : 'Duyệt Kịch Bản ➔ Chuyển Producer'}</span>
                   </button>
                 </>
@@ -451,8 +451,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             <>
               {script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED' ? (
                 <div className="flex items-center space-x-2">
-                  <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-xs flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[13px] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     <span>Video đã được duyệt</span>
                   </span>
                   {canSendBackApproved && (
@@ -462,22 +462,22 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       title={approvedRenderRunning
                         ? 'Đợi kết xuất MP4 xong để trả về'
                         : 'Clip đã duyệt nhưng chưa xuất bản (ví dụ còn lỗi kiểm tra kỹ thuật): trả về Producer sửa'}
-                      className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center whitespace-nowrap space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-4 h-4" />
                       <span>Trả về sản xuất</span>
                     </button>
                   )}
                   {canSendBackApproved && approvedRenderRunning && (
-                    <span className="text-[11px] text-slate-500 italic">Đợi kết xuất MP4 xong để trả về</span>
+                    <span className="text-[13px] text-slate-500 italic">Đợi kết xuất MP4 xong để trả về</span>
                   )}
                   {approvedRenderRunning && (
-                    <span className="px-3 py-1.5 bg-brand-50 text-brand-700 border border-brand-200 rounded-lg font-bold text-xs flex items-center gap-1.5 animate-pulse">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span className="px-3 py-1.5 bg-brand-50 text-brand-700 border border-brand-200 rounded-lg font-bold text-[13px] flex items-center gap-1.5 animate-pulse">
+                      <Loader2 className="w-4 h-4 animate-spin" />
                       <span>{bgRenderStatus === 'QUEUED' ? 'Đang chờ kết xuất MP4…' : 'Đang render MP4 ngầm…'}</span>
                     </span>
                   )}
-                  {bgRenderError && <div role="alert" className="text-xs text-amber-800 max-w-sm">
+                  {bgRenderError && <div role="alert" className="text-[13px] text-amber-800 max-w-sm">
                     <p>{bgRenderError}</p>
                     <button onClick={retryRenderProgress} className="underline font-semibold">Kiểm tra lại tiến độ</button>
                   </div>}
@@ -487,7 +487,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold flex items-center space-x-1.5 cursor-pointer"
                       title="Tải video MP4 đã kết xuất"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-4 h-4" />
                       <span>Tải MP4</span>
                     </button>
                   ) : !isRendering && onStartRender ? (
@@ -496,7 +496,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold flex items-center space-x-1.5 cursor-pointer"
                       title="Bắt đầu kết xuất MP4"
                     >
-                      <Play className="w-3.5 h-3.5" />
+                      <Play className="w-4 h-4" />
                       <span>Bắt Đầu Render MP4</span>
                     </button>
                   ) : null}
@@ -504,7 +504,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               ) : script.videoStatus !== 'IN_QA' ? (
                 <span
                   data-testid="video-no-decision"
-                  className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-xs"
+                  className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-[13px]"
                 >
                   {script.videoStatus === 'WITHDRAWN' ? 'Clip đã gỡ xuất bản · không còn duyệt được' : 'Clip chưa được gửi duyệt'}
                 </span>
@@ -515,15 +515,15 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     className="px-3 py-1.5 bg-brand-50 border border-brand-300 hover:bg-brand-100 text-brand-800 rounded-lg font-bold flex items-center space-x-1"
                     title="Đặt hai bản render của clip cạnh nhau"
                   >
-                    <Columns2 className="w-3.5 h-3.5" />
+                    <Columns2 className="w-4 h-4" />
                     <span>So sánh bản render</span>
                   </button>
                   <button
                     onClick={() => handleOpenRejectModal('VIDEO')}
                     disabled={decisionPending}
-                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center space-x-1 cursor-pointer"
+                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center whitespace-nowrap space-x-1 cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-4 h-4" />
                     <span>Yêu Cầu Producer Sửa Clip</span>
                   </button>
                   <button
@@ -540,9 +540,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-bold flex items-center space-x-1.5 cursor-pointer disabled:cursor-not-allowed"
                   >
                     {decisionPending || isRendering ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-[18px] h-[18px] animate-spin" />
                     ) : (
-                      <CheckCheck className="w-4 h-4" />
+                      <CheckCheck className="w-[18px] h-[18px]" />
                     )}
                     <span>{decisionPending ? 'Đang lưu quyết định…' : 'Duyệt Video ➔ Kích Hoạt Render MP4'}</span>
                   </button>
@@ -561,7 +561,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         <div className="studio-columns flex-1 min-h-0 flex overflow-hidden">
           {/* Cột 1: Cấu trúc kịch bản */}
           <aside className="w-72 bg-white border-r border-slate-200 p-4 flex flex-col h-full min-h-0 overflow-hidden shrink-0">
-            <span className="font-bold text-xs text-slate-500 mb-3">
+            <span className="font-bold text-[13px] text-slate-500 mb-3">
               Danh Sách Cảnh Cần Duyệt ({script.scenes.length})
             </span>
             <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-1">
@@ -577,21 +577,21 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                         : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
-                    <div className="flex justify-between items-center text-[10px] text-slate-500 mb-1">
+                    <div className="flex justify-between items-center text-xs text-slate-500 mb-1">
                       <span className="font-mono font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
                         0{i + 1}
                       </span>
                       <div className="flex items-center gap-1.5">
                         {sceneCommentCount > 0 && (
-                          <span className="font-bold text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded text-[10px]">
+                          <span className="font-bold text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded text-xs">
                             💬 {sceneCommentCount}
                           </span>
                         )}
                         <span>{Math.round((sc.durationInFrames || 150) / 30)}s</span>
                       </div>
                     </div>
-                    <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{sc.title}</h4>
-                    <span className="text-[10px] font-semibold text-amber-700 block mt-0.5 truncate" title={sc.type}>
+                    <h4 className="text-[13px] font-bold text-slate-800 line-clamp-1">{sc.title}</h4>
+                    <span className="text-xs font-semibold text-amber-700 block mt-0.5 truncate" title={sc.type}>
                       {getSceneTypeLabel(sc.type)}
                     </span>
                   </div>
@@ -606,7 +606,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               <div className="border-b pb-3 flex justify-between items-center">
                 <div>
                   <span
-                    className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
+                    className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
                     title={selectedScene.type}
                   >
                     {getSceneTypeLabel(selectedScene.type)}
@@ -615,18 +615,18 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     {selectedScene.title}
                   </h2>
                 </div>
-                <span className="text-xs font-mono text-slate-500 font-bold bg-slate-100 px-2 py-1 rounded">
+                <span className="text-[13px] font-mono text-slate-500 font-bold bg-slate-100 px-2 py-1 rounded">
                   ⏱ {Math.round((selectedScene.durationInFrames || 150) / 30)} giây
                 </span>
               </div>
 
               {/* Lời thoại đọc */}
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <Mic className="w-3.5 h-3.5 text-amber-600" />
+                <label className="text-[13px] font-bold text-slate-700 flex items-center gap-1.5">
+                  <Mic className="w-4 h-4 text-amber-600" />
                   <span>Lời Thoại Thuyết Minh (Voiceover):</span>
                 </label>
-                <p className="text-sm text-slate-800 leading-relaxed bg-white p-3 rounded-lg border border-slate-200">
+                <p className="text-[15px] text-slate-800 leading-relaxed bg-white p-3 rounded-lg border border-slate-200">
                   "{selectedScene.narration || 'Chưa có lời thoại'}"
                 </p>
               </div>
@@ -634,7 +634,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               {/* Kiến thức trọng tâm: KaTeX / Biểu đồ / Quiz */}
               {selectedScene.type === 'MATH_FORMULA' && (
                 <div className="p-4 bg-brand-50/60 rounded-xl border border-brand-200 space-y-2">
-                  <label className="text-xs font-bold text-brand-900 block">
+                  <label className="text-[13px] font-bold text-brand-900 block">
                     Công Thức Toán Học (Kiểm tra tính chính xác của KaTeX):
                   </label>
                   <div
@@ -643,18 +643,18 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   />
                   {(selectedScene as any).steps && (
                     <div className="space-y-1 mt-2">
-                      <span className="text-[11px] font-bold text-slate-700">
+                      <span className="text-[13px] font-bold text-slate-700">
                         Các bước biến đổi:
                       </span>
                       {(selectedScene as any).steps.map((st: any, idx: number) => (
                         <div
                           key={idx}
-                          className="text-xs text-slate-700 bg-white p-2 rounded border border-slate-100 flex items-center justify-between"
+                          className="text-[13px] text-slate-700 bg-white p-2 rounded border border-slate-100 flex items-center justify-between"
                         >
                           <span>
                             <b>{st.label}:</b> {st.explanation}
                           </span>
-                          <span className="font-mono text-brand-600 font-bold text-[11px]">
+                          <span className="font-mono text-brand-600 font-bold text-[13px]">
                             {st.latexSnippet}
                           </span>
                         </div>
@@ -666,17 +666,17 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {selectedScene.type === 'STEM_QUIZ' && (
                 <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200 space-y-2">
-                  <label className="text-xs font-bold text-amber-900 block">
+                  <label className="text-[13px] font-bold text-amber-900 block">
                     Câu Hỏi Trắc Nghiệm Tương Tác:
                   </label>
-                  <p className="font-bold text-slate-900 text-sm">
+                  <p className="font-bold text-slate-900 text-[15px]">
                     {(selectedScene as any).question}
                   </p>
                   <div className="grid grid-cols-2 gap-2 mt-2">
                     {(selectedScene as any).options?.map((opt: string, idx: number) => (
                       <div
                         key={idx}
-                        className={`p-2.5 rounded-lg border text-xs font-medium ${
+                        className={`p-2.5 rounded-lg border text-[13px] font-medium ${
                           idx === (selectedScene as any).correctIndex
                             ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-bold'
                             : 'bg-white border-slate-200 text-slate-700'
@@ -686,7 +686,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       </div>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-600 mt-2 bg-white p-2 rounded border">
+                  <p className="text-[13px] text-slate-600 mt-2 bg-white p-2 rounded border">
                     <b>Giải thích:</b> {(selectedScene as any).explanation}
                   </p>
                 </div>
@@ -694,10 +694,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {selectedScene.type === 'DATA_CHART' && (
                 <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-2">
-                  <label className="text-xs font-bold text-emerald-900 block">
+                  <label className="text-[13px] font-bold text-emerald-900 block">
                     Số Liệu Biểu Đồ Thực Nghiệm:
                   </label>
-                  <div className="flex gap-2 text-xs text-slate-700">
+                  <div className="flex gap-2 text-[13px] text-slate-700">
                     <span>
                       Trục X: <b>{(selectedScene as any).xAxisLabel}</b>
                     </span>
@@ -708,9 +708,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   </div>
                   <div className="grid grid-cols-3 gap-2 mt-2">
                     {(selectedScene as any).dataPoints?.map((dp: any, idx: number) => (
-                      <div key={idx} className="p-2 bg-white rounded border text-xs text-center">
-                        <div className="text-slate-500 text-[10px]">{dp.label}</div>
-                        <div className="font-bold text-slate-800 text-sm font-mono">{dp.value}</div>
+                      <div key={idx} className="p-2 bg-white rounded border text-[13px] text-center">
+                        <div className="text-slate-500 text-xs">{dp.label}</div>
+                        <div className="font-bold text-slate-800 text-[15px] font-mono">{dp.value}</div>
                       </div>
                     ))}
                   </div>
@@ -719,14 +719,14 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {selectedScene.type === 'CHEMICAL_REACTION' && (
                 <div className="p-4 bg-rose-50/60 rounded-xl border border-rose-200 space-y-2">
-                  <label className="text-xs font-bold text-rose-900 block">
+                  <label className="text-[13px] font-bold text-rose-900 block">
                     Thẩm Định Phương Trình & Phản Ứng Hóa Học:
                   </label>
                   <div
                     className="p-3 bg-white rounded-lg border border-rose-200 text-center text-lg"
                     dangerouslySetInnerHTML={renderLatexToString((selectedScene as any).equation || '')}
                   />
-                  <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="grid grid-cols-2 gap-2 text-[13px]">
                     <div className="p-2 bg-white rounded border">
                       <b className="text-slate-700">Chất tham gia:</b>{' '}
                       {(selectedScene as any).reactants}
@@ -735,7 +735,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       <b className="text-slate-700">Sản phẩm:</b> {(selectedScene as any).products}
                     </div>
                   </div>
-                  <p className="text-xs text-slate-600 bg-white p-2 rounded border">
+                  <p className="text-[13px] text-slate-600 bg-white p-2 rounded border">
                     <b>Hiện tượng:</b> {(selectedScene as any).observation}
                   </p>
                 </div>
@@ -743,15 +743,15 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {selectedScene.type === 'COMPARISON_SPLIT' && (
                 <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200 space-y-2">
-                  <label className="text-xs font-bold text-amber-900 block">
+                  <label className="text-[13px] font-bold text-amber-900 block">
                     Thẩm Định Đối Chiếu Hai Khái Niệm:
                   </label>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="grid grid-cols-2 gap-2 text-[13px]">
                     <div className="p-2.5 bg-brand-50/60 rounded-lg border border-brand-200">
                       <b className="text-brand-900 block mb-1">
                         {(selectedScene as any).topicA?.title}
                       </b>
-                      <ul className="list-disc pl-4 space-y-0.5 text-slate-700 text-[11px]">
+                      <ul className="list-disc pl-4 space-y-0.5 text-slate-700 text-[13px]">
                         {(selectedScene as any).topicA?.points?.map((p: string, pIdx: number) => (
                           <li key={pIdx}>{p}</li>
                         ))}
@@ -761,14 +761,14 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       <b className="text-amber-900 block mb-1">
                         {(selectedScene as any).topicB?.title}
                       </b>
-                      <ul className="list-disc pl-4 space-y-0.5 text-slate-700 text-[11px]">
+                      <ul className="list-disc pl-4 space-y-0.5 text-slate-700 text-[13px]">
                         {(selectedScene as any).topicB?.points?.map((p: string, pIdx: number) => (
                           <li key={pIdx}>{p}</li>
                         ))}
                       </ul>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-600 bg-white p-2 rounded border">
+                  <p className="text-[13px] text-slate-600 bg-white p-2 rounded border">
                     <b>Kết luận:</b> {(selectedScene as any).conclusion}
                   </p>
                 </div>
@@ -776,22 +776,22 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {selectedScene.type === 'PROCESS_TIMELINE' && (
                 <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-2">
-                  <label className="text-xs font-bold text-emerald-900 block">
+                  <label className="text-[13px] font-bold text-emerald-900 block">
                     Thẩm Định Chu Trình Sinh Học & Tiến Trình:
                   </label>
-                  <p className="font-bold text-slate-800 text-xs">
+                  <p className="font-bold text-slate-800 text-[13px]">
                     {(selectedScene as any).processTitle}
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     {(selectedScene as any).stages?.map((st: any, sIdx: number) => (
                       <div
                         key={sIdx}
-                        className="p-2 bg-white rounded-lg border border-emerald-100 text-xs"
+                        className="p-2 bg-white rounded-lg border border-emerald-100 text-[13px]"
                       >
                         <span className="font-bold text-emerald-800 block">
                           Pha {sIdx + 1}: {st.title}
                         </span>
-                        <span className="text-[11px] text-slate-600 mt-0.5 block">
+                        <span className="text-[13px] text-slate-600 mt-0.5 block">
                           {st.description}
                         </span>
                       </div>
@@ -802,18 +802,18 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {selectedScene.type === 'ILLUSTRATED_EXPLAINER' && (
                 <div className="p-4 bg-fuchsia-50/60 rounded-xl border border-fuchsia-200 space-y-2">
-                  <label className="text-xs font-bold text-fuchsia-900 block">
+                  <label className="text-[13px] font-bold text-fuchsia-900 block">
                     Thẩm Định Minh Họa Flat Explainer:
                   </label>
-                  <p className="font-bold text-slate-800 text-sm">{(selectedScene as any).headline}</p>
+                  <p className="font-bold text-slate-800 text-[15px]">{(selectedScene as any).headline}</p>
                   {(selectedScene as any).caption && (
-                    <p className="text-xs text-slate-600">{(selectedScene as any).caption}</p>
+                    <p className="text-[13px] text-slate-600">{(selectedScene as any).caption}</p>
                   )}
                   <div className="flex flex-wrap gap-1.5">
                     {((selectedScene as any).icons || []).map((ic: any, i: number) => (
                       <span
                         key={i}
-                        className="px-2 py-0.5 rounded-full bg-white border border-fuchsia-200 text-[11px] text-slate-700"
+                        className="px-2 py-0.5 rounded-full bg-white border border-fuchsia-200 text-[13px] text-slate-700"
                       >
                         {ic.label || ic.name}
                       </span>
@@ -824,10 +824,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {selectedScene.type === 'GEOMETRY_SPACE' && (
                 <div className="p-4 bg-cyan-50/60 rounded-xl border border-cyan-200 space-y-2">
-                  <label className="text-xs font-bold text-cyan-900 block">
+                  <label className="text-[13px] font-bold text-cyan-900 block">
                     Thẩm Định Hình Học & Định Lý:
                   </label>
-                  <p className="font-bold text-slate-800 text-xs">
+                  <p className="font-bold text-slate-800 text-[13px]">
                     {(selectedScene as any).theoremName}
                   </p>
                   <div
@@ -836,11 +836,11 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       (selectedScene as any).formulaLatex || ''
                     )}
                   />
-                  <div className="p-2 bg-white rounded border text-xs text-slate-700">
+                  <div className="p-2 bg-white rounded border text-[13px] text-slate-700">
                     <b>Kích thước:</b> a = {(selectedScene as any).dimensions?.a}, b ={' '}
                     {(selectedScene as any).dimensions?.b}, c = {(selectedScene as any).dimensions?.c}
                   </div>
-                  <p className="text-xs text-slate-600 bg-white p-2 rounded border">
+                  <p className="text-[13px] text-slate-600 bg-white p-2 rounded border">
                     <b>Ý nghĩa:</b> {(selectedScene as any).explanation}
                   </p>
                 </div>
@@ -850,12 +850,12 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <MessageSquare className="w-4 h-4 text-amber-600" />
-                    <h3 className="font-bold text-slate-900 text-xs">
+                    <MessageSquare className="w-[18px] h-[18px] text-amber-600" />
+                    <h3 className="font-bold text-slate-900 text-[13px]">
                       Góp Ý Phân Cảnh Này ({sceneComments.length})
                     </h3>
                   </div>
-                  <span className="text-[11px] text-slate-500 font-semibold">
+                  <span className="text-[13px] text-slate-500 font-semibold">
                     Cảnh: {selectedScene.title}
                   </span>
                 </div>
@@ -863,7 +863,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 {/* Danh sách góp ý của phân cảnh */}
                 <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                   {sceneComments.length === 0 ? (
-                    <p className="text-center text-slate-400 py-3 text-[11px] italic">
+                    <p className="text-center text-slate-400 py-3 text-[13px] italic">
                       Chưa có góp ý nào cho phân cảnh này.
                     </p>
                   ) : (
@@ -890,7 +890,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   onSubmit={handleAddSceneComment}
                   className="p-3 bg-white border border-amber-200 rounded-xl space-y-2 shadow-2xs"
                 >
-                  <label className="font-bold text-amber-900 block text-[11px]">
+                  <label className="font-bold text-amber-900 block text-[13px]">
                     Thêm nhận xét cho phân cảnh {selectedScene.title}:
                   </label>
                   <textarea
@@ -901,18 +901,18 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       setSceneDrafts(drafts => ({ ...drafts, [sceneId]: text }));
                     }}
                     placeholder="Nhập nội dung cần tác giả sửa ở cảnh này..."
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-400"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-400"
                   />
                   <div className="flex justify-end">
                     <button
                       type="submit"
                       disabled={submittingSceneComment || !sceneCommentInput.trim()}
-                      className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs flex items-center space-x-1 cursor-pointer"
+                      className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold rounded-lg text-[13px] flex items-center space-x-1 cursor-pointer"
                     >
                       {submittingSceneComment ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-4 h-4" />
                       )}
                       <span>Gửi Nhận Xét Cảnh</span>
                     </button>
@@ -923,51 +923,51 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
           </main>
 
           {/* Cột 3: Chỉ số AI Sư phạm & Khung Góp Ý Kịch Bản */}
-          <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-xs h-full min-h-0 shrink-0">
+          <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
             <div className="space-y-4">
               <div className="flex items-center space-x-2 pb-3 border-b border-slate-100">
-                <CheckSquare className="w-4 h-4 text-amber-600" />
+                <CheckSquare className="w-[18px] h-[18px] text-amber-600" />
                 <div>
                   <h3 className="font-bold text-slate-900">Thẩm Định Kịch Bản (Script QA)</h3>
-                  <p className="text-[10px] text-slate-400">Kiểm tra tính sư phạm & kiến thức</p>
+                  <p className="text-xs text-slate-400">Kiểm tra tính sư phạm & kiến thức</p>
                 </div>
               </div>
 
               {/* Báo Cáo Kiểm Định Pre-publish QA (Live API) */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 text-xs">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 text-[13px]">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800 flex items-center gap-1 text-[11px]">
-                    <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+                  <span className="font-bold text-slate-800 flex items-center gap-1 text-[13px]">
+                    <Sparkles className="w-4 h-4 text-brand-600" />
                     Báo Cáo Pre-publish QA:
                   </span>
                   <button
                     onClick={() => void fetchQaReport()}
                     disabled={loadingQa}
-                    className="text-[10px] text-amber-700 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs text-amber-700 hover:underline flex items-center gap-1 cursor-pointer"
                     title="Chạy lại kiểm định"
                   >
-                    <RefreshCw className={`w-3 h-3 ${loadingQa ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 ${loadingQa ? 'animate-spin' : ''}`} />
                     Quét lại
                   </button>
                 </div>
 
                 {qaError && <p role="alert" className="text-rose-700">{qaError}</p>}
                 {loadingQa ? (
-                  <p className="text-slate-500 italic text-[11px]">Đang phân tích kiểm định kịch bản...</p>
+                  <p className="text-slate-500 italic text-[13px]">Đang phân tích kiểm định kịch bản...</p>
                 ) : qaReport ? (
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
                       {qaReport.passed ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Đạt chuẩn xuất bản
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-emerald-100 text-emerald-800">
+                          <CheckCircle2 className="w-4 h-4" /> Đạt chuẩn xuất bản
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">
-                          <AlertTriangle className="w-3.5 h-3.5" /> Có {qaReport.failCount} lỗi cần sửa
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-rose-100 text-rose-800">
+                          <AlertTriangle className="w-4 h-4" /> Có {qaReport.failCount} lỗi cần sửa
                         </span>
                       )}
                       {qaReport.warnCount > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">
                           {qaReport.warnCount} lưu ý
                         </span>
                       )}
@@ -979,7 +979,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                         qaReport.findings.map((f, fIdx) => (
                           <div
                             key={fIdx}
-                            className={`p-2 rounded-lg border text-[11px] leading-snug ${
+                            className={`p-2 rounded-lg border text-[13px] leading-snug ${
                               f.severity === 'FAIL'
                                 ? 'bg-rose-50/70 border-rose-200 text-rose-900'
                                 : f.severity === 'WARN'
@@ -993,19 +993,19 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                             </div>
                             <p className="mt-0.5">{f.message}</p>
                             {f.suggestion && (
-                              <p className="mt-1 text-[10px] italic text-slate-600">
+                              <p className="mt-1 text-xs italic text-slate-600">
                                 💡 Gợi ý: {f.suggestion}
                               </p>
                             )}
                           </div>
                         ))
                       ) : (
-                        <p className="text-slate-500 text-[11px] italic">Không phát hiện cảnh báo hay lỗi vi phạm nào.</p>
+                        <p className="text-slate-500 text-[13px] italic">Không phát hiện cảnh báo hay lỗi vi phạm nào.</p>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     Chưa có kết quả phân tích. Bấm 'Quét lại' để kiểm tra quy chuẩn sư phạm.
                   </p>
                 )}
@@ -1013,7 +1013,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
 
               {/* Form Góp Ý Kịch Bản */}
               <div className="space-y-2">
-                <label className="font-bold text-slate-700 block text-[11px]">
+                <label className="font-bold text-slate-700 block text-[13px]">
                   Ghi chú thẩm định kịch bản cho Writer:
                 </label>
                 <textarea
@@ -1021,7 +1021,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   value={reviewNote}
                   onChange={(event) => setReviewNote(event.target.value)}
                   placeholder="Nhập nhận xét hoặc chỉ dẫn sửa đổi trước khi duyệt..."
-                  className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500"
+                  className="w-full p-2.5 border border-slate-200 rounded-xl text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500"
                 />
               </div>
             </div>
@@ -1030,10 +1030,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               <button
                 onClick={() => void decide('APPROVED')}
                 disabled={decisionPending}
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center space-x-1.5"
+                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-[13px] flex items-center justify-center space-x-1.5"
               >
-                <CheckCheck className="w-4 h-4" />
-                {decisionPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <CheckCheck className="w-[18px] h-[18px]" />
+                {decisionPending && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>{decisionPending ? 'Đang lưu quyết định…' : 'Phê Duyệt Kịch Bản (Chuyển Bước 3)'}</span>
               </button>
             </div>
@@ -1049,7 +1049,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             <div className="w-full max-w-3xl mx-auto space-y-4 pb-8">
               {/* Header switch between MP4 and Web Player if MP4 is ready */}
               {script.videoUrl && (
-                <div className="flex items-center justify-between bg-slate-800/80 p-1.5 rounded-xl border border-slate-700 text-xs">
+                <div className="flex items-center justify-between bg-slate-800/80 p-1.5 rounded-xl border border-slate-700 text-[13px]">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -1060,7 +1060,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <Play className="w-4 h-4 fill-current" />
                       <span>Video MP4 Kết Xuất</span>
                     </button>
                     <button
@@ -1072,18 +1072,18 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Sparkles className="w-4 h-4" />
                       <span>Web Player Trực Tiếp (Bản Dựng Producer)</span>
                     </button>
                   </div>
-                  <span className="text-[11px] text-emerald-400 font-semibold px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800">
+                  <span className="text-[13px] text-emerald-400 font-semibold px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800">
                     MP4 Full HD sẵn sàng
                   </span>
                 </div>
               )}
 
               {compositionError && (
-                <div role="alert" className="rounded-xl border border-amber-600 bg-amber-950/40 p-4 text-sm text-amber-100 space-y-3">
+                <div role="alert" className="rounded-xl border border-amber-600 bg-amber-950/40 p-4 text-[15px] text-amber-100 space-y-3">
                   <p>{compositionError}</p>
                   <button type="button" onClick={() => void fetchComposition()} disabled={loadingComposition}
                     className="rounded-lg border border-amber-500 px-3 py-1.5 disabled:opacity-50">
@@ -1094,7 +1094,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               {loadingComposition ? (
                 <div className="aspect-video bg-slate-800 rounded-xl flex items-center justify-center text-slate-400 gap-2 border border-slate-700">
                   <Loader2 className="w-5 h-5 animate-spin text-brand-400" />
-                  <span className="text-sm">Đang tải bản dựng Producer...</span>
+                  <span className="text-[15px]">Đang tải bản dựng Producer...</span>
                 </div>
               ) : script.videoUrl && videoPlayerSource === 'mp4' ? (
                 <>
@@ -1120,7 +1120,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               ) : reviewScript ? (
                 <div className="space-y-2">
                   {reviewTts.narrationSceneCount > 0 && (
-                    <div data-testid="review-narration-bar" className="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs text-slate-200">
+                    <div data-testid="review-narration-bar" className="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-[13px] text-slate-200">
                       <span>
                         {narrationReady
                           ? `Giọng đọc đã sẵn sàng cho ${reviewTts.readyAudioCount}/${reviewTts.narrationSceneCount} cảnh, phụ đề chạy theo giọng đọc.`
@@ -1134,7 +1134,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                           aria-busy={reviewTts.isPreloadingAll}
                           className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white hover:bg-sky-500 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
                         >
-                          {reviewTts.isPreloadingAll ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Volume2 className="w-3.5 h-3.5" />}
+                          {reviewTts.isPreloadingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Volume2 className="w-4 h-4" />}
                           <span>
                             {reviewTts.isPreloadingAll
                               ? 'Đang tải giọng đọc…'
@@ -1155,39 +1155,39 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   />
                 </div>
               ) : !compositionError ? (
-                <p role="status" className="text-sm text-slate-400">Đang chuẩn bị bản dựng Producer…</p>
+                <p role="status" className="text-[15px] text-slate-400">Đang chuẩn bị bản dựng Producer…</p>
               ) : null}
             </div>
           </main>
 
           {/* Cột Phải: Kiểm định kỹ thuật tự động & Ghi chú phản biện theo mốc thời gian */}
-          <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-xs h-full min-h-0 shrink-0">
+          <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
             <div className="space-y-4">
               {/* Pre-publish QA Report visible right inside Tab 2 so Reviewer catches FAILs before approving */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-[13px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-slate-800 flex items-center gap-1 text-[11px]">
-                    <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+                  <span className="font-bold text-slate-800 flex items-center gap-1 text-[13px]">
+                    <Sparkles className="w-4 h-4 text-brand-600" />
                     <span>Kiểm định kỹ thuật (Pre-publish QA)</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => void fetchQaReport()}
                     disabled={loadingQa}
-                    className="text-[10px] text-amber-700 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                    className="text-xs text-amber-700 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
                     title="Chạy lại kiểm định kỹ thuật"
                   >
-                    <RefreshCw className={`w-3 h-3 ${loadingQa ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 ${loadingQa ? 'animate-spin' : ''}`} />
                     <span>Quét lại</span>
                   </button>
                 </div>
 
-                {qaError && <p role="alert" className="text-rose-700 text-[11px]">{qaError}</p>}
+                {qaError && <p role="alert" className="text-rose-700 text-[13px]">{qaError}</p>}
                 {loadingQa ? (
-                  <p className="text-slate-500 italic text-[11px]">Đang kiểm tra kỹ thuật clip…</p>
+                  <p className="text-slate-500 italic text-[13px]">Đang kiểm tra kỹ thuật clip…</p>
                 ) : qaReport ? (
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-[13px]">
                       <span
                         className={`font-bold ${
                           qaReport.passed ? 'text-emerald-700' : 'text-rose-700'
@@ -1202,7 +1202,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       )}
                     </div>
                     {!qaReport.passed && (
-                      <p className="text-[10px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 leading-snug">
+                      <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 leading-snug">
                         {qaBlocksVideoApproval
                           ? `Nút Duyệt video đã tạm khóa vì còn ${blockingQaFails.length} lỗi kỹ thuật sẽ chặn xuất bản. Hãy bấm "Yêu Cầu Producer Sửa Clip" để Producer khắc phục trước.`
                           : 'Nếu duyệt video ngay, bước Xuất bản sẽ bị chặn. Hãy trả về Producer sửa các lỗi đỏ bên dưới trước.'}
@@ -1214,7 +1214,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                         .map((f, idx) => (
                           <div
                             key={idx}
-                            className={`p-2 rounded-lg border text-[11px] leading-snug ${
+                            className={`p-2 rounded-lg border text-[13px] leading-snug ${
                               f.severity === 'FAIL'
                                 ? 'bg-rose-50 border-rose-200 text-rose-900'
                                 : 'bg-amber-50 border-amber-200 text-amber-900'
@@ -1227,13 +1227,13 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-slate-500 text-[11px]">Bấm Quét lại để xem kết quả kiểm định kỹ thuật.</p>
+                  <p className="text-slate-500 text-[13px]">Bấm Quét lại để xem kết quả kiểm định kỹ thuật.</p>
                 )}
               </div>
 
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center space-x-2">
-                  <MessageSquare className="w-4 h-4 text-brand-600" />
+                  <MessageSquare className="w-[18px] h-[18px] text-brand-600" />
                   <h3 className="font-bold text-slate-900">
                     Ghi Chú Mốc Thời Gian ({timelineComments.length})
                   </h3>
@@ -1250,7 +1250,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               {/* Danh sách bình luận động */}
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                 {timelineComments.length === 0 ? (
-                  <p className="text-center text-slate-400 py-4 text-[11px]">Chưa có nhận xét nào được ghim trên video.</p>
+                  <p className="text-center text-slate-400 py-4 text-[13px]">Chưa có nhận xét nào được ghim trên video.</p>
                 ) : (
                   timelineComments.map((cm) => (
                     <CommentCard
@@ -1279,7 +1279,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 }}
                 className="p-3 bg-brand-50/50 border border-brand-200 rounded-xl space-y-2"
               >
-                <span className="font-bold text-brand-900 block text-[11px]">
+                <span className="font-bold text-brand-900 block text-[13px]">
                   Ghim nhận xét tại giây thứ {Math.round(currentSec)}:
                 </span>
                 <textarea
@@ -1288,7 +1288,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   disabled={isAddingComment}
                   onChange={(e) => setNewCommentInput(e.target.value)}
                   placeholder="Nhập góp ý sư phạm hoặc đồ họa..."
-                  className="w-full p-2 border border-brand-300 rounded-lg text-xs bg-white focus:outline-none"
+                  className="w-full p-2 border border-brand-300 rounded-lg text-[13px] bg-white focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -1296,7 +1296,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   aria-busy={isAddingComment}
                   className="w-full py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg flex items-center justify-center space-x-1"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                   <span>{isAddingComment ? 'Đang gửi nhận xét…' : 'Ghim Vào Clip'}</span>
                 </button>
               </form>
@@ -1343,21 +1343,21 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-900 text-sm">{item.title}</span>
-                          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                          <span className="font-bold text-slate-900 text-[15px]">{item.title}</span>
+                          <span className="px-2 py-0.5 rounded text-[13px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                             {formatSubjectByGrade(item.subject, item.gradeLevel)}
                           </span>
                           {item.videoStatus === 'IN_QA' ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-brand-100 text-brand-700">
+                            <span className="px-2 py-0.5 rounded text-xs font-bold bg-brand-100 text-brand-700">
                               Chờ duyệt video
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                            <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800">
                               Chờ duyệt kịch bản
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-slate-500 flex items-center gap-3">
+                        <div className="text-[13px] text-slate-500 flex items-center gap-3">
                           <span>Số cảnh: {item.sceneCount}</span>
                           <span>Tác giả: {item.ownerName || 'N/A'}</span>
                           <span>Cập nhật: {new Date(item.updatedAt).toLocaleDateString('vi-VN')}</span>
@@ -1370,7 +1370,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                             setShowQueueModal(false);
                             onOpenProject(item.id);
                           }}
-                          className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                          className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[13px] font-bold transition-colors cursor-pointer"
                         >
                           Kiểm định
                         </button>
@@ -1384,7 +1384,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             <div className="px-6 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
               <button
                 onClick={() => setShowQueueModal(false)}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold cursor-pointer"
+                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-[13px] font-bold cursor-pointer"
               >
                 Đóng
               </button>
@@ -1400,9 +1400,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/60">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-amber-100 text-amber-700">
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-[18px] h-[18px]" />
                 </div>
-                <h2 className="text-sm font-bold text-slate-900">
+                <h2 className="text-[15px] font-bold text-slate-900">
                   {rejectTarget === 'SCRIPT' ? 'Yêu Cầu Writer Sửa Lại Kịch Bản' : 'Yêu Cầu Producer Sửa Clip Video'}
                 </h2>
               </div>
@@ -1417,8 +1417,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="text-xs text-slate-600 leading-relaxed bg-amber-50 border border-amber-200/70 p-3 rounded-xl flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-[13px] text-slate-600 leading-relaxed bg-amber-50 border border-amber-200/70 p-3 rounded-xl flex items-start gap-2.5">
+                <AlertTriangle className="w-[18px] h-[18px] text-amber-600 shrink-0 mt-0.5" />
                 <span>
                   {rejectTarget === 'SCRIPT'
                     ? 'Vui lòng cung cấp lý do từ chối hoặc hướng dẫn sửa đổi sư phạm. Writer sẽ nhìn thấy thông báo này nổi bật ngay trên đầu kịch bản.'
@@ -1427,7 +1427,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-[13px] font-bold text-slate-700 mb-1.5">
                   Lý do từ chối & chỉ dẫn sửa đổi <span className="text-rose-500">*</span>:
                 </label>
                 <textarea
@@ -1440,7 +1440,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       ? 'Ví dụ: Phân cảnh 2 công thức vận tốc bị sai số mũ; Lời thoại phân cảnh 3 quá dài so với thời lượng 5s...'
                       : 'Ví dụ: Phụ đề chạy từ giây 0:15 bị trễ so với giọng đọc; Animation đồ thị ở cảnh 3 xuất hiện quá nhanh...'
                   }
-                  className="w-full p-3 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-slate-50 focus:bg-white resize-none"
+                  className="w-full p-3 border border-slate-300 rounded-xl text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-slate-50 focus:bg-white resize-none"
                   autoFocus
                 />
               </div>
@@ -1451,7 +1451,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 type="button"
                 onClick={() => setRejectModalOpen(false)}
                 disabled={decisionPending}
-                className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-[13px] font-semibold cursor-pointer"
               >
                 Hủy bỏ
               </button>
@@ -1459,9 +1459,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 type="button"
                 onClick={() => void handleConfirmReject()}
                 disabled={decisionPending || !rejectReason.trim()}
-                className="px-5 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-5 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                {decisionPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {decisionPending && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Gửi Yêu Cầu Chỉnh Sửa</span>
               </button>
             </div>

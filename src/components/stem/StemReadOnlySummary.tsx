@@ -114,30 +114,30 @@ export function StemReadOnlySummary({
     <details
       className={
         compact
-          ? 'shrink-0 max-h-[42vh] overflow-y-auto border-b border-slate-200 bg-slate-50/90 px-4 py-2 text-xs'
-          : 'rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-2xs space-y-3'
+          ? 'shrink-0 max-h-[42vh] overflow-y-auto border-b border-slate-200 bg-slate-50/90 px-4 py-2 text-[13px]'
+          : 'rounded-xl border border-slate-200 bg-white p-4 text-[13px] shadow-2xs space-y-3'
       }
       open={!compact}
     >
       <summary className="cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none">
         <div className="flex items-center gap-2">
-          <BookOpen className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+          <BookOpen className="w-4 h-4 text-brand-600 shrink-0" />
           <span className="font-bold text-slate-800">
             Hồ sơ STEM{!compact ? ' · Bản nháp, chưa thẩm định' : ''}
           </span>
           {compact && view && (
-            <span className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${pillTone}`}>
+            <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${pillTone}`}>
               {brief ? readinessLabel(view.readiness) : 'Chưa gắn hồ sơ'}
             </span>
           )}
           {compact && blocked && (
-            <span className="px-2 py-0.5 rounded-full border border-rose-200 bg-rose-100 text-rose-800 text-[10px] font-semibold">
+            <span className="px-2 py-0.5 rounded-full border border-rose-200 bg-rose-100 text-rose-800 text-xs font-semibold">
               Cần kiểm tra trước khi xuất bản
             </span>
           )}
         </div>
         {compact && (
-          <span className="text-[11px] font-semibold text-brand-600 hover:underline">
+          <span className="text-[13px] font-semibold text-brand-600 hover:underline">
             Xem / thu gọn hồ sơ ▾
           </span>
         )}
@@ -145,8 +145,8 @@ export function StemReadOnlySummary({
 
       <div className="mt-3 max-w-5xl space-y-3">
         {children && (
-          <div className="flex items-start gap-2 rounded-lg bg-sky-50/80 border border-sky-200 px-3 py-2 text-[11px] text-sky-900">
-            <Info className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 rounded-lg bg-sky-50/80 border border-sky-200 px-3 py-2 text-[13px] text-sky-900">
+            <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             <div>{children}</div>
           </div>
         )}
@@ -161,16 +161,16 @@ export function StemReadOnlySummary({
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-slate-800 flex items-center gap-1.5">
                 {blocked ? (
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
                 ) : stale ? (
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
                 ) : (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 )}
                 <span>Tình trạng kiểm định</span>
               </span>
               {view && (
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[13px] text-slate-500">
                   {readinessLabel(view.readiness)} · Chế độ STEM: <b className="text-slate-700">{modeLabel(view.effectiveMode)}</b>
                 </span>
               )}
@@ -181,36 +181,36 @@ export function StemReadOnlySummary({
                 <p className="font-bold">
                   {routeLabel(artifact.publishEligibility.route)} · {freshnessLabel(artifact.freshness)}
                 </p>
-                <p className="text-[11px]">
+                <p className="text-[13px]">
                   {integrityLabel(artifact.integrity)}
                   {artifact.publishEligibility.requiresLegacyAcknowledgement && !blocked
                     ? ' · cần xác nhận nội dung chưa thẩm định khi xuất bản'
                     : ''}
                 </p>
                 {modeChanged && (
-                  <p className="text-[11px]">
+                  <p className="text-[13px]">
                     Chế độ STEM đã đổi từ {modeLabel(artifact.snapshotOrigin.capturedMode)} (lúc tạo video) sang{' '}
                     {modeLabel(artifact.snapshotOrigin.effectiveMode)}.
                   </p>
                 )}
                 {artifact.reasons.map((reason) => (
-                  <p key={reason} className="text-[11px]">
+                  <p key={reason} className="text-[13px]">
                     • {reasonLabel(reason)}
                   </p>
                 ))}
               </div>
             ) : artifactError ? (
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 Chưa đọc được trạng thái video; máy chủ sẽ kiểm tra lại khi duyệt hoặc xuất bản.
               </p>
             ) : (
-              <p className="text-[11px] text-slate-400">Đang đọc trạng thái video…</p>
+              <p className="text-[13px] text-slate-400">Đang đọc trạng thái video…</p>
             )}
 
             {qa && (
               <p
                 aria-label="Media QA"
-                className={`text-[11px] rounded-lg px-2.5 py-1.5 border ${
+                className={`text-[13px] rounded-lg px-2.5 py-1.5 border ${
                   qa.passed
                     ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800'
                     : 'bg-rose-50/70 border-rose-200 text-rose-800'
@@ -221,12 +221,12 @@ export function StemReadOnlySummary({
             )}
 
             {compositionVersionNo !== undefined && target && compositionVersionNo !== target.versionNo && (
-              <p role="alert" className="text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+              <p role="alert" className="text-[13px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
                 Bản dựng v{compositionVersionNo} khác kịch bản hiện tại v{target.versionNo}; cần rà soát lại trước khi duyệt.
               </p>
             )}
 
-            {!view && <p className="text-[11px] text-slate-500">Chưa tải được hồ sơ STEM.</p>}
+            {!view && <p className="text-[13px] text-slate-500">Chưa tải được hồ sơ STEM.</p>}
           </section>
 
           {/* Card 2: Kiểm tra STEM */}
@@ -236,11 +236,11 @@ export function StemReadOnlySummary({
               className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2 shadow-2xs"
             >
               <p className="font-bold text-slate-800 flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-brand-600" />
+                <ShieldAlert className="w-4 h-4 text-brand-600" />
                 <span>Kiểm tra STEM</span>
               </p>
               {view.findings.length === 0 ? (
-                <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2">
+                <p className="text-[13px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2">
                   Không có ghi chú nào.
                 </p>
               ) : (
@@ -248,7 +248,7 @@ export function StemReadOnlySummary({
                   {view.findings.map((f, i) => (
                     <li
                       key={i}
-                      className={`rounded-lg px-2.5 py-1.5 border text-[11px] leading-snug ${
+                      className={`rounded-lg px-2.5 py-1.5 border text-[13px] leading-snug ${
                         f.severity === 'ERROR'
                           ? 'bg-rose-50/80 border-rose-200 text-rose-900'
                           : 'bg-amber-50/80 border-amber-200 text-amber-900'
@@ -266,7 +266,7 @@ export function StemReadOnlySummary({
                   ))}
                 </ul>
               )}
-              <p className="text-[11px] text-slate-500 pt-1">
+              <p className="text-[13px] text-slate-500 pt-1">
                 Kết quả kiểm tra không phải chứng nhận STEM
                 {view.effectiveMode === 'STRICT' ? '' : ' và không chặn việc duyệt ở chế độ hiện tại'}.
               </p>
@@ -282,11 +282,11 @@ export function StemReadOnlySummary({
           >
             <p className="font-bold text-slate-800">Nội dung bài học</p>
             {!brief ? (
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 Dự án chưa có hồ sơ STEM; hệ thống không tự suy ra bối cảnh từ dữ liệu cũ.
               </p>
             ) : (
-              <div className="space-y-2 text-[11px] text-slate-700 leading-relaxed">
+              <div className="space-y-2 text-[13px] text-slate-700 leading-relaxed">
                 <div className="flex flex-wrap gap-2">
                   <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-medium text-slate-800">
                     Bối cảnh chính: {brief.context.primary ? contextLabel(brief.context.primary.key) : 'Chưa chọn'}
@@ -346,10 +346,10 @@ export function StemReadOnlySummary({
 
         <details
           aria-label="Chi tiết kỹ thuật"
-          className="border-t border-slate-200 pt-2 text-[11px] text-slate-500"
+          className="border-t border-slate-200 pt-2 text-[13px] text-slate-500"
         >
           <summary className="cursor-pointer font-semibold select-none">Chi tiết kỹ thuật</summary>
-          <div className="mt-1.5 font-mono text-[10px] bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5 text-slate-600">
+          <div className="mt-1.5 font-mono text-xs bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5 text-slate-600">
             {artifact && (
               <>
                 <p>Mã snapshot: {artifact.snapshotOrigin.snapshotId ?? 'chưa có (dự án cũ)'}</p>

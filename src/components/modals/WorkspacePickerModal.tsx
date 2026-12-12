@@ -25,13 +25,13 @@ export const WorkspacePickerModal: React.FC<{
   const shown = open.length > 0 ? open : workspaces;
   return (
   <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div ref={dialog} className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+    <div ref={dialog} className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-[13px]">
       <div>
-        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-          <Building2 className="w-4 h-4 text-brand-600" />
+        <h3 className="text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
+          <Building2 className="w-[18px] h-[18px] text-brand-600" />
           Chọn tổ chuyên môn để làm việc
         </h3>
-        <p className="text-[11px] text-slate-500 mt-1">
+        <p className="text-[13px] text-slate-500 mt-1">
           Bạn thuộc {workspaces.length} tổ. Quyền của bạn tính riêng theo từng tổ; có thể đổi tổ sau ở thanh trên cùng.
         </p>
       </div>
@@ -44,26 +44,26 @@ export const WorkspacePickerModal: React.FC<{
             className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-brand-400 hover:bg-brand-50/40 transition-all"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-slate-900 text-sm">{w.name}</span>
+              <span className="font-bold text-slate-900 text-[15px]">{w.name}</span>
               <span className="flex items-center gap-1">
                 {w.status && w.status !== 'ACTIVE' && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
                     {w.status === 'ARCHIVED' ? 'Đã lưu trữ' : 'Tạm ngưng'}
                   </span>
                 )}
                 {w.isLeader && (
-                  <span className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                    <Crown className="w-3 h-3" /> Trưởng nhóm
+                  <span className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                    <Crown className="w-3.5 h-3.5" /> Trưởng nhóm
                   </span>
                 )}
                 {w.myRole && (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
                     {ROLE_LABELS[w.myRole] ?? w.myRole}
                   </span>
                 )}
               </span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="text-[13px] text-slate-500 mt-0.5">
               {w.department || 'Chưa ghi bộ môn'} · {w.membersCount} thành viên · {w.activeProjects} dự án
             </div>
           </button>

@@ -46,7 +46,7 @@ function UploadProgressBar({ progress }: { progress: YouTubeUploadProgress }) {
   const label = progressLabel(progress);
   return (
     <div className="space-y-1">
-      <p className="text-xs text-slate-600">{label}</p>
+      <p className="text-[13px] text-slate-600">{label}</p>
       <div role="progressbar" aria-label="Tiến độ tải lên YouTube" aria-valuemin={0} aria-valuemax={100}
         aria-valuenow={value ?? undefined} aria-valuetext={label}
         className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
@@ -103,9 +103,9 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
   }, [projectId, initial]);
 
   if (!state?.uploadStatus) {
-    if (readError) return <p className="text-xs text-amber-700">Chưa đọc được trạng thái YouTube, đang thử lại…</p>;
+    if (readError) return <p className="text-[13px] text-amber-700">Chưa đọc được trạng thái YouTube, đang thử lại…</p>;
     if (loaded && onFirstUpload) return (
-      <div aria-label="Trạng thái YouTube" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <div aria-label="Trạng thái YouTube" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-[15px]">
         <p>YouTube: clip này chưa được đăng lên YouTube.</p>
         <button type="button" onClick={onFirstUpload} disabled={retryDisabled} className="rounded-lg border border-rose-300 px-3 py-1.5 text-rose-700 disabled:opacity-50">Đăng lên YouTube</button>
       </div>
@@ -114,7 +114,7 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
   }
   const status = state.uploadStatus;
   return (
-    <div aria-label="Trạng thái YouTube" aria-live="polite" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+    <div aria-label="Trạng thái YouTube" aria-live="polite" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-[15px]">
       {status === 'PENDING' && <p>YouTube: đang chờ tải lên…</p>}
       {status === 'UPLOADING' && <p>YouTube: đang tải lên…</p>}
       {ACTIVE.includes(status) && state.uploadProgress && <UploadProgressBar progress={state.uploadProgress} />}
@@ -129,7 +129,7 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
         {state.youtubeUrl && /^https:\/\//.test(state.youtubeUrl) && <a href={state.youtubeUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Mở video trên YouTube</a>}
       </p>}
       {status === 'WITHDRAWN' && <p className="text-slate-600">YouTube: clip đã bị gỡ xuất bản; video trên kênh đã chuyển sang riêng tư (hoặc không có trên kênh).</p>}
-      {readError && <p className="text-xs text-amber-700">Mất kết nối khi đọc trạng thái, đang thử lại…</p>}
+      {readError && <p className="text-[13px] text-amber-700">Mất kết nối khi đọc trạng thái, đang thử lại…</p>}
     </div>
   );
 }

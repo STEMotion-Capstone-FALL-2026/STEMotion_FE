@@ -17,14 +17,14 @@ export const ProfileSettingsModal: React.FC<{ onClose: () => void; onUpdated: (u
       <div className="flex justify-between"><h2 className="font-bold">Cài đặt hồ sơ</h2><button type="button" disabled={busy} onClick={onClose} aria-label="Đóng cài đặt">✕</button></div>
       {!profile&&!loadFailed&&<p>Đang tải hồ sơ…</p>}
       {profile&&<>
-        <p className="text-sm">Tài khoản: {profile.user.username || 'Đăng nhập bằng Google'}</p>
+        <p className="text-[15px]">Tài khoản: {profile.user.username || 'Đăng nhập bằng Google'}</p>
         <form className="space-y-2" onSubmit={async e=>{e.preventDefault();if(pending.current)return;pending.current=true;setBusy(true);
           try {const p=await authService.rename(name);setProfile(p);onUpdated(authService.getCurrentUser());notifySuccess('Đã cập nhật tên.');}
           catch(e:any){notifyError(e,'Không cập nhật được tên hiển thị.');}finally{pending.current=false;setBusy(false);}}}>
-          <label className="block text-sm">Tên hiển thị<input className="block w-full border rounded p-2 mt-1" required minLength={2} maxLength={100} disabled={busy} value={name} onChange={e=>setName(e.target.value)}/></label>
+          <label className="block text-[15px]">Tên hiển thị<input className="block w-full border rounded p-2 mt-1" required minLength={2} maxLength={100} disabled={busy} value={name} onChange={e=>setName(e.target.value)}/></label>
           <button className="bg-brand-600 text-white px-3 py-2 rounded disabled:opacity-50" disabled={busy}>Lưu tên</button>
         </form>
-        <div className="border-t pt-3 space-y-2 text-sm">
+        <div className="border-t pt-3 space-y-2 text-[15px]">
           <h3 className="font-semibold">Liên kết Google</h3>
           {profile.googleLinked?<><p>{profile.googleEmail}</p><p>{profile.googleLoginAllowed?'Google đang được phép đăng nhập.':'Gmail đã bị thu hồi quyền đăng nhập Google.'}</p></>:<p>Chưa liên kết Google.</p>}
           {profile.canLinkGoogle&&!challenge&&<form className="space-y-2" onSubmit={async e=>{e.preventDefault();if(pending.current)return;pending.current=true;setBusy(true);

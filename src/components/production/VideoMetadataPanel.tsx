@@ -67,8 +67,8 @@ export function VideoMetadataPanel({ projectId }: { projectId: string }) {
   }, [projectId]);
 
   return (
-    <section aria-labelledby={`video-meta-${projectId}`} className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-xs">
-      <h3 id={`video-meta-${projectId}`} className="mb-2 text-sm font-semibold text-slate-100">Thông tin video</h3>
+    <section aria-labelledby={`video-meta-${projectId}`} className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-[13px]">
+      <h3 id={`video-meta-${projectId}`} className="mb-2 text-[15px] font-semibold text-slate-100">Thông tin video</h3>
       {failed && <p role="status" className="text-amber-300">Chưa tải được thông tin video.</p>}
       {!failed && !meta && <p role="status" className="text-slate-400">Đang tải thông tin video…</p>}
       {meta && (

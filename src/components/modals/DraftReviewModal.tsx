@@ -42,13 +42,13 @@ export const DraftReviewModal: React.FC<{
 
   return (
     <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 text-xs">
+      <div ref={dialog} className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 text-[13px]">
         <div className="p-5 border-b border-slate-100">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-brand-600" />
+          <h3 className="text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
+            <Sparkles className="w-[18px] h-[18px] text-brand-600" />
             Bản nháp AI gợi ý: “{draft.title}”
           </h3>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[13px] text-slate-500 mt-1">
             {draft.scenes.length} cảnh · khoảng {seconds} giây
             {draft.approachName ? ` · dẫn dắt theo cách “${draft.approachName}”` : ''}. Chưa có gì được lưu: hãy đọc từng
             cảnh, rồi quyết định dùng làm điểm xuất phát hay tự viết.
@@ -62,11 +62,11 @@ export const DraftReviewModal: React.FC<{
                 <span className="font-bold text-slate-900">
                   {i + 1}. {s.title}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-mono shrink-0">
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-mono shrink-0">
                   {getTemplateLabel(s.type)}
                 </span>
               </div>
-              {s.narration && <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">{s.narration}</p>}
+              {s.narration && <p className="text-[13px] text-slate-600 mt-1 leading-relaxed">{s.narration}</p>}
             </li>
           ))}
         </ol>
@@ -78,7 +78,7 @@ export const DraftReviewModal: React.FC<{
             onClick={() => void run('ignore')}
             className="px-3.5 py-2 border border-slate-200 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 disabled:opacity-50 flex items-center gap-1.5"
           >
-            {busy === 'ignore' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PenLine className="w-3.5 h-3.5" />}
+            {busy === 'ignore' ? <Loader2 className="w-4 h-4 animate-spin" /> : <PenLine className="w-4 h-4" />}
             Bỏ qua, tôi tự viết
           </button>
           <button
@@ -87,7 +87,7 @@ export const DraftReviewModal: React.FC<{
             onClick={() => void run('accept')}
             className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold disabled:opacity-60 flex items-center gap-1.5"
           >
-            {busy === 'accept' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+            {busy === 'accept' ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
             Dùng bản nháp này
           </button>
         </div>

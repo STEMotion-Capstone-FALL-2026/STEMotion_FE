@@ -368,26 +368,26 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-5 text-xs animate-fade-in max-h-[90vh] flex flex-col">
+      <div ref={dialog} className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-5 text-[13px] animate-fade-in max-h-[90vh] flex flex-col">
         {actionBusy && <p role="status">Đang cập nhật thành viên…</p>}
         {/* Header */}
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div className="flex items-center space-x-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center border border-brand-100 shrink-0">
-              <Users className="w-4 h-4" />
+              <Users className="w-[18px] h-[18px]" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-2">
-                <h3 className="font-extrabold text-sm text-slate-900 shrink-0">
+                <h3 className="font-extrabold text-[15px] text-slate-900 shrink-0">
                   {canAdmin ? 'Quản Lý Thành Viên (Admin):' : 'Thành Viên Nhóm:'}
                 </h3>
                 {workspaceList.length > 0 ? (
                   <div className="relative inline-flex items-center">
-                    <Building className="w-3.5 h-3.5 text-brand-600 absolute left-2.5 pointer-events-none" />
+                    <Building className="w-4 h-4 text-brand-600 absolute left-2.5 pointer-events-none" />
                     <select
                       value={activeWorkspaceId} disabled={actionBusy}
                       onChange={(e) => handleSwitchWorkspace(e.target.value)}
-                      className="font-bold text-xs text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg pl-8 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer transition-colors shadow-2xs appearance-none max-w-xs truncate"
+                      className="font-bold text-[13px] text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg pl-8 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer transition-colors shadow-2xs appearance-none max-w-xs truncate"
                       title="Chuyển sang không gian làm việc khác: cả ứng dụng cũng chuyển theo không gian làm việc này"
                     >
                       {workspaceList.map((ws) => (
@@ -396,26 +396,26 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-brand-600 absolute right-2 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-brand-600 absolute right-2 pointer-events-none" />
                   </div>
                 ) : (
                   <div className="relative inline-flex items-center">
-                    <Building className="w-3.5 h-3.5 text-brand-600 absolute left-2.5 pointer-events-none" />
+                    <Building className="w-4 h-4 text-brand-600 absolute left-2.5 pointer-events-none" />
                     <select
                       value={activeWorkspaceId}
                       disabled
-                      className="font-bold text-xs text-brand-800 bg-brand-50 border border-brand-200 rounded-lg pl-8 pr-7 py-1 appearance-none max-w-xs truncate cursor-default"
+                      className="font-bold text-[13px] text-brand-800 bg-brand-50 border border-brand-200 rounded-lg pl-8 pr-7 py-1 appearance-none max-w-xs truncate cursor-default"
                       title="Không gian làm việc hiện tại"
                     >
                       <option value={activeWorkspaceId} disabled={actionBusy}>
                         {currentWsDisplayName}
                       </option>
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-brand-400 absolute right-2 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-brand-400 absolute right-2 pointer-events-none" />
                   </div>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[13px] text-slate-500 mt-0.5">
                 {canAdmin
                   ? 'Thêm/xóa thành viên, bổ nhiệm Trưởng nhóm và bật/tắt hoạt động. Vai trò chọn khi thêm và không đổi được sau đó.'
                   : 'Danh sách thành viên của không gian làm việc này. Vai trò cố định từ lúc tham gia, không ai đổi được; chỉ Quản trị viên (Admin) mới thêm/xóa thành viên hoặc bổ nhiệm Trưởng nhóm.'}
@@ -427,7 +427,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             onClick={onClose} disabled={actionBusy} aria-label="Đóng danh sách thành viên"
             className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-[18px] h-[18px]" />
           </button>
         </div>
 
@@ -438,25 +438,25 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3 shrink-0"
           >
             <div className="flex items-center space-x-2 font-bold text-slate-800">
-              <UserPlus className="w-4 h-4 text-brand-600" />
+              <UserPlus className="w-[18px] h-[18px] text-brand-600" />
               <span>Gán thành viên mới vào nhóm</span>
             </div>
 
             {candidates.length === 0 ? (
-              <p className="text-slate-500 text-[11px]">
+              <p className="text-slate-500 text-[13px]">
                 Tất cả người dùng hệ thống hiện tại đã là thành viên của nhóm này.
               </p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                 <div className="md:col-span-5">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  <label className="block text-[13px] font-semibold text-slate-600 mb-1">
                     Chọn người dùng
                   </label>
                   <select
                     value={selectedUserId}
                     onChange={(e) => setSelectedUserId(e.target.value)}
                     required
-                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-xs"
+                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-[13px]"
                   >
                     <option value="">-- Chọn thành viên / người dùng --</option>
                     {candidates.map((c) => (
@@ -468,20 +468,20 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                 </div>
 
                 <div className="md:col-span-3">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  <label className="block text-[13px] font-semibold text-slate-600 mb-1">
                     Vai trò trong nhóm
                   </label>
                   <select
                     value={newMemberRole}
                     onChange={(e) => setNewMemberRole(e.target.value as any)}
-                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-xs"
+                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-[13px]"
                   >
                     <option value="WRITER">Writer (Biên kịch)</option>
                     <option value="REVIEWER">Reviewer (Thẩm định)</option>
                     <option value="PRODUCER">Producer (Dựng video)</option>
                   </select>
-                  <p className="mt-1 text-[10px] text-slate-500 flex items-center space-x-1">
-                    <Lock className="w-3 h-3" aria-hidden="true" />
+                  <p className="mt-1 text-xs text-slate-500 flex items-center space-x-1">
+                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Không đổi được sau khi thêm</span>
                   </p>
                 </div>
@@ -504,7 +504,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                       onChange={(e) => setNewMemberIsLeader(e.target.checked)}
                       className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:cursor-not-allowed"
                     />
-                    <span className="font-semibold text-slate-700 text-[11px]">Trưởng nhóm</span>
+                    <span className="font-semibold text-slate-700 text-[13px]">Trưởng nhóm</span>
                   </label>
                 </div>
 
@@ -520,7 +520,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               </div>
             )}
             {candidates.length > 0 && hasActiveLeader && primaryLeader && (
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 Mỗi không gian làm việc chỉ có <strong className="text-slate-700">1 Trưởng nhóm duy nhất</strong> (hiện tại:{' '}
                 <strong className="text-slate-700">{primaryLeader.name}</strong>). Để đổi Trưởng nhóm, hãy thêm thành viên rồi bấm{' '}
                 <em>Chuyển làm Trưởng nhóm</em> ở danh sách bên dưới.
@@ -535,15 +535,15 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             <span>Danh sách thành viên ({members.length})</span>
             {isLoading && (
               <span className="flex items-center space-x-1 text-slate-400 font-normal">
-                <RefreshCw className="w-3 h-3 animate-spin" />
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                 <span>Đang tải...</span>
               </span>
             )}
           </div>
 
           {currentLeaders.length > 1 && (
-            <div role="alert" className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-start space-x-2 text-[11px]">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+            <div role="alert" className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-start space-x-2 text-[13px]">
+              <AlertCircle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-amber-600" />
               <span>
                 Nhóm hiện đang có <strong>{currentLeaders.length} Trưởng nhóm</strong>. Mỗi không gian làm việc chỉ được có{' '}
                 <strong>1 Trưởng nhóm duy nhất</strong> — hãy bấm <strong>Bỏ Trưởng nhóm</strong> để giữ lại 1 người hoặc{' '}
@@ -563,25 +563,25 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                 className="py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[11px] font-bold shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[13px] font-bold shrink-0">
                     {initialsOf(m.name)}
                   </div>
                   <div>
                     <div className="flex items-center space-x-2">
                       <span className="font-bold text-slate-800">{m.name}</span>
                       {m.isLeader && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px] border border-amber-200 flex items-center space-x-0.5">
-                          <ShieldCheck className="w-3 h-3 text-amber-600" />
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200 flex items-center space-x-0.5">
+                          <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
                           <span>Trưởng nhóm</span>
                         </span>
                       )}
                       {m.status === 'INACTIVE' && (
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium text-xs">
                           Vô hiệu hóa
                         </span>
                       )}
                     </div>
-                    <div className="text-slate-400 font-mono text-[11px]">{m.username || m.googleEmail || m.email || m.id}</div>
+                    <div className="text-slate-400 font-mono text-[13px]">{m.username || m.googleEmail || m.email || m.id}</div>
                   </div>
                 </div>
 
@@ -593,7 +593,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                     title="Vai trò cố định từ lúc vào workspace"
                     className="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-semibold border border-brand-200 flex items-center space-x-1"
                   >
-                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
                       {m.role.toUpperCase() === 'WRITER'
                         ? 'Writer'
@@ -635,7 +635,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                                 disabled={isDisabled}
                                 onClick={() => handleToggleLeader(m)}
                                 title={buttonTitle}
-                                className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                                className={`px-2 py-1 rounded-lg border text-[13px] font-semibold transition-colors ${
                                   m.isLeader
                                     ? isSoleActiveLeader
                                       ? 'bg-amber-50/70 border-amber-200 text-amber-700/80 cursor-not-allowed'
@@ -656,7 +656,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                             disabled={actionBusy || Boolean(blockReason(m, 'deactivate'))}
                             onClick={() => handleToggleStatus(m)}
                             title={blockReason(m, 'deactivate') ?? (m.status === 'ACTIVE' ? 'Tắt (vô hiệu hóa) thành viên này' : 'Bật (kích hoạt lại) thành viên này')}
-                            className={`px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                            className={`px-2 py-1 rounded-lg border text-[13px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                               m.status === 'ACTIVE'
                                 ? 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                 : 'border-green-300 bg-green-50 text-green-700 hover:bg-green-100'
@@ -672,7 +672,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                                 type="button"
                                 disabled={actionBusy}
                                 onClick={() => void handleRemoveMember(m)}
-                                className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold cursor-pointer disabled:opacity-50"
                               >
                                 Xác nhận xóa
                               </button>
@@ -680,7 +680,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                                 type="button"
                                 disabled={actionBusy}
                                 onClick={() => setConfirmRemoveId(null)}
-                                className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-white text-[11px] font-medium cursor-pointer"
+                                className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-white text-[13px] font-medium cursor-pointer"
                               >
                                 Hủy
                               </button>
@@ -694,7 +694,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                               aria-label={`Xóa thành viên ${m.name}`}
                               className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           )}
                         </>

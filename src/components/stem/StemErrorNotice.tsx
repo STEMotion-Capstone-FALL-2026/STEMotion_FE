@@ -112,14 +112,14 @@ export function StemErrorNotice({
 
   if (isStaleFingerprint) {
     const staleBody = (
-      <div className="space-y-2.5 text-xs">
+      <div className="space-y-2.5 text-[13px]">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
             <p className="font-bold text-amber-950 text-[13px] leading-snug">{staleTitle}</p>
             <p className="text-amber-900 leading-relaxed">
               Quyết định duyệt chưa được lưu. Hãy mở bản mới nhất, kiểm tra lại nội dung rồi gửi duyệt.
             </p>
-            <p className="text-[11px] text-amber-800">
+            <p className="text-[13px] text-amber-800">
               Nhận xét bạn đã gõ sẽ được giữ lại theo từng tiêu chí để bạn tham khảo khi đối chiếu bản mới.
             </p>
           </div>
@@ -128,7 +128,7 @@ export function StemErrorNotice({
               type="button"
               onClick={onDismiss}
               aria-label="Đóng thông báo tạm thời"
-              className="text-[11px] font-semibold text-amber-800 hover:text-amber-950 underline shrink-0 cursor-pointer"
+              className="text-[13px] font-semibold text-amber-800 hover:text-amber-950 underline shrink-0 cursor-pointer"
             >
               Ẩn
             </button>
@@ -136,7 +136,7 @@ export function StemErrorNotice({
         </div>
 
         {reloadError && (
-          <p role="alert" className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-800 text-[11px]">
+          <p role="alert" className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-800 text-[13px]">
             {reloadError}
           </p>
         )}
@@ -147,15 +147,15 @@ export function StemErrorNotice({
             disabled={reloading}
             aria-busy={reloading}
             onClick={onReload}
-            className="px-3.5 py-1.5 bg-amber-700 hover:bg-amber-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold rounded-lg text-xs cursor-pointer transition-colors"
+            className="px-3.5 py-1.5 bg-amber-700 hover:bg-amber-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold rounded-lg text-[13px] cursor-pointer transition-colors"
           >
             {reloading ? 'Đang tải bản mới nhất…' : 'Mở bản mới nhất'}
           </button>
         </div>
 
-        <details className="text-[11px] text-amber-900/90 pt-1 border-t border-amber-200/80">
+        <details className="text-[13px] text-amber-900/90 pt-1 border-t border-amber-200/80">
           <summary className="cursor-pointer font-semibold select-none">Chi tiết kỹ thuật</summary>
-          <div className="mt-1 font-mono text-[10px] bg-white/70 border border-amber-200 rounded p-2 text-slate-700">
+          <div className="mt-1 font-mono text-xs bg-white/70 border border-amber-200 rounded p-2 text-slate-700">
             Mã lỗi: <span>{e.code}</span>
             {e.field ? ` — ${e.field}` : ''}
           </div>
@@ -177,7 +177,7 @@ export function StemErrorNotice({
       <div
         role="alert"
         data-stale-fingerprint-notice="true"
-        className="p-3.5 bg-amber-50 border-b border-amber-300 text-xs shrink-0"
+        className="p-3.5 bg-amber-50 border-b border-amber-300 text-[13px] shrink-0"
       >
         {staleBody}
       </div>
@@ -202,7 +202,7 @@ export function StemErrorNotice({
       >
         <div
           ref={dialog}
-          className="bg-white rounded-xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-xs"
+          className="bg-white rounded-xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden text-[13px]"
         >
           {/* Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 shrink-0">
@@ -211,10 +211,10 @@ export function StemErrorNotice({
                 <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm font-extrabold text-slate-900 leading-snug">
+                <h3 className="text-[15px] font-extrabold text-slate-900 leading-snug">
                   Hồ sơ STEM chưa đủ điều kiện gửi duyệt
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[13px] text-slate-500 mt-0.5">
                   Vui lòng bổ sung các mục bắt buộc bên dưới để gửi sang Reviewer
                 </p>
               </div>
@@ -225,7 +225,7 @@ export function StemErrorNotice({
               aria-label="Đóng thông báo kiểm định STEM"
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-[18px] h-[18px]" />
             </button>
           </div>
 
@@ -233,7 +233,7 @@ export function StemErrorNotice({
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
             {blocking.length > 0 && (
               <div className="space-y-2">
-                <p className="font-bold text-rose-800 text-xs">
+                <p className="font-bold text-rose-800 text-[13px]">
                   Cần bổ sung ({blocking.length} mục bắt buộc)
                 </p>
                 <ul className="space-y-2">
@@ -253,14 +253,14 @@ export function StemErrorNotice({
                         >
                           <span className="block font-semibold text-rose-900 leading-snug">{f.text}</span>
                           {f.where && (
-                            <span className="block text-[11px] text-slate-500 mt-0.5">{f.where}</span>
+                            <span className="block text-[13px] text-slate-500 mt-0.5">{f.where}</span>
                           )}
                         </button>
                       ) : (
                         <div className="min-w-0 flex-1">
                           <span className="block font-semibold text-rose-900 leading-snug">{f.text}</span>
                           {f.where && (
-                            <span className="block text-[11px] text-slate-500 mt-0.5">{f.where}</span>
+                            <span className="block text-[13px] text-slate-500 mt-0.5">{f.where}</span>
                           )}
                         </div>
                       )}
@@ -272,7 +272,7 @@ export function StemErrorNotice({
                             onJumpToFinding(f.finding);
                           }}
                           aria-label={`Điền ngay: ${f.where ?? f.text}`}
-                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-[11px] shrink-0 cursor-pointer transition-colors shadow-2xs"
+                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-[13px] shrink-0 cursor-pointer transition-colors shadow-2xs"
                         >
                           Điền ngay →
                         </button>
@@ -285,8 +285,8 @@ export function StemErrorNotice({
 
             {advisory.length > 0 && (
               <div className="space-y-1.5">
-                <p className="font-semibold text-slate-600 text-[11px]">Lưu ý thêm (không chặn gửi)</p>
-                <ul className="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 space-y-1 list-disc pl-7 text-[11px] text-amber-800/90">
+                <p className="font-semibold text-slate-600 text-[13px]">Lưu ý thêm (không chặn gửi)</p>
+                <ul className="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 space-y-1 list-disc pl-7 text-[13px] text-amber-800/90">
                   {advisory.map((f) => (
                     <li key={`${f.text}|${f.where ?? ''}`}>
                       <span>{f.text}</span>
@@ -297,9 +297,9 @@ export function StemErrorNotice({
               </div>
             )}
 
-            <details className="text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+            <details className="text-[13px] text-slate-500 pt-2 border-t border-slate-100">
               <summary className="cursor-pointer font-semibold select-none">Chi tiết kỹ thuật</summary>
-              <div className="mt-1.5 font-mono text-[10px] bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700 space-y-0.5 break-words">
+              <div className="mt-1.5 font-mono text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700 space-y-0.5 break-words">
                 <p>Mã lỗi: {e.code}{e.field ? ` — ${e.field}` : ''}</p>
                 {e.message && e.message !== title && <p>{e.message}</p>}
                 {e.findings.map((f, i) => (
@@ -314,7 +314,7 @@ export function StemErrorNotice({
             <button
               type="button"
               onClick={closeModal}
-              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer transition-colors"
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-[13px] cursor-pointer transition-colors"
             >
               Để sau
             </button>
@@ -325,7 +325,7 @@ export function StemErrorNotice({
                   closeModal();
                   onOpenStemBrief();
                 }}
-                className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[13px] cursor-pointer transition-colors"
               >
                 Mở Hồ Sơ STEM để bổ sung
               </button>
@@ -339,7 +339,7 @@ export function StemErrorNotice({
   const content = (
     <div className="space-y-2">
       <p className="flex items-start gap-1.5 font-semibold text-slate-800 text-[13px] leading-snug">
-        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-px" aria-hidden="true" />
+        <AlertTriangle className="w-[18px] h-[18px] text-amber-600 shrink-0 mt-px" aria-hidden="true" />
         <span>{title}</span>
       </p>
       {invalidField !== UNKNOWN_LABEL && blocking.length === 0 && (
@@ -375,7 +375,7 @@ export function StemErrorNotice({
                       type="button"
                       onClick={() => onJumpToFinding(f.finding)}
                       aria-label={`Điền ngay: ${f.where ?? f.text}`}
-                      className="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-semibold text-[11px] shrink-0 cursor-pointer transition-colors"
+                      className="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-semibold text-[13px] shrink-0 cursor-pointer transition-colors"
                     >
                       Điền ngay →
                     </button>
@@ -405,7 +405,7 @@ export function StemErrorNotice({
             <button
               type="button"
               onClick={onOpenStemBrief}
-              className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg text-xs cursor-pointer transition-colors shadow-2xs"
+              className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg text-[13px] cursor-pointer transition-colors shadow-2xs"
             >
               Mở Hồ Sơ STEM để bổ sung
             </button>
@@ -422,14 +422,14 @@ export function StemErrorNotice({
           <button
             type="button"
             onClick={onReload}
-            className="px-3 py-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded text-xs"
+            className="px-3 py-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded text-[13px]"
           >
             Tải lại dữ liệu mới nhất
           </button>
         </div>
       )}
       {(e.status === 400 || e.status === 0) && onRetryReady && (
-        <button type="button" onClick={onRetryReady} className="text-xs text-brand-600 underline">
+        <button type="button" onClick={onRetryReady} className="text-[13px] text-brand-600 underline">
           Đã hiểu, ẩn thông báo
         </button>
       )}
@@ -443,7 +443,7 @@ export function StemErrorNotice({
               window.location.assign('/');
             })
           }
-          className="text-xs underline"
+          className="text-[13px] underline"
         >
           Về Dashboard
         </button>
@@ -454,9 +454,9 @@ export function StemErrorNotice({
           {seconds > 0 ? `Đợi ${seconds} giây.` : <button type="button" onClick={onRetryReady} className="underline">Tiếp tục sửa / thử lưu lại</button>}
         </p>
       )}
-      <details className="text-[11px] text-slate-500 pt-1 border-t border-amber-200/80">
+      <details className="text-[13px] text-slate-500 pt-1 border-t border-amber-200/80">
         <summary className="cursor-pointer font-semibold select-none">Chi tiết kỹ thuật</summary>
-        <div className="mt-1 font-mono text-[10px] bg-white/70 border border-amber-200 rounded p-2 text-slate-700 space-y-0.5 break-words">
+        <div className="mt-1 font-mono text-xs bg-white/70 border border-amber-200 rounded p-2 text-slate-700 space-y-0.5 break-words">
           <p>Mã lỗi: {e.code}{e.field ? ` — ${e.field}` : ''}</p>
           {e.message && e.message !== title && <p>{e.message}</p>}
           {e.findings.map((f, i) => (
@@ -474,7 +474,7 @@ export function StemErrorNotice({
       </div>
     </div>
   ) : (
-    <div role="alert" className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs">
+    <div role="alert" className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-[13px]">
       {content}
     </div>
   );

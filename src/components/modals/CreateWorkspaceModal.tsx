@@ -29,7 +29,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
           aria-label="Đóng"
           className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors z-10 cursor-pointer"
         >
-          <X className="w-4 h-4" />
+          <X className="w-[18px] h-[18px]" />
         </button>
         <div className="p-2">
           <CreateWorkspaceForm

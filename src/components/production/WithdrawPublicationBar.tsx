@@ -84,7 +84,7 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
     const reconnect = !inFlight && needsReconnect(youtube?.uploadError);
     const canRetry = canWithdraw && (!!youtube || !files || !files.settled);
     return (
-      <div role="status" className="px-4 py-2 bg-rose-50 border-b border-rose-200 text-xs text-rose-900 space-y-1">
+      <div role="status" className="px-4 py-2 bg-rose-50 border-b border-rose-200 text-[13px] text-rose-900 space-y-1">
         <p>
           <span className="font-bold">Đã gỡ xuất bản.</span> Clip không còn trong thư viện và không được render,
           duyệt hay xuất bản lại. Muốn sửa: lưu trữ dự án này và tạo dự án mới.
@@ -142,7 +142,7 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
   };
 
   return (
-    <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-700">
+    <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-[13px] text-slate-700">
       {!open ? (
         <div className="flex items-center justify-between gap-3">
           <span>Clip đã xuất bản. Nếu phát hiện sai sót, Reviewer, Leader hoặc Admin có thể gỡ xuất bản.</span>

@@ -32,7 +32,7 @@ const SLOT_LABELS: Record<string, string> = {
   tl: 'Trên trái', tr: 'Trên phải', bl: 'Dưới trái', br: 'Dưới phải', side: 'Cột bên',
 };
 
-const input = 'w-full p-1.5 border border-slate-200 rounded text-xs bg-white';
+const input = 'w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white';
 const lines = (v: string) => v.split('\n').map((s) => s.trim()).filter(Boolean);
 
 /**
@@ -67,11 +67,11 @@ export const ComposedBlocksEditor: React.FC<{
   return (
     <div className="p-4 bg-fuchsia-50/70 border border-fuchsia-200 rounded-xl space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-bold text-fuchsia-950">Cảnh tự do (lắp ghép từ khối):</label>
+        <label className="text-[13px] font-bold text-fuchsia-950">Cảnh tự do (lắp ghép từ khối):</label>
         <select
           value={scene.frame}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, frame: e.target.value }))}
-          className="p-1 border border-fuchsia-200 rounded text-[11px] bg-white"
+          className="p-1 border border-fuchsia-200 rounded text-[13px] bg-white"
         >
           {Object.entries(FRAME_LABELS).map(([v, label]) => (
             <option key={v} value={v}>{label}</option>
@@ -84,7 +84,7 @@ export const ComposedBlocksEditor: React.FC<{
         return (
           <div key={b.id} className="p-2.5 rounded-xl bg-white border border-fuchsia-100 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold text-fuchsia-800">
+              <span className="text-xs font-bold text-fuchsia-800">
                 {KIND_LABELS[b.kind] ?? b.kind} <span className="text-slate-400 normal-case">#{b.id}</span>
               </span>
               <div className="flex items-center gap-1">
@@ -92,7 +92,7 @@ export const ComposedBlocksEditor: React.FC<{
                   <select
                     value={resolveSlot(scene.frame, b.slot)}
                     onChange={(e) => update(b.id, { slot: e.target.value as ComposedBlock['slot'] })}
-                    className="p-0.5 border border-slate-200 rounded text-[10px] bg-white"
+                    className="p-0.5 border border-slate-200 rounded text-xs bg-white"
                     title="Vị trí trên màn hình"
                   >
                     {slots.map((s) => (
@@ -101,7 +101,7 @@ export const ComposedBlocksEditor: React.FC<{
                   </select>
                 )}
                 <button onClick={() => remove(b.id)} className="p-1 text-slate-400 hover:text-rose-600" title="Xoá khối">
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -185,7 +185,7 @@ export const ComposedBlocksEditor: React.FC<{
                 {(b.kind === 'icon' ? [b.icon ?? { name: 'sparkle' }] : b.icons ?? []).map((ic, i) => (
                   <input
                     key={i}
-                    className="flex-1 min-w-[90px] p-1 border border-slate-200 rounded text-[11px]"
+                    className="flex-1 min-w-[90px] p-1 border border-slate-200 rounded text-[13px]"
                     value={ic.label ?? ''}
                     placeholder={ic.name}
                     onChange={(e) =>
@@ -199,17 +199,17 @@ export const ComposedBlocksEditor: React.FC<{
             )}
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-slate-500 shrink-0">Xuất hiện khi đọc tới:</span>
+              <span className="text-xs text-slate-500 shrink-0">Xuất hiện khi đọc tới:</span>
               <input
-                className="flex-1 p-1 border border-slate-200 rounded text-[11px]"
+                className="flex-1 p-1 border border-slate-200 rounded text-[13px]"
                 value={b.at ?? ''}
                 placeholder="(theo thứ tự)"
                 onChange={(e) => update(b.id, { at: e.target.value || undefined })}
               />
             </div>
             {missingCue && (
-              <p className="text-[10px] text-amber-700 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" /> Cụm từ hẹn giờ không có trong lời thoại; khối sẽ hiện theo thứ tự.
+              <p className="text-xs text-amber-700 flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5" /> Cụm từ hẹn giờ không có trong lời thoại; khối sẽ hiện theo thứ tự.
               </p>
             )}
           </div>
@@ -219,9 +219,9 @@ export const ComposedBlocksEditor: React.FC<{
       <button
         onClick={addText}
         disabled={blocks.length >= 12}
-        className="w-full py-1.5 rounded-lg border border-dashed border-fuchsia-300 text-[11px] font-semibold text-fuchsia-800 hover:bg-fuchsia-100 disabled:opacity-50 flex items-center justify-center gap-1"
+        className="w-full py-1.5 rounded-lg border border-dashed border-fuchsia-300 text-[13px] font-semibold text-fuchsia-800 hover:bg-fuchsia-100 disabled:opacity-50 flex items-center justify-center gap-1"
       >
-        <Plus className="w-3.5 h-3.5" /> Thêm khối chữ
+        <Plus className="w-4 h-4" /> Thêm khối chữ
       </button>
     </div>
   );

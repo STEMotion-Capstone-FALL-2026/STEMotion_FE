@@ -125,14 +125,14 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div role="dialog" aria-modal="true" aria-labelledby="create-project-heading" aria-busy={isLoading} ref={dialog} className="bg-white rounded-xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
+      <div role="dialog" aria-modal="true" aria-labelledby="create-project-heading" aria-busy={isLoading} ref={dialog} className="bg-white rounded-xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4 text-[13px]">
         <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-          <h3 id="create-project-heading" className="text-sm font-bold text-slate-900 flex items-center space-x-1.5">
-            <PlusCircle className="w-4 h-4 text-brand-600" />
+          <h3 id="create-project-heading" className="text-[15px] font-bold text-slate-900 flex items-center space-x-1.5">
+            <PlusCircle className="w-[18px] h-[18px] text-brand-600" />
             <span>Tạo Dự Án Kịch Bản Video Mới</span>
           </h3>
           <button onClick={onClose} disabled={isLoading} aria-label="Đóng tạo dự án" className="text-slate-400 hover:text-slate-600 disabled:opacity-50">
-            <X className="w-4 h-4" />
+            <X className="w-[18px] h-[18px]" />
           </button>
         </div>
 
@@ -192,7 +192,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               </select>
             </div>
           </div>
-          <p className="text-[11px] text-slate-500 -mt-1">{levelConfig.referenceNote}</p>
+          <p className="text-[13px] text-slate-500 -mt-1">{levelConfig.referenceNote}</p>
 
           {useAi && (
             <div>
@@ -214,7 +214,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             <div className="space-y-2 border border-amber-200 bg-amber-50/50 rounded-xl p-3">
               <div className="flex items-center justify-between gap-2">
                 <label className="font-bold text-amber-950 flex items-center gap-1.5">
-                  <Route className="w-3.5 h-3.5 text-amber-600" />
+                  <Route className="w-4 h-4 text-amber-600" />
                   Cách dẫn dắt video
                 </label>
                 <button
@@ -223,11 +223,11 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   disabled={!newProjTitle.trim() || isSuggesting}
                   className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold flex items-center gap-1"
                 >
-                  {isSuggesting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                  {isSuggesting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                   {suggestions.length ? 'Gợi ý khác' : 'Gợi ý 3 cách'}
                 </button>
               </div>
-              <p className="text-[10px] text-amber-900/70">
+              <p className="text-xs text-amber-900/70">
                 Cùng một bài có thể dạy theo nhiều cách. Chọn một gợi ý, tự viết ý tưởng, hoặc để AI tự nghĩ.
               </p>
 
@@ -247,8 +247,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
                   <span className="space-y-0.5">
                     <span className="font-bold text-slate-900 block">{s.name}</span>
                     {s.hook && <span className="italic text-slate-600 block">“{s.hook}”</span>}
-                    {s.flow.length > 0 && <span className="text-[10px] text-slate-500 block">{s.flow.join(' → ')}</span>}
-                    {s.whyItFits && <span className="text-[10px] text-emerald-700 block">{s.whyItFits}</span>}
+                    {s.flow.length > 0 && <span className="text-xs text-slate-500 block">{s.flow.join(' → ')}</span>}
+                    {s.whyItFits && <span className="text-xs text-emerald-700 block">{s.whyItFits}</span>}
                   </span>
                 </label>
               ))}
@@ -279,11 +279,11 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               className="rounded text-brand-600 focus:ring-brand-500 w-4 h-4 cursor-pointer"
             />
             <label htmlFor="useAiGenerate" className="text-brand-950 font-medium cursor-pointer select-none">
-              <span className="font-bold flex items-center gap-1.5 text-xs text-brand-950">
-                <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+              <span className="font-bold flex items-center gap-1.5 text-[13px] text-brand-950">
+                <Sparkles className="w-4 h-4 text-brand-600" />
                 Nhờ AI gợi ý bản nháp kịch bản
               </span>
-              <span className="text-[10px] text-brand-600 block">Bạn xem từng cảnh rồi quyết định dùng hay tự viết; không bật thì mở dự án trống để tự viết.</span>
+              <span className="text-xs text-brand-600 block">Bạn xem từng cảnh rồi quyết định dùng hay tự viết; không bật thì mở dự án trống để tự viết.</span>
             </label>
           </div>
 
@@ -303,12 +303,12 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>{useAi ? 'AI đang soạn bản nháp...' : 'Đang tạo dự án...'}</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-4 h-4" />
                   <span>{useAi ? 'Xem bản nháp AI' : 'Tạo & mở Writer Studio'}</span>
                 </>
               )}

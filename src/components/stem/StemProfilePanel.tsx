@@ -136,9 +136,9 @@ export function StemProfilePanel({ script }: { script: STEMScript }) {
   const headingId = `stem-profile-${script.id}`;
 
   return (
-    <section aria-labelledby={headingId} className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-xs">
+    <section aria-labelledby={headingId} className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-[13px]">
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 id={headingId} className="text-sm font-semibold text-slate-100">Đặc trưng STEM của video</h3>
+        <h3 id={headingId} className="text-[15px] font-semibold text-slate-100">Đặc trưng STEM của video</h3>
         {traits && <span className="text-slate-400">{traits.filter((t) => t.met).length}/{traits.length} đặc trưng</span>}
       </div>
       {failed && <p role="status" className="text-amber-300">Chưa tải được hồ sơ STEM.</p>}
@@ -150,8 +150,8 @@ export function StemProfilePanel({ script }: { script: STEMScript }) {
             {traits.map((t) => (
               <li key={t.key} className="flex gap-2">
                 {t.met
-                  ? <CheckCircle2 aria-label="Có" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  : <MinusCircle aria-label="Chưa có" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />}
+                  ? <CheckCircle2 aria-label="Có" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                  : <MinusCircle aria-label="Chưa có" className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />}
                 <span className="w-32 shrink-0 font-semibold text-slate-200">{t.label}</span>
                 <span className={t.met ? 'text-slate-100' : 'text-amber-200'}>{t.detail}</span>
               </li>

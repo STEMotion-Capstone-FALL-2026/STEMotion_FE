@@ -51,16 +51,16 @@ export function StemWorkspaceSettings({
     }
     catch(err){setError(err);}finally{setBusy(false);}
   };
-  return <details ref={detailsRef} className="border-b border-slate-200 px-4 py-2.5 bg-slate-50/40 text-xs"><summary className="cursor-pointer font-semibold text-slate-700 select-none">Cấu hình chính sách STEM của nhóm</summary>
+  return <details ref={detailsRef} className="border-b border-slate-200 px-4 py-2.5 bg-slate-50/40 text-[13px]"><summary className="cursor-pointer font-semibold text-slate-700 select-none">Cấu hình chính sách STEM của nhóm</summary>
     <StemErrorNotice error={error} onReload={()=>setReload(n=>n+1)} onRetryReady={()=>setError(null)}/>
-    <p className="text-[11px] text-slate-500 mt-2">Phiên bản cấu hình: {settings?.modeRevision??'—'}</p>
-    {!admin&&<p role="note" className="text-amber-800 text-[11px] mt-1">Chỉ Quản trị viên hệ thống được thay đổi cấu hình này.</p>}
+    <p className="text-[13px] text-slate-500 mt-2">Phiên bản cấu hình: {settings?.modeRevision??'—'}</p>
+    {!admin&&<p role="note" className="text-amber-800 text-[13px] mt-1">Chỉ Quản trị viên hệ thống được thay đổi cấu hình này.</p>}
     {settings&&<fieldset disabled={!admin||busy||Boolean(error)} className="mt-2 space-y-2">
       <label className="inline-flex items-center gap-2 font-semibold text-slate-700">Chế độ kiểm định<select aria-label="Mode" className="px-2 py-1 border border-slate-300 rounded bg-white font-normal" value={settings.mode} onChange={e=>{setSettings({...settings,mode:e.target.value as 'OFF'|'ADVISORY'|'STRICT'});}}><option value="OFF">Tắt (OFF)</option><option value="ADVISORY">Khuyến nghị (ADVISORY)</option><option value="STRICT">Bắt buộc (STRICT)</option></select></label>
       <div className="space-y-1">{policies.map(p=><label className="flex items-center gap-1.5" key={p.id}><input type="checkbox" checked={settings.policyVersionIds.includes(p.id)} onChange={e=>{setSettings({...settings,policyVersionIds:e.target.checked?[...settings.policyVersionIds,p.id]:settings.policyVersionIds.filter(id=>id!==p.id),defaultPolicyVersionId:!e.target.checked&&settings.defaultPolicyVersionId===p.id?null:settings.defaultPolicyVersionId});}}/><span>{formatCatalogOptionLabel(p)}</span></label>)}</div>
       {settings.policyVersionIds.filter(id=>!policies.some(p=>p.id===id)).map(id=><p key={id} className="text-rose-700">Chính sách đã gắn không khả dụng: {id}.</p>)}
       <label className="inline-flex items-center gap-2 font-semibold text-slate-700">Chính sách mặc định<select className="px-2 py-1 border border-slate-300 rounded bg-white font-normal" value={settings.defaultPolicyVersionId??''} onChange={e=>{setSettings({...settings,defaultPolicyVersionId:e.target.value||null});}}><option value="">Không chọn</option>{settings.policyVersionIds.map(id=>{const found=policies.find(p=>p.id===id);return <option key={id} value={id}>{found?formatCatalogKeyVi(found.logicalKey,found.data):id}</option>;})}</select></label>
-      <div><button type="button" onClick={()=>void save()} className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[11px] disabled:opacity-50 cursor-pointer">Lưu cấu hình nhóm</button></div>
+      <div><button type="button" onClick={()=>void save()} className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[13px] disabled:opacity-50 cursor-pointer">Lưu cấu hình nhóm</button></div>
     </fieldset>}
   </details>;
 }
