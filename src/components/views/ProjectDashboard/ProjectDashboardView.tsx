@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Search,
   Plus,
@@ -12,17 +12,20 @@ import {
   User,
   ArrowRight,
   PlayCircle,
+  ArrowUp,
 } from 'lucide-react';
 import { STEMScript, AppView } from '../../../types/stem';
 import { pipelineStage, PipelineStage, canRoleSeeProject, canRoleOpenProject } from '../../../lib/pipeline';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import { TitleCard } from '../../brand/TitleCard';
 
 interface ProjectDashboardViewProps {
   scripts: STEMScript[];
   currentRole: AppView;
   activeGroupName: string;
   onSelectProject: (projectId: string) => void;
-  onOpenCreateProjectModal: () => void;
+  /** Opens the create dialog; a topic typed on the dashboard fills its title. */
+  onOpenCreateProjectModal: (topic?: string) => void;
   onRefresh: () => void;
   isRefreshing?: boolean;
   scope?: 'WORKSPACE' | 'MINE';
@@ -37,34 +40,6 @@ interface ProjectDashboardViewProps {
   canArchiveProject?: (project: STEMScript) => boolean;
   onArchiveProject?: (project: STEMScript) => void;
 }
-
-const SUBJECT_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  Math: {
-    bg: 'bg-slate-100 dark:bg-slate-800',
-    text: 'text-slate-700 dark:text-slate-200',
-    border: 'border-slate-200/80 dark:border-slate-700',
-  },
-  Physics: {
-    bg: 'bg-indigo-50 dark:bg-indigo-950/60',
-    text: 'text-indigo-700 dark:text-indigo-300',
-    border: 'border-indigo-200/80 dark:border-indigo-800/70',
-  },
-  Chemistry: {
-    bg: 'bg-amber-50 dark:bg-amber-950/60',
-    text: 'text-amber-700 dark:text-amber-300',
-    border: 'border-amber-200/80 dark:border-amber-800/70',
-  },
-  Biology: {
-    bg: 'bg-emerald-50 dark:bg-emerald-950/60',
-    text: 'text-emerald-700 dark:text-emerald-300',
-    border: 'border-emerald-200/80 dark:border-emerald-800/70',
-  },
-  ComputerScience: {
-    bg: 'bg-indigo-50 dark:bg-indigo-950/60',
-    text: 'text-indigo-700 dark:text-indigo-300',
-    border: 'border-indigo-200/80 dark:border-indigo-800/70',
-  },
-};
 
 const STAGE_CONFIGS: Record<PipelineStage, { label: string; bg: string; text: string; border: string }> = {
   DRAFT: {
@@ -87,9 +62,9 @@ const STAGE_CONFIGS: Record<PipelineStage, { label: string; bg: string; text: st
   },
   IN_PRODUCTION: {
     label: 'Đang dựng video',
-    bg: 'bg-indigo-50 dark:bg-indigo-950/60',
-    text: 'text-indigo-800 dark:text-indigo-300',
-    border: 'border-indigo-200 dark:border-indigo-800/70',
+    bg: 'bg-brand-50 dark:bg-brand-950/60',
+    text: 'text-brand-800 dark:text-brand-300',
+    border: 'border-brand-200 dark:border-brand-800/70',
   },
   CLIP_REVIEW: {
     label: 'Chờ duyệt video',
@@ -134,6 +109,64 @@ export const getProjectStageBadge = (sc: STEMScript) => {
 
 const PROJECTS_PER_PAGE = 9;
 
+/** One dot colour per stage: waiting on someone is amber, moving is teal, done is green. */
+const STAGE_TONE: Record<string, string> = {
+  DRAFT: 'bg-slate-400',
+  SCRIPT_REVIEW: 'bg-amber-500',
+  APPROVED: 'bg-emerald-500',
+  IN_PRODUCTION: 'bg-brand-500',
+  CLIP_REVIEW: 'bg-amber-500',
+  PUBLISHED: 'bg-emerald-600',
+  WITHDRAWN: 'bg-rose-500',
+};
+
+
+const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
+
+const ProjectThumb: React.FC<{ project: STEMScript; sceneCount: number; seconds: number; badge: { label: string; bg: string; text: string } }> = ({
+  project,
+  sceneCount,
+  seconds,
+  badge,
+}) => {
+  const rendered = project.videoStatus && project.videoStatus !== 'NOT_RENDERED' && project.videoStatus !== 'RENDERING';
+  return (
+    <TitleCard
+      subject={project.subject}
+      subjectLabel={formatSubjectByGrade(project.subject, project.gradeLevel)}
+      title={project.title}
+      scenes={sceneCount}
+    >
+      <span className={`absolute left-2.5 top-2.5 px-2 py-0.5 rounded-md text-xs font-medium ${badge.bg} ${badge.text}`}>{badge.label}</span>
+      <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-xs font-medium text-white tabular-nums">
+        {rendered && <PlayCircle aria-hidden="true" className="h-3.5 w-3.5" />}
+        {formatClock(seconds)}
+      </span>
+    </TitleCard>
+  );
+};
+
+/** Topics a writer can start from with one click; they only fill the box. */
+const TOPIC_EXAMPLES = [
+  { topic: 'Định luật Ôm cho đoạn mạch', subject: 'Physics', label: 'Vật lí 9' },
+  { topic: 'Quang hợp ở thực vật', subject: 'Biology', label: 'Sinh học 10' },
+  { topic: 'Phản ứng oxi hóa – khử', subject: 'Chemistry', label: 'Hóa học 10' },
+  { topic: 'Định lí Pythagore', subject: 'Math', label: 'Toán 8' },
+  { topic: 'Thuật toán sắp xếp nổi bọt', subject: 'ComputerScience', label: 'Tin học 11' },
+];
+
+/** The selected stage filter takes its stage's own colour. */
+const STAGE_ACTIVE: Record<string, string> = {
+  ALL: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900',
+  DRAFT: 'bg-slate-700 text-white',
+  SCRIPT_REVIEW: 'bg-amber-500 text-amber-950',
+  APPROVED: 'bg-emerald-600 text-white',
+  IN_PRODUCTION: 'bg-brand-600 text-white',
+  CLIP_REVIEW: 'bg-amber-500 text-amber-950',
+  PUBLISHED: 'bg-emerald-700 text-white',
+  WITHDRAWN: 'bg-rose-600 text-white',
+};
+
 export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   scripts,
   currentRole,
@@ -154,6 +187,8 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [selectedStage, setSelectedStage] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [topic, setTopic] = useState('');
+  const topicInput = useRef<HTMLTextAreaElement>(null);
 
   const roleAccessibleScripts = useMemo(() => {
     return scripts.filter((sc) => canRoleSeeProject(currentRole, sc));
@@ -273,60 +308,152 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   const pendingReviewCount = stats.inScriptReview + stats.inClipReview;
   const activeProductionCount = stats.readyForProduce + stats.inProduction;
 
-  return (
-    <div className="flex-1 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-y-auto min-h-0 flex flex-col font-sans transition-colors duration-200">
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 flex-1 flex flex-col gap-4">
-        {/* Asymmetric Bento Top Band: Workspace Hero (7 cols) + Pipeline KPI Cluster (5 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-1.5">
-                <FolderKanban className="w-3.5 h-3.5" />
-                <span>Không gian làm việc: {activeGroupName}</span>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 font-bold normal-case">
-                  {currentRole === 'admin'
-                    ? '🛡️ Vai trò: Quản trị viên (Admin)'
-                    : currentRole === 'producer'
-                    ? '🎬 Vai trò: Nhà Sản Xuất (Producer)'
-                    : currentRole === 'reviewer'
-                    ? '🔍 Vai trò: Người Thẩm Định (Reviewer)'
-                    : currentRole === 'writer'
-                    ? '✍️ Vai trò: Biên Kịch Viên (Writer)'
-                    : `Vai trò: ${currentRole}`}
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Kho Kịch Bản &amp; Dự Án Video STEM
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {currentRole === 'producer'
-                  ? 'Kịch bản đã được phê duyệt sẵn sàng để dựng video, các clip đang sản xuất và các dự án đang soạn mà bạn có thể xin tham gia.'
-                  : currentRole === 'reviewer'
-                  ? 'Thẩm định kịch bản do Biên kịch gửi lên, phê duyệt video thành phẩm và xin tham gia các dự án đang soạn.'
-                  : 'Chọn kịch bản bên dưới để soạn thảo, chỉnh sửa visual Lego hoặc theo dõi quy trình.'}
-              </p>
-            </div>
+  const roleName =
+    currentRole === 'admin' ? 'Quản trị viên (Admin)'
+      : currentRole === 'producer' ? 'Nhà Sản Xuất (Producer)'
+      : currentRole === 'reviewer' ? 'Người Thẩm Định (Reviewer)'
+      : currentRole === 'writer' ? 'Biên Kịch Viên (Writer)'
+      : currentRole;
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+  const changeRequested = roleAccessibleScripts.filter((s) => s.scriptStatus === 'CHANGE_REQUESTED').length;
+  const heroTitle =
+    currentRole === 'writer'
+      ? 'Hôm nay bạn muốn làm video về chủ đề gì?'
+      : currentRole === 'reviewer'
+      ? pendingReviewCount > 0
+        ? `${pendingReviewCount} kịch bản và video đang chờ bạn duyệt`
+        : 'Chưa có kịch bản hay video nào chờ bạn duyệt'
+      : currentRole === 'producer'
+      ? activeProductionCount > 0
+        ? `${activeProductionCount} dự án sẵn sàng hoặc đang dựng video`
+        : 'Chưa có kịch bản nào sẵn sàng để dựng'
+      : `Toàn bộ dự án của ${activeGroupName}`;
+  const roleDescription =
+    currentRole === 'producer'
+      ? 'Kịch bản đã được phê duyệt sẵn sàng để dựng video, các clip đang sản xuất và các dự án đang soạn mà bạn có thể xin tham gia.'
+      : currentRole === 'reviewer'
+      ? 'Thẩm định kịch bản do Biên kịch gửi lên, phê duyệt video thành phẩm và xin tham gia các dự án đang soạn.'
+      : 'Chọn kịch bản bên dưới để soạn thảo, chỉnh sửa visual Lego hoặc theo dõi quy trình.';
+
+  const startFromTopic = (event: React.FormEvent) => {
+    event.preventDefault();
+    onOpenCreateProjectModal(topic.trim() || undefined);
+  };
+
+  const quietButton =
+    'px-3.5 h-9 rounded-lg text-[15px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer';
+
+  return (
+    <div className="flex-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-y-auto min-h-0 flex flex-col">
+      <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-10 flex-1 flex flex-col">
+        {/* Where the work starts: a writer types a topic, everyone else sees what waits for them. */}
+        <section aria-labelledby="dashboard-hero" className="rounded-3xl bg-brand-50 dark:bg-brand-950/40 px-5 pt-9 pb-9 flex flex-col items-center text-center">
+          <p className="text-[13px] text-slate-600 dark:text-slate-400">
+            {activeGroupName} · Vai trò: {roleName}
+          </p>
+          <h1 id="dashboard-hero" className="mt-2 text-[26px] sm:text-[32px] font-semibold text-slate-900 dark:text-white max-w-2xl">
+            {heroTitle}
+          </h1>
+          {canCreate ? (
+            <>
+              <form onSubmit={startFromTopic} className="mt-6 w-full max-w-2xl text-left">
+                <div className="rounded-2xl border border-brand-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100 dark:focus-within:ring-brand-950 transition-colors">
+                  <label htmlFor="dashboard-topic" className="sr-only">Chủ đề bài học cho video mới</label>
+                  <textarea
+                    id="dashboard-topic"
+                    ref={topicInput}
+                    rows={2}
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        onOpenCreateProjectModal(topic.trim() || undefined);
+                      }
+                    }}
+                    placeholder="Định luật Ôm cho đoạn mạch nối tiếp, Vật lí lớp 9"
+                    className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                  />
+                  <div className="flex items-center justify-between gap-3 px-3 pb-3">
+                    <span className="text-[13px] text-slate-600 dark:text-slate-400 pl-1">Chọn lớp, môn và cách dẫn dắt ở bước tiếp theo</span>
+                    <button
+                      type="submit"
+                      aria-label="Bắt đầu soạn với chủ đề này"
+                      title="Bắt đầu soạn với chủ đề này"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-600 hover:bg-brand-700 text-white transition-colors cursor-pointer"
+                    >
+                      <ArrowUp className="h-[18px] w-[18px]" />
+                    </button>
+                  </div>
+                </div>
+              </form>
+              {changeRequested > 0 && (
+                <p className="mt-4 text-[15px] text-rose-700 dark:text-rose-300">
+                  {changeRequested} kịch bản bị trả về cần bạn sửa lại.
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="mt-3 text-[15px] text-slate-600 dark:text-slate-400 max-w-xl">{roleDescription}</p>
+          )}
+        </section>
+
+        {/* Shortcuts, as on the video platforms: one lesson per subject; a click fills the topic box. */}
+        {canCreate && (
+          <section aria-labelledby="dashboard-shortcuts" className="mt-10">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="dashboard-shortcuts" className="text-lg font-semibold text-slate-900 dark:text-white">Lối tắt</h2>
+              <span className="text-[13px] text-slate-600 dark:text-slate-400">Chọn một chủ đề để điền vào ô phía trên</span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {TOPIC_EXAMPLES.map((example) => (
+                <button
+                  key={example.topic}
+                  type="button"
+                  aria-label={`Dùng chủ đề ${example.topic}`}
+                  onClick={() => {
+                    setTopic(example.topic);
+                    topicInput.current?.focus();
+                  }}
+                  className="group text-left cursor-pointer"
+                >
+                  <span className="block rounded-xl ring-1 ring-slate-200/80 dark:ring-slate-800 group-hover:ring-2 group-hover:ring-brand-300 transition-shadow">
+                    <TitleCard subject={example.subject} subjectLabel={example.label} title={example.topic} bare />
+                  </span>
+                  <span className="mt-2 block text-[15px] font-medium leading-snug text-slate-800 dark:text-slate-200 group-hover:text-brand-700">{example.topic}</span>
+                  <span className="block text-[13px] text-slate-600 dark:text-slate-400">{example.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section aria-labelledby="dashboard-projects" className="mt-12 flex-1 flex flex-col">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+            <h2 id="dashboard-projects" className="whitespace-nowrap text-lg font-semibold text-slate-900 dark:text-white">
+              Dự án <span className="text-slate-400 font-normal tabular-nums">{filteredScripts.length}</span>
+            </h2>
+            <div className="flex flex-wrap items-center gap-1.5">
               {onScopeChange && (
-                <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 text-xs font-semibold">
+                <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[15px] mr-1">
                   <button
                     onClick={() => onScopeChange('WORKSPACE')}
-                    className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                    aria-pressed={scope === 'WORKSPACE'}
+                    className={`px-3 h-8 rounded-md transition-colors cursor-pointer ${
                       scope === 'WORKSPACE'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-bold'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                   >
                     Kịch bản nhóm
                   </button>
                   <button
                     onClick={() => onScopeChange('MINE')}
-                    className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                    aria-pressed={scope === 'MINE'}
+                    className={`px-3 h-8 rounded-md transition-colors cursor-pointer ${
                       scope === 'MINE'
-                        ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs font-bold'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                     }`}
                     title="Các kịch bản do bạn tạo trong không gian làm việc hiện tại"
                   >
@@ -334,126 +461,71 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                   </button>
                 </div>
               )}
-
               <button
                 onClick={onRefresh}
                 disabled={isRefreshing}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                aria-label="Làm mới danh sách"
+                className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                 title="Làm mới danh sách"
               >
-                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
+                <RefreshCw className={`w-[18px] h-[18px] ${isRefreshing ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
               </button>
-
               {onOpenLeaderDashboard && (
-                <button
-                  onClick={onOpenLeaderDashboard}
-                  className="px-3.5 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                >
+                <button onClick={onOpenLeaderDashboard} className={quietButton}>
                   Bảng điều phối
                 </button>
               )}
-
               {canCreate && onProposeProject && (
-                <button
-                  onClick={onProposeProject}
-                  className="px-3.5 py-2 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                >
+                <button onClick={onProposeProject} className={quietButton}>
                   Đề xuất dự án
                 </button>
               )}
-
-              {canCreate && (
-                <button
-                  onClick={onOpenCreateProjectModal}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Tạo Kịch Bản Mới</span>
-                </button>
-              )}
             </div>
           </div>
 
-          {/* 4-Tile Compact Bento KPI Cluster */}
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200">
-              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Tổng dự án khả dụng</div>
-              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.total}</div>
-              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Theo phân quyền hiện tại</div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200">
-              <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">Chờ thẩm định</div>
-              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">{pendingReviewCount}</div>
-              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
-                {stats.inScriptReview} kịch bản · {stats.inClipReview} video
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            {/* The pipeline in the order work moves; each stage is also the list's filter. */}
+            <nav aria-label="Lọc theo giai đoạn">
+              <ol className="flex flex-wrap gap-1.5">
+                {visibleTabs.map((tab) => {
+                  const isActive = selectedStage === tab.id;
+                  const tone = STAGE_TONE[tab.id] ?? 'bg-slate-400';
+                  return (
+                    <li key={tab.id}>
+                      <button
+                        onClick={() => setSelectedStage(tab.id)}
+                        aria-pressed={isActive}
+                        className={`flex items-center gap-1.5 rounded-full h-9 px-3 text-[15px] whitespace-nowrap transition-colors cursor-pointer ${
+                          isActive
+                            ? STAGE_ACTIVE[tab.id] ?? STAGE_ACTIVE.ALL
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {tab.id !== 'ALL' && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-current opacity-70' : tone}`} />}
+                        <span>{tab.label}</span>
+                        <span className={`tabular-nums ${isActive ? 'opacity-75' : 'text-slate-600'}`}>{tab.count}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative w-full sm:w-72">
+                <Search className="w-[18px] h-[18px] absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Tìm theo tiêu đề kịch bản, môn STEM..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-9 pr-3 h-10 bg-slate-50 dark:bg-slate-800/70 border border-transparent rounded-lg text-[15px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:bg-white focus:border-brand-500"
+                />
               </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200">
-              <div className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Sản xuất video</div>
-              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">{activeProductionCount}</div>
-              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
-                {stats.readyForProduce} chờ dựng · {stats.inProduction} đang dựng
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all duration-200">
-              <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Đã xuất bản</div>
-              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.published}</div>
-              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Thư viện học liệu STEM</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Unified Stage Filter & Search Bento Control Bar */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs space-y-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
-            {visibleTabs.map((tab) => {
-              const isActive = selectedStage === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setSelectedStage(tab.id)}
-                  className={`px-3 py-1.5 rounded-xl font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 tabular-nums ${
-                    isActive
-                      ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-bold tabular-nums ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Tìm theo tiêu đề kịch bản, môn STEM..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Môn học:</span>
               <select
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
-                className="px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                aria-label="Môn học"
+                className="px-3 h-10 bg-slate-50 dark:bg-slate-800/70 border border-transparent rounded-lg text-[15px] text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-500 cursor-pointer"
               >
                 <option value="ALL">Tất cả môn học</option>
                 <option value="Physics">KHTN / Khoa học / Vật lí</option>
@@ -464,235 +536,163 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
               </select>
             </div>
           </div>
-        </div>
 
-        {/* Projects Bento Grid */}
-        {filteredScripts.length === 0 ? (
-          <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl flex flex-col items-center justify-center p-12 text-center shadow-xs">
-            <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl mb-3">
-              📑
+          {filteredScripts.length === 0 ? (
+            <div className="flex-1 rounded-2xl bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-12 text-center">
+              <FolderKanban className="w-9 h-9 text-slate-400 mb-3" aria-hidden="true" />
+              <h3 className="text-lg font-semibold text-slate-800 dark:text-white">Không tìm thấy kịch bản phù hợp</h3>
+              <p className="text-[15px] text-slate-600 dark:text-slate-400 max-w-sm mt-1">
+                {roleAccessibleScripts.length === 0
+                  ? currentRole === 'producer'
+                    ? 'Chưa có kịch bản nào được phê duyệt để dựng video. Khi Reviewer duyệt kịch bản, dự án sẽ xuất hiện tại đây.'
+                    : currentRole === 'reviewer'
+                    ? 'Hiện chưa có kịch bản hoặc video nào cần thẩm định trong nhóm này.'
+                    : 'Nhóm chưa có kịch bản nào. Hãy bấm "Tạo Kịch Bản Mới" để bắt đầu.'
+                  : 'Thử đổi từ khóa tìm kiếm hoặc chọn bộ lọc trạng thái khác.'}
+              </p>
+              {canCreate && roleAccessibleScripts.length === 0 && (
+                <button
+                  onClick={() => onOpenCreateProjectModal()}
+                  className="mt-4 px-4 h-10 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-[15px] font-medium cursor-pointer"
+                >
+                  + Soạn Kịch Bản Đầu Tiên
+                </button>
+              )}
             </div>
-            <h3 className="text-base font-bold text-slate-800 dark:text-white">Không tìm thấy kịch bản phù hợp</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1">
-              {roleAccessibleScripts.length === 0
-                ? currentRole === 'producer'
-                  ? 'Chưa có kịch bản nào được phê duyệt để dựng video. Khi Reviewer duyệt kịch bản, dự án sẽ xuất hiện tại đây.'
-                  : currentRole === 'reviewer'
-                  ? 'Hiện chưa có kịch bản hoặc video nào cần thẩm định trong nhóm này.'
-                  : 'Nhóm chưa có kịch bản nào. Hãy bấm "Tạo Kịch Bản Mới" để bắt đầu.'
-                : 'Thử đổi từ khóa tìm kiếm hoặc chọn bộ lọc trạng thái khác.'}
-            </p>
-            {canCreate && roleAccessibleScripts.length === 0 && (
-              <button
-                onClick={onOpenCreateProjectModal}
-                className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white rounded-xl text-xs font-bold cursor-pointer"
-              >
-                + Soạn Kịch Bản Đầu Tiên
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="flex-1 flex flex-col bento-enter">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {paginatedScripts.map((sc) => {
-                const stage = pipelineStage(sc);
-                const stageConfig = getProjectStageBadge(sc);
-                const subStyle = SUBJECT_COLORS[sc.subject] || {
-                  bg: 'bg-slate-100 dark:bg-slate-800',
-                  text: 'text-slate-700 dark:text-slate-200',
-                  border: 'border-slate-200 dark:border-slate-700',
-                };
+          ) : (
+            <div className="flex-1 flex flex-col bento-enter">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-7">
+                {paginatedScripts.map((sc) => {
+                  const stage = pipelineStage(sc);
+                  const stageConfig = getProjectStageBadge(sc);
+                  const sceneCount = sc.sceneCount ?? sc.scenes?.length ?? 0;
+                  const seconds = sc.totalDurationSeconds || sceneCount * 15;
 
-                const isReadyForProducer = stage === 'APPROVED' || stage === 'IN_PRODUCTION';
-                const isNeedsWriter = stage === 'DRAFT';
-                // A reviewer or producer cannot open a draft; the card leads to its team, where they ask to join.
-                const opensTeamInstead = Boolean(onOpenTeam) && !canRoleOpenProject(currentRole, sc).allowed;
-                const canArchive = Boolean(onArchiveProject) && Boolean(canArchiveProject?.(sc));
+                  const isReadyForProducer = stage === 'APPROVED' || stage === 'IN_PRODUCTION';
+                  const isNeedsWriter = stage === 'DRAFT';
+                  // A reviewer or producer cannot open a draft; the card leads to its team, where they ask to join.
+                  const opensTeamInstead = Boolean(onOpenTeam) && !canRoleOpenProject(currentRole, sc).allowed;
+                  const canArchive = Boolean(onArchiveProject) && Boolean(canArchiveProject?.(sc));
 
-                return (
-                  <div
-                    key={sc.id}
-                    onClick={() => (opensTeamInstead ? onOpenTeam?.(sc.id, sc.title) : onSelectProject(sc.id))}
-                    className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/80 dark:hover:border-indigo-500/70 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col p-5 cursor-pointer relative overflow-hidden"
-                  >
-                    {/* Top tags */}
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      {onOpenTeam && (
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); onOpenTeam(sc.id, sc.title); }}
-                          aria-label={`Thành viên dự án ${sc.title}`}
-                          className="order-last px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                        >
-                          Thành viên
-                        </button>
-                      )}
-                      {canArchive && (
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); onArchiveProject?.(sc); }}
-                          aria-label={`Lưu trữ dự án ${sc.title}`}
-                          title="Lưu trữ dự án: dự án rời khỏi kho kịch bản của cả nhóm, lịch sử vẫn được giữ"
-                          className="order-last px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                        >
-                          Lưu trữ
-                        </button>
-                      )}
-                      <span
-                        className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${subStyle.bg} ${subStyle.text} ${subStyle.border}`}
-                      >
-                        {formatSubjectByGrade(sc.subject, sc.gradeLevel)}
-                      </span>
+                  const strong = 'bg-brand-600 text-white group-hover:bg-brand-700';
+                  const plain = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 group-hover:bg-slate-200 dark:group-hover:bg-slate-700';
+                  let actionTone = plain;
+                  let actionIcon: React.ReactNode = null;
+                  let actionLabel: string;
+                  if (currentRole === 'producer') {
+                    actionIcon = <PlayCircle className="w-4 h-4" />;
+                    actionTone = sc.videoStatus === 'APPROVED' ? 'bg-emerald-600 text-white group-hover:bg-emerald-700' : isReadyForProducer ? strong : plain;
+                    actionLabel =
+                      sc.videoStatus === 'APPROVED' ? 'Video Đã Duyệt'
+                        : sc.videoStatus === 'PUBLISHED' ? 'Đã Xuất Bản'
+                        : sc.videoStatus === 'WITHDRAWN' ? 'Đã Gỡ Xuất Bản'
+                        : sc.videoStatus === 'IN_QA' ? 'Clip Chờ Duyệt'
+                        : isReadyForProducer ? 'Vào Dựng Video'
+                        : opensTeamInstead ? 'Thành viên · Xin tham gia'
+                        : 'Xem Kịch Bản';
+                  } else if (currentRole === 'reviewer') {
+                    actionIcon = stage === 'CLIP_REVIEW' && sc.videoStatus !== 'APPROVED' ? <PlayCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />;
+                    actionTone =
+                      sc.videoStatus === 'APPROVED' ? 'bg-emerald-600 text-white group-hover:bg-emerald-700'
+                        : stage === 'CLIP_REVIEW' ? strong
+                        : stage === 'SCRIPT_REVIEW' ? 'bg-amber-600 text-white group-hover:bg-amber-700'
+                        : plain;
+                    actionLabel =
+                      sc.videoStatus === 'APPROVED' ? 'Video Đã Duyệt'
+                        : sc.videoStatus === 'PUBLISHED' ? 'Đã Xuất Bản'
+                        : sc.videoStatus === 'WITHDRAWN' ? 'Đã Gỡ Xuất Bản'
+                        : stage === 'CLIP_REVIEW' ? 'Duyệt Video Thành Phẩm'
+                        : stage === 'SCRIPT_REVIEW' ? 'Duyệt Kịch Bản'
+                        : opensTeamInstead ? 'Thành viên · Xin tham gia'
+                        : 'Xem Kịch Bản';
+                  } else {
+                    actionTone = sc.scriptStatus === 'CHANGE_REQUESTED' ? 'bg-rose-600 text-white group-hover:bg-rose-700' : isNeedsWriter ? strong : plain;
+                    actionLabel = sc.scriptStatus === 'CHANGE_REQUESTED' ? 'Sửa Lại Kịch Bản' : isNeedsWriter ? 'Soạn Kịch Bản' : 'Xem Chi Tiết';
+                  }
 
-                      <span
-                        className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${stageConfig.bg} ${stageConfig.text} ${stageConfig.border}`}
-                      >
-                        {stageConfig.label}
-                      </span>
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-2 leading-snug mb-3">
-                      {sc.title}
-                    </h3>
-
-                    {/* Metadata */}
-                    <div className="grid grid-cols-2 gap-2 py-2.5 border-y border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 mb-4 tabular-nums">
-                      <div className="flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                        <span>{sc.sceneCount ?? sc.scenes?.length ?? 0} Phân cảnh</span>
+                  return (
+                    <div
+                      key={sc.id}
+                      onClick={() => (opensTeamInstead ? onOpenTeam?.(sc.id, sc.title) : onSelectProject(sc.id))}
+                      className="group flex flex-col cursor-pointer"
+                    >
+                      <div className="rounded-xl ring-1 ring-slate-200/80 dark:ring-slate-800 group-hover:ring-2 group-hover:ring-brand-300 transition-shadow">
+                        <ProjectThumb project={sc} sceneCount={sceneCount} seconds={seconds} badge={stageConfig} />
                       </div>
 
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                        <span>
-                          ~{sc.totalDurationSeconds || (sc.sceneCount ?? sc.scenes?.length ?? 0) * 15}s thời lượng
+                      <h3 className="mt-3 text-base font-medium text-slate-900 dark:text-white group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors line-clamp-2 leading-snug">
+                        {sc.title}
+                      </h3>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-slate-600 dark:text-slate-400 tabular-nums">
+                        <span>{formatSubjectByGrade(sc.subject, sc.gradeLevel)}</span>
+                        <span className="flex items-center gap-1">
+                          <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                          {sceneCount} Phân cảnh
                         </span>
-                      </div>
-                    </div>
-
-                    {/* Action Footer */}
-                    <div className="mt-auto flex items-center justify-between pt-0.5">
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
-                        <User className="w-3 h-3 shrink-0" />
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />~{seconds}s thời lượng
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-400 flex items-center gap-1 truncate">
+                        <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{sc.ownerName || 'Thành viên nhóm'}</span>
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                        <span className={`text-[13px] font-medium px-2.5 h-8 rounded-lg flex items-center gap-1 transition-colors ${actionTone}`}>
+                          {actionIcon}
+                          <span>{actionLabel}</span>
+                          {currentRole !== 'producer' && currentRole !== 'reviewer' && <ArrowRight className="w-4 h-4" />}
+                        </span>
+                        {onOpenTeam && (
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onOpenTeam(sc.id, sc.title); }}
+                            aria-label={`Thành viên dự án ${sc.title}`}
+                            className="px-2.5 h-8 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                          >
+                            Thành viên
+                          </button>
+                        )}
+                        {canArchive && (
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onArchiveProject?.(sc); }}
+                            aria-label={`Lưu trữ dự án ${sc.title}`}
+                            title="Lưu trữ dự án: dự án rời khỏi kho kịch bản của cả nhóm, lịch sử vẫn được giữ"
+                            className="px-2.5 h-8 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          >
+                            Lưu trữ
+                          </button>
+                        )}
                       </div>
-
-                      {currentRole === 'producer' ? (
-                        <span
-                          className={`text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 transition-all shrink-0 ${
-                            sc.videoStatus === 'APPROVED'
-                              ? 'bg-emerald-600 text-white shadow-xs group-hover:bg-emerald-700'
-                              : isReadyForProducer
-                              ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs group-hover:bg-indigo-700 dark:group-hover:bg-indigo-400'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-slate-200 dark:group-hover:bg-slate-700'
-                          }`}
-                        >
-                          <PlayCircle className="w-3.5 h-3.5" />
-                          <span>
-                            {sc.videoStatus === 'APPROVED'
-                              ? 'Video Đã Duyệt'
-                              : sc.videoStatus === 'PUBLISHED'
-                              ? 'Đã Xuất Bản'
-                              : sc.videoStatus === 'WITHDRAWN'
-                              ? 'Đã Gỡ Xuất Bản'
-                              : sc.videoStatus === 'IN_QA'
-                              ? 'Clip Chờ Duyệt'
-                              : isReadyForProducer
-                              ? 'Vào Dựng Video'
-                              : opensTeamInstead
-                              ? 'Thành viên · Xin tham gia'
-                              : 'Xem Kịch Bản'}
-                          </span>
-                        </span>
-                      ) : currentRole === 'reviewer' ? (
-                        <span
-                          className={`text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 transition-all shrink-0 ${
-                            sc.videoStatus === 'APPROVED'
-                              ? 'bg-emerald-600 text-white shadow-xs group-hover:bg-emerald-700'
-                              : stage === 'CLIP_REVIEW'
-                              ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs group-hover:bg-indigo-700 dark:group-hover:bg-indigo-400'
-                              : stage === 'SCRIPT_REVIEW'
-                              ? 'bg-amber-600 text-white shadow-xs group-hover:bg-amber-700'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-slate-200 dark:group-hover:bg-slate-700'
-                          }`}
-                        >
-                          {sc.videoStatus === 'APPROVED' ? (
-                            <>
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Video Đã Duyệt</span>
-                            </>
-                          ) : sc.videoStatus === 'PUBLISHED' || sc.videoStatus === 'WITHDRAWN' ? (
-                            <>
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>{sc.videoStatus === 'PUBLISHED' ? 'Đã Xuất Bản' : 'Đã Gỡ Xuất Bản'}</span>
-                            </>
-                          ) : stage === 'CLIP_REVIEW' ? (
-                            <>
-                              <PlayCircle className="w-3.5 h-3.5" />
-                              <span>Duyệt Video Thành Phẩm</span>
-                            </>
-                          ) : stage === 'SCRIPT_REVIEW' ? (
-                            <>
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Duyệt Kịch Bản</span>
-                            </>
-                          ) : (
-                            <>
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>{opensTeamInstead ? 'Thành viên · Xin tham gia' : 'Xem Kịch Bản'}</span>
-                            </>
-                          )}
-                        </span>
-                      ) : (
-                        <span
-                          className={`text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 transition-all shrink-0 ${
-                            sc.scriptStatus === 'CHANGE_REQUESTED'
-                              ? 'bg-rose-600 text-white shadow-xs group-hover:bg-rose-700'
-                              : isNeedsWriter
-                              ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs group-hover:bg-indigo-700 dark:group-hover:bg-indigo-400'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-slate-200 dark:group-hover:bg-slate-700'
-                          }`}
-                        >
-                          <span>{sc.scriptStatus === 'CHANGE_REQUESTED' ? 'Sửa Lại Kịch Bản' : isNeedsWriter ? 'Soạn Kịch Bản' : 'Xem Chi Tiết'}</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </span>
-                      )}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Pagination Footer */}
-            <div
-              className="mt-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums"
-              aria-label="Phân trang danh sách dự án"
-            >
-              <div className="flex items-center gap-2">
-                <span>
-                  Hiển thị <strong className="text-slate-800 dark:text-slate-200">{startItem}–{endItem}</strong> trong tổng số{' '}
-                  <strong className="text-slate-800 dark:text-slate-200">{filteredScripts.length}</strong> dự án
-                </span>
-                <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
-                <span className="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500">
-                  Trang <strong className="text-slate-700 dark:text-slate-300">{safeCurrentPage}</strong> / {totalPages} ({PROJECTS_PER_PAGE} dự án/trang)
-                </span>
+                  );
+                })}
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safeCurrentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
-                  title="Trang trước"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Trước</span>
-                </button>
+              {/* Pagination */}
+              <div
+                className="mt-8 flex flex-wrap items-center justify-between gap-3 text-[13px] text-slate-600 dark:text-slate-400 tabular-nums"
+                aria-label="Phân trang danh sách dự án"
+              >
+                <span>
+                  Hiển thị <strong className="font-medium text-slate-800 dark:text-slate-200">{startItem}–{endItem}</strong> trong tổng số{' '}
+                  <strong className="font-medium text-slate-800 dark:text-slate-200">{filteredScripts.length}</strong> dự án
+                  <span className="hidden sm:inline"> · Trang {safeCurrentPage} / {totalPages} ({PROJECTS_PER_PAGE} dự án/trang)</span>
+                </span>
 
-                <div className="flex items-center gap-1 px-1">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="px-2.5 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-[13px] font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
+                    title="Trang trước"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Trước</span>
+                  </button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1)
                     .filter((p) => p === 1 || p === totalPages || Math.abs(p - safeCurrentPage) <= 1)
                     .map((p, idx, arr) => {
@@ -705,10 +705,10 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                             type="button"
                             onClick={() => setCurrentPage(p)}
                             aria-current={p === safeCurrentPage ? 'page' : undefined}
-                            className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer tabular-nums ${
+                            className={`w-9 h-9 rounded-lg text-[13px] font-medium transition-colors cursor-pointer tabular-nums ${
                               p === safeCurrentPage
-                                ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
-                                : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-transparent hover:border-slate-200 dark:hover:border-slate-700'
+                                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                                : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             {p}
@@ -716,22 +716,21 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                         </React.Fragment>
                       );
                     })}
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage >= totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    className="px-2.5 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-[13px] font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
+                    title="Trang sau"
+                  >
+                    <span>Sau</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  disabled={safeCurrentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
-                  title="Trang sau"
-                >
-                  <span>Sau</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </section>
       </div>
     </div>
   );

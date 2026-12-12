@@ -38,6 +38,7 @@ interface SessionModalsProps {
   setTeamProject: (p: { id: string; title: string } | null) => void;
   isCreateProjectModalOpen: boolean;
   setIsCreateProjectModalOpen: (open: boolean) => void;
+  createProjectTopic?: string;
   isManageMembersModalOpen: boolean;
   setIsManageMembersModalOpen: (open: boolean) => void;
   youtubeModal: { workspaceId: string; announce: boolean } | null;
@@ -96,6 +97,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
   setTeamProject,
   isCreateProjectModalOpen,
   setIsCreateProjectModalOpen,
+  createProjectTopic,
   isManageMembersModalOpen,
   setIsManageMembersModalOpen,
   youtubeModal,
@@ -158,6 +160,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         isOpen={isCreateProjectModalOpen}
         onClose={() => setIsCreateProjectModalOpen(false)}
         onCreate={onCreateProject}
+        initialTitle={createProjectTopic}
       />
 
       <ManageMembersModal

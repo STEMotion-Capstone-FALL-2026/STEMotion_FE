@@ -40,7 +40,7 @@ interface Props {
 export function YouTubeMetadataForm({ value, onChange, disabled }: Props) {
   const set = <K extends keyof YouTubeFormState>(key: K, next: YouTubeFormState[K]) => onChange({ ...value, [key]: next });
   return (
-    <fieldset aria-label="Thông tin video YouTube" disabled={disabled} className="space-y-2 text-sm">
+    <fieldset aria-label="Thông tin video YouTube" disabled={disabled} className="space-y-2 text-[15px]">
       <label className="block">Tiêu đề YouTube
         <input value={value.title} maxLength={TITLE_MAX} onChange={e => set('title', e.target.value)} className="mt-1 w-full rounded border px-2 py-1" />
       </label>
@@ -61,7 +61,7 @@ export function YouTubeMetadataForm({ value, onChange, disabled }: Props) {
         <input type="checkbox" checked={value.selfDeclaredMadeForKids} onChange={e => set('selfDeclaredMadeForKids', e.target.checked)} />
         Video dành cho trẻ em
       </label>
-      <p className="text-xs text-slate-500">Video có thể bị giữ ở chế độ riêng tư cho tới khi dự án Google được kiểm định.</p>
+      <p className="text-[13px] text-slate-500">Video có thể bị giữ ở chế độ riêng tư cho tới khi dự án Google được kiểm định.</p>
     </fieldset>
   );
 }

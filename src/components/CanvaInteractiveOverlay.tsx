@@ -954,8 +954,8 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
         const borderAccent = piece.isExtraBlock
           ? 'border-emerald-400 ring-emerald-500'
           : piece.isComposedBlock
-          ? 'border-indigo-400 ring-indigo-500'
-          : 'border-blue-400 ring-blue-500';
+          ? 'border-brand-400 ring-brand-500'
+          : 'border-brand-400 ring-brand-500';
 
         // Smaller pieces get higher zIndex than larger container pieces
         const dynamicZIndex = isSelected ? 35 : 20 + Math.min(14, orderIdx);
@@ -988,16 +988,16 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
             }}
             className={`absolute rounded-xl transition-shadow ${disabled ? 'cursor-pointer' : 'cursor-move'} group ${
               isSelected
-                ? `ring-2 ${borderAccent} bg-blue-500/10 shadow-[0_0_25px_rgba(59,130,246,0.25)]`
-                : 'border border-dashed border-blue-400/35 hover:border-solid hover:ring-2 hover:ring-blue-400/90 hover:bg-blue-500/10'
+                ? `ring-2 ${borderAccent} bg-brand-500/10 shadow-[0_0_25px_rgba(59,130,246,0.25)]`
+                : 'border border-dashed border-brand-400/35 hover:border-solid hover:ring-2 hover:ring-brand-400/90 hover:bg-brand-500/10'
             }`}
           >
             {/* Hover / Active Piece Badge */}
             <div
               className={`absolute -top-6 left-0 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold whitespace-nowrap flex items-center gap-1 pointer-events-none transition-opacity ${
                 isSelected
-                  ? 'opacity-100 bg-blue-600 text-white shadow-md'
-                  : 'opacity-0 group-hover:opacity-100 bg-slate-900/95 text-blue-300 border border-blue-500/50 shadow-md'
+                  ? 'opacity-100 bg-brand-600 text-white'
+                  : 'opacity-0 group-hover:opacity-100 bg-slate-900/95 text-brand-300 border border-brand-500/50'
               }`}
             >
               {disabled ? <Lock className="w-2.5 h-2.5 text-amber-300" /> : <Move className="w-2.5 h-2.5" />}
@@ -1029,7 +1029,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
                   <div
                     key={h}
                     onPointerDown={(e) => startDrag(e, piece, 'resize', h)}
-                    className={`absolute w-3 h-3 bg-white border-2 border-blue-600 rounded-xs shadow-md z-40 hover:scale-125 transition-transform ${cls}`}
+                    className={`absolute w-3 h-3 bg-white border-2 border-brand-600 rounded-xs z-40 hover:scale-125 transition-transform ${cls}`}
                   />
                 ))}
               </>

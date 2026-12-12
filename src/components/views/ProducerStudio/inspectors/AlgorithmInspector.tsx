@@ -68,14 +68,14 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
 
   return (
     <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
-      <span className="font-bold text-amber-950 block text-[11px] flex items-center gap-1">
-        <Code2 className="w-3.5 h-3.5 text-amber-600" />
+      <span className="font-bold text-amber-950 block text-[13px] flex items-center gap-1">
+        <Code2 className="w-4 h-4 text-amber-600" />
         <span>Tùy Chỉnh Từng Khung Con (Sub-Components):</span>
       </span>
 
       <div>
-        <span className="text-[10px] text-slate-600 font-bold block mb-1">Tỷ Lệ Chia Khung (Code vs Bộ Nhớ):</span>
-        <div className="grid grid-cols-3 gap-1 text-[10px]">
+        <span className="text-xs text-slate-600 font-bold block mb-1">Tỷ Lệ Chia Khung (Code vs Bộ Nhớ):</span>
+        <div className="grid grid-cols-3 gap-1 text-xs">
           {[
             { label: '50 - 50', split: 'equal' },
             { label: 'Code 60%', split: 'code-heavy' },
@@ -92,7 +92,7 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
               }
               className={`py-1 rounded font-bold transition-all text-center cursor-pointer ${
                 (scene.layoutSplit || 'equal') === item.split
-                  ? 'bg-amber-600 text-white shadow-xs'
+                  ? 'bg-amber-600 text-white'
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
@@ -104,7 +104,7 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
 
       <div className="p-2.5 bg-white border border-amber-200 rounded-lg space-y-1.5 shadow-2xs">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-bold text-amber-800 uppercase">Khung Trái: Mã Nguồn (Code Box)</span>
+          <span className="text-xs font-bold text-amber-800 uppercase">Khung Trái: Mã Nguồn (Code Box)</span>
           <select
             aria-label="Ngôn ngữ lập trình"
             value={currentLanguage}
@@ -113,7 +113,7 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
                 s.type === 'ALGORITHM_WALKTHROUGH' ? { ...s, language: e.target.value } : s
               )
             }
-            className="px-1.5 py-0.5 border border-amber-200 rounded bg-amber-50 text-[10px] font-mono font-bold text-amber-900 cursor-pointer"
+            className="px-1.5 py-0.5 border border-amber-200 rounded bg-amber-50 text-xs font-mono font-bold text-amber-900 cursor-pointer"
           >
             {languageOptions.map((lang) => (
               <option key={lang.value} value={lang.value}>
@@ -126,28 +126,28 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
           rows={5}
           value={scene.codeSnippet || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, codeSnippet: e.target.value } as SceneData))}
-          className="w-full p-2 border border-slate-200 rounded text-[11px] font-mono bg-slate-950 text-emerald-300 leading-relaxed"
+          className="w-full p-2 border border-slate-200 rounded text-[13px] font-mono bg-slate-950 text-emerald-300 leading-relaxed"
           placeholder="Nhập code từng dòng..."
         />
       </div>
 
       <div className="p-2.5 bg-white border border-amber-200 rounded-lg space-y-2 shadow-2xs">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold text-amber-800 uppercase">
+          <span className="text-xs font-bold text-amber-800 uppercase">
             Khung Phải: Các Bước Bộ Nhớ ({steps.length})
           </span>
           <button
             type="button"
             onClick={handleAddStep}
-            className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs cursor-pointer"
+            className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer"
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="w-3.5 h-3.5" />
             <span>Thêm Bước</span>
           </button>
         </div>
 
         {steps.length === 0 ? (
-          <p className="text-[11px] text-slate-500 italic">
+          <p className="text-[13px] text-slate-500 italic">
             Chưa có bước thực thi nào. Bấm &ldquo;Thêm Bước&rdquo; để tạo bước đầu tiên.
           </p>
         ) : (
@@ -155,11 +155,11 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
             {steps.map((step, idx) => (
               <div key={idx} className="p-2 rounded-lg border border-amber-200/80 bg-amber-50/30 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono font-bold text-amber-800">
+                  <span className="text-xs font-mono font-bold text-amber-800">
                     BƯỚC {idx + 1} / {steps.length}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <label className="flex items-center gap-1 text-[9px] font-bold text-slate-500">
+                    <label className="flex items-center gap-1 text-[11px] font-bold text-slate-500">
                       <span>Dòng:</span>
                       <input
                         type="number"
@@ -173,7 +173,7 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
                             lineHighlight: Math.max(1, Math.min(maxCodeLines, parsed)),
                           });
                         }}
-                        className="w-12 px-1 py-0.5 border border-slate-200 rounded bg-white text-[10px] font-mono font-bold text-center text-amber-800"
+                        className="w-12 px-1 py-0.5 border border-slate-200 rounded bg-white text-xs font-mono font-bold text-center text-amber-800"
                         title={`Số dòng code được tô sáng (1 – ${maxCodeLines})`}
                       />
                     </label>
@@ -184,34 +184,34 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
                         className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
                         title="Xóa bước này"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-[9px] text-slate-500 font-bold block mb-0.5">
+                  <span className="text-[11px] text-slate-500 font-bold block mb-0.5">
                     Biến Nhớ (Variables Snapshot):
                   </span>
                   <input
                     type="text"
                     value={step.variableState || ''}
                     onChange={(e) => updateAlgorithmStep(idx, { variableState: e.target.value })}
-                    className="w-full p-1.5 border border-slate-200 rounded text-xs font-mono bg-slate-900 text-emerald-400"
+                    className="w-full p-1.5 border border-slate-200 rounded text-[13px] font-mono bg-slate-900 text-emerald-400"
                     placeholder="{ i: 0, arr: [2, 5, 8] }"
                   />
                 </div>
 
                 <div>
-                  <span className="text-[9px] text-slate-500 font-bold block mb-0.5">
+                  <span className="text-[11px] text-slate-500 font-bold block mb-0.5">
                     Giải Thích Thao Tác Bước:
                   </span>
                   <textarea
                     rows={2}
                     value={step.note || ''}
                     onChange={(e) => updateAlgorithmStep(idx, { note: e.target.value })}
-                    className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white leading-relaxed"
+                    className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white leading-relaxed"
                     placeholder="Mô tả thuật toán đang thực thi..."
                   />
                 </div>

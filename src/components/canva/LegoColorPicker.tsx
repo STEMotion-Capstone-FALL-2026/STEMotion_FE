@@ -133,7 +133,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
     >
       {/* 2 Identical Full-Spectrum Tabs: Text Color (16.7M) & Frame Color (16.7M) */}
       <div
-        className={`grid grid-cols-2 gap-1 p-0.5 rounded-lg text-[10px] font-bold ${
+        className={`grid grid-cols-2 gap-1 p-0.5 rounded-lg text-xs font-bold ${
           isDark ? 'bg-slate-900 border border-slate-800' : 'bg-slate-200/80'
         }`}
         role="tablist"
@@ -147,14 +147,14 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
           className={`px-2 py-1 rounded-md flex items-center justify-center gap-1 cursor-pointer transition-colors ${
             activeTab === 'text'
               ? isDark
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white text-indigo-700 shadow-2xs'
+                ? 'bg-brand-600 text-white'
+                : 'bg-white text-brand-700 shadow-2xs'
               : isDark
               ? 'text-slate-400 hover:text-slate-200'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Type className="w-3 h-3" />
+          <Type className="w-3.5 h-3.5" />
           <span>Màu chữ</span>
           {textColor && (
             <span
@@ -171,14 +171,14 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
           className={`px-2 py-1 rounded-md flex items-center justify-center gap-1 cursor-pointer transition-colors ${
             activeTab === 'frame'
               ? isDark
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white text-indigo-700 shadow-2xs'
+                ? 'bg-brand-600 text-white'
+                : 'bg-white text-brand-700 shadow-2xs'
               : isDark
               ? 'text-slate-400 hover:text-slate-200'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Palette className="w-3 h-3" />
+          <Palette className="w-3.5 h-3.5" />
           <span>Màu khung</span>
           {effectiveFrameHex && (
             <span
@@ -209,7 +209,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
                   selected
                     ? isDark
                       ? 'ring-2 ring-white scale-110 border-white'
-                      : 'ring-2 ring-indigo-600 scale-110 border-indigo-700'
+                      : 'ring-2 ring-brand-600 scale-110 border-brand-700'
                     : isDark
                     ? 'border-white/20 hover:scale-105'
                     : 'border-slate-300/90 hover:scale-105'
@@ -237,7 +237,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
             }
           />
           <div
-            className={`flex items-center flex-1 rounded-md border px-1.5 py-1 text-[11px] font-mono ${
+            className={`flex items-center flex-1 rounded-md border px-1.5 py-1 text-[13px] font-mono ${
               isDark
                 ? 'bg-slate-900 border-slate-700 text-slate-100'
                 : 'bg-white border-slate-300 text-slate-800'
@@ -257,7 +257,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
             onClick={() => applyActiveColor(undefined)}
             disabled={!activeColorValue}
             title={activeTab === 'text' ? 'Trả màu chữ về mặc định' : 'Trả màu khung về mặc định'}
-            className={`px-2 py-1 rounded-md text-[10px] font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               isDark
                 ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
                 : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100'
@@ -296,7 +296,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
         />
       );
     }
-    return <Palette className={`${sizeClass} ${isDark ? 'text-sky-400' : 'text-indigo-500'} shrink-0`} />;
+    return <Palette className={`${sizeClass} ${isDark ? 'text-sky-400' : 'text-brand-500'} shrink-0`} />;
   };
 
   if (variant === 'popover-up') {
@@ -309,15 +309,15 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
           title="Đổi màu chữ hoặc màu khung khối Lego (16,7 triệu màu)"
-          className={`px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+          className={`px-2 py-1 rounded-lg border text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
             open || hasCustom
-              ? 'bg-slate-800 border-indigo-400 text-white'
+              ? 'bg-slate-800 border-brand-400 text-white'
               : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
           }`}
         >
           {renderSwatchPreview('w-3.5 h-3.5')}
-          <span className="max-w-[74px] truncate font-mono text-[10px]">{summaryLabel}</span>
-          <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <span className="max-w-[74px] truncate font-mono text-xs">{summaryLabel}</span>
+          <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
 
         {hasCustom && !disabled && (
@@ -328,7 +328,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
             onClick={() => onChange({ textColor: undefined, frameColor: undefined, theme: undefined })}
             className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         )}
 
@@ -350,7 +350,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
   return (
     <div ref={rootRef} className="pt-0.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-semibold text-slate-500 whitespace-nowrap">
+        <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
           Màu chữ & khung:
         </span>
         <div className="flex items-center gap-1 min-w-0">
@@ -360,15 +360,15 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
             aria-label="Mở bảng màu chữ và khung"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className={`px-2 py-1 rounded-md border text-[10px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors max-w-[148px] ${
+            className={`px-2 py-1 rounded-md border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors max-w-[148px] ${
               open || hasCustom
-                ? 'bg-indigo-50 border-indigo-300 text-indigo-800'
+                ? 'bg-brand-50 border-brand-300 text-brand-800'
                 : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
             }`}
           >
             {renderSwatchPreview('w-3 h-3')}
             <span className="truncate font-mono">{summaryLabel}</span>
-            <ChevronDown className={`w-3 h-3 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
 
           {hasCustom && !disabled && (
@@ -379,7 +379,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
               onClick={() => onChange({ textColor: undefined, frameColor: undefined, theme: undefined })}
               className="p-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5" />
             </button>
           )}
         </div>

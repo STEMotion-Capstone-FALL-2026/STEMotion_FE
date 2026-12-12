@@ -829,21 +829,21 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   };
 
   return (
-    <div ref={root} className="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xs text-xs text-slate-800 overflow-hidden">
+    <div ref={root} className="flex flex-col bg-white rounded-xl border border-slate-200 text-[13px] text-slate-800 overflow-hidden">
       {/* Top Header Bar */}
       <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-indigo-600" />
-          <h2 className="font-bold text-slate-900 text-sm">Hồ sơ STEM (DRAFT / UNVERIFIED)</h2>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-800">
+          <BookOpen className="w-[18px] h-[18px] text-brand-600" />
+          <h2 className="font-bold text-slate-900 text-[15px]">Hồ sơ STEM (DRAFT / UNVERIFIED)</h2>
+          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
             DRAFT
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[13px] text-slate-500">
             Chế độ: <strong className="text-slate-700">{currentMode}</strong>
           </span>
-          <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+          <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
             readiness === 'INCOMPLETE' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
             readiness === 'READY_FOR_REVIEW' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
             'bg-slate-100 text-slate-600'
@@ -855,14 +855,14 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
       {/* Legacy Suggestion Banner */}
       {legacySuggestion && (
-        <div className="p-3 bg-indigo-50 border-b border-indigo-100 flex items-start justify-between gap-3">
+        <div className="p-3 bg-brand-50 border-b border-brand-100 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2">
-            <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+            <Info className="w-[18px] h-[18px] text-brand-600 shrink-0 mt-0.5" />
             <div>
-              <p className="text-[11px] font-semibold text-indigo-900">Gợi ý chuyển đổi dữ liệu kế thừa</p>
-              <p className="text-[10px] text-indigo-700">{legacySuggestion.reason}</p>
+              <p className="text-[13px] font-semibold text-brand-900">Gợi ý chuyển đổi dữ liệu kế thừa</p>
+              <p className="text-xs text-brand-700">{legacySuggestion.reason}</p>
               {legacySuggestion.primaryKey && (
-                <p className="text-[10px] text-indigo-800 mt-1">
+                <p className="text-xs text-brand-800 mt-1">
                   Bối cảnh đề xuất: <strong>{legacySuggestion.primaryKey}</strong>
                 </p>
               )}
@@ -871,7 +871,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           {isWriter && (
             <button
               onClick={handleAcceptLegacy}
-              className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-medium text-[10px] shrink-0"
+              className="px-2.5 py-1 bg-brand-600 hover:bg-brand-700 text-white rounded font-medium text-xs shrink-0"
             >
               Áp dụng gợi ý vào form (chưa lưu)
             </button>
@@ -886,9 +886,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         const nextMissingTab =
           TAB_ORDER.slice(curPos + 1).find((id) => tabMissing[id] > 0) ?? missingTabs[0];
         return (
-          <div className="px-4 py-2.5 bg-indigo-50/75 border-b border-indigo-100 space-y-2">
+          <div className="px-4 py-2.5 bg-brand-50/75 border-b border-brand-100 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[11px] text-indigo-900">
+              <div className="text-[13px] text-brand-900">
                 <span className="font-semibold">Còn thiếu {totalMissingCount} mục bắt buộc</span> để đạt kiểm định STEM. Bấm từng mục bên dưới hoặc dùng gợi ý tự động:
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -896,7 +896,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   <button
                     type="button"
                     onClick={() => setActiveTab(nextMissingTab)}
-                    className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[11px] cursor-pointer transition-colors"
+                    className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[13px] cursor-pointer transition-colors"
                   >
                     Tới mục thiếu tiếp theo →
                   </button>
@@ -905,22 +905,22 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   type="button"
                   disabled={isPrefilling || isSaving}
                   onClick={() => void handleSmartPrefill()}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-[11px] flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-[13px] flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-4 h-4" />
                   <span>{isPrefilling ? 'Đang khởi tạo...' : '✨ Gợi ý điền nhanh từ kịch bản'}</span>
                 </button>
               </div>
             </div>
             {missingTabs.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-semibold text-indigo-700">Checklist cần hoàn tất:</span>
+                <span className="text-xs font-semibold text-brand-700">Checklist cần hoàn tất:</span>
                 {missingTabs.map((tabId) => (
                   <button
                     key={tabId}
                     type="button"
                     onClick={() => setActiveTab(tabId)}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer transition-colors ${
+                    className={`px-2 py-0.5 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
                       activeTab === tabId
                         ? 'bg-amber-600 text-white border-amber-600'
                         : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'
@@ -936,7 +936,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       })()}
 
       {prefillPending && (
-        <div role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-[11px] text-amber-900 flex items-center justify-between gap-2">
+        <div role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-[13px] text-amber-900 flex items-center justify-between gap-2">
           <span>Đã điền sẵn khung Hồ sơ STEM (chưa lưu). Hãy rà soát, bổ sung nội dung chữ còn trống và bấm <strong>Lưu hồ sơ (CAS)</strong>.</span>
         </div>
       )}
@@ -947,7 +947,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         const label = field === 'request' ? 'Hồ sơ STEM' : fieldLabel(field);
         const friendly = formatErrorForUser(message, 'Dữ liệu chưa hợp lệ.');
         return (
-          <p role="alert" key={field} className="px-4 py-2 text-xs text-rose-800 bg-rose-50 border-b border-rose-200">
+          <p role="alert" key={field} className="px-4 py-2 text-[13px] text-rose-800 bg-rose-50 border-b border-rose-200">
             <span className="font-semibold">{label === UNKNOWN_LABEL ? 'Hồ sơ STEM' : label}:</span> {friendly}
           </p>
         );
@@ -974,9 +974,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
               data-missing-count={missing}
               title={missing > 0 ? `${label} — thiếu ${missing} mục` : `${label} — đã đủ`}
               onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-xs cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-[13px] cursor-pointer ${
                 activeTab === id
-                  ? 'bg-white border-slate-200 text-indigo-600 border-b-transparent shadow-xs'
+                  ? 'bg-white border-slate-200 text-brand-600 border-b-transparent'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -985,14 +985,14 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
               {missing > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200"
+                  className="ml-0.5 px-1.5 py-0.2 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"
                 >
                   thiếu {missing}
                 </span>
               ) : isDone ? (
                 <span
                   aria-hidden="true"
-                  className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"
+                  className="ml-0.5 px-1.5 py-0.2 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"
                 >
                   ✓
                 </span>
@@ -1014,7 +1014,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
               onCatalogLoaded={handleCatalogLoaded}
             />
             <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                 Phạm vi bài giảng trong clip<ReqStar />
               </label>
               <textarea
@@ -1023,17 +1023,17 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 disabled={!isWriter}
                 rows={3}
                 placeholder="Mô tả phạm vi nội dung clip bao phủ (tối đa 4000 ký tự)..."
-                className={`w-full p-2 text-xs border rounded focus:ring-1 focus:ring-indigo-500 ${
+                className={`w-full p-2 text-[13px] border rounded focus:ring-1 focus:ring-brand-500 ${
                   fieldErrors['scopeOfClip'] ? 'border-rose-400 bg-rose-50' : 'border-slate-300'
                 }`}
               />
               {fieldErrors['scopeOfClip'] && (
-                <p className="text-[10px] text-rose-600 mt-0.5">{fieldErrors['scopeOfClip']}</p>
+                <p className="text-xs text-rose-600 mt-0.5">{fieldErrors['scopeOfClip']}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                 Lưu ý an toàn thực hành (Safety Notes)<ReqStar />
               </label>
               <textarea
@@ -1042,36 +1042,36 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 disabled={!isWriter}
                 rows={2}
                 placeholder="Lưu ý an toàn khi học sinh thực hành hoặc cảnh báo rủi ro..."
-                className="w-full p-2 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500"
+                className="w-full p-2 text-[13px] border border-slate-300 rounded focus:ring-1 focus:ring-brand-500"
               />
             </div>
 
             {/* Validation Findings Box */}
             <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200">
-              <h3 className="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-indigo-600" /> Kết quả kiểm tra hồ sơ
+              <h3 className="text-[13px] font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-brand-600" /> Kết quả kiểm tra hồ sơ
               </h3>
               {findings.length === 0 ? (
-                <p className="text-[11px] text-emerald-600 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Chưa phát hiện thiếu sót; điều này chưa có nghĩa là đã được thẩm định.
+                <p className="text-[13px] text-emerald-600 flex items-center gap-1">
+                  <CheckCircle2 className="w-4 h-4" /> Chưa phát hiện thiếu sót; điều này chưa có nghĩa là đã được thẩm định.
                 </p>
               ) : (
                 <ul className="space-y-1.5">
                   {findings.map((f, i) => (
                     <li
                       key={i}
-                      className={`p-2 rounded text-[11px] flex items-start justify-between gap-2 ${
+                      className={`p-2 rounded text-[13px] flex items-start justify-between gap-2 ${
                         f.severity === 'ERROR' && currentMode === 'STRICT'
                           ? 'bg-rose-50 text-rose-800 border border-rose-200'
                           : 'bg-amber-50 text-amber-800 border border-amber-200'
                       }`}
                     >
                       <div className="flex items-start gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                         <div>
                           <span className="font-semibold">{severityLabel(f.severity)}:</span> {findingMessage(f)}
                           {fieldLabel(f.field) !== UNKNOWN_LABEL && (
-                            <span className="text-[10px] text-slate-500 block">Ở mục: {fieldLabel(f.field)}</span>
+                            <span className="text-xs text-slate-500 block">Ở mục: {fieldLabel(f.field)}</span>
                           )}
                         </div>
                       </div>
@@ -1079,7 +1079,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                         <button
                           type="button"
                           onClick={() => focusFinding(f)}
-                          className="px-2 py-0.5 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 font-semibold text-[10px] shrink-0 cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 font-semibold text-xs shrink-0 cursor-pointer"
                         >
                           Điền ngay →
                         </button>
@@ -1096,7 +1096,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           <div className="space-y-4">
             {/* Primary Learning Context */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                 Bối cảnh học tập chính (Primary Context)<ReqStar />
               </label>
               <select
@@ -1124,7 +1124,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   });
                 }}
                 disabled={!isWriter}
-                className="w-full p-2 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 bg-white"
+                className="w-full p-2 text-[13px] border border-slate-300 rounded focus:ring-1 focus:ring-brand-500 bg-white"
               >
                 <option value="">-- Chưa chọn (Draft Null) --</option>
                 {PRIMARY_CONTEXT_OPTIONS.map((opt) => (
@@ -1133,14 +1133,14 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   </option>
                 ))}
               </select>
-              <p className="text-[10px] text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 * Ở trạng thái Draft, bối cảnh chính có thể để trống. OFF/ADVISORY hiển thị cảnh báo khi nộp duyệt; BE quyết định cuối cùng.
               </p>
             </div>
 
             {/* Distribution Channels */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                 Kênh phân phối / Lưu trữ (Distribution Channels)
               </label>
               <div className="flex items-center gap-2">
@@ -1155,9 +1155,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     setBrief({ ...brief, distributionChannels: next });
                   }}
                   disabled={!isWriter}
-                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                  className="rounded text-brand-600 focus:ring-brand-500"
                 />
-                <label htmlFor="chan_dept" className="text-xs text-slate-700">
+                <label htmlFor="chan_dept" className="text-[13px] text-slate-700">
                   Kho học liệu tổ chuyên môn (DEPARTMENT_LIBRARY)
                 </label>
               </div>
@@ -1166,15 +1166,15 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             {/* Secondary Contexts */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11px] font-semibold text-slate-700">
+                <label className="text-[13px] font-semibold text-slate-700">
                   Bối cảnh phụ (Secondary Contexts: {brief.context.secondary.length}/4)
                 </label>
                 {isWriter && brief.context.secondary.length < 4 && (
                   <button
                     onClick={handleAddSecondaryContext}
-                    className="flex items-center gap-1 text-[11px] text-indigo-600 hover:text-indigo-800 font-medium"
+                    className="flex items-center gap-1 text-[13px] text-brand-600 hover:text-brand-800 font-medium"
                   >
-                    <Plus className="w-3 h-3" /> Thêm bối cảnh phụ
+                    <Plus className="w-3.5 h-3.5" /> Thêm bối cảnh phụ
                   </button>
                 )}
               </div>
@@ -1182,13 +1182,13 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 {brief.context.secondary.map((sec, idx) => (
                   <div key={idx} className="p-2.5 rounded border border-slate-200 bg-slate-50 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[11px] text-slate-700">#{idx + 1}</span>
+                      <span className="font-semibold text-[13px] text-slate-700">#{idx + 1}</span>
                       {isWriter && (
                         <button
                           onClick={() => handleRemoveSecondaryContext(idx)}
                           className="text-slate-400 hover:text-rose-600"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                     </div>
@@ -1198,7 +1198,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       value={sec.key}
                       disabled={!isWriter}
                       onChange={e=>handleUpdateSecondaryContext(idx,{key:e.target.value as ContextEntry['key']})}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100 disabled:text-slate-400"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-400"
                     >
                       {PRIMARY_CONTEXT_OPTIONS.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}
                     </select>
@@ -1208,7 +1208,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       name="brief.context.secondary.condition" value={sec.condition || ''}
                       onChange={(e) => handleUpdateSecondaryContext(idx, { condition: e.target.value })}
                       disabled={!isWriter}
-                      className="w-full p-1.5 text-[11px] border border-slate-300 rounded bg-white"
+                      className="w-full p-1.5 text-[13px] border border-slate-300 rounded bg-white"
                     />
                     <input
                       type="text"
@@ -1216,7 +1216,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       name="brief.context.secondary.adaptations" value={sec.adaptations || ''}
                       onChange={(e) => handleUpdateSecondaryContext(idx, { adaptations: e.target.value })}
                       disabled={!isWriter}
-                      className="w-full p-1.5 text-[11px] border border-slate-300 rounded bg-white"
+                      className="w-full p-1.5 text-[13px] border border-slate-300 rounded bg-white"
                     />
                   </div>
                 ))}
@@ -1227,7 +1227,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
         {activeTab === 'OBJECTIVES' && (
           <div className="space-y-4">
-            <div className="p-3 bg-amber-50 rounded border border-amber-200 text-amber-800 text-[11px]">
+            <div className="p-3 bg-amber-50 rounded border border-amber-200 text-amber-800 text-[13px]">
               Mục tiêu học tập và nhiệm vụ của học sinh cần liên kết trực tiếp với yêu cầu cần đạt của bài học.
             </div>
             <StemLearningFields brief={brief} onChange={setBrief} catalog={catalogEntries} />
@@ -1239,8 +1239,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b">
               <div>
-                <h3 className="font-bold text-slate-800 text-xs">Tiến trình sư phạm STEM (Mẫu 6 bước)</h3>
-                <p className="text-[10px] text-slate-500">
+                <h3 className="font-bold text-slate-800 text-[13px]">Tiến trình sư phạm STEM (Mẫu 6 bước)</h3>
+                <p className="text-xs text-slate-500">
                   Quy định tiến trình chuẩn theo GDPT 2018 (CV 909 / CV 3089 / TT 86). Bước 1 và Bước 6 bắt buộc phải gắn với phân cảnh hoặc nhiệm vụ.
                 </p>
               </div>
@@ -1248,7 +1248,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 <button
                   type="button"
                   onClick={handleApplyDefaultSteps}
-                  className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded font-semibold text-[10px]"
+                  className="px-2.5 py-1 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded font-semibold text-xs"
                 >
                   Áp dụng mẫu 6 bước
                 </button>
@@ -1257,19 +1257,19 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
             {/* Findings cảnh báo chung */}
             {findings.filter(f => f.ruleId === 'TECH-LESSON-ORDER').map((f, i) => (
-              <div key={i} role="alert" className="p-2 bg-rose-50 border border-rose-300 text-rose-800 rounded font-semibold text-xs">
+              <div key={i} role="alert" className="p-2 bg-rose-50 border border-rose-300 text-rose-800 rounded font-semibold text-[13px]">
                 Lỗi thứ tự: {findingMessage(f)}
               </div>
             ))}
             {findings.filter(f => f.ruleId === 'TECH-LESSON-STEPS').map((f, i) => (
-              <div key={i} role="status" className="p-2 bg-amber-50 border border-amber-300 text-amber-800 rounded text-xs">
+              <div key={i} role="status" className="p-2 bg-amber-50 border border-amber-300 text-amber-800 rounded text-[13px]">
                 Cảnh báo tiến trình: {findingMessage(f)}
               </div>
             ))}
 
             {/* Tóm tắt nhanh các phân cảnh để Writer đối chiếu không cần chuyển tab */}
             {scenes.length > 0 && (
-              <details className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-[11px]">
+              <details className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-[13px]">
                 <summary className="font-semibold text-slate-700 cursor-pointer select-none">
                   Xem nhanh nội dung {scenes.length} phân cảnh trong kịch bản (đối chiếu khi gắn bước)
                 </summary>
@@ -1277,9 +1277,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   {scenes.map((sc, sIdx) => (
                     <div key={sc.id} className="p-2 rounded bg-white border border-slate-200">
                       <div className="font-bold text-slate-800 truncate">
-                        #{sIdx + 1}. {sc.title || sc.id} <span className="text-[9px] font-mono text-indigo-600">({sc.type})</span>
+                        #{sIdx + 1}. {sc.title || sc.id} <span className="text-[11px] font-mono text-brand-600">({sc.type})</span>
                       </div>
-                      <p className="text-[10px] text-slate-500 line-clamp-2 mt-0.5">
+                      <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
                         {sc.narration?.trim() || 'Chưa có lời thoại.'}
                       </p>
                     </div>
@@ -1315,14 +1315,14 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-bold text-slate-900 text-xs">
+                        <span className="font-bold text-slate-900 text-[13px]">
                           {stdStep.label}
                           {(stdStep.key === 'OPENING_PROBLEM' || stdStep.key === 'CLOSING_SHARE_REFLECT') && <ReqStar />}
                         </span>
-                        <p className="text-[10px] text-slate-500">{stdStep.description}</p>
+                        <p className="text-xs text-slate-500">{stdStep.description}</p>
                       </div>
-                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                        isStepPresent ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-500'
+                      <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${
+                        isStepPresent ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500'
                       }`}>
                         {stdStep.key}
                       </span>
@@ -1330,19 +1330,19 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
                     {/* Lỗi cụ thể từng ô */}
                     {openingErr && (
-                      <p role="alert" className="text-rose-600 font-bold text-[10px] mt-1">
+                      <p role="alert" className="text-rose-600 font-bold text-xs mt-1">
                         {findingMessage(openingErr)}
                       </p>
                     )}
                     {closingErr && (
-                      <p role="alert" className="text-rose-600 font-bold text-[10px] mt-1">
+                      <p role="alert" className="text-rose-600 font-bold text-xs mt-1">
                         {findingMessage(closingErr)}
                       </p>
                     )}
 
                     {/* Phân cảnh liên kết */}
                     <div className="mt-2.5 space-y-1.5">
-                      <label className="block text-[10px] font-semibold text-slate-700">
+                      <label className="block text-xs font-semibold text-slate-700">
                         Phân cảnh trong kịch bản liên kết (Scene IDs):
                       </label>
                       <div className="flex flex-wrap gap-1.5">
@@ -1351,9 +1351,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                           return (
                             <label
                               key={sc.id}
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] cursor-pointer ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs cursor-pointer ${
                                 isBound
-                                  ? 'bg-indigo-50 border-indigo-300 text-indigo-900 font-medium'
+                                  ? 'bg-brand-50 border-brand-300 text-brand-900 font-medium'
                                   : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                               }`}
                             >
@@ -1369,7 +1369,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                                     : sceneIds.filter(id => id !== sc.id);
                                   handleUpdateStep(stdStep.key, { sceneIds: next });
                                 }}
-                                className="w-3 h-3 text-indigo-600 rounded"
+                                className="w-3 h-3 text-brand-600 rounded"
                               />
                               <span className="truncate max-w-[140px]">{sc.title || getSceneTypeLabel(sc.type)}</span>
                             </label>
@@ -1381,7 +1381,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     {/* Nhiệm vụ học sinh & Mục tiêu */}
                     <div className="grid grid-cols-2 gap-2 mt-2">
                       <div>
-                        <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">
+                        <label className="block text-xs font-semibold text-slate-700 mb-0.5">
                           Gắn nhiệm vụ học sinh (Activity):
                         </label>
                         <select
@@ -1390,7 +1390,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                           value={activityKey}
                           disabled={!isWriter}
                           onChange={(e) => handleUpdateStep(stdStep.key, { activityKey: e.target.value || null })}
-                          className="w-full text-[10px] px-2 py-1 border border-slate-300 rounded bg-white"
+                          className="w-full text-xs px-2 py-1 border border-slate-300 rounded bg-white"
                         >
                           <option value="">Không gắn nhiệm vụ</option>
                           {brief.studentTasks.map((t, tIdx) => (
@@ -1402,7 +1402,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-semibold text-slate-700 mb-0.5">
+                        <label className="block text-xs font-semibold text-slate-700 mb-0.5">
                           Mục tiêu cần đạt liên kết:
                         </label>
                         <select
@@ -1414,7 +1414,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                             const val = e.target.value;
                             handleUpdateStep(stdStep.key, { objectiveKeys: val ? [val] : [] });
                           }}
-                          className="w-full text-[10px] px-2 py-1 border border-slate-300 rounded bg-white"
+                          className="w-full text-xs px-2 py-1 border border-slate-300 rounded bg-white"
                         >
                           <option value="">Không chọn mục tiêu</option>
                           {brief.objectives.map((o, oIdx) => (
@@ -1435,7 +1435,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         {activeTab === 'EVIDENCE' && (
           <fieldset disabled={isSaving} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-[11px] font-semibold text-slate-700">
+              <label className="text-[13px] font-semibold text-slate-700">
                 Minh chứng thành tố STEM ({evidence.length}/200)
               </label>
               {isWriter && (
@@ -1444,24 +1444,24 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     <button
                       type="button"
                       onClick={handleSuggestEvidenceFromScenes}
-                      className="flex items-center gap-1 px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold cursor-pointer"
+                      className="flex items-center gap-1 px-2 py-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-[13px] font-semibold cursor-pointer"
                     >
-                      <Sparkles className="w-3 h-3" /> Tự đề xuất từ các cảnh
+                      <Sparkles className="w-3.5 h-3.5" /> Tự đề xuất từ các cảnh
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={handleAddEvidence}
-                    className="flex items-center gap-1 text-[11px] text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer"
+                    className="flex items-center gap-1 text-[13px] text-brand-600 hover:text-brand-800 font-medium cursor-pointer"
                   >
-                    <Plus className="w-3 h-3" /> Gán minh chứng
+                    <Plus className="w-3.5 h-3.5" /> Gán minh chứng
                   </button>
                 </div>
               )}
             </div>
 
             {evidence.length === 0 ? (
-              <p className="text-[11px] text-slate-400 italic">Chưa có minh chứng thành tố S/T/E/M nào được gán.</p>
+              <p className="text-[13px] text-slate-400 italic">Chưa có minh chứng thành tố S/T/E/M nào được gán.</p>
             ) : (
               <div className="space-y-2">
                 {evidence.map((ev, idx) => (
@@ -1472,7 +1472,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                           name="evidence.component" value={ev.component}
                           onChange={(e) => handleUpdateEvidence(idx, { component: e.target.value as any })}
                           disabled={!isWriter}
-                          className="px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-100 text-indigo-900 border border-indigo-200 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                          className="px-2.5 py-1 text-[13px] font-bold rounded-lg bg-brand-100 text-brand-900 border border-brand-200 focus:outline-none focus:border-brand-500 cursor-pointer"
                         >
                           <option value="S">S - Science</option>
                           <option value="T">T - Technology</option>
@@ -1483,7 +1483,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                           name="evidence.sceneId" value={ev.sceneId || ''}
                           onChange={(e) => handleUpdateEvidence(idx, { sceneId: e.target.value || null })}
                           disabled={!isWriter}
-                          className="px-2.5 py-1 text-[11px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 cursor-pointer"
+                          className="px-2.5 py-1 text-[13px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 cursor-pointer"
                         >
                           <option value="">-- Ngoài clip (Task) --</option>{ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<option value={ev.sceneId}>Orphan: {ev.sceneId}</option>}
                           {scenes.map((s, sIdx) => (
@@ -1495,16 +1495,16 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       </div>
                       {isWriter && (
                         <button onClick={() => handleRemoveEvidence(idx)} className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition cursor-pointer">
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                     </div>
-                    {ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<p role="alert" className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Minh chứng orphan: cảnh {ev.sceneId} không còn; cần xác nhận, không xóa ngầm.</p>}
+                    {ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<p role="alert" className="text-[13px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Minh chứng orphan: cảnh {ev.sceneId} không còn; cần xác nhận, không xóa ngầm.</p>}
                     {(() => {
                       const linkedScene = ev.sceneId ? scenes.find((sc) => sc.id === ev.sceneId) : undefined;
                       if (!linkedScene) return null;
                       return (
-                        <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600">
+                        <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[13px] text-slate-600">
                           <span className="font-semibold text-slate-700">Nội dung cảnh:</span>{' '}
                           {linkedScene.narration?.trim() || linkedScene.title || 'Chưa có lời thoại.'}
                         </div>
@@ -1517,7 +1517,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                         value={ev.taskKey??''}
                         disabled={!isWriter}
                         onChange={e=>handleUpdateEvidence(idx,{taskKey:e.target.value||null})}
-                        className="w-full px-2.5 py-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-[13px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
                       >
                         <option value="">Không gắn nhiệm vụ</option>
                         {brief.studentTasks.map((t, tIdx) => (
@@ -1532,7 +1532,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                         value={ev.objectiveKey??''}
                         disabled={!isWriter}
                         onChange={e=>handleUpdateEvidence(idx,{objectiveKey:e.target.value||null})}
-                        className="w-full px-2.5 py-1.5 text-[11px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-[13px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
                       >
                         <option value="">Không gắn mục tiêu</option>
                         {brief.objectives.map((o, oIdx) => (
@@ -1548,7 +1548,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       name="evidence.explanation" value={ev.explanation || ''}
                       onChange={(e) => handleUpdateEvidence(idx, { explanation: e.target.value.slice(0, 4000) })}
                       disabled={!isWriter}
-                      className="w-full px-2.5 py-1.5 text-[11px] border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                      className="w-full px-2.5 py-1.5 text-[13px] border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                     />
                   </div>
                 ))}
@@ -1568,9 +1568,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 <button
                   type="button"
                   onClick={() => setActiveTab(prevTab)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[13px] cursor-pointer"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-4 h-4" />
                   <span>Quay lại</span>
                 </button>
               ) : (
@@ -1580,7 +1580,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 <button
                   type="button"
                   onClick={() => setActiveTab(nextTab)}
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[13px] cursor-pointer shadow-2xs"
                 >
                   <span>Tiếp theo →</span>
                 </button>
@@ -1590,9 +1590,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     type="button"
                     onClick={handleSaveAndReturn}
                     disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs cursor-pointer shadow-2xs"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[13px] cursor-pointer shadow-2xs"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <CheckCircle2 className="w-4 h-4" />
                     <span>{isSaving ? 'Đang lưu...' : 'Lưu & Quay lại gửi duyệt'}</span>
                   </button>
                 )
@@ -1608,15 +1608,15 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         <button
           onClick={handleValidate}
           disabled={isValidating || rateLimitCountdown !== null}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-[13px] disabled:opacity-50"
         >
           {rateLimitCountdown !== null ? (
             <>
-              <Clock className="w-3.5 h-3.5 text-amber-600 animate-spin" /> Đợi {rateLimitCountdown}s
+              <Clock className="w-4 h-4 text-amber-600 animate-spin" /> Đợi {rateLimitCountdown}s
             </>
           ) : (
             <>
-              <ShieldAlert className="w-3.5 h-3.5 text-indigo-600" /> Kiểm tra quy tắc
+              <ShieldAlert className="w-4 h-4 text-brand-600" /> Kiểm tra quy tắc
             </>
           )}
         </button>
@@ -1625,9 +1625,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           <button
             onClick={handleSaveBrief}
             disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs shadow-xs disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold text-[13px] disabled:opacity-50 cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5" /> {isSaving ? 'Đang lưu...' : 'Lưu hồ sơ (CAS)'}
+            <Save className="w-4 h-4" /> {isSaving ? 'Đang lưu...' : 'Lưu hồ sơ (CAS)'}
           </button>
         )}
       </div>

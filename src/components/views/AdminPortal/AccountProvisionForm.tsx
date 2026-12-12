@@ -32,11 +32,11 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({
   return (
     <form
       onSubmit={submit}
-      className={inModal ? 'space-y-4 text-xs' : 'bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-xs'}
+      className={inModal ? 'space-y-4 text-[13px]' : 'bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-[13px]'}
     >
       <div>
-        <h2 className="text-sm font-bold text-slate-900">Cấp tài khoản hệ thống</h2>
-        <p className="text-xs text-slate-500 mt-0.5">
+        <h2 className="text-[15px] font-bold text-slate-900">Cấp tài khoản hệ thống</h2>
+        <p className="text-[13px] text-slate-500 mt-0.5">
           Sau khi cấp tài khoản, gán người dùng vào không gian làm việc tương ứng. Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập đầu tiên.
         </p>
       </div>
@@ -48,7 +48,7 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({
           value={form.fullName}
           onChange={e => setForm({ ...form, fullName: e.target.value })}
           placeholder="VD: Nguyễn Văn A"
-          className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
+          className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-[13px] focus:outline-none focus:border-brand-500"
         />
       </label>
       <label className="block space-y-1">
@@ -62,9 +62,9 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({
           value={form.username}
           onChange={e => setForm({ ...form, username: e.target.value })}
           placeholder="VD: nguyenvana"
-          className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
+          className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-[13px] focus:outline-none focus:border-brand-500"
         />
-        <span className="text-[11px] text-slate-500 block">3–32 ký tự chữ, số, dấu chấm, gạch dưới hoặc gạch ngang. Không dùng email.</span>
+        <span className="text-[13px] text-slate-500 block">3–32 ký tự chữ, số, dấu chấm, gạch dưới hoặc gạch ngang. Không dùng email.</span>
       </label>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block space-y-1">
@@ -78,7 +78,7 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({
             value={form.password}
             onChange={e => setForm({ ...form, password: e.target.value })}
             placeholder="Tối thiểu 8 ký tự"
-            className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
+            className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-[13px] focus:outline-none focus:border-brand-500"
           />
         </label>
         <label className="block space-y-1">
@@ -87,7 +87,7 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({
             disabled={busy}
             value={form.systemRole}
             onChange={e => setForm({ ...form, systemRole: e.target.value as ProvisionUserRequest['systemRole'] })}
-            className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 focus:outline-none focus:border-indigo-500"
+            className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-[13px] font-semibold bg-slate-50 focus:outline-none focus:border-brand-500"
           >
             <option value="USER">Người dùng (USER)</option>
             <option value="ADMIN">Quản trị viên hệ thống (ADMIN)</option>
@@ -107,7 +107,7 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({
         )}
         <button
           disabled={busy}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl px-4 py-2 disabled:opacity-50 transition cursor-pointer"
+          className="bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl px-4 py-2 disabled:opacity-50 transition cursor-pointer"
         >
           {busy ? 'Đang cấp tài khoản…' : 'Cấp tài khoản'}
         </button>

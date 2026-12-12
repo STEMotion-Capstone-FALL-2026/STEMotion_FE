@@ -61,21 +61,21 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
   const enough = renders && renders.length >= 2;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-2xl w-full max-w-6xl max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 text-xs">
+    <div className="fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4">
+      <div ref={dialog} className="bg-white rounded-xl w-full max-w-6xl max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 text-[13px]">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-            <Columns2 className="w-4 h-4 text-purple-600" /> So sánh hai bản render
+          <h3 className="text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
+            <Columns2 className="w-[18px] h-[18px] text-brand-600" /> So sánh hai bản render
           </h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
-            <X className="w-4 h-4" />
+            <X className="w-[18px] h-[18px]" />
           </button>
         </div>
 
         <div className="p-4 space-y-3 overflow-y-auto">
           {!renders && !loadFailed && (
             <p className="text-slate-500 flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> Đang tải lịch sử render...
+              <Loader2 className="w-[18px] h-[18px] animate-spin" /> Đang tải lịch sử render...
             </p>
           )}
           {loadFailed && (
@@ -125,9 +125,9 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
                 <button
                   type="button"
                   onClick={toggle}
-                  className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold flex items-center gap-1.5"
                 >
-                  {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   {playing ? 'Tạm dừng' : 'Phát cả hai'}
                 </button>
                 <input
@@ -143,7 +143,7 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
                   {time.toFixed(1)}s / {duration.toFixed(1)}s
                 </span>
               </div>
-              <p className="text-[10px] text-slate-400">Tiếng chỉ phát từ bản bên trái để không bị chồng âm.</p>
+              <p className="text-xs text-slate-400">Tiếng chỉ phát từ bản bên trái để không bị chồng âm.</p>
             </>
           )}
         </div>

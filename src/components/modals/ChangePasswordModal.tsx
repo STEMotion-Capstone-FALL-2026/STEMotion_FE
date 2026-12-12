@@ -56,15 +56,15 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 text-xs animate-fade-in border border-slate-100">
+    <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+      <div ref={dialog} className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-5 text-[13px] animate-fade-in border border-slate-100">
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
             <KeyRound className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-slate-900 text-sm">Đổi Mật Khẩu Lần Đầu</h3>
-            <p className="text-[11px] text-slate-500">
+            <h3 className="font-extrabold text-slate-900 text-[15px]">Đổi Mật Khẩu Lần Đầu</h3>
+            <p className="text-[13px] text-slate-500">
               Tài khoản của bạn được cấp mới. Vui lòng đổi mật khẩu để tiếp tục sử dụng hệ thống.
             </p>
           </div>
@@ -79,7 +79,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               required
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
               placeholder="Nhập mật khẩu hiện tại"
             />
           </label>
@@ -92,7 +92,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               minLength={8}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
               placeholder="Nhập mật khẩu mới"
             />
           </label>
@@ -105,7 +105,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
               placeholder="Nhập lại mật khẩu mới"
             />
           </label>
@@ -117,7 +117,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onClick={onLogout}
                 className="px-3 py-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg flex items-center space-x-1.5 transition-colors font-medium"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-4 h-4" />
                 <span>Đăng xuất</span>
               </button>
             )}
@@ -125,9 +125,9 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="ml-auto px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold transition-all disabled:opacity-50 shadow-xs flex items-center space-x-1.5"
+              className="ml-auto px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold transition-all disabled:opacity-50 flex items-center space-x-1.5"
             >
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="w-[18px] h-[18px]" />
               <span>{busy ? 'Đang lưu…' : 'Xác nhận đổi mật khẩu'}</span>
             </button>
           </div>

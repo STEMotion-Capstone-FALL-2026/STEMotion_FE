@@ -42,7 +42,8 @@ test('Google-only login uses the actual FE callback and profile without a passwo
   await page.goto('/');
   await page.getByRole('button',{name:'Google test identity'}).click();
   await expect(page.getByRole('heading',{name:'Đổi Mật Khẩu Lần Đầu'})).toHaveCount(0);
-  await page.getByRole('button',{name:'Cài đặt hồ sơ'}).click();
+  await page.getByRole('button',{name:/^Tài khoản:/}).click();
+  await page.getByRole('menuitem',{name:'Cài đặt hồ sơ'}).click();
   await expect(page.getByRole('dialog',{name:'Cài đặt hồ sơ'})).toContainText(gmail);
   await expect(page.getByLabel('Mật khẩu hiện tại',{exact:true})).toHaveCount(0);
   await page.getByLabel('Tên hiển thị').fill(`Google ${run}`);

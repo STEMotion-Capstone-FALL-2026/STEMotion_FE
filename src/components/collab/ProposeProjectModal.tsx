@@ -83,16 +83,16 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
       <form onSubmit={submit} role="dialog" aria-label="Đề xuất dự án"
-        className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
+        className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4 text-[13px]">
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <Lightbulb className="w-4 h-4 text-amber-500" />
-            <h3 className="font-extrabold text-sm text-slate-900">Đề xuất dự án</h3>
+            <Lightbulb className="w-[18px] h-[18px] text-amber-500" />
+            <h3 className="font-extrabold text-[15px] text-slate-900">Đề xuất dự án</h3>
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Đóng đề xuất dự án" className="p-1 rounded hover:bg-slate-100">
-            <X className="w-4 h-4" />
+            <X className="w-[18px] h-[18px]" />
           </button>
         </div>
         <p className="text-slate-600">Leader của workspace sẽ duyệt đề xuất. Khi được duyệt, dự án được tạo ở trạng thái bản nháp và bạn là Biên kịch của dự án.</p>

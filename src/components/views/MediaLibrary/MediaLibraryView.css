@@ -3,12 +3,12 @@
 }
 
 .library-stem-filters :is(input, select) {
-  @apply h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900;
+  @apply h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-[15px] font-normal text-slate-900;
 }
 
 .library-stem-filters :is(input, select):focus-visible,
 .library-pagination button:focus-visible {
-  @apply outline outline-2 outline-offset-2 outline-indigo-600;
+  @apply outline outline-2 outline-offset-2 outline-brand-600;
 }
 
 .library-pagination button {

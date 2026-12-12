@@ -89,8 +89,8 @@ export function StemLearningSummaryBadge({
     return (
       <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 flex items-center justify-between gap-2 min-h-[60px]">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-slate-600 truncate">Chưa đối chiếu hồ sơ STEM</p>
-          <p className="text-[10px] text-slate-400 truncate mt-0.5">Học liệu lịch sử · Vẫn xem, tải và nhúng bình thường</p>
+          <p className="text-[13px] font-semibold text-slate-600 truncate">Chưa đối chiếu hồ sơ STEM</p>
+          <p className="text-xs text-slate-400 truncate mt-0.5">Học liệu lịch sử · Vẫn xem, tải và nhúng bình thường</p>
         </div>
       </div>
     );
@@ -109,21 +109,21 @@ export function StemLearningSummaryBadge({
     >
       <div className="min-w-0 space-y-1">
         <div className="flex items-center gap-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span className="text-[11px] font-bold text-emerald-800 truncate">Đã kiểm định hồ sơ STEM</span>
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span className="text-[13px] font-bold text-emerald-800 truncate">Đã kiểm định hồ sơ STEM</span>
           {card.capturedMode === 'STRICT' && (
-            <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900 shrink-0">
+            <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900 shrink-0">
               Strict
             </span>
           )}
         </div>
-        <p className="text-[10px] text-slate-600 truncate">
+        <p className="text-xs text-slate-600 truncate">
           {gradeText} · {levelText} · {subjectsText}
         </p>
       </div>
-      <span className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700 group-hover:translate-x-0.5 transition-transform">
+      <span className="shrink-0 inline-flex items-center gap-0.5 text-[13px] font-semibold text-emerald-700 group-hover:translate-x-0.5 transition-transform">
         <span>Xem hồ sơ</span>
-        <ChevronRight className="w-3.5 h-3.5" />
+        <ChevronRight className="w-4 h-4" />
       </span>
     </button>
   );
@@ -147,20 +147,20 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
   };
 
   return (
-    <section aria-label="Thẻ học liệu STEM" className="rounded-xl border border-slate-200 bg-white p-4 space-y-4 text-xs text-slate-700">
+    <section aria-label="Thẻ học liệu STEM" className="rounded-xl border border-slate-200 bg-white p-4 space-y-4 text-[13px] text-slate-700">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
           {verified ? (
             <>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <p className="font-bold text-sm text-emerald-800">Đã kiểm định hồ sơ STEM</p>
+              <CheckCircle2 className="w-[18px] h-[18px] text-emerald-600 shrink-0" />
+              <p className="font-bold text-[15px] text-emerald-800">Đã kiểm định hồ sơ STEM</p>
             </>
           ) : (
-            <p className="font-bold text-sm text-slate-600">Chưa đối chiếu hồ sơ STEM</p>
+            <p className="font-bold text-[15px] text-slate-600">Chưa đối chiếu hồ sơ STEM</p>
           )}
         </div>
         {verified && card?.capturedMode && (
-          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+          <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
             Chế độ {card.capturedMode}
           </span>
         )}
@@ -171,27 +171,27 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
           {/* Metadata Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 rounded-xl p-3 border border-slate-100">
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Khối lớp & Cấp học</span>
+              <span className="text-xs font-semibold text-slate-400 block">Khối lớp & Cấp học</span>
               <span className="font-semibold text-slate-800">
                 Lớp: {formatGradeLabel(card.gradeKey)} · Cấp: {formatEducationLevel(card.educationLevel, card.gradeKey)}
               </span>
             </div>
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Môn tích hợp</span>
+              <span className="text-xs font-semibold text-slate-400 block">Môn tích hợp</span>
               <span className="font-semibold text-slate-800">Môn chính/phối hợp: {formatSubjectList(card.subjectKeys, card.gradeKey)}</span>
             </div>
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Bối cảnh tổ chức</span>
+              <span className="text-xs font-semibold text-slate-400 block">Bối cảnh tổ chức</span>
               <span className="font-medium text-slate-700">Bối cảnh chính: {contextName(card.context?.primary?.key)}</span>
             </div>
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">Kênh phân phối</span>
+              <span className="text-xs font-semibold text-slate-400 block">Kênh phân phối</span>
               <span className="font-medium text-slate-700">
                 Kênh sử dụng: {card.distributionChannels?.includes('DEPARTMENT_LIBRARY') ? 'Kho học liệu tổ chuyên môn' : 'Chưa khai báo'}
               </span>
             </div>
             {card.context?.secondary?.map((c, i) => (
-              <div key={i} className="sm:col-span-2 text-[11px] text-slate-600 pt-1 border-t border-slate-200/60">
+              <div key={i} className="sm:col-span-2 text-[13px] text-slate-600 pt-1 border-t border-slate-200/60">
                 Bối cảnh phụ: {contextName(c.key)} — {c.condition || 'Chưa nêu điều kiện'}; {c.adaptations || 'Chưa nêu điều chỉnh'}
               </div>
             ))}
@@ -201,15 +201,15 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
           {card.objectives && card.objectives.length > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                <Sparkles className="w-4 h-4 text-brand-600" />
                 <strong>Mục tiêu học tập</strong>
               </div>
               <ul className="space-y-1.5 pl-1">
                 {card.objectives.map((o) => (
-                  <li key={o.key} className="rounded-lg bg-indigo-50/50 border border-indigo-100 px-3 py-2 leading-relaxed">
+                  <li key={o.key} className="rounded-lg bg-brand-50/50 border border-brand-100 px-3 py-2 leading-relaxed">
                     <span className="font-medium text-slate-800">{o.learnerAction || 'Chưa khai báo'}</span>
                     {o.observableEvidence && (
-                      <span className="block text-[11px] text-slate-600 mt-0.5">Minh chứng: {o.observableEvidence}</span>
+                      <span className="block text-[13px] text-slate-600 mt-0.5">Minh chứng: {o.observableEvidence}</span>
                     )}
                   </li>
                 ))}
@@ -228,14 +228,14 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
           {card.studentTasks && card.studentTasks.length > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                <Users className="w-3.5 h-3.5 text-emerald-600" />
+                <Users className="w-4 h-4 text-emerald-600" />
                 <strong>Học sinh làm gì sau khi xem</strong>
               </div>
               <ul className="space-y-2 pl-1">
                 {card.studentTasks.map((t) => (
                   <li key={t.key} className="rounded-lg border border-slate-200 p-2.5 space-y-1 leading-relaxed">
                     <p className="font-semibold text-slate-800">{t.learnerAction || 'Chưa khai báo'}</p>
-                    <div className="text-[11px] text-slate-600 space-y-0.5">
+                    <div className="text-[13px] text-slate-600 space-y-0.5">
                       {t.materials && <p>• Vật liệu: {t.materials}</p>}
                       {t.safety && <p>• An toàn: {t.safety}</p>}
                       {t.teacherSupport && <p>• Hỗ trợ: {t.teacherSupport}</p>}
@@ -248,7 +248,7 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
 
           {/* Safety Notes */}
           <div className="rounded-lg bg-amber-50/80 border border-amber-200 px-3 py-2 flex items-start gap-2 leading-relaxed">
-            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <ShieldAlert className="w-[18px] h-[18px] text-amber-600 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold text-amber-900">Lưu ý an toàn: </span>
               <span className="text-amber-900">{card.safetyNotes || 'Chưa khai báo; cần giáo viên xem xét'}</span>
@@ -259,10 +259,10 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
           {card.sources && card.sources.length > 0 && (
             <details className="rounded-lg border border-slate-200 px-3 py-2 bg-slate-50/50">
               <summary className="cursor-pointer font-semibold text-slate-700 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-slate-500" />
+                <BookOpen className="w-4 h-4 text-slate-500" />
                 <span>Nguồn và phiên bản của học liệu ({card.sources.length})</span>
               </summary>
-              <ul className="mt-2 space-y-1 pl-4 list-disc text-[11px] text-slate-600">
+              <ul className="mt-2 space-y-1 pl-4 list-disc text-[13px] text-slate-600">
                 {card.sources.map((s, i) => {
                   const locatorText = formatSourceLocator(s.locator);
                   return (
@@ -282,15 +282,15 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
               onClick={handleCopyCard}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition-colors cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
               <span>Sao chép thẻ và liên kết</span>
             </button>
-            {message && <p role="status" className="text-[11px] text-emerald-700 font-medium">{message}</p>}
+            {message && <p role="status" className="text-[13px] text-emerald-700 font-medium">{message}</p>}
           </div>
         </>
       ) : (
         <div className="flex items-start gap-2 text-slate-500 leading-relaxed">
-          <FileText className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" />
+          <FileText className="w-[18px] h-[18px] shrink-0 mt-0.5 text-slate-400" />
           <p>Vẫn có thể xem, tải và nhúng video. Chưa xác định lớp, yêu cầu cần đạt hay bối cảnh từ hồ sơ lịch sử.</p>
         </div>
       )}

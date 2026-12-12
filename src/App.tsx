@@ -23,6 +23,8 @@ import {
 
 // Layout Components
 import { HeaderNav } from './components/layout/HeaderNav';
+import { roleLabel } from './components/layout/roleLabel';
+import { AppTopBar } from './components/layout/AppTopBar';
 import { AppToaster } from './components/layout/ToastContainer';
 import { SessionModals } from './components/layout/SessionModals';
 
@@ -148,6 +150,9 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const [projectsList, setProjectsList] = useState<STEMScript[]>([]);
   const [isInStudio, setIsInStudio] = useState<boolean>(false);
   const [isLibraryView, setIsLibraryView] = useState(false);
+  const [isNavOpen, setIsNavOpen] = useState(false);
+  /** A studio with its script open gets the full width; the sidebar becomes a drawer. */
+  const studioOpen = isInStudio && !isLibraryView && currentRole !== 'admin' && script.scenes.length > 0;
   const openProjectRequest = useRef(0);
   const [isFetchingProjects, setIsFetchingProjects] = useState<boolean>(false);
   const [activeSceneId, setActiveSceneId] = useState<string>('');
@@ -155,6 +160,12 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   // Modals state
   const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] = useState(false);
+  /** A topic typed on the dashboard, handed to the create dialog. */
+  const [createProjectTopic, setCreateProjectTopic] = useState('');
+  const openCreateProject = (topic?: string) => {
+    setCreateProjectTopic(topic ?? '');
+    setIsCreateProjectModalOpen(true);
+  };
   const [isProposeOpen, setIsProposeOpen] = useState(false);
   const [isLeaderDashboardOpen, setIsLeaderDashboardOpen] = useState(false);
   const [teamProject, setTeamProject] = useState<{ id: string; title: string } | null>(null);
@@ -775,7 +786,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   useEffect(() => () => dismissAppToast('stemotion-autosave-status'), []);
 
   return (
-    <div className="flex flex-col h-screen w-full bg-slate-100 text-slate-900 overflow-hidden font-sans">
+    <div className="flex h-screen w-full bg-white text-slate-900 overflow-hidden font-ui">
       {isBootstrapping && (
         <div className="fixed top-0 left-0 right-0 z-[60] h-1 bg-brand-100 overflow-hidden">
           <div className="h-full w-1/3 bg-brand-600 animate-pulse" />
@@ -790,6 +801,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         userName={currentUser.name}
         userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
         onOpenProfile={() => setProfileOpen(true)}
+        mobileOpen={isNavOpen}
+        onCloseMobile={() => setIsNavOpen(false)}
+        collapsed={studioOpen}
+        onOpenMobile={() => setIsNavOpen(true)}
         onLogout={async () => {
           if (!(await editor.saveBeforeLeave())) return;
           onLogout();
@@ -822,7 +837,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
               }
             : undefined
         }
-        onOpenCreateProjectModal={() => setIsCreateProjectModalOpen(true)}
+        onOpenCreateProjectModal={() => openCreateProject()}
         onCreateWorkspace={async () => {
           if (await editor.saveBeforeLeave()) setIsCreateWorkspaceModalOpen(true);
         }}
@@ -834,6 +849,36 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         isInStudio={isInStudio}
         isLibraryView={isLibraryView}
       />
+      <div className="flex-1 min-w-0 flex flex-col">
+      <AppTopBar
+        workspaceName={activeGroup.name}
+        section={
+          isLibraryView ? 'Thư Viện Media'
+            : currentRole === 'admin' ? 'Admin Portal'
+            : isInStudio && currentRole === 'writer' ? 'Writer Studio'
+            : isInStudio && currentRole === 'reviewer' ? 'Reviewer Studio'
+            : isInStudio && currentRole === 'producer' ? 'Producer Studio'
+            : 'Kho kịch bản'
+        }
+        projectTitle={isInStudio && !isLibraryView && currentRole !== 'admin' ? script.title || undefined : undefined}
+        onOpenNav={() => setIsNavOpen(true)}
+        navCollapsed={studioOpen}
+        onCreateProject={currentRole === 'writer' && !isLibraryView && !hasNoWorkspace ? () => openCreateProject() : undefined}
+        userName={currentUser.name}
+        userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
+        roleText={roleLabel(currentUser.systemRole, currentRole, isLeader)}
+        onOpenProfile={() => setProfileOpen(true)}
+        onLogout={async () => {
+          if (!(await editor.saveBeforeLeave())) return;
+          onLogout();
+        }}
+        onOpenProject={(projectId) => {
+          const studio = (role: AppView | null): role is AppView =>
+            role === 'writer' || role === 'reviewer' || role === 'producer';
+          void openProject(projectId, studio(currentRole) ? currentRole : studio(workspaceRole) ? workspaceRole : 'reviewer');
+        }}
+      />
+      <div className="app-sheet flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
       {(() => {
         // BR-NEW-D: an INACTIVE or ARCHIVED workspace can be opened but nothing in it can change.
         const ws = workspaces.find((w) => w.id === activeGroup.id);
@@ -863,7 +908,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
       {hasNoWorkspace && currentUser.systemRole !== 'ADMIN' && (
         <main className="flex-1 bg-slate-50 flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+          <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 text-center space-y-4">
             <div className="text-4xl">🏢</div>
             <h2 className="text-base font-extrabold text-slate-900">Chưa Được Phân Vào Không Gian Làm Việc</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -888,7 +933,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           currentRole={currentRole}
           activeGroupName={activeGroup.name}
           onSelectProject={(projectId) => void openProject(projectId)}
-          onOpenCreateProjectModal={() => setIsCreateProjectModalOpen(true)}
+          onOpenCreateProjectModal={openCreateProject}
           onRefresh={() => void refreshProjectsList()}
           isRefreshing={isFetchingProjects}
           scope={dashboardScope}
@@ -1018,7 +1063,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           handleDeleteScene={editor.handleDeleteScene}
           handleMoveScene={editor.handleMoveScene}
           handleReorderScenes={editor.handleReorderScenes}
-          onOpenCreateProjectModal={() => setIsCreateProjectModalOpen(true)}
+          onOpenCreateProjectModal={() => openCreateProject()}
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenTemplateCatalog={() => setIsSwapAssetModalOpen(true)}
           onSetReviewerMode={setReviewerMode}
@@ -1069,6 +1114,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         setTeamProject={setTeamProject}
         isCreateProjectModalOpen={isCreateProjectModalOpen}
         setIsCreateProjectModalOpen={setIsCreateProjectModalOpen}
+        createProjectTopic={createProjectTopic}
         isManageMembersModalOpen={isManageMembersModalOpen}
         setIsManageMembersModalOpen={setIsManageMembersModalOpen}
         youtubeModal={youtubeModal}
@@ -1096,6 +1142,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         onLogout={onLogout}
         showToast={showToast}
       />
+      </div>
+      </div>
     </div>
   );
 }

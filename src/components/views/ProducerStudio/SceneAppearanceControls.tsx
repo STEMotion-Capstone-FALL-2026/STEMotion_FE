@@ -12,13 +12,13 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
   return (
     <>
       {/* BỘ ĐIỀU KHIỂN CỠ CHỮ TOÀN NĂNG CHO MỌI PHÂN CẢNH (FLUID SCALE SLIDER) */}
-      <div className="p-3 bg-gradient-to-r from-blue-50/80 to-indigo-50/80 border border-blue-200 rounded-xl space-y-2">
+      <div className="p-3 bg-brand-50/80 border border-brand-200 rounded-xl space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-brand-900 font-bold flex items-center gap-1.5">
-            <Type className="w-3.5 h-3.5 text-brand-600" />
+          <span className="text-[13px] text-brand-900 font-bold flex items-center gap-1.5">
+            <Type className="w-4 h-4 text-brand-600" />
             <span>Cỡ Chữ Phân Cảnh (Fluid Scale):</span>
           </span>
-          <span className="font-mono font-bold text-brand-700 text-xs bg-white border border-blue-300 px-2 py-0.5 rounded shadow-2xs">
+          <span className="font-mono font-bold text-brand-700 text-[13px] bg-white border border-brand-300 px-2 py-0.5 rounded shadow-2xs">
             {selectedScene.customFontSize || 30}px
           </span>
         </div>
@@ -31,7 +31,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
               const cur = selectedScene.customFontSize || 30;
               onChange({ customFontSize: Math.max(16, cur - 2) });
             }}
-            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-xs transition-colors shadow-2xs border border-slate-200"
+            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-[13px] transition-colors shadow-2xs border border-slate-200"
             title="Giảm 2px"
           >
             -
@@ -47,7 +47,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
               const val = Number(e.target.value);
               onChange({ customFontSize: val });
             }}
-            className="flex-1 h-1.5 bg-blue-200 rounded-lg appearance-none cursor-pointer accent-brand-600"
+            className="flex-1 h-1.5 bg-brand-200 rounded-lg appearance-none cursor-pointer accent-brand-600"
           />
 
           <button
@@ -56,7 +56,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
               const cur = selectedScene.customFontSize || 30;
               onChange({ customFontSize: Math.min(60, cur + 2) });
             }}
-            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-xs transition-colors shadow-2xs border border-slate-200"
+            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-[13px] transition-colors shadow-2xs border border-slate-200"
             title="Tăng 2px"
           >
             +
@@ -64,7 +64,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
         </div>
 
         {/* 4 Nấc chọn nhanh */}
-        <div className="grid grid-cols-4 gap-1 text-[10px]">
+        <div className="grid grid-cols-4 gap-1 text-xs">
           {[
             { label: 'Nhỏ', size: 22 },
             { label: 'Chuẩn', size: 30 },
@@ -79,7 +79,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
               }
               className={`py-1 rounded font-bold transition-all ${
                 (selectedScene.customFontSize || 30) === item.size
-                  ? 'bg-brand-600 text-white shadow-xs'
+                  ? 'bg-brand-600 text-white'
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
@@ -90,13 +90,13 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
       </div>
 
       {/* BỘ ĐIỀU KHIỂN KHUNG THẺ BÊN TRONG (INNER COMPONENT CARD CONTROLLER) */}
-      <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2.5">
+      <div className="p-3 bg-brand-50/70 border border-brand-200 rounded-xl space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="font-bold text-indigo-950 block text-[11px] flex items-center gap-1">
-            <Maximize2 className="w-3.5 h-3.5 text-indigo-600" />
+          <span className="font-bold text-brand-950 block text-[13px] flex items-center gap-1">
+            <Maximize2 className="w-4 h-4 text-brand-600" />
             <span>Cỡ Khung Thẻ Bên Trong:</span>
           </span>
-          <span className="text-[11px] font-mono font-bold bg-white text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200 shadow-2xs">
+          <span className="text-[13px] font-mono font-bold bg-white text-brand-700 px-1.5 py-0.5 rounded border border-brand-200 shadow-2xs">
             {Math.round((selectedScene.cardScale || 1.0) * 100)}%
           </span>
         </div>
@@ -109,7 +109,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
               const cur = selectedScene.cardScale || 1.0;
               onChange({ cardScale: Math.max(0.7, Number((cur - 0.05).toFixed(2))) });
             }}
-            className="w-6 h-6 rounded bg-white hover:bg-indigo-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-xs transition-colors shadow-2xs border border-slate-200"
+            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-[13px] transition-colors shadow-2xs border border-slate-200"
             title="Thu nhỏ khung 5%"
           >
             -
@@ -125,7 +125,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
               const val = Number(e.target.value);
               onChange({ cardScale: val });
             }}
-            className="flex-1 h-1.5 bg-indigo-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+            className="flex-1 h-1.5 bg-brand-200 rounded-lg appearance-none cursor-pointer accent-brand-600"
           />
 
           <button
@@ -134,7 +134,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
               const cur = selectedScene.cardScale || 1.0;
               onChange({ cardScale: Math.min(1.5, Number((cur + 0.05).toFixed(2))) });
             }}
-            className="w-6 h-6 rounded bg-white hover:bg-indigo-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-xs transition-colors shadow-2xs border border-slate-200"
+            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-[13px] transition-colors shadow-2xs border border-slate-200"
             title="Phóng to khung 5%"
           >
             +
@@ -142,7 +142,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
         </div>
 
         {/* 4 Nấc chọn nhanh Scale */}
-        <div className="grid grid-cols-4 gap-1 text-[10px]">
+        <div className="grid grid-cols-4 gap-1 text-xs">
           {[
             { label: 'Gọn (85%)', scale: 0.85 },
             { label: 'Chuẩn', scale: 1.0 },
@@ -157,7 +157,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
               }
               className={`py-1 rounded font-bold transition-all text-center ${
                 (selectedScene.cardScale || 1.0) === item.scale
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-brand-600 text-white'
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
@@ -167,12 +167,12 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
         </div>
 
         {/* Màu nền & Độ tương phản của Thẻ bên trong ("cái màu nhạt hơn 1 xíu") */}
-        <div className="pt-2 border-t border-indigo-100">
-          <span className="text-[10px] font-bold text-slate-700 block mb-1 flex items-center gap-1">
-            <Palette className="w-3 h-3 text-indigo-500" />
+        <div className="pt-2 border-t border-brand-100">
+          <span className="text-xs font-bold text-slate-700 block mb-1 flex items-center gap-1">
+            <Palette className="w-3.5 h-3.5 text-brand-500" />
             <span>Màu Nền / Tone Thẻ:</span>
           </span>
-          <div className="grid grid-cols-4 gap-1 text-[10px]">
+          <div className="grid grid-cols-4 gap-1 text-xs">
             {[
               { label: 'Mặc Định', theme: 'dark' as const },
               { label: 'Đậm Nét', theme: 'contrast' as const },
@@ -187,7 +187,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
                 }
                 className={`py-1 rounded font-bold transition-all text-center ${
                   (selectedScene.cardTheme || 'dark') === th.theme
-                    ? 'bg-slate-900 text-white shadow-xs'
+                    ? 'bg-slate-900 text-white'
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
@@ -198,9 +198,9 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
         </div>
 
         {/* Độ Rộng Khung (Card Width) */}
-        <div className="pt-2 border-t border-indigo-100">
-          <span className="text-[10px] font-bold text-slate-700 block mb-1">Độ Phủ Màn Hình (Width):</span>
-          <div className="grid grid-cols-3 gap-1 text-[10px]">
+        <div className="pt-2 border-t border-brand-100">
+          <span className="text-xs font-bold text-slate-700 block mb-1">Độ Phủ Màn Hình (Width):</span>
+          <div className="grid grid-cols-3 gap-1 text-xs">
             {[
               { label: 'Tiêu Chuẩn', width: 'standard' as const },
               { label: 'Rộng (Wide)', width: 'wide' as const },
@@ -214,7 +214,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
                 }
                 className={`py-1 rounded font-bold transition-all text-center ${
                   (selectedScene.cardWidth || 'standard') === w.width
-                    ? 'bg-indigo-700 text-white shadow-xs'
+                    ? 'bg-brand-700 text-white'
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >

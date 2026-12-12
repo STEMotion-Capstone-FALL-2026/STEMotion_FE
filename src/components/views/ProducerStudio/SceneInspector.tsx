@@ -108,13 +108,13 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
   };
 
   return (
-    <aside className="w-80 bg-white border-l border-slate-200 p-4 overflow-y-auto custom-scrollbar text-xs h-full min-h-0 shrink-0">
+    <aside className="w-[22rem] bg-white border-l border-slate-200 p-4 overflow-y-auto overflow-x-hidden custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4">
-        <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] whitespace-nowrap shrink-0">
+        <span className="font-bold text-slate-800 text-[13px] whitespace-nowrap shrink-0">
           Props Inspector
         </span>
         <span
-          className="px-2 py-0.5 rounded bg-blue-100 text-brand-700 text-[10px] font-bold truncate min-w-0"
+          className="px-2 py-0.5 rounded bg-brand-100 text-brand-700 text-xs font-bold truncate min-w-0"
           title={selectedScene.type}
         >
           {getSceneTypeLabel(selectedScene.type)}
@@ -122,8 +122,8 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
       </div>
 
       {disabled && (
-        <div className="mb-4 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs flex items-center gap-2">
-          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+        <div className="mb-4 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[13px] flex items-center gap-2">
+          <Lock className="w-[18px] h-[18px] text-amber-600 shrink-0" />
           <span className="font-medium">Bản dựng đang khóa. Các thuộc tính ở chế độ chỉ đọc.</span>
         </div>
       )}
@@ -135,7 +135,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
             type="text"
             value={selectedScene.title}
             onChange={(e) => updateSceneProperty((s) => ({ ...s, title: e.target.value }))}
-            className="w-full p-2 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-brand-500"
+            className="w-full p-2 border border-slate-200 rounded-lg text-[13px] font-semibold focus:outline-none focus:border-brand-500"
           />
         </div>
 
@@ -163,12 +163,12 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
               type="button"
               disabled={isLoadingTts}
               onClick={handleSpeak}
-              className={`text-[11px] font-semibold flex items-center gap-1 px-2 py-0.5 rounded transition-colors cursor-pointer disabled:opacity-60 ${
+              className={`text-[13px] font-semibold flex items-center gap-1 px-2 py-0.5 rounded transition-colors cursor-pointer disabled:opacity-60 ${
                 isSpeaking
                   ? 'bg-rose-100 text-rose-700 hover:bg-rose-200'
                   : hasServerTtsAudio
                     ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
+                    : 'bg-brand-50 text-brand-600 hover:bg-brand-100'
               }`}
               title={
                 hasServerTtsAudio
@@ -177,9 +177,9 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
               }
             >
               {isLoadingTts ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2 className="w-4 h-4" />
               )}
               <span>
                 {isLoadingTts
@@ -196,18 +196,18 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
             rows={3}
             value={selectedScene.narration}
             onChange={(e) => updateSceneProperty((s) => ({ ...s, narration: e.target.value }))}
-            className="w-full p-2 border border-slate-200 rounded-lg text-xs leading-relaxed focus:outline-none focus:border-brand-500"
+            className="w-full p-2 border border-slate-200 rounded-lg text-[13px] leading-relaxed focus:outline-none focus:border-brand-500"
           />
         </div>
 
         {renderSceneSpecificInspector()}
 
-        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600">
+        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[13px] text-slate-600">
           Chưa hỗ trợ chọn giọng đọc riêng cho từng cảnh. Thay đổi nội dung lời dẫn được lưu tự động.
         </div>
       </fieldset>
 
-      <p className="pt-3 text-xs text-slate-500">Theo dõi trạng thái lưu ở phía trên trước khi gửi duyệt hoặc kết xuất MP4.</p>
+      <p className="pt-3 text-[13px] text-slate-500">Theo dõi trạng thái lưu ở phía trên trước khi gửi duyệt hoặc kết xuất MP4.</p>
     </aside>
   );
 };

@@ -159,22 +159,22 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
   return (
     <section aria-busy={isSubmitting} className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
       <fieldset disabled={isSubmitting || isSyncingDurations || mutations.pending} className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden border-0 p-0 m-0">
-      {statusAllowsEdit && lease.error && <p role="alert" className="bg-amber-50 p-3 text-sm text-amber-900">{lease.error} <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
-      {statusAllowsEdit && lease.heldBy && <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">{lease.heldBy} đang chỉnh sửa kịch bản này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình soạn (chậm nhất 90 giây sau khi họ rời đi). <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
-      {!statusAllowsEdit && <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">Kịch bản đã gửi duyệt hoặc được khóa xuất bản. Bạn vẫn có thể xem nội dung và góp ý; chỉ chỉnh sửa sau khi Reviewer yêu cầu sửa lại.</p>}
-      {commentsError && <div role="alert" className="bg-amber-50 p-3 text-sm"><p>{commentsError}</p><button onClick={() => void fetchComments()} className="underline">Tải lại góp ý</button></div>}
+      {statusAllowsEdit && lease.error && <p role="alert" className="bg-amber-50 p-3 text-[15px] text-amber-900">{lease.error} <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
+      {statusAllowsEdit && lease.heldBy && <p role="status" className="bg-amber-50 p-3 text-[15px] text-amber-900">{lease.heldBy} đang chỉnh sửa kịch bản này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình soạn (chậm nhất 90 giây sau khi họ rời đi). <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
+      {!statusAllowsEdit && <p role="status" className="bg-amber-50 p-3 text-[15px] text-amber-900">Kịch bản đã gửi duyệt hoặc được khóa xuất bản. Bạn vẫn có thể xem nội dung và góp ý; chỉ chỉnh sửa sau khi Reviewer yêu cầu sửa lại.</p>}
+      {commentsError && <div role="alert" className="bg-amber-50 p-3 text-[15px]"><p>{commentsError}</p><button onClick={() => void fetchComments()} className="underline">Tải lại góp ý</button></div>}
       {/* Top Bar Writer */}
-      <div className="studio-toolbar bg-white border-b border-slate-200 px-6 py-2.5 flex justify-between items-center text-xs shrink-0 z-10 shadow-2xs">
-        <div className="flex items-center space-x-3">
-          <span className="px-2 py-0.5 rounded bg-blue-50 text-brand-700 font-bold border border-blue-200">
+      <div className="studio-toolbar bg-white border-b border-slate-200 px-6 py-2.5 flex flex-wrap gap-x-3 gap-y-2 justify-between items-center text-[13px] shrink-0 z-10 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="px-2 py-0.5 rounded bg-brand-50 text-brand-700 font-bold border border-brand-200 whitespace-nowrap">
             WRITER SCRIPT STUDIO
           </span>
           <span className="text-slate-300">/</span>
-          <h1 className="text-sm font-bold text-slate-900">{script.title}</h1>
-          <span className="text-[10px] px-2 py-0.5 rounded bg-blue-100 text-brand-700 font-bold">
+          <h1 className="text-[15px] font-bold text-slate-900">{script.title}</h1>
+          <span className="text-xs px-2 py-0.5 rounded bg-brand-100 text-brand-700 font-bold whitespace-nowrap">
             {script.gradeLevel}
           </span>
-          <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">
+          <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono whitespace-nowrap">
             Trạng thái: <b>{script.scriptStatus}</b>
           </span>
 
@@ -182,40 +182,40 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
           <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 ml-2">
             <button
               onClick={() => setActiveStudioTab('SCENES')}
-              className={`px-3 py-1 rounded-md font-bold flex items-center gap-1.5 transition-all text-xs ${
+              className={`px-3 py-1 rounded-md font-bold flex items-center gap-1.5 whitespace-nowrap transition-all text-[13px] ${
                 activeStudioTab === 'SCENES'
                   ? 'bg-white text-brand-700 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-4 h-4" />
               <span>Phân Cảnh</span>
             </button>
             {!isStemUnavailable && (
               <>
                 <button
                   onClick={() => setActiveStudioTab('STEM_BRIEF')}
-                  className={`px-3 py-1 rounded-md font-bold flex items-center gap-1.5 transition-all text-xs cursor-pointer ${
+                  className={`px-3 py-1 rounded-md font-bold flex items-center gap-1.5 whitespace-nowrap transition-all text-[13px] cursor-pointer ${
                     activeStudioTab === 'STEM_BRIEF'
                       ? 'bg-white text-brand-700 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                  <Sparkles className="w-4 h-4 text-brand-600" />
                   <span>Hồ Sơ STEM</span>
                   {stemProgress?.isLoaded &&
                   (stemProgress.effectiveMode === 'STRICT' || stemProgress.effectiveMode === 'ADVISORY') ? (
                     stemProgress.missingCount > 0 ? (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-300">
+                      <span className="text-xs px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-300">
                         (Thiếu {stemProgress.missingCount} mục)
                       </span>
                     ) : (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 font-semibold border border-emerald-300">
+                      <span className="text-xs px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 font-semibold border border-emerald-300">
                         ✓ Sẵn sàng
                       </span>
                     )
                   ) : (
-                    <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold border border-amber-300">
+                    <span className="text-[11px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold border border-amber-300">
                       DRAFT
                     </span>
                   )}
@@ -224,13 +224,13 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   type="button"
                   onClick={() => setActiveStudioTab('SPLIT')}
                   title="Xem song song Kịch bản và Hồ sơ STEM trên cùng một màn hình"
-                  className={`hidden lg:flex px-2.5 py-1 rounded-md font-bold items-center gap-1 transition-all text-xs cursor-pointer ${
+                  className={`hidden lg:flex px-2.5 py-1 rounded-md font-bold items-center gap-1 whitespace-nowrap transition-all text-[13px] cursor-pointer ${
                     activeStudioTab === 'SPLIT'
-                      ? 'bg-white text-indigo-700 shadow-2xs'
+                      ? 'bg-white text-brand-700 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Columns2 className="w-3.5 h-3.5 text-indigo-600" />
+                  <Columns2 className="w-4 h-4 text-brand-600" />
                   <span>Song song</span>
                 </button>
               </>
@@ -238,19 +238,19 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <button
             onClick={onOpenCreateProjectModal}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center space-x-1 shadow-2xs"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center whitespace-nowrap space-x-1 shadow-2xs"
           >
-            <PlusCircle className="w-3.5 h-3.5 text-brand-600" />
+            <PlusCircle className="w-4 h-4 text-brand-600" />
             <span>+ Đề Tài Mới</span>
           </button>
           <button
             onClick={onOpenVersionDiffModal}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center space-x-1 shadow-2xs"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center whitespace-nowrap space-x-1 shadow-2xs"
           >
-            <GitCompare className="w-3.5 h-3.5 text-brand-600" />
+            <GitCompare className="w-4 h-4 text-brand-600" />
             <span>Lịch Sử (Diff)</span>
           </button>
           {/* Nút gửi sang Reviewer (Bước 1 -> Bước 2) */}
@@ -290,9 +290,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               }
             })}
             disabled={isSubmitting || !canEdit}
-            className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-xs flex items-center space-x-1.5"
+            className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold flex items-center whitespace-nowrap space-x-1.5"
           >
-            <Send className="w-3.5 h-3.5" />
+            <Send className="w-4 h-4" />
             <span>{isSubmitting ? 'Đang lưu và gửi duyệt…' : 'Gửi Kịch Bản Cho Reviewer Thẩm Định (Bước 1 ➔ 2)'}</span>
           </button>
         </div>
@@ -302,14 +302,14 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
       {script.scriptStatus === 'CHANGE_REQUESTED' && (
         <div className="bg-amber-50 border-b border-amber-200 px-6 py-3 flex items-start gap-3.5 text-amber-900 shrink-0 z-10 animate-in fade-in">
           <div className="p-1 rounded-lg bg-amber-100 text-amber-700 shrink-0 mt-0.5">
-            <AlertTriangle className="w-4 h-4 text-amber-700" />
+            <AlertTriangle className="w-[18px] h-[18px] text-amber-700" />
           </div>
-          <div className="flex-1 text-xs space-y-1">
+          <div className="flex-1 text-[13px] space-y-1">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 text-xs">
+              <span className="font-bold text-slate-900 text-[13px]">
                 Yêu cầu chỉnh sửa từ Reviewer {rejectionVersion ? `(Bản v${rejectionVersion})` : ''}:
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded font-bold bg-amber-200 text-amber-900 uppercase tracking-wider">
+              <span className="text-xs px-2 py-0.5 rounded font-bold bg-amber-200 text-amber-900">
                 Cần sửa đổi
               </span>
             </div>
@@ -362,8 +362,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
         >
         {/* Cột 1: Cấu trúc phân cảnh (Cho phép Thêm / Xóa / Đổi thứ tự) */}
         <aside className="w-72 bg-white border-r border-slate-200 p-4 flex flex-col h-full min-h-0 overflow-hidden shrink-0">
-          <div className="flex items-center justify-between gap-1.5 mb-2 text-xs">
-            <span className="font-bold uppercase tracking-wider text-slate-500 shrink-0">
+          <div className="flex items-center justify-between gap-1.5 mb-2 text-[13px]">
+            <span className="font-bold text-slate-500 shrink-0">
               Phân Cảnh ({script.scenes.length})
             </span>
             <div className="flex items-center gap-1 min-w-0">
@@ -376,7 +376,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   title={totalDurationSec < 20
                     ? 'Clip phải dài ít nhất 20s mới qua kiểm định xuất bản (QA). Hãy bổ sung nội dung hoặc tăng thời lượng các phân cảnh.'
                     : 'Clip nên dài tối đa 180s (3 phút). Đây chỉ là cảnh báo: clip dài hơn vẫn gửi duyệt và xuất bản được.'}
-                  className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-semibold truncate"
+                  className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold truncate"
                 >
                   · {qaDurationWarning}
                 </span>
@@ -388,10 +388,10 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
           <button
             onClick={handleSyncDurationsWithBackend}
             disabled={isSyncingDurations || !canEdit}
-            className="w-full mb-3 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-200 flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-50"
+            className="w-full mb-3 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[13px] font-bold border border-brand-200 flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50"
             title="Đồng bộ thời lượng tất cả phân cảnh theo giọng đọc TTS chuẩn Whisper (POST /scripts/{id}/sync-durations)"
           >
-            <Clock className={`w-3.5 h-3.5 text-indigo-600 ${isSyncingDurations ? 'animate-spin' : ''}`} />
+            <Clock className={`w-4 h-4 text-brand-600 ${isSyncingDurations ? 'animate-spin' : ''}`} />
             <span>{isSyncingDurations ? 'Đang Khớp Thời Lượng...' : '⚡ Khớp Thời Lượng Giọng Đọc'}</span>
           </button>
 
@@ -428,23 +428,23 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                     setDragOverSceneIdx(null);
                   }}
                   onClick={() => setActiveSceneId(sc.id)}
-                  className={`p-3 rounded-xl border cursor-pointer text-xs space-y-1.5 transition-all select-none ${
+                  className={`p-3 rounded-xl border cursor-pointer text-[13px] space-y-1.5 transition-all select-none ${
                     isDragging
                       ? 'opacity-40 border-dashed border-brand-400 scale-[0.98]'
                       : isOver
-                      ? 'bg-brand-50 border-brand-500 shadow-md ring-2 ring-brand-400 scale-[1.01]'
+                      ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-400 scale-[1.01]'
                       : isSelected
-                      ? 'bg-blue-50 border-brand-500 shadow-xs ring-2 ring-blue-500/20'
+                      ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/20'
                       : 'bg-white border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  <div className="flex justify-between items-center text-[10px]">
+                  <div className="flex justify-between items-center text-xs">
                     <div className="flex items-center gap-1.5">
                       <span
                         className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5"
                         title="Kéo thả chuột để thay đổi thứ tự phân cảnh"
                       >
-                        <GripVertical className="w-3.5 h-3.5" />
+                        <GripVertical className="w-4 h-4" />
                       </span>
                       <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-brand-100 text-brand-800">
                         0{i + 1}
@@ -453,7 +453,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                         {Math.round((sc.durationInFrames || 150) / 30)}s
                       </span>
                       {comments.some((c) => c.sceneId === sc.id) && (
-                        <span className="font-bold text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded text-[10px]">
+                        <span className="font-bold text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded text-xs">
                           💬 {comments.filter((c) => c.sceneId === sc.id).length}
                         </span>
                       )}
@@ -468,7 +468,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           className="text-slate-400 hover:text-brand-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-400"
                           title="Di chuyển lên"
                         >
-                          <ChevronUp className="w-3 h-3" />
+                          <ChevronUp className="w-3.5 h-3.5" />
                         </button>
                       )}
                       {i < script.scenes.length - 1 && (
@@ -480,7 +480,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           className="text-slate-400 hover:text-brand-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-400"
                           title="Di chuyển xuống"
                         >
-                          <ChevronDown className="w-3 h-3" />
+                          <ChevronDown className="w-3.5 h-3.5" />
                         </button>
                       )}
                       <button
@@ -491,12 +491,12 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                         className="text-slate-300 hover:text-rose-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-300"
                         title="Xóa cảnh"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </fieldset>
                   </div>
-                  <p className="text-xs font-bold text-slate-800 line-clamp-1">{sc.title}</p>
-                  <span className="text-[10px] font-semibold text-brand-600 block truncate" title={sc.type}>
+                  <p className="text-[13px] font-bold text-slate-800 line-clamp-1">{sc.title}</p>
+                  <span className="text-xs font-semibold text-brand-600 block truncate" title={sc.type}>
                     {getSceneTypeLabel(sc.type)}
                   </span>
                 </div>
@@ -509,9 +509,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             <button
               type="button"
               onClick={onOpenTemplateCatalog}
-              className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[11px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50"
+              className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[13px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50"
             >
-              <Library className="w-3.5 h-3.5 text-brand-600" />
+              <Library className="w-4 h-4 text-brand-600" />
               <span>+ Kho Template STEM</span>
             </button>
           </fieldset>
@@ -519,36 +519,36 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
         {/* Cột 2: KHÔNG GIAN SOẠN THẢO KỊCH BẢN CHI TIẾT */}
         <main className="flex-1 min-h-0 bg-slate-50 p-6 overflow-y-auto custom-scrollbar flex justify-center">
-          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-xs p-6 flex flex-col space-y-5">
+          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl p-6 flex flex-col space-y-5">
             {/* Góp Ý Của Reviewer Dành Cho Phân Cảnh Này (Bug 2.1 & Bug 2.2) */}
             {sceneComments.length > 0 && (
-              <div className="p-4 bg-amber-50/80 border border-amber-300 rounded-xl space-y-2.5 text-xs animate-in fade-in">
+              <div className="p-4 bg-amber-50/80 border border-amber-300 rounded-xl space-y-2.5 text-[13px] animate-in fade-in">
                 <div className="flex items-center justify-between border-b border-amber-200/70 pb-2">
                   <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                    <MessageSquare className="w-4 h-4 text-amber-600" />
+                    <MessageSquare className="w-[18px] h-[18px] text-amber-600" />
                     <span>Góp ý từ Reviewer cho cảnh này ({sceneComments.length}):</span>
                   </div>
                 </div>
                 <div className="space-y-2">
                   {sceneComments.map((cm) => (
                     <div key={cm.id} className="p-3 rounded-lg bg-white border border-amber-200 text-slate-800 space-y-1.5 shadow-2xs">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-[13px]">
                         <span className="font-bold text-slate-800">
                           {cm.author || 'Reviewer'}
                         </span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                        <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
                           cm.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                         }`}>
                           {cm.status === 'RESOLVED' ? 'Đã giải quyết' : 'Cần sửa đổi'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-700 leading-relaxed">{cm.content}</p>
+                      <p className="text-[13px] text-slate-700 leading-relaxed">{cm.content}</p>
 
                       {/* Nested Replies */}
                       {cm.replies && cm.replies.length > 0 && (
                         <div className="ml-3 pl-2.5 border-l-2 border-amber-300 space-y-1 pt-1">
                           {cm.replies.map((reply) => (
-                            <div key={reply.id} className="text-[11px] bg-slate-50 p-2 rounded border border-slate-100">
+                            <div key={reply.id} className="text-[13px] bg-slate-50 p-2 rounded border border-slate-100">
                               <span className="font-bold text-slate-700">{reply.author || 'Writer'}: </span>
                               <span className="text-slate-600">{reply.content}</span>
                             </div>
@@ -569,9 +569,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                               setReplyInput('');
                             }
                           }}
-                          className="text-[10px] text-amber-800 hover:text-amber-900 font-bold flex items-center gap-1 cursor-pointer"
+                          className="text-xs text-amber-800 hover:text-amber-900 font-bold flex items-center gap-1 cursor-pointer"
                         >
-                          <Reply className="w-3 h-3" /> Trả lời Reviewer
+                          <Reply className="w-3.5 h-3.5" /> Trả lời Reviewer
                         </button>
                       </div>
 
@@ -582,7 +582,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                             value={replyInput}
                             onChange={(e) => setReplyInput(e.target.value)}
                             placeholder="Nhập nội dung phản hồi cho Reviewer..."
-                            className="w-full p-2 text-xs border border-amber-300 rounded-lg bg-amber-50/30 focus:bg-white focus:outline-none"
+                            className="w-full p-2 text-[13px] border border-amber-300 rounded-lg bg-amber-50/30 focus:bg-white focus:outline-none"
                             autoFocus
                           />
                           <div className="flex justify-end gap-1.5">
@@ -592,7 +592,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                                 setReplyingToId(null);
                                 setReplyInput('');
                               }}
-                              className="px-2.5 py-1 text-[10px] text-slate-500 hover:bg-slate-100 rounded cursor-pointer"
+                              className="px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-100 rounded cursor-pointer"
                             >
                               Hủy
                             </button>
@@ -600,9 +600,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                               type="button"
                               disabled={submittingReply || !replyInput.trim()}
                               onClick={() => void handleSendReply(cm.id)}
-                              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded text-xs font-bold flex items-center gap-1 cursor-pointer"
                             >
-                              {submittingReply && <Loader2 className="w-3 h-3 animate-spin" />}
+                              {submittingReply && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                               <span>Gửi Phản Hồi</span>
                             </button>
                           </div>
@@ -618,12 +618,12 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             <fieldset disabled={!canEdit} className="min-w-0 flex flex-col space-y-5 border-0 p-0 m-0">
             <div>
               <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
-                <label className="text-xs font-bold text-slate-700">
+                <label className="text-[13px] font-bold text-slate-700">
                   Tiêu Đề Phân Cảnh (Scene Title):
                 </label>
                 <div className="flex items-center gap-2">
                   <span
-                    className="text-[10px] text-brand-600 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200"
+                    className="text-xs text-brand-600 font-bold bg-brand-50 px-2 py-0.5 rounded border border-brand-200"
                     title={selectedScene.type}
                   >
                     {getSceneTypeLabel(selectedScene.type)}
@@ -635,7 +635,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                         updateSceneProperty((s) => decomposeSceneToComposed(s));
                         showToast('Đã tách mẫu cố định thành Cảnh Lắp Ghép Tự Do (COMPOSED) để thêm/sửa từng khối độc lập!', 'info');
                       }}
-                      className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 transition-colors cursor-pointer"
+                      className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-brand-200 transition-colors cursor-pointer"
                       title="Tách cảnh cố định này thành các khối rời tự do (COMPOSED) để thêm mũi tên, ghi chú, công thức, biểu đồ tùy ý"
                     >
                       🧩 Phá khung ➔ Cảnh Tự Do
@@ -648,18 +648,18 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 value={selectedScene.title}
                 onChange={(e) => updateSceneProperty((s) => ({ ...s, title: e.target.value }))}
                 placeholder="VD: Khảo sát định luật bảo toàn cơ năng..."
-                className="w-full text-sm font-bold text-slate-900 p-2.5 border border-slate-200 rounded-xl focus:border-brand-500 focus:outline-none shadow-2xs"
+                className="w-full text-[15px] font-bold text-slate-900 p-2.5 border border-slate-200 rounded-xl focus:border-brand-500 focus:outline-none shadow-2xs"
               />
             </div>
 
             {/* 2. Lời Thoại Thuyết Minh (TTS Audio Script) với Đếm Từ */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
-                  <Mic className="w-3.5 h-3.5 text-brand-600" />
+                <label className="text-[13px] font-bold text-slate-700 flex items-center space-x-1.5">
+                  <Mic className="w-4 h-4 text-brand-600" />
                   <span>Lời Thoại Thuyết Minh (Giọng Đọc AI Đọc):</span>
                 </label>
-                <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                <span className="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
                   {wordsCount} từ (~
                   {Math.round(
                     wordsCount / 2.2
@@ -682,7 +682,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   }));
                 }}
                 placeholder="Nhập lời giảng sư phạm để AI đọc thuyết minh cho phân cảnh này..."
-                className="w-full text-sm text-slate-800 p-3.5 border border-slate-200 rounded-xl focus:border-brand-500 focus:outline-none leading-relaxed shadow-2xs"
+                className="w-full text-[15px] text-slate-800 p-3.5 border border-slate-200 rounded-xl focus:border-brand-500 focus:outline-none leading-relaxed shadow-2xs"
               />
 
               {/* AI Quick Helpers cho Lời Thoại */}
@@ -699,9 +699,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                     }));
                     showToast('Đã thêm câu dẫn mẫu vào bản nháp; hãy kiểm tra nội dung trước khi gửi duyệt.', 'info');
                   }}
-                  className="text-[11px] px-2.5 py-1 rounded-lg bg-blue-50 text-brand-700 hover:bg-blue-100 font-semibold border border-blue-200 flex items-center gap-1"
+                  className="text-[13px] px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-semibold border border-brand-200 flex items-center gap-1"
                 >
-                  <Sparkles className="w-3 h-3 text-brand-600" />
+                  <Sparkles className="w-3.5 h-3.5 text-brand-600" />
                   <span>Thêm Câu Dẫn Mẫu</span>
                 </button>
                 <button
@@ -716,21 +716,21 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                     }));
                     showToast('Đã bỏ cụm từ thừa theo quy tắc; hãy kiểm tra lại câu văn.', 'info');
                   }}
-                  className="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold border border-emerald-200 flex items-center gap-1"
+                  className="text-[13px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold border border-emerald-200 flex items-center gap-1"
                 >
                   <span>Bỏ Cụm Từ Thừa</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePlayTts(selectedScene.narration || '')}
-                  className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold border flex items-center gap-1.5 transition-all ${
+                  className={`text-[13px] px-2.5 py-1 rounded-lg font-semibold border flex items-center gap-1.5 transition-all ${
                     isSpeaking
                       ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                      : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border-purple-200'
+                      : 'bg-brand-50 text-brand-700 hover:bg-brand-100 border-brand-200'
                   }`}
                   title="Nghe máy tính phát âm thử lời thoại bằng tiếng Việt"
                 >
-                  <Volume2 className="w-3.5 h-3.5 text-purple-600" />
+                  <Volume2 className="w-4 h-4 text-brand-600" />
                   <span>{isSpeaking ? 'Dừng Đọc' : '🔊 Nghe Thử Giọng Đọc'}</span>
                 </button>
                 <button
@@ -743,7 +743,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                     }));
                     showToast(`Đã đặt thời lượng ước tính ${estSeconds}s theo số từ; chưa đo bằng TTS.`, 'info');
                   }}
-                  className="text-[11px] px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold border border-amber-200 flex items-center gap-1"
+                  className="text-[13px] px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold border border-amber-200 flex items-center gap-1"
                   title="Tự động tính toán lại thời lượng phân cảnh theo độ dài lời thoại"
                 >
                   <span>Ước Tính Thời Lượng</span>
@@ -754,7 +754,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               <div className="space-y-2 mt-3 pt-3 border-t border-slate-100">
                 {/* Pacing Status Bar */}
                 <div
-                  className={`p-2.5 rounded-xl border text-xs flex items-center justify-between transition-all ${
+                  className={`p-2.5 rounded-xl border text-[13px] flex items-center justify-between transition-all ${
                     isPacingTight
                       ? 'bg-amber-50/90 border-amber-300 text-amber-900'
                       : 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
@@ -762,15 +762,15 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     {isPacingTight ? (
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                      <AlertTriangle className="w-[18px] h-[18px] text-amber-600 shrink-0" />
                     ) : (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-[18px] h-[18px] text-emerald-600 shrink-0" />
                     )}
-                    <div className="text-[11px] leading-tight">
+                    <div className="text-[13px] leading-tight">
                       <span className="font-bold">
                         {isPacingTight ? 'Cảnh có thể quá ngắn so với lời thoại' : 'Thời lượng phù hợp với ước tính theo số từ'}
                       </span>
-                      <span className="block text-slate-500 text-[10px] mt-0.5">
+                      <span className="block text-slate-500 text-xs mt-0.5">
                         Ước tính đọc: ~{estimatedReadSec}s | Thời lượng cảnh: {currentSceneSec}s ({selectedScene.durationInFrames || 150} frames)
                       </span>
                     </div>
@@ -780,9 +780,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => handleAutoFitDuration(selectedScene.narration || '')}
-                      className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-[11px] shrink-0 cursor-pointer shadow-2xs flex items-center gap-1"
+                      className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-[13px] shrink-0 cursor-pointer shadow-2xs flex items-center gap-1"
                     >
-                      <Clock className="w-3 h-3" />
+                      <Clock className="w-3.5 h-3.5" />
                       <span>Khớp Ngay ({recommendedSec}s)</span>
                     </button>
                   )}
@@ -790,19 +790,19 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
                 {/* Contextual Template Suggestion */}
                 {suggestedTemplate && (
-                  <div className="bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-blue-50/90 border border-indigo-200 rounded-xl p-3 flex items-center justify-between shadow-2xs animate-fade-in">
+                  <div className=" bg-brand-50/90 border border-brand-200 rounded-xl p-3 flex items-center justify-between shadow-2xs animate-fade-in">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
-                        <Sparkles className="w-4 h-4 animate-pulse" />
+                      <div className="w-7 h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+                        <Sparkles className="w-[18px] h-[18px] animate-pulse" />
                       </div>
-                      <div className="text-[11px] text-indigo-950">
+                      <div className="text-[13px] text-brand-950">
                         <div className="font-bold flex items-center gap-1">
                           <span>Gợi ý bố cục thông minh (Google Vids):</span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-200/60 text-indigo-800">
+                          <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-brand-200/60 text-brand-800">
                             {suggestedTemplate.keyword}
                           </span>
                         </div>
-                        <p className="text-[10px] text-indigo-800/80 mt-0.5">
+                        <p className="text-xs text-brand-800/80 mt-0.5">
                           Lời thoại có từ khóa STEM chuyên ngành, chuyển sang mẫu <b>{suggestedTemplate.title}</b>?
                         </p>
                       </div>
@@ -810,9 +810,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => handleApplySuggestedTemplate(suggestedTemplate)}
-                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[11px] shrink-0 cursor-pointer shadow-xs flex items-center gap-1 transition-all"
+                      className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg text-[13px] shrink-0 cursor-pointer flex items-center gap-1 transition-all"
                     >
-                      <Wand2 className="w-3 h-3" />
+                      <Wand2 className="w-3.5 h-3.5" />
                       <span>Áp Dụng Mẫu Này</span>
                     </button>
                   </div>
@@ -822,12 +822,12 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
             {/* 3. Nội Dung Trọng Tâm: KaTeX / Biểu Đồ / Quiz / Hóa Học / So Sánh / Chu Trình / Hình Học */}
             {selectedScene.type === 'MATH_FORMULA' && (
-              <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-3">
+              <div className="p-4 bg-brand-50/70 border border-brand-200 rounded-xl space-y-3">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-bold text-blue-950 block">
+                  <label className="text-[13px] font-bold text-brand-950 block">
                     Công Thức Toán Học (Mã LaTeX KaTeX):
                   </label>
-                  <span className="text-[10px] text-blue-600 font-mono">Render trực tiếp</span>
+                  <span className="text-xs text-brand-600 font-mono">Render trực tiếp</span>
                 </div>
 
                 <textarea
@@ -835,16 +835,16 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   value={(selectedScene as any).latex || ''}
                   onChange={(e) => updateSceneProperty((s) => ({ ...s, latex: e.target.value }))}
                   placeholder="VD: f(x) = ax^2 + bx + c hoặc \int_{a}^{b} f(x)dx"
-                  className="w-full p-2.5 border border-blue-300 rounded-xl font-mono text-xs text-blue-900 bg-white shadow-2xs"
+                  className="w-full p-2.5 border border-brand-300 rounded-xl font-mono text-[13px] text-brand-900 bg-white shadow-2xs"
                 />
 
                 {/* Xem trước KaTeX trực tiếp */}
                 <div>
-                  <span className="text-[10px] text-blue-700 font-bold block mb-1">
+                  <span className="text-xs text-brand-700 font-bold block mb-1">
                     Xem Trước Hiển Thị Toán Học:
                   </span>
                   <div
-                    className="p-3 bg-white rounded-xl border border-blue-200 text-center text-lg overflow-x-auto"
+                    className="p-3 bg-white rounded-xl border border-brand-200 text-center text-lg overflow-x-auto"
                     dangerouslySetInnerHTML={renderLatexToString((selectedScene as any).latex || '')}
                   />
                 </div>
@@ -852,8 +852,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             )}
 
             {selectedScene.type === 'STEM_QUIZ' && (
-              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-3">
-                <label className="text-xs font-bold text-amber-950 block">
+              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
+                <label className="text-[13px] font-bold text-amber-950 block">
                   Câu Hỏi Trắc Nghiệm Ôn Tập:
                 </label>
                 <input
@@ -861,11 +861,11 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   value={(selectedScene as any).question || ''}
                   onChange={(e) => updateSceneProperty((s) => ({ ...s, question: e.target.value }))}
                   placeholder="Nhập câu hỏi trắc nghiệm..."
-                  className="w-full p-2.5 border border-amber-300 rounded-xl text-xs bg-white font-bold text-slate-800"
+                  className="w-full p-2.5 border border-amber-300 rounded-xl text-[13px] bg-white font-bold text-slate-800"
                 />
 
                 <div className="space-y-1.5">
-                  <span className="text-[11px] font-bold text-amber-900 block">4 Phương Án Trả Lời:</span>
+                  <span className="text-[13px] font-bold text-amber-900 block">4 Phương Án Trả Lời:</span>
                   {(selectedScene as any).options?.map((opt: string, idx: number) => (
                     <div key={idx} className="flex items-center gap-2">
                       <input
@@ -883,46 +883,46 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           newOpts[idx] = e.target.value;
                           updateSceneProperty((s) => ({ ...s, options: newOpts }));
                         }}
-                        className="flex-1 p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                        className="flex-1 p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                       />
                     </div>
                   ))}
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-amber-900 block mb-1">
+                  <label className="text-[13px] font-bold text-amber-900 block mb-1">
                     Giải Thích Đáp Án:
                   </label>
                   <textarea
                     rows={2}
                     value={(selectedScene as any).explanation || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, explanation: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                   />
                 </div>
               </div>
             )}
 
             {selectedScene.type === 'DATA_CHART' && (
-              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-3">
-                <label className="text-xs font-bold text-emerald-950 block">Biểu Đồ Số Liệu Thống Kê:</label>
+              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-3">
+                <label className="text-[13px] font-bold text-emerald-950 block">Biểu Đồ Số Liệu Thống Kê:</label>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-[10px] text-slate-600 font-bold block mb-1">Nhãn Trục X:</span>
+                    <span className="text-xs text-slate-600 font-bold block mb-1">Nhãn Trục X:</span>
                     <input
                       type="text"
                       value={(selectedScene as any).xAxisLabel || ''}
                       onChange={(e) => updateSceneProperty((s) => ({ ...s, xAxisLabel: e.target.value }))}
-                      className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                      className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-600 font-bold block mb-1">Nhãn Trục Y:</span>
+                    <span className="text-xs text-slate-600 font-bold block mb-1">Nhãn Trục Y:</span>
                     <input
                       type="text"
                       value={(selectedScene as any).yAxisLabel || ''}
                       onChange={(e) => updateSceneProperty((s) => ({ ...s, yAxisLabel: e.target.value }))}
-                      className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                      className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                     />
                   </div>
                 </div>
@@ -930,23 +930,23 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             )}
 
             {selectedScene.type === 'CHEMICAL_REACTION' && (
-              <div className="p-4 bg-rose-50/70 border border-rose-200 rounded-2xl space-y-3">
-                <label className="text-xs font-bold text-rose-950 block">
+              <div className="p-4 bg-rose-50/70 border border-rose-200 rounded-xl space-y-3">
+                <label className="text-[13px] font-bold text-rose-950 block">
                   Soạn Thảo Phản Ứng Hóa Học & Phương Trình:
                 </label>
                 <div>
-                  <span className="text-[10px] text-rose-700 font-bold block mb-1">
+                  <span className="text-xs text-rose-700 font-bold block mb-1">
                     Phương Trình Hóa Học (LaTeX):
                   </span>
                   <input
                     type="text"
                     value={(selectedScene as any).equation || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, equation: e.target.value }))}
-                    className="w-full p-2 border border-rose-300 rounded-xl font-mono text-xs bg-white text-rose-900"
+                    className="w-full p-2 border border-rose-300 rounded-xl font-mono text-[13px] bg-white text-rose-900"
                   />
                 </div>
                 <div>
-                  <span className="text-[10px] text-rose-700 font-bold block mb-1">Xem trước phương trình:</span>
+                  <span className="text-xs text-rose-700 font-bold block mb-1">Xem trước phương trình:</span>
                   <div
                     className="p-2.5 bg-white rounded-xl border border-rose-200 text-center text-base"
                     dangerouslySetInnerHTML={renderLatexToString((selectedScene as any).equation || '')}
@@ -954,44 +954,44 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-[10px] text-slate-600 font-bold block mb-1">Chất tham gia:</span>
+                    <span className="text-xs text-slate-600 font-bold block mb-1">Chất tham gia:</span>
                     <input
                       type="text"
                       value={(selectedScene as any).reactants || ''}
                       onChange={(e) => updateSceneProperty((s) => ({ ...s, reactants: e.target.value }))}
-                      className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                      className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-600 font-bold block mb-1">Sản phẩm:</span>
+                    <span className="text-xs text-slate-600 font-bold block mb-1">Sản phẩm:</span>
                     <input
                       type="text"
                       value={(selectedScene as any).products || ''}
                       onChange={(e) => updateSceneProperty((s) => ({ ...s, products: e.target.value }))}
-                      className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                      className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                     />
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-600 font-bold block mb-1">Hiện tượng quan sát:</span>
+                  <span className="text-xs text-slate-600 font-bold block mb-1">Hiện tượng quan sát:</span>
                   <textarea
                     rows={2}
                     value={(selectedScene as any).observation || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, observation: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                   />
                 </div>
               </div>
             )}
 
             {selectedScene.type === 'COMPARISON_SPLIT' && (
-              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-3">
-                <label className="text-xs font-bold text-amber-950 block">
+              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
+                <label className="text-[13px] font-bold text-amber-950 block">
                   Soạn Thảo Nội Dung So Sánh Đối Chiếu:
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-[10px] text-blue-700 font-bold block mb-1">
+                    <span className="text-xs text-brand-700 font-bold block mb-1">
                       Chủ Đề A (Cột Trái):
                     </span>
                     <input
@@ -1004,9 +1004,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           topicA: { ...(s as any).topicA, title: e.target.value },
                         }))
                       }
-                      className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white mb-1 font-medium"
+                      className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white mb-1 font-medium"
                     />
-                    <span className="text-[9px] text-slate-500 font-semibold block mb-0.5">Các ý gạch đầu dòng:</span>
+                    <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Các ý gạch đầu dòng:</span>
                     <textarea
                       rows={3}
                       placeholder="Mỗi dòng 1 ý..."
@@ -1018,11 +1018,11 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           topicA: { ...(s as any).topicA, points },
                         }));
                       }}
-                      className="w-full p-1.5 border border-slate-200 rounded-lg text-xs bg-white leading-relaxed"
+                      className="w-full p-1.5 border border-slate-200 rounded-lg text-[13px] bg-white leading-relaxed"
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-amber-700 font-bold block mb-1">
+                    <span className="text-xs text-amber-700 font-bold block mb-1">
                       Chủ Đề B (Cột Phải):
                     </span>
                     <input
@@ -1035,9 +1035,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           topicB: { ...(s as any).topicB, title: e.target.value },
                         }))
                       }
-                      className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white mb-1 font-medium"
+                      className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white mb-1 font-medium"
                     />
-                    <span className="text-[9px] text-slate-500 font-semibold block mb-0.5">Các ý gạch đầu dòng:</span>
+                    <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Các ý gạch đầu dòng:</span>
                     <textarea
                       rows={3}
                       placeholder="Mỗi dòng 1 ý..."
@@ -1049,40 +1049,40 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           topicB: { ...(s as any).topicB, points },
                         }));
                       }}
-                      className="w-full p-1.5 border border-slate-200 rounded-lg text-xs bg-white leading-relaxed"
+                      className="w-full p-1.5 border border-slate-200 rounded-lg text-[13px] bg-white leading-relaxed"
                     />
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-600 font-bold block mb-1">Kết Luận Sư Phạm:</span>
+                  <span className="text-xs text-slate-600 font-bold block mb-1">Kết Luận Sư Phạm:</span>
                   <textarea
                     rows={2}
                     value={(selectedScene as any).conclusion || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, conclusion: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                   />
                 </div>
               </div>
             )}
 
             {selectedScene.type === 'PROCESS_TIMELINE' && (
-              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-3">
-                <label className="text-xs font-bold text-emerald-950 block">
+              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-3">
+                <label className="text-[13px] font-bold text-emerald-950 block">
                   Chu Trình & Tiến Trình Từng Giai Đoạn:
                 </label>
                 <div>
-                  <span className="text-[10px] text-slate-600 font-bold block mb-1">Tên Chu Trình:</span>
+                  <span className="text-xs text-slate-600 font-bold block mb-1">Tên Chu Trình:</span>
                   <input
                     type="text"
                     value={(selectedScene as any).processTitle || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, processTitle: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                   />
                 </div>
                 <div className="space-y-1.5">
                   {(selectedScene as any).stages?.map((stg: any, sIdx: number) => (
                     <div key={sIdx} className="p-2 border border-emerald-200 rounded-lg bg-white">
-                      <span className="text-[10px] font-bold text-emerald-700 block">Giai đoạn {sIdx + 1}:</span>
+                      <span className="text-xs font-bold text-emerald-700 block">Giai đoạn {sIdx + 1}:</span>
                       <input
                         type="text"
                         value={stg.title}
@@ -1091,7 +1091,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           newStgs[sIdx].title = e.target.value;
                           updateSceneProperty((s) => ({ ...s, stages: newStgs }));
                         }}
-                        className="w-full p-1 border border-slate-100 rounded text-xs font-bold mb-1"
+                        className="w-full p-1 border border-slate-100 rounded text-[13px] font-bold mb-1"
                       />
                       <input
                         type="text"
@@ -1101,7 +1101,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           newStgs[sIdx].description = e.target.value;
                           updateSceneProperty((s) => ({ ...s, stages: newStgs }));
                         }}
-                        className="w-full p-1 border border-slate-100 rounded text-xs"
+                        className="w-full p-1 border border-slate-100 rounded text-[13px]"
                       />
                     </div>
                   ))}
@@ -1110,28 +1110,28 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             )}
 
             {selectedScene.type === 'ILLUSTRATED_EXPLAINER' && (
-              <div className="p-4 bg-fuchsia-50/70 border border-fuchsia-200 rounded-2xl space-y-3">
-                <label className="text-xs font-bold text-fuchsia-950 block">Minh Họa Flat Explainer:</label>
+              <div className="p-4 bg-fuchsia-50/70 border border-fuchsia-200 rounded-xl space-y-3">
+                <label className="text-[13px] font-bold text-fuchsia-950 block">Minh Họa Flat Explainer:</label>
                 <div>
-                  <span className="text-[10px] text-slate-600 font-bold block mb-1">Tiêu đề lớn trên màn hình:</span>
+                  <span className="text-xs text-slate-600 font-bold block mb-1">Tiêu đề lớn trên màn hình:</span>
                   <input
                     type="text"
                     value={(selectedScene as any).headline || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, headline: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white font-semibold"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white font-semibold"
                   />
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-600 font-bold block mb-1">Dòng phụ:</span>
+                  <span className="text-xs text-slate-600 font-bold block mb-1">Dòng phụ:</span>
                   <textarea
                     rows={2}
                     value={(selectedScene as any).caption || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, caption: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <span className="text-[10px] text-slate-600 font-bold block">
+                  <span className="text-xs text-slate-600 font-bold block">
                     Nhãn của từng biểu tượng (Producer chọn hình biểu tượng):
                   </span>
                   {((selectedScene as any).icons || []).map((ic: any, i: number) => (
@@ -1148,7 +1148,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                           ),
                         }))
                       }
-                      className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+                      className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
                     />
                   ))}
                 </div>
@@ -1160,24 +1160,24 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             )}
 
             {selectedScene.type === 'GEOMETRY_SPACE' && (
-              <div className="p-4 bg-cyan-50/70 border border-cyan-200 rounded-2xl space-y-3">
-                <label className="text-xs font-bold text-cyan-950 block">Hình Học Trực Quan & Định Lý:</label>
+              <div className="p-4 bg-cyan-50/70 border border-cyan-200 rounded-xl space-y-3">
+                <label className="text-[13px] font-bold text-cyan-950 block">Hình Học Trực Quan & Định Lý:</label>
                 <div>
-                  <span className="text-[10px] text-slate-600 font-bold block mb-1">Tên Định Lý:</span>
+                  <span className="text-xs text-slate-600 font-bold block mb-1">Tên Định Lý:</span>
                   <input
                     type="text"
                     value={(selectedScene as any).theoremName || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, theoremName: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                   />
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-600 font-bold block mb-1">Công Thức LaTeX:</span>
+                  <span className="text-xs text-slate-600 font-bold block mb-1">Công Thức LaTeX:</span>
                   <input
                     type="text"
                     value={(selectedScene as any).formulaLatex || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, formulaLatex: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg font-mono text-xs bg-white"
+                    className="w-full p-2 border border-slate-200 rounded-lg font-mono text-[13px] bg-white"
                   />
                 </div>
                 <div
@@ -1185,12 +1185,12 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   dangerouslySetInnerHTML={renderLatexToString((selectedScene as any).formulaLatex || '')}
                 />
                 <div>
-                  <span className="text-[10px] text-slate-600 font-bold block mb-1">Ý Nghĩa Sư Phạm:</span>
+                  <span className="text-xs text-slate-600 font-bold block mb-1">Ý Nghĩa Sư Phạm:</span>
                   <textarea
                     rows={2}
                     value={(selectedScene as any).explanation || ''}
                     onChange={(e) => updateSceneProperty((s) => ({ ...s, explanation: e.target.value }))}
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
                   />
                 </div>
               </div>
@@ -1198,13 +1198,13 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
             {/* Kết quả AI hiển thị ngay dưới form */}
             {aiAnalysisResult?.type && (
-              <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-2 animate-fade-in">
-                <div className="flex items-center gap-2 font-bold text-xs text-blue-900">
-                  <Sparkles className="w-4 h-4 text-brand-600" />
+              <div className="p-4 rounded-xl bg-brand-50 border border-brand-200 space-y-2 animate-fade-in">
+                <div className="flex items-center gap-2 font-bold text-[13px] text-brand-900">
+                  <Sparkles className="w-[18px] h-[18px] text-brand-600" />
                   <span>{aiAnalysisResult.title}</span>
                 </div>
-                {proposal && !hasChanges && <p role="status" className="text-xs">AI đề xuất giữ nguyên {proposal.original.length} cảnh ({seconds(proposal.original)}s). Không có thay đổi để áp dụng.</p>}
-                {proposal && hasChanges && <details key={aiAnalysisResult.requestId} className="text-xs space-y-2">
+                {proposal && !hasChanges && <p role="status" className="text-[13px]">AI đề xuất giữ nguyên {proposal.original.length} cảnh ({seconds(proposal.original)}s). Không có thay đổi để áp dụng.</p>}
+                {proposal && hasChanges && <details key={aiAnalysisResult.requestId} className="text-[13px] space-y-2">
                   <summary className="cursor-pointer font-semibold">Xem thay đổi · {proposal.original.length} cảnh ({seconds(proposal.original)}s) → {proposal.scenes.length} cảnh ({seconds(proposal.scenes)}s)</summary>
                   {proposal.scenes.map((scene, i) => {
                     if (!sceneChanged(proposal.original[i], scene)) return null;
@@ -1223,7 +1223,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   {proposal.original.filter(old => !proposal.scenes.some(s => s.id === old.id)).map(old =>
                     <p key={old.id}>Sẽ bỏ cảnh “{old.title}” cùng nội dung mẫu {getSceneTypeLabel(old.type)}. Minh chứng STEM liên kết cần được rà soát.</p>
                   )}
-                  {aiAnalysisResult.requestId && !aiAnalysisResult.decision && <button className="px-3 py-1 rounded bg-blue-600 text-white" onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>
+                  {aiAnalysisResult.requestId && !aiAnalysisResult.decision && <button className="px-3 py-1 rounded bg-brand-600 text-white" onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>
                     {aiAnalysisResult.applied ? 'Thử lại ghi nhận quyết định' : `Áp dụng ${proposal.scenes.length} cảnh vào bản nháp`}
                   </button>}
                 </details>}
@@ -1234,7 +1234,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   <button onClick={mutations.wrap(() => onAiDecision('IGNORED'))}>Bỏ qua gợi ý</button>
                 </div>}
                 {aiAnalysisResult.applied ? <p>Đã áp dụng phân cảnh vào bản nháp.</p> : aiAnalysisResult.decision && <p>Đã lưu: {aiAnalysisResult.decision === 'ACCEPTED' ? 'Chấp nhận' : 'Bỏ qua'}. Kịch bản chưa tự thay đổi.</p>}
-                <ul className="text-xs text-blue-800 space-y-1 pl-4 list-disc">
+                <ul className="text-[13px] text-brand-800 space-y-1 pl-4 list-disc">
                   {aiAnalysisResult.details.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}
@@ -1246,55 +1246,55 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
         </main>
 
         {/* Cột 3: AI Script Intelligence (Bấm nút nào phản hồi phân tích thật nút đó) */}
-        <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-xs h-full min-h-0 shrink-0">
+        <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
           <div className="space-y-4">
             <div className="flex items-center space-x-2 pb-3 border-b border-slate-100">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-xs">
-                <Sparkles className="w-4 h-4" />
+              <div className="w-7 h-7 rounded-lg bg-brand-600 flex items-center justify-center text-white">
+                <Sparkles className="w-[18px] h-[18px]" />
               </div>
               <div>
                 <h3 className="font-bold text-slate-900">AI Script Intelligence</h3>
-                <p className="text-[10px] text-slate-400">Gemini (Human-in-the-loop)</p>
+                <p className="text-xs text-slate-400">Gemini (Human-in-the-loop)</p>
               </div>
             </div>
 
             <div className="space-y-2" aria-busy={isAiRunning}>
-              {isAiRunning && <p role="status" className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />Đang phân tích AI…</p>}
+              {isAiRunning && <p role="status" className="flex items-center gap-2"><Loader2 className="w-[18px] h-[18px] animate-spin" />Đang phân tích AI…</p>}
               <button
                 disabled={isAiRunning || !canEdit}
                 onClick={() => handleTriggerAiAction('resegment')}
                 title={canEdit ? undefined : 'Chỉ đề xuất phân cảnh khi bạn đang sửa được bản nháp (kịch bản chưa gửi duyệt và không ai khác đang sửa).'}
                 className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:bg-transparent"
               >
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-xs">
-                  <Split className="w-4 h-4 text-emerald-600" />
+                <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
+                  <Split className="w-[18px] h-[18px] text-emerald-600" />
                   <span>1. Phân Cảnh Tự Động</span>
                 </div>
-                <p className="text-[10px] text-slate-500 mt-0.5">Tối ưu thời lượng các scenes</p>
+                <p className="text-xs text-slate-500 mt-0.5">Tối ưu thời lượng các scenes</p>
               </button>
 
               <button
                 disabled={isAiRunning}
                 onClick={() => handleTriggerAiAction('grade')}
-                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-brand-400 hover:bg-blue-50/50 text-left transition-all"
+                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 text-left transition-all"
               >
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-xs">
-                  <BarChart2 className="w-4 h-4 text-brand-600" />
+                <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
+                  <BarChart2 className="w-[18px] h-[18px] text-brand-600" />
                   <span>2. Chấm Độ Khó (Readability)</span>
                 </div>
-                <p className="text-[10px] text-slate-500 mt-0.5">Đo độ dễ hiểu & đối tượng tiếp cận</p>
+                <p className="text-xs text-slate-500 mt-0.5">Đo độ dễ hiểu & đối tượng tiếp cận</p>
               </button>
 
               <button
                 disabled={isAiRunning}
                 onClick={() => handleTriggerAiAction('extract')}
-                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-left transition-all"
+                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 text-left transition-all"
               >
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-xs">
-                  <Tags className="w-4 h-4 text-indigo-600" />
+                <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
+                  <Tags className="w-[18px] h-[18px] text-brand-600" />
                   <span>3. Trích Xuất Khái Niệm</span>
                 </div>
-                <p className="text-[10px] text-slate-500 mt-0.5">Lấy các STEM concept tags</p>
+                <p className="text-xs text-slate-500 mt-0.5">Lấy các STEM concept tags</p>
               </button>
 
               <button
@@ -1302,11 +1302,11 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 onClick={() => handleTriggerAiAction('terms')}
                 className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 text-left transition-all"
               >
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-xs">
-                  <ShieldAlert className="w-4 h-4 text-amber-500" />
+                <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
+                  <ShieldAlert className="w-[18px] h-[18px] text-amber-500" />
                   <span>4. Bắt Lỗi Thuật Ngữ</span>
                 </div>
-                <p className="text-[10px] text-slate-500 mt-0.5">Quét tính nhất quán khoa học</p>
+                <p className="text-xs text-slate-500 mt-0.5">Quét tính nhất quán khoa học</p>
               </button>
             </div>
           </div>

@@ -24,48 +24,48 @@ export const ChemicalReactionInspector: React.FC<{
   const currentFlaskColor = scene.flaskColor || '#38bdf8';
   return (
     <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-2">
-      <span className="font-bold text-rose-950 block text-[11px]">
+      <span className="font-bold text-rose-950 block text-[13px]">
         Phương Trình Hóa Học & Phản Ứng:
       </span>
       <div>
-        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Mã LaTeX Phương Trình:</span>
+        <span className="text-xs text-slate-500 font-bold block mb-0.5">Mã LaTeX Phương Trình:</span>
         <input
           type="text"
           value={scene.equation || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, equation: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-rose-300 rounded text-xs font-mono bg-white text-rose-900"
+          className="w-full p-1.5 border border-rose-300 rounded text-[13px] font-mono bg-white text-rose-900"
         />
       </div>
       <div>
-        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Chất tham gia:</span>
+        <span className="text-xs text-slate-500 font-bold block mb-0.5">Chất tham gia:</span>
         <input
           type="text"
           value={scene.reactants || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, reactants: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
         />
       </div>
       <div>
-        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Sản phẩm thu được:</span>
+        <span className="text-xs text-slate-500 font-bold block mb-0.5">Sản phẩm thu được:</span>
         <input
           type="text"
           value={scene.products || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, products: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
         />
       </div>
       <div>
-        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Điều kiện phản ứng:</span>
+        <span className="text-xs text-slate-500 font-bold block mb-0.5">Điều kiện phản ứng:</span>
         <input
           type="text"
           value={scene.condition || ''}
           placeholder="VD: Đốt nóng (t° > 500°C), xúc tác..."
           onChange={(e) => updateSceneProperty((s) => ({ ...s, condition: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
         />
       </div>
       <div>
-        <span className="text-[10px] text-slate-500 font-bold block mb-1">Màu dung dịch trong bình:</span>
+        <span className="text-xs text-slate-500 font-bold block mb-1">Màu dung dịch trong bình:</span>
         <div className="flex items-center gap-1.5 flex-wrap">
           {FLASK_COLOR_PRESETS.map((preset) => (
             <button
@@ -82,7 +82,7 @@ export const ChemicalReactionInspector: React.FC<{
             />
           ))}
           <label
-            className="flex items-center gap-1 px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[10px] font-mono text-slate-600 cursor-pointer hover:border-rose-400"
+            className="flex items-center gap-1 px-1.5 py-0.5 bg-white border border-slate-200 rounded text-xs font-mono text-slate-600 cursor-pointer hover:border-rose-400"
             title="Chọn màu tùy ý"
           >
             <input
@@ -96,12 +96,12 @@ export const ChemicalReactionInspector: React.FC<{
         </div>
       </div>
       <div>
-        <span className="text-[10px] text-slate-500 font-bold block mb-0.5">Hiện tượng quan sát:</span>
+        <span className="text-xs text-slate-500 font-bold block mb-0.5">Hiện tượng quan sát:</span>
         <textarea
           rows={2}
           value={scene.observation || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, observation: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
         />
       </div>
     </div>
@@ -191,18 +191,18 @@ export const GeometrySpaceInspector: React.FC<{
 
   return (
     <div className="p-3 bg-cyan-50/70 border border-cyan-200 rounded-xl space-y-2">
-      <span className="font-bold text-cyan-950 block text-[11px]">
+      <span className="font-bold text-cyan-950 block text-[13px]">
         Thông Số Hình Học & Định Lý:
       </span>
       <div>
-        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Loại Mô Hình Hình Học:</span>
+        <span className="text-xs text-slate-600 font-bold block mb-0.5">Loại Mô Hình Hình Học:</span>
         <select
           value={activeShape}
           onChange={(e) => {
             const shapeType = e.target.value as GeometrySpaceProps['shapeType'];
             updateSceneProperty((s) => (s.type === 'GEOMETRY_SPACE' ? { ...s, shapeType } : s));
           }}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium cursor-pointer"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium cursor-pointer"
         >
           {GEOMETRY_SHAPE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -212,34 +212,34 @@ export const GeometrySpaceInspector: React.FC<{
         </select>
       </div>
       <div>
-        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Tên Định Lý:</span>
+        <span className="text-xs text-slate-600 font-bold block mb-0.5">Tên Định Lý:</span>
         <input
           type="text"
           value={scene.theoremName || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, theoremName: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
         />
       </div>
       <div>
-        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Công Thức LaTeX:</span>
+        <span className="text-xs text-slate-600 font-bold block mb-0.5">Công Thức LaTeX:</span>
         <input
           type="text"
           value={scene.formulaLatex || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, formulaLatex: e.target.value } as SceneData))}
           placeholder="VD: a^2 + b^2 = c^2"
-          className="w-full p-1.5 border border-cyan-300 rounded text-xs font-mono bg-white text-cyan-900"
+          className="w-full p-1.5 border border-cyan-300 rounded text-[13px] font-mono bg-white text-cyan-900"
         />
       </div>
       <div className="space-y-1">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] text-slate-600 font-bold">Kích thước cạnh (&gt; 0):</span>
+          <span className="text-xs text-slate-600 font-bold">Kích thước cạnh (&gt; 0):</span>
           <button
             type="button"
             onClick={handleAutoComputeC}
-            className="px-1.5 py-0.5 rounded bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs cursor-pointer"
+            className="px-1.5 py-0.5 rounded bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer"
             title={shapeOption.dimLabels.autoTitle}
           >
-            <Calculator className="w-2.5 h-2.5" />
+            <Calculator className="w-3 h-3" />
             <span>{shapeOption.dimLabels.autoBtn}</span>
           </button>
         </div>
@@ -252,26 +252,26 @@ export const GeometrySpaceInspector: React.FC<{
             ] as const
           ).map(({ key, label, fallback }) => (
             <div key={key}>
-              <span className="text-[10px] text-slate-600 block">{label}</span>
+              <span className="text-xs text-slate-600 block">{label}</span>
               <input
                 type="text"
                 inputMode="decimal"
                 value={draftDims[key] !== undefined ? draftDims[key] : String(dims[key] ?? fallback)}
                 onChange={(e) => handleDimChange(key, e.target.value)}
                 onBlur={() => handleDimBlur(key)}
-                className="w-full p-1 border border-slate-200 rounded text-xs bg-white text-center font-bold font-mono"
+                className="w-full p-1 border border-slate-200 rounded text-[13px] bg-white text-center font-bold font-mono"
               />
             </div>
           ))}
         </div>
       </div>
       <div>
-        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Ý Nghĩa Định Lý:</span>
+        <span className="text-xs text-slate-600 font-bold block mb-0.5">Ý Nghĩa Định Lý:</span>
         <textarea
           rows={2}
           value={scene.explanation || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, explanation: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
         />
       </div>
     </div>
@@ -387,14 +387,14 @@ export const DiagramExplainerInspector: React.FC<{
   };
 
   return (
-    <div className="p-3 bg-purple-50/70 border border-purple-200 rounded-xl space-y-2.5">
-      <span className="font-bold text-purple-950 block text-[11px] flex items-center gap-1">
-        <Layers className="w-3.5 h-3.5 text-purple-600" />
+    <div className="p-3 bg-brand-50/70 border border-brand-200 rounded-xl space-y-2.5">
+      <span className="font-bold text-brand-950 block text-[13px] flex items-center gap-1">
+        <Layers className="w-4 h-4 text-brand-600" />
         <span>Thông Số Sơ Đồ & Các Nhãn Chú Thích:</span>
       </span>
 
       <div>
-        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Loại Mô Hình Sơ Đồ (SVG):</span>
+        <span className="text-xs text-slate-600 font-bold block mb-0.5">Loại Mô Hình Sơ Đồ (SVG):</span>
         <select
           value={activeSvgType}
           onChange={(e) => {
@@ -403,7 +403,7 @@ export const DiagramExplainerInspector: React.FC<{
               s.type === 'DIAGRAM_EXPLAINER' ? { ...s, svgType, motionVersion: 1 } : s
             );
           }}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium cursor-pointer"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium cursor-pointer"
         >
           {DIAGRAM_SVG_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -414,34 +414,34 @@ export const DiagramExplainerInspector: React.FC<{
       </div>
 
       <div>
-        <span className="text-[10px] text-slate-600 font-bold block mb-0.5">Tiêu Đề Sơ Đồ:</span>
+        <span className="text-xs text-slate-600 font-bold block mb-0.5">Tiêu Đề Sơ Đồ:</span>
         <input
           type="text"
           value={scene.diagramTitle || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, diagramTitle: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-xs bg-white font-medium"
+          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium"
           placeholder="Ví dụ: Cơ chế dao động con lắc đơn"
         />
       </div>
 
       {activeSvgType === 'circuit' && (
-        <div className="space-y-2 pt-1 border-t border-purple-200/70">
+        <div className="space-y-2 pt-1 border-t border-brand-200/70">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-slate-700">
+            <span className="text-xs font-bold text-slate-700">
               Sơ Đồ Mạch Điện Độc Lập ({circuits.length})
             </span>
             <button
               type="button"
               onClick={handleAddCircuit}
-              className="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs cursor-pointer"
+              className="px-2 py-0.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer"
             >
-              <Plus className="w-3 h-3" />
+              <Plus className="w-3.5 h-3.5" />
               <span>Thêm sơ đồ</span>
             </button>
           </div>
 
           {circuits.length === 0 ? (
-            <p className="text-[10px] text-slate-500 bg-white/80 border border-slate-200 rounded-lg p-2 leading-relaxed">
+            <p className="text-xs text-slate-500 bg-white/80 border border-slate-200 rounded-lg p-2 leading-relaxed">
               Đang dùng hình mặc định (1 nguồn, 1 bóng). Bấm <b>Thêm sơ đồ</b> để tạo một hoặc nhiều sơ đồ mạch độc lập mắc nối tiếp / song song.
             </p>
           ) : (
@@ -452,7 +452,7 @@ export const DiagramExplainerInspector: React.FC<{
                   <div
                     key={circuit.id}
                     data-circuit-editor={circuit.id}
-                    className="p-2.5 border border-indigo-200 rounded-lg bg-white space-y-2"
+                    className="p-2.5 border border-brand-200 rounded-lg bg-white space-y-2"
                   >
                     <div className="flex items-center gap-1.5">
                       <input
@@ -460,7 +460,7 @@ export const DiagramExplainerInspector: React.FC<{
                         aria-label={`Tên sơ đồ ${cIdx + 1}`}
                         value={circuit.label}
                         onChange={(e) => handleRenameCircuit(circuit.id, e.target.value)}
-                        className="flex-1 p-1 border border-slate-200 rounded text-xs font-bold text-slate-800"
+                        className="flex-1 p-1 border border-slate-200 rounded text-[13px] font-bold text-slate-800"
                         placeholder={`Sơ đồ ${String.fromCharCode(65 + (cIdx % 26))}`}
                       />
                       <button
@@ -470,22 +470,22 @@ export const DiagramExplainerInspector: React.FC<{
                         title="Xóa sơ đồ này"
                         className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
 
                     <div className="space-y-1.5 pl-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-slate-600">
+                        <span className="text-xs font-semibold text-slate-600">
                           Nhánh song song ({circuit.branches.length}):
                         </span>
                         <button
                           type="button"
                           onClick={() => handleAddBranch(circuit.id)}
                           aria-label={`Thêm nhánh cho ${circuitTitle}`}
-                          className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center gap-1 cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 cursor-pointer"
                         >
-                          <Plus className="w-3 h-3" />
+                          <Plus className="w-3.5 h-3.5" />
                           <span>Thêm nhánh</span>
                         </button>
                       </div>
@@ -495,11 +495,11 @@ export const DiagramExplainerInspector: React.FC<{
                           key={branch.id || bIdx}
                           className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded px-2 py-1"
                         >
-                          <span className="text-[10px] font-semibold text-slate-700">
+                          <span className="text-xs font-semibold text-slate-700">
                             Nhánh {bIdx + 1}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <label className="flex items-center gap-1 text-[10px] text-slate-600">
+                            <label className="flex items-center gap-1 text-xs text-slate-600">
                               <span>Số bóng nối tiếp:</span>
                               <input
                                 type="number"
@@ -510,7 +510,7 @@ export const DiagramExplainerInspector: React.FC<{
                                 onChange={(e) =>
                                   handleChangeBranchBulbs(circuit.id, bIdx, Number(e.target.value))
                                 }
-                                className="w-12 p-0.5 text-center border border-slate-300 rounded text-xs font-bold bg-white"
+                                className="w-12 p-0.5 text-center border border-slate-300 rounded text-[13px] font-bold bg-white"
                               />
                             </label>
                             {circuit.branches.length > 1 && (
@@ -521,7 +521,7 @@ export const DiagramExplainerInspector: React.FC<{
                                 title="Xóa nhánh này"
                                 className="p-0.5 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
                               >
-                                <Trash2 className="w-3 h-3" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
@@ -538,7 +538,7 @@ export const DiagramExplainerInspector: React.FC<{
 
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold text-slate-700">Các Nhãn Chú Thích (Labels):</span>
+          <span className="text-xs font-bold text-slate-700">Các Nhãn Chú Thích (Labels):</span>
           <button
             type="button"
             onClick={() => {
@@ -555,22 +555,22 @@ export const DiagramExplainerInspector: React.FC<{
                 };
               });
             }}
-            className="px-2 py-0.5 rounded bg-purple-600 hover:bg-purple-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs"
+            className="px-2 py-0.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs"
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="w-3.5 h-3.5" />
             <span>Thêm Nhãn</span>
           </button>
         </div>
 
         {labels.map((lbl, lIdx) => (
-          <div key={lIdx} className="p-2 border border-purple-200 rounded-lg bg-white space-y-1">
+          <div key={lIdx} className="p-2 border border-brand-200 rounded-lg bg-white space-y-1">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[10px] font-mono font-bold text-purple-700 shrink-0">{String(lIdx + 1).padStart(2, '0')}</span>
+              <span className="text-xs font-mono font-bold text-brand-700 shrink-0">{String(lIdx + 1).padStart(2, '0')}</span>
               <input
                 type="text"
                 value={lbl.name}
                 onChange={(e) => updateDiagramLabel(lIdx, { name: e.target.value })}
-                className="flex-1 p-1 border border-slate-200 rounded text-xs font-bold text-slate-800"
+                className="flex-1 p-1 border border-slate-200 rounded text-[13px] font-bold text-slate-800"
                 placeholder="Tên bộ phận"
               />
               {labels.length > 1 && (
@@ -586,7 +586,7 @@ export const DiagramExplainerInspector: React.FC<{
                   className="p-1 text-slate-400 hover:text-rose-600 rounded"
                   title="Xóa nhãn này"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -594,7 +594,7 @@ export const DiagramExplainerInspector: React.FC<{
               rows={2}
               value={lbl.description}
               onChange={(e) => updateDiagramLabel(lIdx, { description: e.target.value })}
-              className="w-full p-1 border border-slate-200 rounded text-[11px] text-slate-600"
+              className="w-full p-1 border border-slate-200 rounded text-[13px] text-slate-600"
               placeholder="Mô tả chức năng..."
             />
           </div>

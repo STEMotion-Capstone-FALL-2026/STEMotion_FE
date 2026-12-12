@@ -74,30 +74,30 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Full-width System Users RBAC Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-rose-600" />
+            <h2 className="text-[15px] font-bold text-slate-900 flex items-center gap-2">
+              <ShieldCheck className="w-[18px] h-[18px] text-rose-600" />
               <span>Quản lý Tài khoản &amp; Phân quyền Hệ thống</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[13px] text-slate-500 mt-0.5">
               Quản lý loại tài khoản (Thành viên / Quản trị viên), gán vào Không gian làm việc, khóa hoặc xóa tài khoản. Vai trò Writer / Reviewer / Producer được gán riêng trong từng nhóm.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
             <input
               type="text"
               placeholder="Tìm theo tên, tài khoản hoặc Gmail..."
               value={userSearch}
               onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
-              className="w-64 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
+              className="w-64 border border-slate-200 rounded-xl px-3 py-1.5 text-[13px] focus:outline-none focus:border-brand-500"
             />
             <select
               value={roleFilter}
               onChange={(e) => { setRoleFilter(e.target.value); setUserPage(1); }}
-              className="border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-slate-50"
+              className="border border-slate-200 rounded-xl px-2.5 py-1.5 text-[13px] font-semibold bg-slate-50"
             >
               <option value="ALL">Tất cả loại tài khoản</option>
               <option value="USER">Thành viên</option>
@@ -106,22 +106,22 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             <button
               type="button"
               onClick={() => setShowProvisionModal(true)}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
             >
-              <UserPlus className="w-3.5 h-3.5" />
+              <UserPlus className="w-4 h-4" />
               <span>Cấp tài khoản</span>
             </button>
           </div>
         </div>
 
         {loadingUsers ? (
-          <p className="text-xs text-slate-400 py-6">Đang tải danh sách tài khoản hệ thống...</p>
+          <p className="text-[13px] text-slate-400 py-6">Đang tải danh sách tài khoản hệ thống...</p>
         ) : filteredUsers.length === 0 ? (
-          <p className="text-xs text-slate-400 py-6">Không tìm thấy người dùng phù hợp.</p>
+          <p className="text-[13px] text-slate-400 py-6">Không tìm thấy người dùng phù hợp.</p>
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-left border-collapse text-[13px]">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 font-semibold">
                     <th className="py-2.5 pr-3">
@@ -133,12 +133,12 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         <span>Người dùng</span>
                         {userSortField === 'name' ? (
                           userSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
+                            <ArrowUp className="w-3.5 h-3.5 text-brand-600" />
                           ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
+                            <ArrowDown className="w-3.5 h-3.5 text-brand-600" />
                           )
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
+                          <ArrowUpDown className="w-3.5 h-3.5 text-slate-300 hover:text-slate-500" />
                         )}
                       </button>
                     </th>
@@ -151,12 +151,12 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         <span>Vai trò hệ thống</span>
                         {userSortField === 'role' ? (
                           userSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
+                            <ArrowUp className="w-3.5 h-3.5 text-brand-600" />
                           ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
+                            <ArrowDown className="w-3.5 h-3.5 text-brand-600" />
                           )
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
+                          <ArrowUpDown className="w-3.5 h-3.5 text-slate-300 hover:text-slate-500" />
                         )}
                       </button>
                     </th>
@@ -170,12 +170,12 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         <span>Trạng thái</span>
                         {userSortField === 'status' ? (
                           userSortOrder === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-indigo-600" />
+                            <ArrowUp className="w-3.5 h-3.5 text-brand-600" />
                           ) : (
-                            <ArrowDown className="w-3 h-3 text-indigo-600" />
+                            <ArrowDown className="w-3.5 h-3.5 text-brand-600" />
                           )
                         ) : (
-                          <ArrowUpDown className="w-3 h-3 text-slate-300 hover:text-slate-500" />
+                          <ArrowUpDown className="w-3.5 h-3.5 text-slate-300 hover:text-slate-500" />
                         )}
                       </button>
                     </th>
@@ -191,13 +191,13 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                       <tr key={u.id} className="hover:bg-slate-50/80">
                         <td className="py-3 pr-3">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center text-[11px] font-bold shrink-0">
+                            <span className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center text-[13px] font-bold shrink-0">
                               {initialsOf(u.fullName)}
                             </span>
                             <div className="min-w-0">
                               <div className="font-bold text-slate-900 truncate max-w-[240px]">{u.fullName}</div>
                               <div
-                                className="text-[11px] font-mono text-slate-400 truncate max-w-[260px]"
+                                className="text-[13px] font-mono text-slate-400 truncate max-w-[260px]"
                                 title={accountIdentifier}
                               >
                                 {accountIdentifier}
@@ -209,7 +209,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                           <select
                             value={u.systemRole}
                             onChange={(e) => void handleRoleChange(u, e.target.value as SystemUserRole)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${roleInfo.badge}`}
+                            className={`px-2.5 py-1 rounded-lg text-[13px] font-bold border cursor-pointer ${roleInfo.badge}`}
                           >
                             <option value="USER">Thành viên</option>
                             <option value="ADMIN">Quản trị viên</option>
@@ -217,10 +217,10 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         </td>
                         <td className="py-3 px-3">
                           {u.systemRole === 'ADMIN' ? (
-                            <span className="text-[11px] text-slate-400 font-medium">Toàn hệ thống</span>
+                            <span className="text-[13px] text-slate-400 font-medium">Toàn hệ thống</span>
                           ) : isInWorkspace ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-brand-700 border border-blue-200 whitespace-nowrap">
-                              <CheckCircle2 className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-brand-50 text-brand-700 border border-brand-200 whitespace-nowrap">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Đã trong Nhóm</span>
                             </span>
                           ) : (
@@ -234,7 +234,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                                     [u.id]: e.target.value as 'writer' | 'reviewer' | 'producer',
                                   }))
                                 }
-                                className="border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white"
+                                className="border border-slate-200 rounded-lg px-2 py-1 text-[13px] bg-white"
                               >
                                 <option value="" disabled>Chọn vai trò workspace</option>
                                 <option value="writer">Writer</option>
@@ -244,7 +244,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                               <button
                                 disabled={!assignmentRoles[u.id] || u.status !== 'ACTIVE'}
                                 onClick={() => void handleQuickAddToWorkspace(u)}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-50 transition whitespace-nowrap cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg text-[13px] font-bold bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100 disabled:opacity-50 transition whitespace-nowrap cursor-pointer"
                               >
                                 + Thêm vào Nhóm
                               </button>
@@ -255,7 +255,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                           <button
                             onClick={() => void handleStatusToggle(u)}
                             disabled={isSelf(u) && u.status === 'ACTIVE'}
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
                               u.status === 'ACTIVE'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-slate-100 text-slate-600 border-slate-300'
@@ -272,7 +272,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                             className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-slate-400 disabled:hover:bg-transparent"
                             title={isSelf(u) ? 'Không thể xóa tài khoản bạn đang đăng nhập' : 'Xóa tài khoản'}
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-[18px] h-[18px]" />
                           </button>
                         </td>
                       </tr>
@@ -307,19 +307,19 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
         </div>
 
         {/* Workspace Members & Lifecycle Card */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-[15px] font-bold text-slate-900">
                 Không gian làm việc &amp; Thành viên ({members.length})
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 Danh sách thành viên và trạng thái của Không gian làm việc hiện tại
               </p>
             </div>
             <button
               onClick={onOpenManageMembersModal}
-              className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-100 transition cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[13px] font-bold text-rose-600 hover:bg-rose-100 transition cursor-pointer whitespace-nowrap"
             >
               + Thêm vào Nhóm
             </button>
@@ -329,13 +329,13 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
           {workspaceList.length > 0 && (
             <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
               <div className="flex items-center space-x-2 min-w-0">
-                <Building2 className="w-4 h-4 text-brand-600 shrink-0" />
-                <span className="text-xs font-semibold text-slate-700 shrink-0">Nhóm:</span>
+                <Building2 className="w-[18px] h-[18px] text-brand-600 shrink-0" />
+                <span className="text-[13px] font-semibold text-slate-700 shrink-0">Nhóm:</span>
                 <div className="relative inline-flex items-center">
                   <select
                     value={currentWorkspaceId}
                     onChange={(e) => void handleSwitchWorkspace(e.target.value)}
-                    className="text-xs font-bold text-brand-700 bg-white border border-slate-300 rounded-lg pl-2.5 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer truncate max-w-[280px] appearance-none"
+                    className="text-[13px] font-bold text-brand-700 bg-white border border-slate-300 rounded-lg pl-2.5 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer truncate max-w-[280px] appearance-none"
                   >
                     {workspaceList
                       .filter((ws) => showArchivedWorkspaces || ws.status !== 'ARCHIVED' || ws.id === currentWorkspaceId)
@@ -346,11 +346,11 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         </option>
                       ))}
                   </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2 pointer-events-none" />
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-100 text-brand-700 font-semibold shrink-0">
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-brand-100 text-brand-700 font-semibold shrink-0">
                   {currentWorkspaceId.slice(0, 6)}
                 </span>
               </div>
@@ -367,10 +367,10 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             const actionLabel: Record<WorkspaceStatus, string> = { ACTIVE: 'Kích hoạt lại', INACTIVE: 'Tạm ngưng', ARCHIVED: 'Lưu trữ' };
             const reasonNeeded = statusChange != null && !(status === 'INACTIVE' && statusChange.to === 'ACTIVE');
             return (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-[13px]">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span
-                    className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] border ${
+                    className={`px-2.5 py-0.5 rounded-full font-bold text-xs border ${
                       status === 'ACTIVE'
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : status === 'INACTIVE'
@@ -395,7 +395,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                   </div>
                 </div>
                 {status !== 'ACTIVE' && (
-                  <p className="text-slate-500 text-[11px]">Chỉ xem: không tạo, sửa, duyệt, render hay xuất bản được trong nhóm này.</p>
+                  <p className="text-slate-500 text-[13px]">Chỉ xem: không tạo, sửa, duyệt, render hay xuất bản được trong nhóm này.</p>
                 )}
                 {statusChange && (
                   <div className="flex items-center gap-1.5">
@@ -419,7 +419,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                     </button>
                   </div>
                 )}
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none">
+                <label className="flex items-center gap-1.5 text-[13px] text-slate-500 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={showArchivedWorkspaces}
@@ -431,25 +431,25 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             );
           })()}
 
-          <div className="divide-y divide-slate-100 text-xs max-h-80 overflow-y-auto">
+          <div className="divide-y divide-slate-100 text-[13px] max-h-80 overflow-y-auto">
             {members.map((m) => (
               <div key={m.id} className="py-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                  <span className="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">
                     {initialsOf(m.name)}
                   </span>
                   <div className="min-w-0">
                     <div className="font-bold text-slate-800 truncate">{m.name}</div>
-                    <div className="text-slate-400 font-mono text-[10px] truncate">{m.username || m.googleEmail || m.email || m.id}</div>
+                    <div className="text-slate-400 font-mono text-xs truncate">{m.username || m.googleEmail || m.email || m.id}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {m.isLeader && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px] border border-amber-200">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200">
                       Trưởng nhóm
                     </span>
                   )}
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-brand-700 font-bold text-[10px] border border-blue-200">
+                  <span className="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-bold text-xs border border-brand-200">
                     {m.role}
                   </span>
                   <button
@@ -457,7 +457,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                     title="Xóa khỏi Nhóm này"
                     className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -469,14 +469,14 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
       {/* Modal: Cấp tài khoản hệ thống */}
       {showProvisionModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Cấp tài khoản hệ thống"
           onClick={() => setShowProvisionModal(false)}
         >
           <div
-            className="relative w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-xl p-6"
+            className="relative w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-xl p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -485,7 +485,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
               aria-label="Đóng"
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-[18px] h-[18px]" />
             </button>
             <AccountProvisionForm
               inModal

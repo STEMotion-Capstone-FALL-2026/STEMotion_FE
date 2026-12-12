@@ -10,6 +10,11 @@ afterEach(() => {
 });
 
 describe('creating a project', () => {
+  it('fills the title with a topic typed on the dashboard when it opens', () => {
+    render(<CreateProjectModal isOpen onClose={vi.fn()} onCreate={vi.fn()} initialTitle="  Quang hợp ở thực vật " />);
+    expect((screen.getByLabelText('Chủ đề bài học STEM:') as HTMLInputElement).value).toBe('Quang hợp ở thực vật');
+  });
+
   it('keeps the form and title after failure, and closes only after a successful retry', async () => {
     const create = vi.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(undefined);
     const close = vi.fn();
