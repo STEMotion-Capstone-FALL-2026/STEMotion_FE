@@ -31,7 +31,7 @@ const config: Config = {
         sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
         // The app's own face. `sans` stays as it was because video compositions inherit it.
-        ui: ['Be Vietnam Pro', 'system-ui', 'sans-serif'],
+        ui: ['Manrope', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         xs: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',

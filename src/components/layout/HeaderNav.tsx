@@ -182,7 +182,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             title="Về danh sách kịch bản & dự án"
           >
             <StemotionMark size={28} className="shrink-0" />
-            <span className="font-semibold text-slate-900 text-lg tracking-tight">STEMotion</span>
+            <span className="font-semibold text-slate-900 text-lg">STEMotion</span>
           </div>
           {onCloseMobile && (
             <button type="button" onClick={onCloseMobile} aria-label="Đóng menu" className={`${collapsed ? '' : 'lg:hidden'} grid h-9 w-9 place-items-center rounded-md text-slate-600 hover:bg-[#EFF0F2]`}>

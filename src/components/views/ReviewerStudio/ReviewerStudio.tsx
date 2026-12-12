@@ -626,7 +626,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   <Mic className="w-3.5 h-3.5 text-amber-600" />
                   <span>Lời Thoại Thuyết Minh (Voiceover):</span>
                 </label>
-                <p className="text-sm text-slate-800 leading-relaxed font-serif bg-white p-3 rounded-lg border border-slate-200">
+                <p className="text-sm text-slate-800 leading-relaxed bg-white p-3 rounded-lg border border-slate-200">
                   "{selectedScene.narration || 'Chưa có lời thoại'}"
                 </p>
               </div>

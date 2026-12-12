@@ -63,14 +63,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
       <main className="flex flex-col px-5 py-8 sm:px-12 lg:order-first">
         <div className="flex items-center gap-2.5">
           <StemotionMark size={30} />
-          <span className="text-lg font-semibold tracking-tight">STEMotion</span>
+          <span className="text-lg font-semibold">STEMotion</span>
         </div>
         <div className="flex-1 flex items-center justify-center py-10">
         <div className="w-full max-w-sm">
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <h1 className="text-[32px] leading-tight font-semibold tracking-tight text-slate-900">
+              <h1 className="text-[32px] leading-tight font-semibold text-slate-900">
                 Đăng nhập
               </h1>
               <p className="text-[15px] text-slate-600 mt-1.5">
@@ -138,7 +138,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
       {/* What STEMotion makes: lesson videos, shown as the title cards the dashboard uses. */}
       <section className="hidden lg:flex flex-col justify-center gap-8 bg-frame border-l border-slate-200/70 px-12 xl:px-16 py-12">
         <div className="max-w-xl">
-          <p className="text-[32px] leading-[1.2] font-semibold tracking-tight text-slate-900">
+          <p className="text-[32px] leading-[1.2] font-semibold text-slate-900">
             Từ chủ đề trong sách giáo khoa đến video STEM trên YouTube.
           </p>
           <ol className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-[15px] text-slate-600">

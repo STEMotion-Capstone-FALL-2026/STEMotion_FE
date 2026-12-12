@@ -418,7 +418,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
 
         {/* Where the work starts: a writer types a topic, everyone else sees what waits for them. */}
         <section aria-labelledby="dashboard-hero" className="mt-5 mb-10 rounded-3xl bg-brand-50 dark:bg-brand-950/40 px-5 pt-10 pb-9 flex flex-col items-center text-center">
-          <h2 id="dashboard-hero" className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-slate-900 dark:text-white max-w-2xl">
+          <h2 id="dashboard-hero" className="text-[26px] sm:text-[32px] font-semibold text-slate-900 dark:text-white max-w-2xl">
             {heroTitle}
           </h2>
           {canCreate ? (

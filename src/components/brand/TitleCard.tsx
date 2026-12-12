@@ -114,7 +114,7 @@ export const TitleCard: React.FC<TitleCardProps> = ({ subject, subjectLabel, tit
         <span className="text-xs font-medium" style={{ color: field.sub }}>
           {subjectLabel}
         </span>
-        <span className="mt-1 text-lg font-semibold leading-snug tracking-tight line-clamp-2" style={{ color: field.ink }}>
+        <span className="mt-1 text-lg font-semibold leading-snug line-clamp-2" style={{ color: field.ink }}>
           {title}
         </span>
       </div>
