@@ -70,16 +70,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-slate-900">
+              <h1 className="text-[32px] leading-tight font-semibold tracking-tight text-slate-900">
                 Đăng nhập
               </h1>
-              <p className="text-sm text-slate-600 mt-1.5">
+              <p className="text-[15px] text-slate-600 mt-1.5">
                 Nền tảng sản xuất video giáo dục STEM có hỗ trợ AI
               </p>
             </div>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">Tài khoản</span>
+              <span className="text-[15px] font-medium text-slate-700">Tài khoản</span>
               <input
                 type="text"
                 autoComplete="username"
@@ -88,12 +88,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Tên tài khoản do quản trị viên cấp"
-                className="mt-1.5 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
+                className="mt-1.5 w-full h-11 rounded-lg border border-slate-300 bg-white px-3 text-[15px] placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               />
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">Mật khẩu</span>
+              <span className="text-[15px] font-medium text-slate-700">Mật khẩu</span>
               <input
                 type="password"
                 autoComplete="current-password"
@@ -102,20 +102,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Tối thiểu 8 ký tự"
-                className="mt-1.5 w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
+                className="mt-1.5 w-full h-11 rounded-lg border border-slate-300 bg-white px-3 text-[15px] placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               />
             </label>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-10 flex items-center justify-center gap-2 rounded-lg bg-brand-600 text-white font-medium text-sm hover:bg-brand-700 active:bg-brand-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              className="w-full h-11 flex items-center justify-center gap-2 rounded-lg bg-brand-600 text-white font-medium text-[15px] hover:bg-brand-700 active:bg-brand-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             >
-              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+              {isSubmitting ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <LogIn className="w-[18px] h-[18px]" />}
               <span>Đăng nhập</span>
             </button>
 
-            <p className="text-sm text-slate-500">
+            <p className="text-[15px] text-slate-600">
               Tài khoản do quản trị viên cấp. Liên hệ quản trị viên nếu bạn chưa có tài khoản.
             </p>
           </form>
@@ -128,20 +128,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
               catch (err: any) { notifyError(err, 'Không thể đăng nhập bằng Google.'); throw err; }
               finally { busy.current = false; setIsSubmitting(false); }
             }} />
-            <p className="text-xs text-slate-500">Chỉ Gmail trong whitelist được đăng nhập. Nếu đã có tài khoản thường, hãy đăng nhập bằng mật khẩu và liên kết Google trong Cài đặt hồ sơ trước.</p>
+            <p className="text-[13px] text-slate-600">Chỉ Gmail trong whitelist được đăng nhập. Nếu đã có tài khoản thường, hãy đăng nhập bằng mật khẩu và liên kết Google trong Cài đặt hồ sơ trước.</p>
           </div>
         </div>
         </div>
-        <p className="text-xs text-slate-500">Chương trình GDPT 2018 · Vật lý, Hóa học, Sinh học, Tin học, Toán học</p>
+        <p className="text-[13px] text-slate-600">Chương trình GDPT 2018 · Vật lý, Hóa học, Sinh học, Tin học, Toán học</p>
       </main>
 
       {/* What STEMotion makes: lesson videos, shown as the title cards the dashboard uses. */}
       <section className="hidden lg:flex flex-col justify-center gap-8 bg-frame border-l border-slate-200/70 px-12 xl:px-16 py-12">
         <div className="max-w-xl">
-          <p className="text-[30px] leading-[1.2] font-semibold tracking-tight text-slate-900">
+          <p className="text-[32px] leading-[1.2] font-semibold tracking-tight text-slate-900">
             Từ chủ đề trong sách giáo khoa đến video STEM trên YouTube.
           </p>
-          <ol className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-600">
+          <ol className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-[15px] text-slate-600">
             {PIPELINE.map((step) => (
               <li key={step.title} title={step.who} className="flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-500" />

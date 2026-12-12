@@ -137,9 +137,9 @@ const ProjectThumb: React.FC<{ project: STEMScript; sceneCount: number; seconds:
       title={project.title}
       scenes={sceneCount}
     >
-      <span className={`absolute left-2.5 top-2.5 px-2 py-0.5 rounded-md text-[11px] font-medium ${badge.bg} ${badge.text}`}>{badge.label}</span>
-      <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums">
-        {rendered && <PlayCircle aria-hidden="true" className="h-3 w-3" />}
+      <span className={`absolute left-2.5 top-2.5 px-2 py-0.5 rounded-md text-xs font-medium ${badge.bg} ${badge.text}`}>{badge.label}</span>
+      <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-xs font-medium text-white tabular-nums">
+        {rendered && <PlayCircle aria-hidden="true" className="h-3.5 w-3.5" />}
         {formatClock(seconds)}
       </span>
     </TitleCard>
@@ -340,26 +340,26 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   };
 
   const quietButton =
-    'px-3 h-8 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer';
+    'px-3.5 h-9 rounded-lg text-[15px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer';
 
   return (
     <div className="flex-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-y-auto min-h-0 flex flex-col">
       <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-5 pb-10 flex-1 flex flex-col">
         <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[15px] font-semibold text-slate-900 dark:text-white">Kho Kịch Bản &amp; Dự Án Video STEM</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <h1 className="text-base font-semibold text-slate-900 dark:text-white">Kho Kịch Bản &amp; Dự Án Video STEM</h1>
+            <p className="text-[13px] text-slate-600 dark:text-slate-400 mt-0.5">
               {activeGroupName} · Vai trò: {roleName}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {onScopeChange && (
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-sm mr-1">
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[15px] mr-1">
                 <button
                   onClick={() => onScopeChange('WORKSPACE')}
                   aria-pressed={scope === 'WORKSPACE'}
-                  className={`px-3 h-7 rounded-md transition-colors cursor-pointer ${
+                  className={`px-3 h-8 rounded-md transition-colors cursor-pointer ${
                     scope === 'WORKSPACE'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -370,7 +370,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                 <button
                   onClick={() => onScopeChange('MINE')}
                   aria-pressed={scope === 'MINE'}
-                  className={`px-3 h-7 rounded-md transition-colors cursor-pointer ${
+                  className={`px-3 h-8 rounded-md transition-colors cursor-pointer ${
                     scope === 'MINE'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -386,10 +386,10 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
               onClick={onRefresh}
               disabled={isRefreshing}
               aria-label="Làm mới danh sách"
-              className="grid h-8 w-8 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+              className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
               title="Làm mới danh sách"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
+              <RefreshCw className={`w-[18px] h-[18px] ${isRefreshing ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
             </button>
 
             {onOpenLeaderDashboard && (
@@ -407,9 +407,9 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
             {canCreate && (
               <button
                 onClick={() => onOpenCreateProjectModal()}
-                className="ml-1 px-3.5 h-8 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="ml-1 px-3.5 h-9 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white rounded-lg text-[15px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-[18px] h-[18px]" />
                 <span>Tạo Kịch Bản Mới</span>
               </button>
             )}
@@ -418,7 +418,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
 
         {/* Where the work starts: a writer types a topic, everyone else sees what waits for them. */}
         <section aria-labelledby="dashboard-hero" className="mt-5 mb-10 rounded-3xl bg-brand-50 dark:bg-brand-950/40 px-5 pt-10 pb-9 flex flex-col items-center text-center">
-          <h2 id="dashboard-hero" className="text-2xl sm:text-[28px] font-semibold tracking-tight text-slate-900 dark:text-white max-w-2xl">
+          <h2 id="dashboard-hero" className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-slate-900 dark:text-white max-w-2xl">
             {heroTitle}
           </h2>
           {canCreate ? (
@@ -438,17 +438,17 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                       }
                     }}
                     placeholder="Định luật Ôm cho đoạn mạch nối tiếp, Vật lí lớp 9"
-                    className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[15px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                    className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                   />
                   <div className="flex items-center justify-between gap-3 px-3 pb-3">
-                    <span className="text-xs text-slate-500 dark:text-slate-400 pl-1">Chọn lớp, môn và cách dẫn dắt ở bước tiếp theo</span>
+                    <span className="text-[13px] text-slate-600 dark:text-slate-400 pl-1">Chọn lớp, môn và cách dẫn dắt ở bước tiếp theo</span>
                     <button
                       type="submit"
                       aria-label="Bắt đầu soạn với chủ đề này"
                       title="Bắt đầu soạn với chủ đề này"
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-600 hover:bg-brand-700 text-white transition-colors cursor-pointer"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-600 hover:bg-brand-700 text-white transition-colors cursor-pointer"
                     >
-                      <ArrowUp className="h-4 w-4" />
+                      <ArrowUp className="h-[18px] w-[18px]" />
                     </button>
                   </div>
                 </div>
@@ -459,7 +459,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                     key={example.topic}
                     type="button"
                     onClick={() => setTopic(example.topic)}
-                    className="flex items-center gap-1.5 rounded-full bg-white dark:bg-slate-900 border border-brand-100 dark:border-slate-700 px-3 py-1 text-xs text-slate-700 dark:text-slate-300 hover:border-brand-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-full bg-white dark:bg-slate-900 border border-brand-100 dark:border-slate-700 px-3 py-1 text-[13px] text-slate-700 dark:text-slate-300 hover:border-brand-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                   >
                     <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${example.dot}`} />
                     {example.topic}
@@ -467,37 +467,37 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                 ))}
               </div>
               {changeRequested > 0 && (
-                <p className="mt-4 text-sm text-rose-700 dark:text-rose-300">
+                <p className="mt-4 text-[15px] text-rose-700 dark:text-rose-300">
                   {changeRequested} kịch bản bị trả về cần bạn sửa lại.
                 </p>
               )}
             </>
           ) : (
-            <p className="mt-3 text-sm text-slate-600 dark:text-slate-400 max-w-xl">{roleDescription}</p>
+            <p className="mt-3 text-[15px] text-slate-600 dark:text-slate-400 max-w-xl">{roleDescription}</p>
           )}
         </section>
 
         <section aria-labelledby="dashboard-projects" className="flex-1 flex flex-col">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
-            <h2 id="dashboard-projects" className="text-base font-semibold text-slate-900 dark:text-white">
+            <h2 id="dashboard-projects" className="text-lg font-semibold text-slate-900 dark:text-white">
               Dự án <span className="text-slate-400 font-normal tabular-nums">{filteredScripts.length}</span>
             </h2>
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative w-full sm:w-72">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-[18px] h-[18px] absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Tìm theo tiêu đề kịch bản, môn STEM..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 h-9 bg-slate-50 dark:bg-slate-800/70 border border-transparent rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-brand-500"
+                  className="w-full pl-9 pr-3 h-10 bg-slate-50 dark:bg-slate-800/70 border border-transparent rounded-lg text-[15px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:bg-white focus:border-brand-500"
                 />
               </div>
               <select
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
                 aria-label="Môn học"
-                className="px-3 h-9 bg-slate-50 dark:bg-slate-800/70 border border-transparent rounded-lg text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-500 cursor-pointer"
+                className="px-3 h-10 bg-slate-50 dark:bg-slate-800/70 border border-transparent rounded-lg text-[15px] text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-500 cursor-pointer"
               >
                 <option value="ALL">Tất cả môn học</option>
                 <option value="Physics">KHTN / Khoa học / Vật lí</option>
@@ -520,7 +520,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                     <button
                       onClick={() => setSelectedStage(tab.id)}
                       aria-pressed={isActive}
-                      className={`flex items-center gap-1.5 rounded-full h-8 px-3 text-sm whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`flex items-center gap-1.5 rounded-full h-9 px-3 text-[15px] whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
                           ? STAGE_ACTIVE[tab.id] ?? STAGE_ACTIVE.ALL
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
@@ -528,7 +528,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                     >
                       {tab.id !== 'ALL' && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-current opacity-70' : tone}`} />}
                       <span>{tab.label}</span>
-                      <span className={`tabular-nums ${isActive ? 'opacity-75' : 'text-slate-500'}`}>{tab.count}</span>
+                      <span className={`tabular-nums ${isActive ? 'opacity-75' : 'text-slate-600'}`}>{tab.count}</span>
                     </button>
                   </li>
                 );
@@ -538,9 +538,9 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
 
           {filteredScripts.length === 0 ? (
             <div className="flex-1 rounded-2xl bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-12 text-center">
-              <FolderKanban className="w-8 h-8 text-slate-400 mb-3" aria-hidden="true" />
-              <h3 className="text-base font-semibold text-slate-800 dark:text-white">Không tìm thấy kịch bản phù hợp</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mt-1">
+              <FolderKanban className="w-9 h-9 text-slate-400 mb-3" aria-hidden="true" />
+              <h3 className="text-lg font-semibold text-slate-800 dark:text-white">Không tìm thấy kịch bản phù hợp</h3>
+              <p className="text-[15px] text-slate-600 dark:text-slate-400 max-w-sm mt-1">
                 {roleAccessibleScripts.length === 0
                   ? currentRole === 'producer'
                     ? 'Chưa có kịch bản nào được phê duyệt để dựng video. Khi Reviewer duyệt kịch bản, dự án sẽ xuất hiện tại đây.'
@@ -552,7 +552,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
               {canCreate && roleAccessibleScripts.length === 0 && (
                 <button
                   onClick={() => onOpenCreateProjectModal()}
-                  className="mt-4 px-4 h-9 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-medium cursor-pointer"
+                  className="mt-4 px-4 h-10 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-[15px] font-medium cursor-pointer"
                 >
                   + Soạn Kịch Bản Đầu Tiên
                 </button>
@@ -579,7 +579,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                   let actionIcon: React.ReactNode = null;
                   let actionLabel: string;
                   if (currentRole === 'producer') {
-                    actionIcon = <PlayCircle className="w-3.5 h-3.5" />;
+                    actionIcon = <PlayCircle className="w-4 h-4" />;
                     actionTone = sc.videoStatus === 'APPROVED' ? 'bg-emerald-600 text-white group-hover:bg-emerald-700' : isReadyForProducer ? strong : plain;
                     actionLabel =
                       sc.videoStatus === 'APPROVED' ? 'Video Đã Duyệt'
@@ -590,7 +590,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                         : opensTeamInstead ? 'Thành viên · Xin tham gia'
                         : 'Xem Kịch Bản';
                   } else if (currentRole === 'reviewer') {
-                    actionIcon = stage === 'CLIP_REVIEW' && sc.videoStatus !== 'APPROVED' ? <PlayCircle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />;
+                    actionIcon = stage === 'CLIP_REVIEW' && sc.videoStatus !== 'APPROVED' ? <PlayCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />;
                     actionTone =
                       sc.videoStatus === 'APPROVED' ? 'bg-emerald-600 text-white group-hover:bg-emerald-700'
                         : stage === 'CLIP_REVIEW' ? strong
@@ -619,36 +619,36 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                         <ProjectThumb project={sc} sceneCount={sceneCount} seconds={seconds} badge={stageConfig} />
                       </div>
 
-                      <h3 className="mt-3 text-[15px] font-medium text-slate-900 dark:text-white group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors line-clamp-2 leading-snug">
+                      <h3 className="mt-3 text-base font-medium text-slate-900 dark:text-white group-hover:text-brand-700 dark:group-hover:text-brand-400 transition-colors line-clamp-2 leading-snug">
                         {sc.title}
                       </h3>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-slate-600 dark:text-slate-400 tabular-nums">
                         <span>{formatSubjectByGrade(sc.subject, sc.gradeLevel)}</span>
                         <span className="flex items-center gap-1">
-                          <Layers className="w-3 h-3" aria-hidden="true" />
+                          <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                           {sceneCount} Phân cảnh
                         </span>
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" aria-hidden="true" />~{seconds}s thời lượng
+                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />~{seconds}s thời lượng
                         </span>
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
-                        <User className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-400 flex items-center gap-1 truncate">
+                        <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{sc.ownerName || 'Thành viên nhóm'}</span>
                       </p>
 
                       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                        <span className={`text-xs font-medium px-2.5 h-7 rounded-lg flex items-center gap-1 transition-colors ${actionTone}`}>
+                        <span className={`text-[13px] font-medium px-2.5 h-8 rounded-lg flex items-center gap-1 transition-colors ${actionTone}`}>
                           {actionIcon}
                           <span>{actionLabel}</span>
-                          {currentRole !== 'producer' && currentRole !== 'reviewer' && <ArrowRight className="w-3.5 h-3.5" />}
+                          {currentRole !== 'producer' && currentRole !== 'reviewer' && <ArrowRight className="w-4 h-4" />}
                         </span>
                         {onOpenTeam && (
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); onOpenTeam(sc.id, sc.title); }}
                             aria-label={`Thành viên dự án ${sc.title}`}
-                            className="px-2.5 h-7 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            className="px-2.5 h-8 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                           >
                             Thành viên
                           </button>
@@ -659,7 +659,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                             onClick={(e) => { e.stopPropagation(); onArchiveProject?.(sc); }}
                             aria-label={`Lưu trữ dự án ${sc.title}`}
                             title="Lưu trữ dự án: dự án rời khỏi kho kịch bản của cả nhóm, lịch sử vẫn được giữ"
-                            className="px-2.5 h-7 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            className="px-2.5 h-8 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                           >
                             Lưu trữ
                           </button>
@@ -672,7 +672,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
 
               {/* Pagination */}
               <div
-                className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums"
+                className="mt-8 flex flex-wrap items-center justify-between gap-3 text-[13px] text-slate-600 dark:text-slate-400 tabular-nums"
                 aria-label="Phân trang danh sách dự án"
               >
                 <span>
@@ -686,10 +686,10 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                     type="button"
                     disabled={safeCurrentPage <= 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="px-2.5 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
+                    className="px-2.5 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-[13px] font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
                     title="Trang trước"
                   >
-                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <ChevronLeft className="w-4 h-4" />
                     <span>Trước</span>
                   </button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1)
@@ -704,7 +704,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                             type="button"
                             onClick={() => setCurrentPage(p)}
                             aria-current={p === safeCurrentPage ? 'page' : undefined}
-                            className={`w-8 h-8 rounded-lg text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+                            className={`w-9 h-9 rounded-lg text-[13px] font-medium transition-colors cursor-pointer tabular-nums ${
                               p === safeCurrentPage
                                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
                                 : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
@@ -719,11 +719,11 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                     type="button"
                     disabled={safeCurrentPage >= totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="px-2.5 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
+                    className="px-2.5 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-[13px] font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1 transition-colors cursor-pointer"
                     title="Trang sau"
                   >
                     <span>Sau</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
