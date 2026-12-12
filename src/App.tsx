@@ -23,6 +23,7 @@ import {
 
 // Layout Components
 import { HeaderNav } from './components/layout/HeaderNav';
+import { roleLabel } from './components/layout/roleLabel';
 import { AppTopBar } from './components/layout/AppTopBar';
 import { AppToaster } from './components/layout/ToastContainer';
 import { SessionModals } from './components/layout/SessionModals';
@@ -862,6 +863,15 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         projectTitle={isInStudio && !isLibraryView && currentRole !== 'admin' ? script.title || undefined : undefined}
         onOpenNav={() => setIsNavOpen(true)}
         navCollapsed={studioOpen}
+        onCreateProject={currentRole === 'writer' && !isLibraryView && !hasNoWorkspace ? () => openCreateProject() : undefined}
+        userName={currentUser.name}
+        userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
+        roleText={roleLabel(currentUser.systemRole, currentRole, isLeader)}
+        onOpenProfile={() => setProfileOpen(true)}
+        onLogout={async () => {
+          if (!(await editor.saveBeforeLeave())) return;
+          onLogout();
+        }}
         onOpenProject={(projectId) => {
           const studio = (role: AppView | null): role is AppView =>
             role === 'writer' || role === 'reviewer' || role === 'producer';

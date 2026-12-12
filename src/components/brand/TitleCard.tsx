@@ -97,14 +97,25 @@ interface TitleCardProps {
   /** Badges laid over the card (stage, duration). */
   children?: React.ReactNode;
   className?: string;
+  /** Only the field and the drawing, centred; the caller sets the title beside the card. */
+  bare?: boolean;
 }
 
 /**
  * A 16:9 title card standing in for a project's thumbnail: the subject's field and drawing,
  * the lesson title, one tick per scene. Used on the dashboard and the login screen.
  */
-export const TitleCard: React.FC<TitleCardProps> = ({ subject, subjectLabel, title, scenes = 0, children, className = '' }) => {
+export const TitleCard: React.FC<TitleCardProps> = ({ subject, subjectLabel, title, scenes = 0, children, className = '', bare = false }) => {
   const field = pickField(subject, title);
+  if (bare) {
+    return (
+      <div className={`relative aspect-video w-full overflow-hidden rounded-xl ${className}`} style={{ background: field.bg }}>
+        <svg aria-hidden="true" viewBox="0 0 120 80" className="absolute inset-0 m-auto h-[62%] w-[62%]">
+          <Motif subject={subject} color={field.tick} />
+        </svg>
+      </div>
+    );
+  }
   return (
     <div className={`relative aspect-video w-full overflow-hidden rounded-xl ${className}`} style={{ background: field.bg }}>
       <svg aria-hidden="true" viewBox="0 0 120 80" className="absolute right-3.5 top-9 w-[28%] max-w-[120px]" style={{ opacity: 0.85 }}>

@@ -1,4 +1,3 @@
-import { initialsOf } from '../../utils/initials';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Building,
@@ -7,15 +6,14 @@ import {
   PlusCircle,
   Users,
   Shield,
-  LogOut,
   Library,
   FolderKanban,
   Youtube,
-  Settings,
   X,
   Menu,
 } from 'lucide-react';
 import { AppView } from '../../services';
+import { roleLabel } from './roleLabel';
 import { StemotionMark } from '../brand/StemotionLogo';
 
 interface HeaderNavProps {
@@ -47,16 +45,7 @@ interface HeaderNavProps {
   collapsed?: boolean;
 }
 
-export const roleLabel = (accountRole: string, currentRole: AppView, isLeader: boolean) =>
-  (accountRole === 'ADMIN'
-    ? 'Admin (Quản trị)'
-    : currentRole === 'producer'
-    ? 'Producer (Dựng Video)'
-    : currentRole === 'writer'
-    ? 'Writer (Biên kịch)'
-    : currentRole === 'reviewer'
-    ? 'Reviewer (Thẩm định)'
-    : 'User (Chưa có vai trò workspace)') + (accountRole !== 'ADMIN' && isLeader ? ' • Trưởng nhóm' : '');
+export { roleLabel };
 
 const navItem = (active: boolean) =>
   `w-full flex items-center gap-2.5 rounded-lg px-2.5 h-10 text-[15px] text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${
@@ -168,7 +157,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
       )}
       <aside
         aria-label="Điều hướng chính"
-        className={`fixed inset-y-0 left-0 z-50 w-[260px] shrink-0 flex flex-col bg-frame border-r border-slate-200/70 transition-transform duration-200 ${
+        className={`fixed inset-y-0 left-0 z-50 w-[248px] shrink-0 flex flex-col bg-frame border-r border-slate-200/70 transition-transform duration-200 ${
           collapsed ? '' : 'lg:static lg:z-auto lg:translate-x-0'
         } ${mobileOpen ? 'translate-x-0 shadow-xl' : `-translate-x-full ${collapsed ? 'invisible' : 'max-lg:invisible'}`}`}
       >
@@ -359,39 +348,11 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           )}
         </nav>
 
-        {/* User Profile */}
-        <div className="shrink-0 p-3 space-y-2">
-          <p className="px-2.5 text-[13px] text-slate-600">
+        {/* The working role; the account itself (profile, sign-out) is in the top bar's menu. */}
+        <div className="shrink-0 p-3">
+          <p className="rounded-lg bg-white border border-slate-200 px-3 py-2 text-[13px] text-slate-600">
             Vai trò: <span className="text-slate-800 font-medium">{roleLabel(accountRole, currentRole, isLeader)}</span>
           </p>
-          <div className="flex items-center gap-2.5 rounded-lg bg-white border border-slate-200 p-2">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800 text-[13px] font-semibold">
-              {initialsOf(userName)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px] font-medium text-slate-900 leading-tight">{userName}</div>
-              <div className="truncate text-[13px] text-slate-600">{userEmail}</div>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={go(onOpenProfile)}
-              className="flex items-center justify-center gap-1.5 whitespace-nowrap h-9 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-[#EFF0F2]"
-            >
-              <Settings className="w-4 h-4" />
-              Cài đặt hồ sơ
-            </button>
-            <button
-              type="button"
-              onClick={onLogout}
-              title="Đăng xuất khỏi STEMotion"
-              className="flex items-center justify-center gap-1.5 whitespace-nowrap h-9 rounded-lg text-[13px] font-medium text-rose-700 hover:bg-rose-50"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Đăng xuất</span>
-            </button>
-          </div>
         </div>
       </aside>
     </>

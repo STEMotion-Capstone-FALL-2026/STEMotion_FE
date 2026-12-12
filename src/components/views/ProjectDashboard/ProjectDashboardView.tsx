@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Search,
   Plus,
@@ -148,11 +148,11 @@ const ProjectThumb: React.FC<{ project: STEMScript; sceneCount: number; seconds:
 
 /** Topics a writer can start from with one click; they only fill the box. */
 const TOPIC_EXAMPLES = [
-  { topic: 'Định luật Ôm cho đoạn mạch', dot: 'bg-cyan-500' },
-  { topic: 'Quang hợp ở thực vật', dot: 'bg-emerald-500' },
-  { topic: 'Phản ứng oxi hóa – khử', dot: 'bg-orange-500' },
-  { topic: 'Định lí Pythagore', dot: 'bg-amber-500' },
-  { topic: 'Thuật toán sắp xếp nổi bọt', dot: 'bg-slate-500' },
+  { topic: 'Định luật Ôm cho đoạn mạch', subject: 'Physics', label: 'Vật lí 9' },
+  { topic: 'Quang hợp ở thực vật', subject: 'Biology', label: 'Sinh học 10' },
+  { topic: 'Phản ứng oxi hóa – khử', subject: 'Chemistry', label: 'Hóa học 10' },
+  { topic: 'Định lí Pythagore', subject: 'Math', label: 'Toán 8' },
+  { topic: 'Thuật toán sắp xếp nổi bọt', subject: 'ComputerScience', label: 'Tin học 11' },
 ];
 
 /** The selected stage filter takes its stage's own colour. */
@@ -188,6 +188,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   const [selectedStage, setSelectedStage] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [topic, setTopic] = useState('');
+  const topicInput = useRef<HTMLTextAreaElement>(null);
 
   const roleAccessibleScripts = useMemo(() => {
     return scripts.filter((sc) => canRoleSeeProject(currentRole, sc));
@@ -344,83 +345,15 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
 
   return (
     <div className="flex-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-y-auto min-h-0 flex flex-col">
-      <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-5 pb-10 flex-1 flex flex-col">
-        <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-base font-semibold text-slate-900 dark:text-white">Kho Kịch Bản &amp; Dự Án Video STEM</h1>
-            <p className="text-[13px] text-slate-600 dark:text-slate-400 mt-0.5">
-              {activeGroupName} · Vai trò: {roleName}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            {onScopeChange && (
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[15px] mr-1">
-                <button
-                  onClick={() => onScopeChange('WORKSPACE')}
-                  aria-pressed={scope === 'WORKSPACE'}
-                  className={`px-3 h-8 rounded-md transition-colors cursor-pointer ${
-                    scope === 'WORKSPACE'
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                >
-                  Kịch bản nhóm
-                </button>
-                <button
-                  onClick={() => onScopeChange('MINE')}
-                  aria-pressed={scope === 'MINE'}
-                  className={`px-3 h-8 rounded-md transition-colors cursor-pointer ${
-                    scope === 'MINE'
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                  title="Các kịch bản do bạn tạo trong không gian làm việc hiện tại"
-                >
-                  Của tôi
-                </button>
-              </div>
-            )}
-
-            <button
-              onClick={onRefresh}
-              disabled={isRefreshing}
-              aria-label="Làm mới danh sách"
-              className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-              title="Làm mới danh sách"
-            >
-              <RefreshCw className={`w-[18px] h-[18px] ${isRefreshing ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
-            </button>
-
-            {onOpenLeaderDashboard && (
-              <button onClick={onOpenLeaderDashboard} className={quietButton}>
-                Bảng điều phối
-              </button>
-            )}
-
-            {canCreate && onProposeProject && (
-              <button onClick={onProposeProject} className={quietButton}>
-                Đề xuất dự án
-              </button>
-            )}
-
-            {canCreate && (
-              <button
-                onClick={() => onOpenCreateProjectModal()}
-                className="ml-1 px-3.5 h-9 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white rounded-lg text-[15px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Plus className="w-[18px] h-[18px]" />
-                <span>Tạo Kịch Bản Mới</span>
-              </button>
-            )}
-          </div>
-        </header>
-
+      <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-10 flex-1 flex flex-col">
         {/* Where the work starts: a writer types a topic, everyone else sees what waits for them. */}
-        <section aria-labelledby="dashboard-hero" className="mt-5 mb-10 rounded-3xl bg-brand-50 dark:bg-brand-950/40 px-5 pt-10 pb-9 flex flex-col items-center text-center">
-          <h2 id="dashboard-hero" className="text-[26px] sm:text-[32px] font-semibold text-slate-900 dark:text-white max-w-2xl">
+        <section aria-labelledby="dashboard-hero" className="rounded-3xl bg-brand-50 dark:bg-brand-950/40 px-5 pt-9 pb-9 flex flex-col items-center text-center">
+          <p className="text-[13px] text-slate-600 dark:text-slate-400">
+            {activeGroupName} · Vai trò: {roleName}
+          </p>
+          <h1 id="dashboard-hero" className="mt-2 text-[26px] sm:text-[32px] font-semibold text-slate-900 dark:text-white max-w-2xl">
             {heroTitle}
-          </h2>
+          </h1>
           {canCreate ? (
             <>
               <form onSubmit={startFromTopic} className="mt-6 w-full max-w-2xl text-left">
@@ -428,6 +361,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                   <label htmlFor="dashboard-topic" className="sr-only">Chủ đề bài học cho video mới</label>
                   <textarea
                     id="dashboard-topic"
+                    ref={topicInput}
                     rows={2}
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
@@ -453,19 +387,6 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                   </div>
                 </div>
               </form>
-              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {TOPIC_EXAMPLES.map((example) => (
-                  <button
-                    key={example.topic}
-                    type="button"
-                    onClick={() => setTopic(example.topic)}
-                    className="flex items-center gap-1.5 rounded-full bg-white dark:bg-slate-900 border border-brand-100 dark:border-slate-700 px-3 py-1 text-[13px] text-slate-700 dark:text-slate-300 hover:border-brand-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                  >
-                    <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${example.dot}`} />
-                    {example.topic}
-                  </button>
-                ))}
-              </div>
               {changeRequested > 0 && (
                 <p className="mt-4 text-[15px] text-rose-700 dark:text-rose-300">
                   {changeRequested} kịch bản bị trả về cần bạn sửa lại.
@@ -477,11 +398,118 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
           )}
         </section>
 
-        <section aria-labelledby="dashboard-projects" className="flex-1 flex flex-col">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
-            <h2 id="dashboard-projects" className="text-lg font-semibold text-slate-900 dark:text-white">
+        {/* Shortcuts, as on the video platforms: one lesson per subject; a click fills the topic box. */}
+        {canCreate && (
+          <section aria-labelledby="dashboard-shortcuts" className="mt-10">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="dashboard-shortcuts" className="text-lg font-semibold text-slate-900 dark:text-white">Lối tắt</h2>
+              <span className="text-[13px] text-slate-600 dark:text-slate-400">Chọn một chủ đề để điền vào ô phía trên</span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {TOPIC_EXAMPLES.map((example) => (
+                <button
+                  key={example.topic}
+                  type="button"
+                  aria-label={`Dùng chủ đề ${example.topic}`}
+                  onClick={() => {
+                    setTopic(example.topic);
+                    topicInput.current?.focus();
+                  }}
+                  className="group text-left cursor-pointer"
+                >
+                  <span className="block rounded-xl ring-1 ring-slate-200/80 dark:ring-slate-800 group-hover:ring-2 group-hover:ring-brand-300 transition-shadow">
+                    <TitleCard subject={example.subject} subjectLabel={example.label} title={example.topic} bare />
+                  </span>
+                  <span className="mt-2 block text-[15px] font-medium leading-snug text-slate-800 dark:text-slate-200 group-hover:text-brand-700">{example.topic}</span>
+                  <span className="block text-[13px] text-slate-600 dark:text-slate-400">{example.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section aria-labelledby="dashboard-projects" className="mt-12 flex-1 flex flex-col">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+            <h2 id="dashboard-projects" className="whitespace-nowrap text-lg font-semibold text-slate-900 dark:text-white">
               Dự án <span className="text-slate-400 font-normal tabular-nums">{filteredScripts.length}</span>
             </h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {onScopeChange && (
+                <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[15px] mr-1">
+                  <button
+                    onClick={() => onScopeChange('WORKSPACE')}
+                    aria-pressed={scope === 'WORKSPACE'}
+                    className={`px-3 h-8 rounded-md transition-colors cursor-pointer ${
+                      scope === 'WORKSPACE'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    Kịch bản nhóm
+                  </button>
+                  <button
+                    onClick={() => onScopeChange('MINE')}
+                    aria-pressed={scope === 'MINE'}
+                    className={`px-3 h-8 rounded-md transition-colors cursor-pointer ${
+                      scope === 'MINE'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    }`}
+                    title="Các kịch bản do bạn tạo trong không gian làm việc hiện tại"
+                  >
+                    Của tôi
+                  </button>
+                </div>
+              )}
+              <button
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                aria-label="Làm mới danh sách"
+                className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                title="Làm mới danh sách"
+              >
+                <RefreshCw className={`w-[18px] h-[18px] ${isRefreshing ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
+              </button>
+              {onOpenLeaderDashboard && (
+                <button onClick={onOpenLeaderDashboard} className={quietButton}>
+                  Bảng điều phối
+                </button>
+              )}
+              {canCreate && onProposeProject && (
+                <button onClick={onProposeProject} className={quietButton}>
+                  Đề xuất dự án
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            {/* The pipeline in the order work moves; each stage is also the list's filter. */}
+            <nav aria-label="Lọc theo giai đoạn">
+              <ol className="flex flex-wrap gap-1.5">
+                {visibleTabs.map((tab) => {
+                  const isActive = selectedStage === tab.id;
+                  const tone = STAGE_TONE[tab.id] ?? 'bg-slate-400';
+                  return (
+                    <li key={tab.id}>
+                      <button
+                        onClick={() => setSelectedStage(tab.id)}
+                        aria-pressed={isActive}
+                        className={`flex items-center gap-1.5 rounded-full h-9 px-3 text-[15px] whitespace-nowrap transition-colors cursor-pointer ${
+                          isActive
+                            ? STAGE_ACTIVE[tab.id] ?? STAGE_ACTIVE.ALL
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {tab.id !== 'ALL' && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-current opacity-70' : tone}`} />}
+                        <span>{tab.label}</span>
+                        <span className={`tabular-nums ${isActive ? 'opacity-75' : 'text-slate-600'}`}>{tab.count}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative w-full sm:w-72">
                 <Search className="w-[18px] h-[18px] absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -508,33 +536,6 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
               </select>
             </div>
           </div>
-
-          {/* The pipeline in the order work moves; each stage is also the list's filter. */}
-          <nav aria-label="Lọc theo giai đoạn" className="overflow-x-auto -mx-1 px-1 pb-1 mb-5">
-            <ol className="flex min-w-max gap-1.5">
-              {visibleTabs.map((tab) => {
-                const isActive = selectedStage === tab.id;
-                const tone = STAGE_TONE[tab.id] ?? 'bg-slate-400';
-                return (
-                  <li key={tab.id}>
-                    <button
-                      onClick={() => setSelectedStage(tab.id)}
-                      aria-pressed={isActive}
-                      className={`flex items-center gap-1.5 rounded-full h-9 px-3 text-[15px] whitespace-nowrap transition-colors cursor-pointer ${
-                        isActive
-                          ? STAGE_ACTIVE[tab.id] ?? STAGE_ACTIVE.ALL
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      {tab.id !== 'ALL' && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-current opacity-70' : tone}`} />}
-                      <span>{tab.label}</span>
-                      <span className={`tabular-nums ${isActive ? 'opacity-75' : 'text-slate-600'}`}>{tab.count}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
 
           {filteredScripts.length === 0 ? (
             <div className="flex-1 rounded-2xl bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-12 text-center">
