@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { StemotionMark } from './brand/StemotionLogo';
+import { TitleCard } from './brand/TitleCard';
 import { Loader2, LogIn } from 'lucide-react';
 import { authService, UserProfile } from '../services';
 import { notifyError } from '../lib/toast';
@@ -21,6 +22,16 @@ const PIPELINE = [
   { title: 'Dựng và kết xuất video', who: 'Producer chọn mẫu, render' },
   { title: 'Duyệt video thành phẩm', who: 'Reviewer kiểm tra nội dung STEM' },
   { title: 'Đăng lên kênh YouTube', who: 'Theo kênh của từng tổ' },
+];
+
+/** Lesson videos of the kind STEMotion makes, one per subject, drawn as title cards. */
+const SAMPLE_CARDS = [
+  { subject: 'Physics', label: 'Vật lí 9', title: 'Định luật Ôm cho đoạn mạch', scenes: 5 },
+  { subject: 'Biology', label: 'Sinh học 10', title: 'Quang hợp ở thực vật', scenes: 6 },
+  { subject: 'Chemistry', label: 'Hóa học 10', title: 'Phản ứng oxi hóa – khử', scenes: 4 },
+  { subject: 'Math', label: 'Toán 8', title: 'Định lí Pythagore', scenes: 5 },
+  { subject: 'ComputerScience', label: 'Tin học 11', title: 'Thuật toán sắp xếp nổi bọt', scenes: 7 },
+  { subject: 'Physics', label: 'KHTN 7', title: 'Tốc độ chuyển động', scenes: 4 },
 ];
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => {
@@ -48,43 +59,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
   };
 
   return (
-    <div className="min-h-screen w-full grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] bg-white text-slate-900 font-ui">
-      {/* What STEMotion is: the hand-over from one role to the next, in the order the work happens. */}
-      <section className="hidden lg:flex flex-col justify-between bg-brand-950 text-white px-14 py-12">
-        <div className="flex items-center gap-3">
-          <StemotionMark size={36} />
-          <span className="text-xl font-semibold tracking-tight">STEMotion</span>
+    <div className="min-h-screen w-full grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] bg-white text-slate-900 font-ui">
+      <main className="flex flex-col px-5 py-8 sm:px-12 lg:order-first">
+        <div className="flex items-center gap-2.5">
+          <StemotionMark size={30} />
+          <span className="text-lg font-semibold tracking-tight">STEMotion</span>
         </div>
-        <div className="max-w-md">
-          <p className="text-[34px] leading-[1.15] font-semibold tracking-tight">
-            Từ chủ đề trong sách giáo khoa đến video STEM trên YouTube.
-          </p>
-          <ol className="mt-10 space-y-0">
-            {PIPELINE.map((step, index) => (
-              <li key={step.title} className="relative flex gap-4 pb-6 last:pb-0">
-                {index < PIPELINE.length - 1 && (
-                  <span aria-hidden="true" className="absolute left-[11px] top-7 bottom-1 w-0.5 bg-brand-800" />
-                )}
-                <span aria-hidden="true" className="relative mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-800 text-brand-100">
-                  <span className="h-2 w-2 rounded-full bg-brand-300" />
-                </span>
-                <div>
-                  <p className="text-[15px] font-medium text-white">{step.title}</p>
-                  <p className="text-sm text-brand-200">{step.who}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <p className="text-sm text-brand-300">Chương trình GDPT 2018 · Vật lý, Hóa học, Sinh học, Tin học, Toán học</p>
-      </section>
-
-      <main className="flex items-center justify-center px-5 py-10 sm:px-10">
+        <div className="flex-1 flex items-center justify-center py-10">
         <div className="w-full max-w-sm">
-          <div className="flex items-center gap-2.5 mb-10 lg:hidden">
-            <StemotionMark size={32} />
-            <span className="text-lg font-semibold tracking-tight">STEMotion</span>
-          </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -127,7 +109,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-10 flex items-center justify-center gap-2 rounded-lg bg-brand-700 text-white font-medium text-sm hover:bg-brand-800 active:bg-brand-900 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              className="w-full h-10 flex items-center justify-center gap-2 rounded-lg bg-brand-600 text-white font-medium text-sm hover:bg-brand-700 active:bg-brand-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
               <span>Đăng nhập</span>
@@ -149,7 +131,31 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
             <p className="text-xs text-slate-500">Chỉ Gmail trong whitelist được đăng nhập. Nếu đã có tài khoản thường, hãy đăng nhập bằng mật khẩu và liên kết Google trong Cài đặt hồ sơ trước.</p>
           </div>
         </div>
+        </div>
+        <p className="text-xs text-slate-500">Chương trình GDPT 2018 · Vật lý, Hóa học, Sinh học, Tin học, Toán học</p>
       </main>
+
+      {/* What STEMotion makes: lesson videos, shown as the title cards the dashboard uses. */}
+      <section className="hidden lg:flex flex-col justify-center gap-8 bg-frame border-l border-slate-200/70 px-12 xl:px-16 py-12">
+        <div className="max-w-xl">
+          <p className="text-[30px] leading-[1.2] font-semibold tracking-tight text-slate-900">
+            Từ chủ đề trong sách giáo khoa đến video STEM trên YouTube.
+          </p>
+          <ol className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-600">
+            {PIPELINE.map((step) => (
+              <li key={step.title} title={step.who} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                {step.title}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div aria-hidden="true" className="grid grid-cols-2 gap-4 max-w-2xl">
+          {SAMPLE_CARDS.map((card) => (
+            <TitleCard key={card.title} subject={card.subject} subjectLabel={card.label} title={card.title} scenes={card.scenes} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 };

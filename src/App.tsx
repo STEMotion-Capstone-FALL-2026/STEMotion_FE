@@ -159,6 +159,12 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   // Modals state
   const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] = useState(false);
+  /** A topic typed on the dashboard, handed to the create dialog. */
+  const [createProjectTopic, setCreateProjectTopic] = useState('');
+  const openCreateProject = (topic?: string) => {
+    setCreateProjectTopic(topic ?? '');
+    setIsCreateProjectModalOpen(true);
+  };
   const [isProposeOpen, setIsProposeOpen] = useState(false);
   const [isLeaderDashboardOpen, setIsLeaderDashboardOpen] = useState(false);
   const [teamProject, setTeamProject] = useState<{ id: string; title: string } | null>(null);
@@ -779,7 +785,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   useEffect(() => () => dismissAppToast('stemotion-autosave-status'), []);
 
   return (
-    <div className="flex h-screen w-full bg-frame text-slate-900 overflow-hidden font-ui">
+    <div className="flex h-screen w-full bg-white text-slate-900 overflow-hidden font-ui">
       {isBootstrapping && (
         <div className="fixed top-0 left-0 right-0 z-[60] h-1 bg-brand-100 overflow-hidden">
           <div className="h-full w-1/3 bg-brand-600 animate-pulse" />
@@ -830,7 +836,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
               }
             : undefined
         }
-        onOpenCreateProjectModal={() => setIsCreateProjectModalOpen(true)}
+        onOpenCreateProjectModal={() => openCreateProject()}
         onCreateWorkspace={async () => {
           if (await editor.saveBeforeLeave()) setIsCreateWorkspaceModalOpen(true);
         }}
@@ -862,7 +868,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           void openProject(projectId, studio(currentRole) ? currentRole : studio(workspaceRole) ? workspaceRole : 'reviewer');
         }}
       />
-      <div className={`app-sheet flex-1 min-h-0 flex flex-col overflow-hidden bg-white lg:mr-2 lg:mb-2 lg:rounded-2xl lg:border lg:border-[#DCE3E6]`}>
+      <div className="app-sheet flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
       {(() => {
         // BR-NEW-D: an INACTIVE or ARCHIVED workspace can be opened but nothing in it can change.
         const ws = workspaces.find((w) => w.id === activeGroup.id);
@@ -917,7 +923,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           currentRole={currentRole}
           activeGroupName={activeGroup.name}
           onSelectProject={(projectId) => void openProject(projectId)}
-          onOpenCreateProjectModal={() => setIsCreateProjectModalOpen(true)}
+          onOpenCreateProjectModal={openCreateProject}
           onRefresh={() => void refreshProjectsList()}
           isRefreshing={isFetchingProjects}
           scope={dashboardScope}
@@ -1047,7 +1053,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           handleDeleteScene={editor.handleDeleteScene}
           handleMoveScene={editor.handleMoveScene}
           handleReorderScenes={editor.handleReorderScenes}
-          onOpenCreateProjectModal={() => setIsCreateProjectModalOpen(true)}
+          onOpenCreateProjectModal={() => openCreateProject()}
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenTemplateCatalog={() => setIsSwapAssetModalOpen(true)}
           onSetReviewerMode={setReviewerMode}
@@ -1098,6 +1104,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         setTeamProject={setTeamProject}
         isCreateProjectModalOpen={isCreateProjectModalOpen}
         setIsCreateProjectModalOpen={setIsCreateProjectModalOpen}
+        createProjectTopic={createProjectTopic}
         isManageMembersModalOpen={isManageMembersModalOpen}
         setIsManageMembersModalOpen={setIsManageMembersModalOpen}
         youtubeModal={youtubeModal}

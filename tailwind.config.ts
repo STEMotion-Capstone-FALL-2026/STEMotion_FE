@@ -24,14 +24,14 @@ const config: Config = {
           900: '#133D49',
           950: '#0A252D',
         },
-        // The app frame (sidebar + top bar) one tone step off the white work sheet.
-        frame: '#EEF2F3',
+        // The sidebar: one tone step off the white work area, like the video platforms' shells.
+        frame: '#F7F7F8',
       },
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
         // The app's own face. `sans` stays as it was because video compositions inherit it.
-        ui: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+        ui: ['Be Vietnam Pro', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         xs: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',

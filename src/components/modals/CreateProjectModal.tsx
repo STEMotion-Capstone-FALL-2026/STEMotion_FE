@@ -1,5 +1,5 @@
 import { useDialog } from '../../hooks/useDialog';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PlusCircle, X, Sparkles, Loader2, Route } from 'lucide-react';
 import { STEMSubject } from '../../types/stem';
 import { LessonApproach, describeApproach, scriptService } from '../../services/scriptService';
@@ -23,12 +23,15 @@ interface CreateProjectModalProps {
     /** How the video should lead through the lesson; empty lets the AI choose. */
     approach?: string
   ) => Promise<void> | void;
+  /** A topic typed on the dashboard; it fills the title field when the dialog opens. */
+  initialTitle?: string;
 }
 
 export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   isOpen,
   onClose,
   onCreate,
+  initialTitle,
 }) => {
   const [newProjTitle, setNewProjTitle] = useState('');
   const [educationLevel, setEducationLevel] = useState<EducationLevelCode>('LOWER_SECONDARY');
@@ -46,6 +49,11 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   const [isSuggesting, setIsSuggesting] = useState(false);
 
   const dialog = useDialog(isOpen, 'Tạo dự án', onClose, isLoading);
+
+  useEffect(() => {
+    // Only a topic from the dashboard replaces the field; otherwise what the writer typed before stays.
+    if (isOpen && initialTitle?.trim()) setNewProjTitle(initialTitle.trim());
+  }, [isOpen, initialTitle]);
 
   if (!isOpen) return null;
 
