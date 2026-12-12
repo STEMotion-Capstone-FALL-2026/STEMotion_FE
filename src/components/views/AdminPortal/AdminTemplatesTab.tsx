@@ -453,7 +453,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                               )}
                             </button>
                           </th>
-                          <th className="py-2.5 pl-3 text-right">Thao tác</th>
+                          <th className="py-2.5 pl-3 text-right whitespace-nowrap">Thao tác</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -479,7 +479,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                             </td>
                             <td className="py-3.5 px-3">
                               <span
-                                className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${subjMeta.badgeClass}`}
+                                className={`px-2.5 py-0.5 rounded-full text-xs font-bold border whitespace-nowrap ${subjMeta.badgeClass}`}
                               >
                                 {subjMeta.label} • {subjMeta.pillar}
                               </span>

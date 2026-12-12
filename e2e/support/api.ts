@@ -103,7 +103,7 @@ export function formulaScenes(prefix = 'Cảnh') {
     title: `${prefix} ${n}`,
     narration: `Đây là lời thoại của ${prefix.toLowerCase()} ${n} về định luật Ôm.`,
     durationInFrames: 300,
-    latex: 'I = \frac{U}{R}',
+    latex: 'I = \\frac{U}{R}',
     steps: [{ label: 'Công thức', latexSnippet: 'I = U/R', explanation: 'Dòng điện tỉ lệ với hiệu điện thế.' }],
   }));
 }
