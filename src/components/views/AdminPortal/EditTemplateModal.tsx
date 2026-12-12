@@ -24,8 +24,8 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
       <div ref={editDialog} className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2">
-            <Edit3 className="w-4 h-4 text-brand-600" />
-            <h2 className="text-sm font-bold text-slate-900">Sửa Mẫu Remotion Template</h2>
+            <Edit3 className="w-[18px] h-[18px] text-brand-600" />
+            <h2 className="text-[15px] font-bold text-slate-900">Sửa Mẫu Remotion Template</h2>
           </div>
           <button
             onClick={() => setEditingTemplate(null)}
@@ -35,7 +35,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
           </button>
         </div>
 
-        <form onSubmit={handleUpdateTemplateSubmit} className="p-6 space-y-4 text-xs overflow-y-auto">
+        <form onSubmit={handleUpdateTemplateSubmit} className="p-6 space-y-4 text-[13px] overflow-y-auto">
           <div>
             <label className="font-bold text-slate-700 block mb-1">Tên Mẫu</label>
             <input
@@ -106,12 +106,12 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="font-bold text-slate-700">Props Schema (JSON Metadata)</label>
-              <span className="text-[10px] text-slate-400">Tùy biến tham số AI sinh</span>
+              <span className="text-xs text-slate-400">Tùy biến tham số AI sinh</span>
             </div>
             <input
               value={editingTemplate.propsSchema || ''}
               onChange={(e) => setEditingTemplate({ ...editingTemplate, propsSchema: e.target.value })}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono text-[11px]"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono text-[13px]"
             />
           </div>
 
@@ -154,7 +154,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
             validationErrors={validation.errors}
           />
 
-          <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          <p className="text-[13px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
             Thay đổi tên, cấu hình hoặc trạng thái bật/tắt chỉ áp dụng cho các cảnh tạo mới sau này. Các dự án và phân cảnh đã lưu trước đó vẫn giữ nguyên cấu hình của chúng.
           </p>
 

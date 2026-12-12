@@ -384,8 +384,8 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
   return (
     <div className="space-y-3.5">
       {/* 1. Studio Guidance Banner */}
-      <div className="p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-[11px] text-brand-950 flex items-start gap-2">
-        <Sparkles className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
+      <div className="p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-[13px] text-brand-950 flex items-start gap-2">
+        <Sparkles className="w-[18px] h-[18px] text-brand-600 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           <b>Studio Thiết Kế Mẫu Admin (2 chế độ kết hợp):</b> Bạn vừa có thể chọn{' '}
           <b>Biến thể Bố cục & Đạo diễn Cảnh</b> chuẩn, vừa có thể bật{' '}
@@ -397,11 +397,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
       {isComposed && (
         <div className="p-3 rounded-xl bg-fuchsia-50/80 border border-brand-200 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <span className="text-[11px] font-extrabold text-brand-950 flex items-center gap-1.5">
-              <LayoutGrid className="w-3.5 h-3.5 text-brand-600" />
+            <span className="text-[13px] font-extrabold text-brand-950 flex items-center gap-1.5">
+              <LayoutGrid className="w-4 h-4 text-brand-600" />
               <span>6 Kiến Trúc Khung Xương Khác Biệt (Bấm 1 chạm rồi kéo-thả tùy biến):</span>
             </span>
-            <span className="text-[10px] text-brand-600 font-semibold">
+            <span className="text-xs text-brand-600 font-semibold">
               Mỗi kiến trúc có cấu trúc khối & hướng mũi tên hoàn toàn riêng
             </span>
           </div>
@@ -414,8 +414,8 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 onClick={() => handleApplyComposedBlueprint(bp.id)}
                 className="text-left p-2.5 rounded-xl bg-white hover:bg-brand-600 hover:text-white border border-brand-200 transition group cursor-pointer shadow-2xs"
               >
-                <div className="text-[11px] font-bold leading-snug">{bp.label}</div>
-                <div className="text-[9px] font-mono text-brand-500 group-hover:text-brand-200 mt-0.5">
+                <div className="text-[13px] font-bold leading-snug">{bp.label}</div>
+                <div className="text-[11px] font-mono text-brand-500 group-hover:text-brand-200 mt-0.5">
                   {bp.badge}
                 </div>
               </button>
@@ -428,11 +428,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
       {variants.length > 1 && (
         <div className="p-3 rounded-xl bg-brand-50/60 border border-brand-200 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-brand-950 flex items-center gap-1.5">
-              <LayoutTemplate className="w-3.5 h-3.5 text-brand-600" />
+            <span className="text-[13px] font-bold text-brand-950 flex items-center gap-1.5">
+              <LayoutTemplate className="w-4 h-4 text-brand-600" />
               <span>Biến thể Bố cục Mặc định của Mẫu ({variants.length} kiểu khung):</span>
             </span>
-            <span className="text-[10px] font-mono text-brand-600">{activeVariant}</span>
+            <span className="text-xs font-mono text-brand-600">{activeVariant}</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {variants.map((v) => {
@@ -449,8 +449,8 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                       : 'bg-white hover:bg-brand-50 text-slate-700 border-slate-200'
                   }`}
                 >
-                  <div className="text-[11px] font-bold leading-tight">{v.label}</div>
-                  <div className={`text-[9px] font-mono mt-0.5 ${active ? 'text-brand-200' : 'text-slate-400'}`}>
+                  <div className="text-[13px] font-bold leading-tight">{v.label}</div>
+                  <div className={`text-[11px] font-mono mt-0.5 ${active ? 'text-brand-200' : 'text-slate-400'}`}>
                     {v.badge}
                   </div>
                 </button>
@@ -467,13 +467,13 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           className="rounded-xl border-2 border-brand-500/40 bg-slate-950 overflow-hidden shadow-xl"
         >
           {/* Top Studio Header Bar */}
-          <div className="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-200">
+          <div className="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-200">
             <div className="flex items-center gap-2">
-              <Eye className="w-3.5 h-3.5 text-cyan-400" />
+              <Eye className="w-4 h-4 text-cyan-400" />
               <span className="font-bold">
                 Visual Canvas Preview ({getSceneTypeLabel(previewScene.type)} · Theme: {activeThemeLabel})
               </span>
-              <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-cyan-300">
+              <span className="px-2 py-0.5 rounded bg-slate-800 text-xs font-mono text-cyan-300">
                 1920×1080 · {Math.round(previewDuration / 30)}s
               </span>
             </div>
@@ -484,7 +484,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 onClick={handleTogglePlay}
                 className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold flex items-center gap-1 cursor-pointer border border-slate-700"
               >
-                {isPlaying ? <Pause className="w-3 h-3 text-amber-400" /> : <Play className="w-3 h-3 text-emerald-400" />}
+                {isPlaying ? <Pause className="w-3.5 h-3.5 text-amber-400" /> : <Play className="w-3.5 h-3.5 text-emerald-400" />}
                 <span>{isPlaying ? 'Tạm dừng để Kéo-Thả' : 'Chạy thử chuyển động'}</span>
               </button>
 
@@ -501,7 +501,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                     : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                 }`}
               >
-                <Move className="w-3 h-3" />
+                <Move className="w-3.5 h-3.5" />
                 <span>{canvaDesignMode ? 'Canva Kéo-Thả: ĐANG BẬT' : 'Bật Canva Kéo-Thả'}</span>
               </button>
             </div>
@@ -550,7 +550,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           </div>
 
           {/* Frame Scrubber Bar */}
-          <div className="px-3.5 py-2 bg-slate-900 border-t border-slate-800 flex items-center gap-3 text-[10px] text-slate-300">
+          <div className="px-3.5 py-2 bg-slate-900 border-t border-slate-800 flex items-center gap-3 text-xs text-slate-300">
             <span className="font-mono shrink-0 text-cyan-300">
               Frame {currentFrame}/{previewDuration - 1} ({(currentFrame / 30).toFixed(1)}s)
             </span>
@@ -576,17 +576,17 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           <button
             type="button"
             onClick={() => setBlocksPanelOpen((o) => !o)}
-            className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer"
+            className="text-[13px] font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer"
           >
-            {blocksPanelOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            <Plus className="w-3.5 h-3.5 text-brand-600" />
+            {blocksPanelOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            <Plus className="w-4 h-4 text-brand-600" />
             <span>
               {isComposed
                 ? `Lắp ghép các Khối Thành Phần (${activeBlocks.length}/12 khối)`
                 : `Chèn thêm Khối Lego Tự do lên Mẫu này (${activeBlocks.length}/12 khối bổ sung)`}
             </span>
           </button>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-xs text-slate-400">
             Bấm để chèn thêm Công thức, Con số nhảy, Biểu đồ, Câu hỏi, Trợ giảng...
           </span>
         </div>
@@ -602,7 +602,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   disabled={activeBlocks.length >= 12}
                   title={preset.label}
                   onClick={() => handleAddBlockFromPalette(preset.id)}
-                  className="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-900 border border-brand-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  className="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-900 border border-brand-200 text-[13px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40"
                 >
                   <span>+ {preset.label}</span>
                 </button>
@@ -616,7 +616,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   <div
                     key={blk.id || idx}
                     onClick={() => setActiveLegoPieceId(blk.id)}
-                    className={`p-2 rounded-lg border grid grid-cols-12 gap-2 items-center text-[11px] cursor-pointer ${
+                    className={`p-2 rounded-lg border grid grid-cols-12 gap-2 items-center text-[13px] cursor-pointer ${
                       activeLegoPieceId === blk.id
                         ? 'bg-brand-50/90 border-brand-400'
                         : 'bg-slate-50 border-slate-200 hover:border-slate-300'
@@ -632,7 +632,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                           value={blk.latex || ''}
                           placeholder="Mã LaTeX..."
                           onChange={(e) => handleUpdateBlockItem(idx, { latex: e.target.value })}
-                          className="w-full px-2 py-1 rounded border border-slate-300 bg-white font-mono text-[11px]"
+                          className="w-full px-2 py-1 rounded border border-slate-300 bg-white font-mono text-[13px]"
                         />
                       ) : blk.kind === 'number' ? (
                         <div className="flex gap-1">
@@ -640,14 +640,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                             type="number"
                             value={blk.value ?? 0}
                             onChange={(e) => handleUpdateBlockItem(idx, { value: Number(e.target.value) })}
-                            className="w-20 px-1.5 py-1 rounded border border-slate-300 bg-white font-mono text-[11px]"
+                            className="w-20 px-1.5 py-1 rounded border border-slate-300 bg-white font-mono text-[13px]"
                           />
                           <input
                             type="text"
                             value={blk.unit || ''}
                             placeholder="Đơn vị"
                             onChange={(e) => handleUpdateBlockItem(idx, { unit: e.target.value })}
-                            className="flex-1 min-w-0 px-1.5 py-1 rounded border border-slate-300 bg-white text-[11px]"
+                            className="flex-1 min-w-0 px-1.5 py-1 rounded border border-slate-300 bg-white text-[13px]"
                           />
                         </div>
                       ) : blk.kind === 'choice' ? (
@@ -656,7 +656,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                           value={blk.question || ''}
                           placeholder="Câu hỏi nhanh..."
                           onChange={(e) => handleUpdateBlockItem(idx, { question: e.target.value })}
-                          className="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px]"
+                          className="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[13px]"
                         />
                       ) : (
                         <input
@@ -664,7 +664,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                           value={blk.text || ''}
                           placeholder="Nội dung khối..."
                           onChange={(e) => handleUpdateBlockItem(idx, { text: e.target.value })}
-                          className="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[11px]"
+                          className="w-full px-2 py-1 rounded border border-slate-300 bg-white text-[13px]"
                         />
                       )}
                     </div>
@@ -674,7 +674,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                         onChange={(e) =>
                           handleUpdateBlockItem(idx, { motion: e.target.value as ComposedMotion })
                         }
-                        className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white text-[10px] font-medium"
+                        className="w-full px-1.5 py-1 rounded border border-slate-300 bg-white text-xs font-medium"
                       >
                         {BLOCK_MOTION_OPTIONS.map((m) => (
                           <option key={m.id} value={m.id}>
@@ -693,7 +693,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                         }}
                         className="p-1 rounded hover:bg-rose-100 text-rose-600 cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -707,17 +707,17 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
       {/* 6. Structured Default Props & Card Style Editor */}
       <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="font-bold text-slate-800 text-[11px]">
+          <span className="font-bold text-slate-800 text-[13px]">
             Thuộc tính Mặc định & Giao diện Thẻ (Default Props — lưu trong slots)
           </span>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-xs text-slate-400">
             Áp dụng khi Writer/Producer chọn mẫu này
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
           <div className="sm:col-span-2">
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+            <label className="block text-xs font-bold text-slate-600 mb-0.5">
               Mô tả ngắn hiển thị trong Kho mẫu
             </label>
             <input
@@ -726,12 +726,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
               value={parsed.description || ''}
               onChange={(e) => updateDescription(e.target.value)}
               placeholder="VD: Bảng biến đổi công thức 2 cột kèm đồ thị động"
-              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+            <label className="block text-xs font-bold text-slate-600 mb-0.5">
               Thời lượng mặc định (giây)
             </label>
             <input
@@ -745,19 +745,19 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 updateDefaultProp('durationInFrames', raw === '' ? undefined : Number(raw) * 30);
               }}
               placeholder="VD: 6"
-              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+            <label className="block text-xs font-bold text-slate-600 mb-0.5">
               Chất liệu Thẻ (cardTheme)
             </label>
             <select
               aria-label="Chất liệu Thẻ mặc định"
               value={String(dp.cardTheme || 'dark')}
               onChange={(e) => updateDefaultProp('cardTheme', e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
             >
               {CARD_THEME_OPTIONS.map((ct) => (
                 <option key={ct.id} value={ct.id}>
@@ -768,14 +768,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+            <label className="block text-xs font-bold text-slate-600 mb-0.5">
               Độ rộng Khung nội dung
             </label>
             <select
               aria-label="Độ rộng Khung nội dung"
               value={String(dp.cardWidth || 'standard')}
               onChange={(e) => updateDefaultProp('cardWidth', e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
             >
               {CARD_WIDTH_OPTIONS.map((cw) => (
                 <option key={cw.id} value={cw.id}>
@@ -789,21 +789,21 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'DATA_CHART' && (
             <>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Kiểu biểu đồ mặc định (chartType)
                 </label>
                 <select
                   aria-label="Kiểu biểu đồ mặc định"
                   value={String(dp.chartType || 'bar')}
                   onChange={(e) => updateDefaultProp('chartType', e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
                   <option value="bar">Biểu đồ cột (bar)</option>
                   <option value="line">Biểu đồ đường (line)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Nhãn trục hoành (xAxisLabel)
                 </label>
                 <input
@@ -812,11 +812,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   value={String(dp.xAxisLabel || '')}
                   onChange={(e) => updateDefaultProp('xAxisLabel', e.target.value)}
                   placeholder="VD: Thời gian t (s)"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Nhãn trục tung (yAxisLabel)
                 </label>
                 <input
@@ -825,7 +825,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   value={String(dp.yAxisLabel || '')}
                   onChange={(e) => updateDefaultProp('yAxisLabel', e.target.value)}
                   placeholder="VD: Vận tốc v (m/s)"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white"
                 />
               </div>
             </>
@@ -834,14 +834,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'DIAGRAM_EXPLAINER' && (
             <>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Mô phỏng Khoa học SVG (svgType)
                 </label>
                 <select
                   aria-label="Loại mô hình SVG mặc định"
                   value={String(dp.svgType || 'circuit')}
                   onChange={(e) => updateDefaultProp('svgType', e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
                   <option value="circuit">⚡ Mạch điện kín & Định luật Ôm (circuit)</option>
                   <option value="optics">🔬 Thấu kính hội tụ & Tia Laser (optics)</option>
@@ -852,7 +852,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Tiêu đề sơ đồ mặc định
                 </label>
                 <input
@@ -861,7 +861,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   value={String(dp.diagramTitle || '')}
                   onChange={(e) => updateDefaultProp('diagramTitle', e.target.value)}
                   placeholder="VD: Đường truyền 3 tia sáng đặc biệt qua thấu kính hội tụ"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white"
                 />
               </div>
             </>
@@ -870,14 +870,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'GEOMETRY_SPACE' && (
             <>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Hình học mặc định (shapeType)
                 </label>
                 <select
                   aria-label="Hình học mặc định"
                   value={String(dp.shapeType || 'pythagoras_triangle')}
                   onChange={(e) => updateDefaultProp('shapeType', e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
                   <option value="pythagoras_triangle">Tam giác vuông Pytago</option>
                   <option value="cone_3d">Hình nón Không gian 3D (cone_3d)</option>
@@ -885,7 +885,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Công thức LaTeX mặc định
                 </label>
                 <input
@@ -894,7 +894,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   value={String(dp.formulaLatex || '')}
                   onChange={(e) => updateDefaultProp('formulaLatex', e.target.value)}
                   placeholder="a^2 + b^2 = c^2"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] font-mono bg-white"
                 />
               </div>
             </>
@@ -902,7 +902,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
 
           {sceneType === 'MATH_FORMULA' && (
             <div className="sm:col-span-3">
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Công thức KaTeX mặc định (tự động nhận diện vẽ Đồ thị Parabol / Sóng / Mũ)
               </label>
               <input
@@ -911,7 +911,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 value={String(dp.latex || '')}
                 onChange={(e) => updateDefaultProp('latex', e.target.value)}
                 placeholder="VD: y = ax^2 + bx + c  hoặc  u = A\\cos(\\omega t + \\varphi)"
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white"
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] font-mono bg-white"
               />
             </div>
           )}
@@ -919,7 +919,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'CHEMICAL_REACTION' && (
             <>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Phương trình hóa học mặc định
                 </label>
                 <input
@@ -928,11 +928,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   value={String(dp.equation || '')}
                   onChange={(e) => updateDefaultProp('equation', e.target.value)}
                   placeholder="2H_2 + O_2 \\xrightarrow{t^\\circ} 2H_2O"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono bg-white"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] font-mono bg-white"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Điều kiện nhiệt độ / xúc tác
                 </label>
                 <input
@@ -941,11 +941,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   value={String(dp.condition || '')}
                   onChange={(e) => updateDefaultProp('condition', e.target.value)}
                   placeholder="VD: Đốt nóng 500°C"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Màu dung dịch sản phẩm (flaskColor)
                 </label>
                 <input
@@ -962,7 +962,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'STEM_QUIZ' && (
             <>
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Câu hỏi mẫu mặc định
                 </label>
                 <input
@@ -971,11 +971,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   value={String(dp.question || '')}
                   onChange={(e) => updateDefaultProp('question', e.target.value)}
                   placeholder="VD: Đại lượng nào đặc trưng cho mức độ cản trở dòng điện?"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">
                   Gợi ý tư duy (bật giữa giờ đếm ngược)
                 </label>
                 <input
@@ -984,7 +984,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   value={String(dp.hint || '')}
                   onChange={(e) => updateDefaultProp('hint', e.target.value)}
                   placeholder="VD: Nhớ lại định luật Ôm I = U/R"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white"
                 />
               </div>
             </>
@@ -992,14 +992,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
 
           {sceneType === 'ALGORITHM_WALKTHROUGH' && (
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Ngôn ngữ lập trình mặc định
               </label>
               <select
                 aria-label="Ngôn ngữ lập trình mặc định"
                 value={String(dp.language || 'python')}
                 onChange={(e) => updateDefaultProp('language', e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
               >
                 <option value="python">Python</option>
                 <option value="javascript">JavaScript</option>
@@ -1011,12 +1011,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'ILLUSTRATED_EXPLAINER' && (
             <>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Bố cục Icon khoa học</label>
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">Bố cục Icon khoa học</label>
                 <select
                   aria-label="Bố cục minh họa mặc định"
                   value={String(dp.layout || 'focus')}
                   onChange={(e) => updateDefaultProp('layout', e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
                   <option value="focus">Tâm điểm & Vệ tinh (focus)</option>
                   <option value="row">Dàn hàng ngang (row)</option>
@@ -1027,12 +1027,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Không gian nền</label>
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">Không gian nền</label>
                 <select
                   aria-label="Không gian nền mặc định"
                   value={String(dp.ambience || 'space')}
                   onChange={(e) => updateDefaultProp('ambience', e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
                   <option value="space">Vũ trụ sâu (space)</option>
                   <option value="lab">Phòng thí nghiệm (lab)</option>
@@ -1048,12 +1048,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'COMPOSED' && (
             <>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Lưới chia khung (frame)</label>
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">Lưới chia khung (frame)</label>
                 <select
                   aria-label="Khung bố cục mặc định"
                   value={String(dp.frame || 'split')}
                   onChange={(e) => updateDefaultProp('frame', e.target.value as ComposedFrame)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
                   <option value="center">Trung tâm 3 tầng (center)</option>
                   <option value="split">Chia đôi 2 cột (split)</option>
@@ -1063,12 +1063,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Không gian nền</label>
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">Không gian nền</label>
                 <select
                   aria-label="Không gian nền cảnh tự do"
                   value={String(dp.ambience || 'space')}
                   onChange={(e) => updateDefaultProp('ambience', e.target.value as FlatAmbience)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
                   <option value="space">Vũ trụ sâu (space)</option>
                   <option value="lab">Phòng thí nghiệm (lab)</option>
@@ -1088,24 +1088,24 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
         <button
           type="button"
           onClick={() => setDirectorPanelOpen((o) => !o)}
-          className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer"
+          className="text-[13px] font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer"
         >
-          {directorPanelOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-          <Clapperboard className="w-3.5 h-3.5 text-rose-600" />
+          {directorPanelOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          <Clapperboard className="w-4 h-4 text-rose-600" />
           <span>Cấu hình Đạo Diễn Mặc Định (Âm thanh, Robot STEM, Spotlight, Họa tiết, Camera, Phụ đề)</span>
         </button>
 
         {directorPanelOpen && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 pt-1.5 border-t border-slate-200/80">
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Họa tiết lớp học (Pattern)
               </label>
               <select
                 aria-label="Họa tiết lớp học mặc định"
                 value={director.backdropPattern || 'none'}
                 onChange={(e) => applyDirectorPatch({ backdropPattern: e.target.value as BackdropPatternId })}
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-medium"
+                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px] bg-white font-medium"
               >
                 {BACKDROP_PATTERN_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -1116,7 +1116,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Bối cảnh nền ghi đè
               </label>
               <select
@@ -1127,7 +1127,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                     ambienceOverride: (e.target.value || undefined) as FlatAmbience | undefined,
                   })
                 }
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-medium"
+                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px] bg-white font-medium"
               >
                 {AMBIENCE_OPTIONS.map((opt) => (
                   <option key={opt.id || 'auto'} value={opt.id}>
@@ -1138,14 +1138,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Góc máy Camera
               </label>
               <select
                 aria-label="Góc máy Camera mặc định"
                 value={director.cameraOverride || 'auto'}
                 onChange={(e) => applyDirectorPatch({ cameraOverride: e.target.value as SceneCameraSetting })}
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-medium"
+                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px] bg-white font-medium"
               >
                 {CAMERA_OVERRIDE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -1156,14 +1156,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Hiệu ứng Chuyển cảnh vào
               </label>
               <select
                 aria-label="Chuyển cảnh vào mặc định"
                 value={director.transitionIn || 'none'}
                 onChange={(e) => applyDirectorPatch({ transitionIn: e.target.value as SceneTransitionId })}
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-medium"
+                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px] bg-white font-medium"
               >
                 {TRANSITION_IN_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -1174,14 +1174,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Âm thanh Đa lớp (BGM & SFX)
               </label>
               <select
                 aria-label="Âm thanh Đa lớp mặc định"
                 value={director.soundMode || 'auto'}
                 onChange={(e) => applyDirectorPatch({ soundMode: e.target.value as SceneSoundMode })}
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-medium"
+                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px] bg-white font-medium"
               >
                 {SOUND_MODE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -1192,14 +1192,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Trợ lý Robot STEM
               </label>
               <select
                 aria-label="Trợ lý Robot STEM mặc định"
                 value={director.mascotMode || 'auto'}
                 onChange={(e) => applyDirectorPatch({ mascotMode: e.target.value as SceneMascotMode })}
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-medium"
+                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px] bg-white font-medium"
               >
                 {MASCOT_MODE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -1210,14 +1210,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Nhấn Tiêu điểm & Bút dạ quang
               </label>
               <select
                 aria-label="Nhấn Tiêu điểm mặc định"
                 value={director.focusMode || 'auto'}
                 onChange={(e) => applyDirectorPatch({ focusMode: e.target.value as SceneFocusMode })}
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-medium"
+                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px] bg-white font-medium"
               >
                 {FOCUS_MODE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -1228,14 +1228,14 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+              <label className="block text-xs font-bold text-slate-600 mb-0.5">
                 Kiểu Phụ đề (Captions)
               </label>
               <select
                 aria-label="Kiểu Phụ đề mặc định"
                 value={director.captionStyle || 'default'}
                 onChange={(e) => applyDirectorPatch({ captionStyle: e.target.value as SceneCaptionStyle })}
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-medium"
+                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px] bg-white font-medium"
               >
                 {CAPTION_STYLE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -1251,11 +1251,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
       {/* 8. Validation Errors */}
       {validationErrors.length > 0 && (
         <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 space-y-1">
-          <div className="font-bold flex items-center gap-1.5 text-[11px]">
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+          <div className="font-bold flex items-center gap-1.5 text-[13px]">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>Cấu hình chưa hợp lệ — vui lòng sửa trước khi lưu:</span>
           </div>
-          <ul className="list-disc pl-5 text-[11px] space-y-0.5">
+          <ul className="list-disc pl-5 text-[13px] space-y-0.5">
             {validationErrors.map((err, i) => (
               <li key={i}>{err}</li>
             ))}

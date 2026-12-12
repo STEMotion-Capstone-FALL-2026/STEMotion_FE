@@ -90,7 +90,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           <div
             key={key}
             role="alert"
-            className="max-w-7xl mx-auto mb-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 px-4 py-3 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3"
+            className="max-w-7xl mx-auto mb-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 px-4 py-3 rounded-xl text-[13px] text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3"
           >
             <p>{value}</p>
             <button
@@ -108,7 +108,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 transition-colors">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-50 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/70">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/70">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-600 dark:bg-brand-400" />
                   TRUNG TÂM QUẢN TRỊ HỆ THỐNG
                 </span>
@@ -116,7 +116,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1.5">
                 Bảng Quản Trị &amp; Giám Sát Vận Hành STEMotion
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-2xl">
+              <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-2xl">
                 Quản lý người dùng &amp; phân quyền, kho mẫu hoạt họa Remotion STEM, ngân sách AI, danh mục chính sách STEM và giám sát hàng đợi kết xuất.
               </p>
             </div>
@@ -125,9 +125,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               <button
                 disabled={isAnyLoading}
                 onClick={refreshAll}
-                className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isAnyLoading ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
+                <RefreshCw className={`w-4 h-4 ${isAnyLoading ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
                 <span>
                   {isAnyLoading ? 'Đang tải số liệu…' : 'Làm mới số liệu'}
                 </span>
@@ -135,9 +135,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
 
               <button
                 onClick={onOpenManageMembersModal}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
               >
-                <UserPlus className="w-3.5 h-3.5" />
+                <UserPlus className="w-4 h-4" />
                 <span>Quản lý thành viên nhóm</span>
               </button>
             </div>
@@ -150,73 +150,73 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           >
             <button
               onClick={() => setActiveTab('MONITORING')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
+              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 activeTab === 'MONITORING'
                   ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
-              <Activity className="w-3.5 h-3.5 shrink-0" />
+              <Activity className="w-4 h-4 shrink-0" />
               <span className="truncate">Giám Sát Hệ Thống</span>
             </button>
 
             <button
               onClick={() => setActiveTab('USERS')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
+              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
                 activeTab === 'USERS'
                   ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
-              <Users className="w-3.5 h-3.5 shrink-0" />
+              <Users className="w-4 h-4 shrink-0" />
               <span className="truncate">Người Dùng &amp; Phân Quyền ({users.length})</span>
             </button>
 
             <button
               onClick={() => setActiveTab('GOOGLE_WHITELIST')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
+              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 activeTab === 'GOOGLE_WHITELIST'
                   ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
-              <Mail className="w-3.5 h-3.5 shrink-0" />
+              <Mail className="w-4 h-4 shrink-0" />
               <span className="truncate">Whitelist Google</span>
             </button>
 
             <button
               onClick={() => setActiveTab('TEMPLATES')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
+              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
                 activeTab === 'TEMPLATES'
                   ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
-              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <Layers className="w-4 h-4 shrink-0" />
               <span className="truncate">Kho Mẫu Hoạt Họa ({templates.length})</span>
             </button>
 
             <button
               onClick={() => setActiveTab('AI_SETTINGS')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
+              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 activeTab === 'AI_SETTINGS'
                   ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
-              <Cpu className="w-3.5 h-3.5 shrink-0" />
+              <Cpu className="w-4 h-4 shrink-0" />
               <span className="truncate">AI &amp; Ngân Sách</span>
             </button>
 
             <button
               onClick={() => setActiveTab('STEM_POLICY')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
+              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
                 activeTab === 'STEM_POLICY'
                   ? 'bg-brand-600 dark:bg-brand-500 text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <BookOpen className="w-4 h-4 shrink-0" />
               <span className="truncate">Chính Sách STEM</span>
             </button>
           </nav>

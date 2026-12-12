@@ -51,18 +51,18 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <h2 className="text-xl font-extrabold text-white">
                 Đã xảy ra sự cố hiển thị
               </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-[13px] text-slate-400 leading-relaxed">
                 Ứng dụng gặp một lỗi ngoài dự kiến trong quá trình xử lý giao diện hoặc phát video. Dữ liệu của bạn trên máy chủ vẫn an toàn.
               </p>
             </div>
 
             {this.state.error && (
-              <details className="text-left text-xs text-slate-400">
+              <details className="text-left text-[13px] text-slate-400">
                 <summary className="cursor-pointer select-none font-semibold text-slate-300 hover:text-white">
                   Chi tiết kỹ thuật
                 </summary>
                 <div className="mt-2 p-3 bg-slate-950/80 border border-slate-800 rounded-xl overflow-x-auto max-h-36 custom-scrollbar">
-                  <p className="text-[11px] font-mono text-rose-400 break-words font-semibold">
+                  <p className="text-[13px] font-mono text-rose-400 break-words font-semibold">
                     {this.state.error.name}: {this.state.error.message}
                   </p>
                 </div>
@@ -73,17 +73,17 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-brand-600/30 transition-all cursor-pointer"
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-[13px] font-bold flex items-center gap-2 shadow-lg shadow-brand-600/30 transition-all cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-4 h-4" />
                 <span>Tải lại trang</span>
               </button>
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
+                className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-[13px] font-bold flex items-center gap-2 transition-all cursor-pointer"
               >
-                <Home className="w-3.5 h-3.5" />
+                <Home className="w-4 h-4" />
                 <span>Về trang chủ</span>
               </button>
             </div>

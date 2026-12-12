@@ -3,7 +3,7 @@
 }
 
 .library-stem-filters :is(input, select) {
-  @apply h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900;
+  @apply h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-[15px] font-normal text-slate-900;
 }
 
 .library-stem-filters :is(input, select):focus-visible,

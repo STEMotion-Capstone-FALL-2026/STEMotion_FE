@@ -116,15 +116,15 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
   });
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-6 text-xs">
+    <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-6 text-[13px]">
       <fieldset disabled={busy} className="space-y-4 border-0 p-0 m-0">
       <div className="flex items-center space-x-2.5">
         <div className="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center border border-brand-100">
-          <Building2 className="w-4 h-4" />
+          <Building2 className="w-[18px] h-[18px]" />
         </div>
         <div>
-          <h2 className="font-extrabold text-sm text-slate-900">Tạo Không Gian Làm Việc Mới</h2>
-          <p className="text-[11px] text-slate-500">
+          <h2 className="font-extrabold text-[15px] text-slate-900">Tạo Không Gian Làm Việc Mới</h2>
+          <p className="text-[13px] text-slate-500">
             Tạo không gian làm việc (Workspace) với tối thiểu 3 thành viên bao phủ đủ 3 vai trò WRITER, REVIEWER và PRODUCER.
           </p>
         </div>
@@ -139,7 +139,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ví dụ: Team Vật Lý - K11 hoặc Kênh STEM Motion"
-            className="mt-1 block w-full border border-slate-200 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+            className="mt-1 block w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
           />
         </label>
 
@@ -150,7 +150,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
             placeholder="Ví dụ: Khoa học Tự nhiên / EdTech Content"
-            className="mt-1 block w-full border border-slate-200 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+            className="mt-1 block w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
           />
         </label>
       </div>
@@ -158,7 +158,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
       {/* Leader Selection */}
       <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
         <div className="flex items-center space-x-2 font-bold text-slate-800">
-          <Users className="w-4 h-4 text-brand-600" />
+          <Users className="w-[18px] h-[18px] text-brand-600" />
           <span>Trưởng nhóm phụ trách (Leader)</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -170,7 +170,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
               value={leaderUserId}
               onChange={(e) => setLeaderUserId(e.target.value)}
               disabled={loadingUsers || users.length === 0}
-              className="mt-1 block w-full border border-slate-200 bg-white rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+              className="mt-1 block w-full border border-slate-200 bg-white rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
             >
               {users.length === 0 ? (
                 <option value="">{loadingUsers ? 'Đang tải người dùng...' : 'Chưa có thành viên nào (vui lòng tạo tài khoản Thành viên trước)'}</option>
@@ -190,7 +190,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
               aria-label="Vai trò chuyên môn của Leader *"
               value={leaderRole}
               onChange={(e) => setLeaderRole(e.target.value as 'WRITER' | 'REVIEWER' | 'PRODUCER')}
-              className="mt-1 block w-full border border-slate-200 bg-white rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+              className="mt-1 block w-full border border-slate-200 bg-white rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
             >
               <option value="WRITER">Writer (Biên kịch)</option>
               <option value="REVIEWER">Reviewer (Thẩm định)</option>
@@ -204,22 +204,22 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
       <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2 font-bold text-slate-800">
-            <Users className="w-4 h-4 text-brand-600" />
+            <Users className="w-[18px] h-[18px] text-brand-600" />
             <span>Thành viên bổ sung ({members.length})</span>
           </div>
           <button
             type="button"
             onClick={handleAddMember}
             disabled={loadingUsers || users.length === 0}
-            className="px-2.5 py-1 text-xs bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg font-semibold border border-brand-200 transition-colors flex items-center space-x-1"
+            className="px-2.5 py-1 text-[13px] bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg font-semibold border border-brand-200 transition-colors flex items-center space-x-1"
           >
-            <PlusCircle className="w-3.5 h-3.5" />
+            <PlusCircle className="w-4 h-4" />
             <span>Thêm thành viên</span>
           </button>
         </div>
 
         {members.length === 0 ? (
-          <p className="text-slate-500 text-[11px] italic">
+          <p className="text-slate-500 text-[13px] italic">
             Chưa có thành viên bổ sung. Vui lòng bấm &quot;Thêm thành viên&quot; để nhóm có tối thiểu 3 người.
           </p>
         ) : (
@@ -231,7 +231,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
                     aria-label={`Thành viên bổ sung ${idx + 1}`}
                     value={member.userId}
                     onChange={(e) => handleMemberUserChange(idx, e.target.value)}
-                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
                   >
                     {users.map((u) => (
                       <option key={u.id} value={u.id}>
@@ -245,7 +245,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
                     aria-label={`Vai trò thành viên bổ sung ${idx + 1}`}
                     value={member.role}
                     onChange={(e) => handleMemberRoleChange(idx, e.target.value as 'WRITER' | 'REVIEWER' | 'PRODUCER')}
-                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
+                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
                   >
                     <option value="WRITER">Writer (Biên kịch)</option>
                     <option value="REVIEWER">Reviewer (Thẩm định)</option>
@@ -259,7 +259,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
                   aria-label={`Xóa thành viên bổ sung ${idx + 1}`}
                   className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-[18px] h-[18px]" />
                 </button>
               </div>
             ))}
@@ -267,19 +267,19 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
         )}
 
         {/* Validation summary banner */}
-        <div className={`p-2.5 rounded-lg text-[11px] border flex items-start space-x-2 ${
+        <div className={`p-2.5 rounded-lg text-[13px] border flex items-start space-x-2 ${
           isTeamValid
             ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
             : 'bg-amber-50 border-amber-200 text-amber-800'
         }`}>
           {isTeamValid ? (
             <>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-[18px] h-[18px] text-emerald-600 shrink-0 mt-0.5" />
               <span>Đội ngũ hợp lệ: đủ {uniqueUserIds.size} người dùng khác nhau và bao phủ đủ 3 vai trò (WRITER, REVIEWER, PRODUCER).</span>
             </>
           ) : (
             <>
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <AlertCircle className="w-[18px] h-[18px] text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <span className="font-bold">Quy tắc nhân sự tổ (M11):</span>
                 {uniqueUserIds.size < 3 && <div>• Cần tối thiểu 3 người dùng khác nhau trong nhóm (hiện có: {uniqueUserIds.size}/3).</div>}
@@ -296,7 +296,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
         disabled={busy || !name.trim() || !leaderUserId || !isTeamValid}
         className="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold transition-all disabled:opacity-50 flex items-center space-x-1.5 cursor-pointer"
       >
-        <PlusCircle className="w-4 h-4" />
+        <PlusCircle className="w-[18px] h-[18px]" />
         <span>{busy ? 'Đang tạo…' : 'Tạo không gian làm việc'}</span>
       </button>
       </fieldset>

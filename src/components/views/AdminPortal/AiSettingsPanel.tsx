@@ -74,14 +74,14 @@ export const AiSettingsPanel: React.FC = () => {
   const spentRatio = settings && settings.monthlyBudgetUsd > 0 ? Math.min(1, settings.spentThisMonthUsd / settings.monthlyBudgetUsd) : 0;
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 text-xs" aria-label="AI và ngân sách">
+    <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 text-[13px]" aria-label="AI và ngân sách">
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
         <div className="flex items-start gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
-            <Cpu className="w-4 h-4" />
+            <Cpu className="w-[18px] h-[18px]" />
           </div>
           <div>
-            <h3 className="font-extrabold text-sm text-slate-900">AI, giọng đọc và ngân sách</h3>
+            <h3 className="font-extrabold text-[15px] text-slate-900">AI, giọng đọc và ngân sách</h3>
             <p className="text-slate-500 mt-0.5">
               Khóa bí mật của nhà cung cấp nằm trong biến môi trường máy chủ; tại đây chỉ cấu hình danh sách được phép và hạn mức chi phí.
             </p>
@@ -91,9 +91,9 @@ export const AiSettingsPanel: React.FC = () => {
           type="button"
           disabled={busy}
           onClick={() => void load()}
-          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[13px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
           <span>Làm mới</span>
         </button>
       </div>
@@ -103,7 +103,7 @@ export const AiSettingsPanel: React.FC = () => {
             <p className="font-bold text-slate-800">
               Đã dùng tháng này: <span className="text-brand-700">${settings.spentThisMonthUsd.toFixed(2)}</span> / ${Number(settings.monthlyBudgetUsd).toFixed(2)} USD
             </p>
-            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+            <span className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold border ${
               spentRatio >= 1
                 ? 'bg-rose-50 text-rose-700 border-rose-200'
                 : spentRatio >= 0.8
@@ -117,8 +117,8 @@ export const AiSettingsPanel: React.FC = () => {
             <div className={`h-full rounded-full transition-all ${spentRatio >= 1 ? 'bg-rose-600' : spentRatio >= 0.8 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{ width: `${spentRatio * 100}%` }} />
           </div>
           {spentRatio >= 1 && (
-            <p className="text-[11px] text-rose-700 flex items-center gap-1">
-              <AlertTriangle className="w-3.5 h-3.5" /> Các lệnh gọi AI mới sẽ bị từ chối cho tới khi tăng ngân sách hoặc sang tháng mới.
+            <p className="text-[13px] text-rose-700 flex items-center gap-1">
+              <AlertTriangle className="w-4 h-4" /> Các lệnh gọi AI mới sẽ bị từ chối cho tới khi tăng ngân sách hoặc sang tháng mới.
             </p>
           )}
         </div>
@@ -138,7 +138,7 @@ export const AiSettingsPanel: React.FC = () => {
                     key={preset}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, providers: toggleToken(f.providers, preset) }))}
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-full text-[13px] font-medium border transition-colors cursor-pointer ${
                       active
                         ? 'bg-brand-600 text-white border-brand-600'
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -164,7 +164,7 @@ export const AiSettingsPanel: React.FC = () => {
                     key={preset}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, models: toggleToken(f.models, preset) }))}
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-full text-[13px] font-medium border transition-colors cursor-pointer ${
                       active
                         ? 'bg-brand-600 text-white border-brand-600'
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -190,7 +190,7 @@ export const AiSettingsPanel: React.FC = () => {
                     key={preset.id}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, voices: toggleToken(f.voices, preset.id) }))}
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium border transition-colors cursor-pointer ${
                       active
                         ? 'bg-emerald-600 text-white border-emerald-600'
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
