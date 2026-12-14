@@ -5,6 +5,7 @@ import { TitleCard } from './brand/TitleCard';
 import { Loader2, LogIn } from 'lucide-react';
 import { authService, UserProfile } from '../services';
 import { notifyError } from '../lib/toast';
+import './LoginScreen.css';
 
 interface LoginScreenProps {
   onAuthenticated: (user: UserProfile) => void;
@@ -66,14 +67,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
           <span className="text-lg font-semibold">STEMotion</span>
         </div>
         <div className="flex-1 flex items-center justify-center py-10">
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-md">
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <h1 className="text-[32px] leading-tight font-semibold text-slate-900">
+              <h1 className="text-[40px] leading-tight tracking-tight font-semibold text-slate-900">
                 Đăng nhập
               </h1>
-              <p className="text-[15px] text-slate-600 mt-1.5">
+              <p className="text-base text-slate-600 mt-2">
                 Nền tảng sản xuất video giáo dục STEM có hỗ trợ AI
               </p>
             </div>
@@ -88,7 +89,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Tên tài khoản do quản trị viên cấp"
-                className="mt-1.5 w-full h-11 rounded-lg border border-slate-300 bg-white px-3 text-[15px] placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
+                className="mt-1.5 w-full h-12 rounded-lg border border-slate-300 bg-white px-3.5 text-base placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               />
             </label>
 
@@ -102,14 +103,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Tối thiểu 8 ký tự"
-                className="mt-1.5 w-full h-11 rounded-lg border border-slate-300 bg-white px-3 text-[15px] placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
+                className="mt-1.5 w-full h-12 rounded-lg border border-slate-300 bg-white px-3.5 text-base placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               />
             </label>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11 flex items-center justify-center gap-2 rounded-lg bg-brand-600 text-white font-medium text-[15px] hover:bg-brand-700 active:bg-brand-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+              className="w-full h-12 flex items-center justify-center gap-2 rounded-lg bg-brand-600 text-white font-medium text-base hover:bg-brand-700 active:bg-brand-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
             >
               {isSubmitting ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <LogIn className="w-[18px] h-[18px]" />}
               <span>Đăng nhập</span>
@@ -135,8 +136,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
         <p className="text-[13px] text-slate-600">Chương trình GDPT 2018 · Vật lý, Hóa học, Sinh học, Tin học, Toán học</p>
       </main>
 
-      {/* What STEMotion makes: lesson videos, shown as the title cards the dashboard uses. */}
-      <section className="hidden lg:flex flex-col justify-center gap-8 bg-frame border-l border-slate-200/70 px-12 xl:px-16 py-12">
+      {/* What STEMotion makes: lesson videos, shown as the title cards the dashboard uses,
+          on a field that drifts slowly through the subjects' colours (LoginScreen.css). */}
+      <section className="login-showcase hidden lg:flex flex-col justify-center gap-8 px-12 xl:px-16 py-12">
         <div className="max-w-xl">
           <p className="text-[32px] leading-[1.2] font-semibold text-slate-900">
             Từ chủ đề trong sách giáo khoa đến video STEM trên YouTube.
