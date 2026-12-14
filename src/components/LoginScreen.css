@@ -1,0 +1,35 @@
+/*
+ * Login showcase field: one flat colour that drifts slowly through soft tints of the
+ * subject colours on the title cards (Physics, Biology, Chemistry, Math, Computer Science),
+ * a little deeper than the cards' own light fields so every card keeps its edge.
+ * Kept out of index.css and the Tailwind palette, which the render worker shares.
+ */
+.login-showcase {
+  background-color: #cde9ee;
+  animation: login-showcase-hues 40s ease-in-out infinite;
+}
+
+@keyframes login-showcase-hues {
+  0%,
+  100% {
+    background-color: #cde9ee;
+  }
+  20% {
+    background-color: #d3ecdb;
+  }
+  40% {
+    background-color: #fbdcc9;
+  }
+  60% {
+    background-color: #fbe9b4;
+  }
+  80% {
+    background-color: #dce2ea;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-showcase {
+    animation: none;
+  }
+}
