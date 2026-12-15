@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, API_URL, runId } from './support/api';
+import { ADMIN, API_URL, getJson, googleSignIn, runId } from './support/api';
 import { signIn } from './support/ui';
 
 // An organisation applies from the login page; the administrator approves one application
-// (its Gmail addresses go on the whitelist) and refuses another with a reason. Creating the
-// workspace needs the listed people to sign in with Google, which E2E cannot do: the back-end
-// tests cover that step.
+// (its Gmail addresses go on the whitelist) and refuses another with a reason. The listed people
+// then sign in with Google (the E2E verifier) and the administrator creates the workspace from
+// the application, with the contact as Leader.
 test('an organisation applies, the administrator approves one application and refuses another', async ({ page, request }) => {
   const run = runId();
   const school = `THPT E2E ${run}`;
@@ -60,4 +60,34 @@ test('an organisation applies, the administrator approves one application and re
   await page.getByRole('button', { name: 'Xác nhận từ chối' }).click();
   await expect(page.getByRole('link', { name: 'Gửi email báo kết quả' })).toBeVisible();
   await expect(page.getByText('Chưa xác minh được trường')).toBeVisible();
+
+  // Everyone listed signs in with Google; then the workspace is created from the application.
+  const tokens: Record<string, string> = {};
+  for (const name of ['lan', 'binh', 'chau']) tokens[name] = await googleSignIn(request, `${name}.${run}@gmail.com`);
+  await page.getByRole('button', { name: 'Làm mới danh sách' }).click();
+  await page.getByRole('button', { name: new RegExp(school) }).click();
+  await expect(page.getByRole('table').getByText('Đã đăng nhập')).toHaveCount(3);
+  await expect(page.getByText(/chưa đăng nhập/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Tạo workspace', exact: true }).click();
+  await expect(page.getByLabel('Tên Không gian làm việc *')).toHaveValue(`${school} · Tổ KHTN`);
+  await page.getByRole('button', { name: 'Tạo không gian làm việc' }).click();
+  await expect(page.getByText('Đã tạo workspace từ đơn này.')).toBeVisible();
+
+  const mine = await getJson(request, tokens.binh, '/workspaces/mine');
+  const created = mine.find((w: { name: string }) => w.name === `${school} · Tổ KHTN`);
+  expect(created, 'the reviewer sits in the new workspace').toBeTruthy();
+  const members = await getJson(request, tokens.lan, `/workspaces/${created.id}/members`);
+  const lan = members.find((m: { email?: string; googleEmail?: string; fullName?: string }) =>
+    JSON.stringify(m).includes(`lan.${run}@gmail.com`) || m.fullName === 'Nguyễn Thị Lan');
+  expect(lan?.isLeader ?? lan?.leader, 'the contact leads the workspace').toBeTruthy();
+
+  // A second creation from the same application is refused.
+  const adminToken = await (await request.post(`${API_URL}/auth/login`, { data: ADMIN })).json();
+  const apps = await getJson(request, adminToken.accessToken, '/admin/workspace-applications?status=WORKSPACE_CREATED');
+  const app = apps.find((a: { organizationName: string }) => a.organizationName === school);
+  const again = await request.post(`${API_URL}/admin/workspace-applications/${app.id}/workspace`, {
+    headers: { Authorization: `Bearer ${adminToken.accessToken}` },
+    data: { name: 'x', leaderUserId: created.id, leaderRole: 'WRITER', members: [] },
+  });
+  expect(again.status()).toBe(409);
 });

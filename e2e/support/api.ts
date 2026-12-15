@@ -365,3 +365,24 @@ export async function seedStemBrief(
   expect(savedView.findings.filter((f: any) => f.severity === 'ERROR')).toEqual([]);
   return { versionId, view: savedView };
 }
+
+/**
+ * Signs in a whitelisted Gmail through the E2E Google verifier (credential "e2e:<subject>:<gmail>:<nonce>")
+ * and returns the access token; the first sign-in creates the Google-only USER account.
+ */
+export async function googleSignIn(request: APIRequestContext, gmail: string, subject = `sub-${gmail}`): Promise<string> {
+  const challenge = await (await request.post(`${API_URL}/auth/google/challenge`)).json();
+  const res = await request.post(`${API_URL}/auth/google`, {
+    data: { credential: `e2e:${subject}:${gmail}:${challenge.nonce}`, challengeId: challenge.challengeId, challengeSecret: challenge.challengeSecret },
+  });
+  expect(res.status(), `Google sign-in ${gmail}`).toBe(200);
+  return (await res.json()).accessToken as string;
+}
+
+export async function getJson(request: APIRequestContext, token: string, path: string) {
+  const res = await request.get(`${API_URL}${path}`, { headers: bearer(token) });
+  expect(res.ok(), `GET ${path} -> ${res.status()} ${await res.text()}`).toBeTruthy();
+  return res.json();
+}
+
+export const authHeader = bearer;
