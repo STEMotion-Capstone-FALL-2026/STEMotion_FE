@@ -277,4 +277,30 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     const renderBody = await renderRes.json();
     expect(renderBody.code).toBe('STEM_FINGERPRINT_STALE');
   });
+
+  test('DS-05d: grounded AI advice is bound to the current brief; a bad operation or a stale brief is refused', async ({ request }) => {
+    const id = await createProject(request, ws.tokens.WRITER, ws.workspaceId, `Gợi ý bám chuẩn ${run}`, syncedFormulaScenes());
+    const seeded = await seedStemBrief(request, ws.tokens.WRITER, id, STEM_PRIMARY_POLICY_ID);
+    const project = await (await request.get(`${API_URL}/scripts/${id}`, { headers: { Authorization: `Bearer ${ws.tokens.WRITER}` } })).json();
+    const target = {
+      scriptVersionId: seeded.versionId,
+      expectedScriptRevision: project.draftRevision ?? 0,
+      expectedBriefRevision: seeded.view.revision,
+      expectedModeRevision: seeded.view.modeRevision,
+    };
+    const ask = (token: string, body: object) =>
+      request.post(`${API_URL}/ai/scripts/${id}/grounded`, { headers: { Authorization: `Bearer ${token}` }, data: body });
+
+    const advice = await ask(ws.tokens.WRITER, { schemaVersion: 'stem-ai.v1', operation: 'terms', ...target });
+    expect(advice.status(), await advice.text()).toBe(200);
+    const body = await advice.json();
+    expect(JSON.stringify(body)).toContain('UNVERIFIED');
+    expect(JSON.stringify(body)).toContain('contextDigest');
+
+    const badOperation = await ask(ws.tokens.WRITER, { schemaVersion: 'stem-ai.v1', operation: 'publish', ...target });
+    expect(badOperation.status()).toBe(400);
+    const stale = await ask(ws.tokens.WRITER, { schemaVersion: 'stem-ai.v1', operation: 'terms', ...target, expectedBriefRevision: target.expectedBriefRevision - 1 });
+    expect(stale.status()).toBe(409);
+    expect([403, 404]).toContain((await ask(ws.tokens.PRODUCER, { schemaVersion: 'stem-ai.v1', operation: 'terms', ...target })).status());
+  });
 });

@@ -90,6 +90,13 @@ test.describe.serial('Admin tools, workspace lifecycle and notifications', () =>
     expect((await request.delete(`${API_URL}/users/${gone.id}`, { headers: { ...authHeader(admin), 'If-Match': String(user.version) } })).status()).toBe(204);
     expect((await request.get(`${API_URL}/users/${gone.id}`, { headers: authHeader(admin) })).status()).toBe(404);
     expect((await request.get(`${API_URL}/auth/me`, { headers: authHeader(own) })).status()).toBe(401);
+
+    // Nobody signs themselves up: accounts come from the Admin, a whitelist or an application.
+    // The endpoint is denied outright at the security layer, signed in or not.
+    const signup = { fullName: 'Tự Đăng Ký', username: `e2e-self-${run}`, password: 'E2e-self-123456' };
+    expect((await request.post(`${API_URL}/auth/register`, { data: signup })).status()).toBe(401);
+    expect((await request.post(`${API_URL}/auth/register`, { headers: authHeader(ws.tokens.WRITER), data: signup })).status()).toBe(401);
+    expect((await request.post(`${API_URL}/auth/login`, { data: { username: signup.username, password: signup.password } })).status()).toBe(401);
   });
 
   test('metrics, render jobs, the STEM catalogue and the whitelist mail are the Admin\'s', async ({ request }) => {
