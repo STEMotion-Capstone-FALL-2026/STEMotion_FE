@@ -17,7 +17,7 @@ import {
 import { STEMScript, AppView } from '../../../types/stem';
 import { pipelineStage, PipelineStage, canRoleSeeProject, canRoleOpenProject } from '../../../lib/pipeline';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
-import { TitleCard } from '../../brand/TitleCard';
+import { TitleCard, type TitleCardTone } from '../../brand/TitleCard';
 
 interface ProjectDashboardViewProps {
   scripts: STEMScript[];
@@ -121,6 +121,13 @@ const STAGE_TONE: Record<string, string> = {
 };
 
 
+/**
+ * A project's card is dark once its clip is finished (approved or published) and light while the
+ * work is still going, so the colour says how far along a project is at a glance.
+ */
+export const thumbTone = (sc: Pick<STEMScript, 'scriptStatus' | 'videoStatus'>): TitleCardTone =>
+  sc.scriptStatus === 'APPROVED' && (sc.videoStatus === 'APPROVED' || sc.videoStatus === 'PUBLISHED') ? 'dark' : 'light';
+
 const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 
 const ProjectThumb: React.FC<{ project: STEMScript; sceneCount: number; seconds: number; badge: { label: string; bg: string; text: string } }> = ({
@@ -136,6 +143,7 @@ const ProjectThumb: React.FC<{ project: STEMScript; sceneCount: number; seconds:
       subjectLabel={formatSubjectByGrade(project.subject, project.gradeLevel)}
       title={project.title}
       scenes={sceneCount}
+      tone={thumbTone(project)}
     >
       <span className={`absolute left-2.5 top-2.5 px-2 py-0.5 rounded-md text-xs font-medium ${badge.bg} ${badge.text}`}>{badge.label}</span>
       <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-xs font-medium text-white tabular-nums">

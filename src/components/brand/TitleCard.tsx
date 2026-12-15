@@ -3,8 +3,9 @@ import React from 'react';
 type Field = { bg: string; ink: string; sub: string; tick: string };
 
 /**
- * Each subject's fields for a video's title card: a dark and a light one, so a page of
- * cards from one subject does not read as a single block. Background, title ink, subject ink, accent.
+ * Each subject's fields for a video's title card: a dark one (index 0) and a light one (index 1).
+ * The dashboard picks one by the project's status; elsewhere the title picks, so a page of cards
+ * from one subject does not read as a single block. Background, title ink, subject ink, accent.
  */
 export const TITLE_CARD_FIELDS: Record<string, Field[]> = {
   Physics: [
@@ -29,9 +30,12 @@ export const TITLE_CARD_FIELDS: Record<string, Field[]> = {
   ],
 };
 
-/** The same title always picks the same field. */
-const pickField = (subject: string, title: string): Field => {
+export type TitleCardTone = 'dark' | 'light';
+
+/** The requested tone's field; without one, the same title always picks the same field. */
+export const pickField = (subject: string, title: string, tone?: TitleCardTone): Field => {
   const fields = TITLE_CARD_FIELDS[subject] ?? TITLE_CARD_FIELDS.ComputerScience;
+  if (tone) return fields[tone === 'dark' ? 0 : 1];
   let hash = 0;
   for (let i = 0; i < title.length; i++) hash = (hash * 31 + title.charCodeAt(i)) | 0;
   return fields[Math.abs(hash) % fields.length];
@@ -99,14 +103,16 @@ interface TitleCardProps {
   className?: string;
   /** Only the field and the drawing, centred; the caller sets the title beside the card. */
   bare?: boolean;
+  /** Dark or light field; left out, the title picks one. */
+  tone?: TitleCardTone;
 }
 
 /**
  * A 16:9 title card standing in for a project's thumbnail: the subject's field and drawing,
  * the lesson title, one tick per scene. Used on the dashboard and the login screen.
  */
-export const TitleCard: React.FC<TitleCardProps> = ({ subject, subjectLabel, title, scenes = 0, children, className = '', bare = false }) => {
-  const field = pickField(subject, title);
+export const TitleCard: React.FC<TitleCardProps> = ({ subject, subjectLabel, title, scenes = 0, children, className = '', bare = false, tone }) => {
+  const field = pickField(subject, title, tone);
   if (bare) {
     return (
       <div className={`relative aspect-video w-full overflow-hidden rounded-xl ${className}`} style={{ background: field.bg }}>
