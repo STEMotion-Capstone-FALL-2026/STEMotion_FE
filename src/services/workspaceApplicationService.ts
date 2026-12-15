@@ -3,7 +3,7 @@
  * administrator approves or refuses, then creates the workspace from it.
  */
 import { apiClient } from './apiClient';
-import type { WorkspaceSummary } from './workspaceService';
+import { workspaceService, type WorkspaceSummary } from './workspaceService';
 
 export type TeamRole = 'WRITER' | 'REVIEWER' | 'PRODUCER';
 export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WORKSPACE_CREATED';
@@ -90,7 +90,10 @@ export const workspaceApplicationService = {
   reject(id: string, version: number, reason: string): Promise<ApplicationDetail> {
     return apiClient.post<ApplicationDetail>(`${ADMIN}/${encodeURIComponent(id)}/reject`, { version, reason });
   },
-  createWorkspace(id: string, body: CreateWorkspaceBody): Promise<WorkspaceSummary> {
-    return apiClient.post<WorkspaceSummary>(`${ADMIN}/${encodeURIComponent(id)}/workspace`, body);
+  /** Same body and result as workspaceService.createWorkspace, through the application. */
+  async createWorkspace(id: string, body: CreateWorkspaceBody): Promise<WorkspaceSummary> {
+    const created = await apiClient.post<any>(`${ADMIN}/${encodeURIComponent(id)}/workspace`, body);
+    workspaceService.clearCache();
+    return workspaceService._toWorkspaceSummary(created);
   },
 };
