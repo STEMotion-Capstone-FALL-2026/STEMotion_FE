@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ProjectDashboardView } from './ProjectDashboardView';
+import { ProjectDashboardView, thumbTone } from './ProjectDashboardView';
 
 afterEach(cleanup);
 
@@ -33,5 +33,27 @@ describe('dashboard topic box', () => {
     expect(screen.queryByLabelText('Chủ đề bài học cho video mới')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Lối tắt' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Chưa có kịch bản hay video nào chờ bạn duyệt' })).toBeTruthy();
+  });
+});
+
+describe('project card colour', () => {
+  const card = (scriptStatus: string, videoStatus: string) => thumbTone({ scriptStatus, videoStatus } as any);
+
+  it('is dark once the clip is approved or published', () => {
+    expect(card('APPROVED', 'APPROVED')).toBe('dark');
+    expect(card('APPROVED', 'PUBLISHED')).toBe('dark');
+  });
+
+  it('is light while the work is still going', () => {
+    expect(card('DRAFT', 'NOT_RENDERED')).toBe('light');
+    expect(card('IN_REVIEW', 'NOT_RENDERED')).toBe('light');
+    expect(card('CHANGE_REQUESTED', 'NOT_RENDERED')).toBe('light');
+    expect(card('APPROVED', 'NOT_RENDERED')).toBe('light');
+    expect(card('APPROVED', 'RENDERING')).toBe('light');
+    expect(card('APPROVED', 'IN_QA')).toBe('light');
+  });
+
+  it('goes back to light once a published clip is withdrawn', () => {
+    expect(card('APPROVED', 'WITHDRAWN')).toBe('light');
   });
 });
