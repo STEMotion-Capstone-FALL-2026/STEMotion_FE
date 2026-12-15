@@ -123,4 +123,36 @@ describe('workspace applications panel', () => {
     await act(async () => { formProps.current.onWorkspaceCreated(created); });
     expect(onWorkspaceCreated).toHaveBeenCalledWith(created);
   });
+
+  it('names a locked account and an administrator, and keeps Tạo workspace disabled', async () => {
+    const d = detail({ status: 'APPROVED' });
+    d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: `u${i}`,
+      account: i === 1 ? 'INACTIVE' : i === 2 ? 'ADMIN' : 'READY' }));
+    await open(d);
+    const table = screen.getByRole('table');
+    expect(within(table).getByText('Tài khoản bị khóa')).toBeTruthy();
+    expect(within(table).getByText('Là quản trị hệ thống')).toBeTruthy();
+    expect(within(table).getAllByText('Đã đăng nhập')).toHaveLength(1);
+    expect(screen.getByText(/2 người không thể vào workspace: Trần Văn Bình, Lê Minh Châu/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Tạo workspace' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('reloads the application when another administrator handled it first', async () => {
+    await open(detail());
+    const { ApiError } = await import('../../../services/apiClient');
+    vi.spyOn(workspaceApplicationService, 'approve').mockRejectedValue(new ApiError('Đơn này đã được xử lý.', 'CONFLICT', 409));
+    const handled = detail({ status: 'REJECTED', rejectReason: 'Trùng đơn', version: 3 });
+    const reload = vi.spyOn(workspaceApplicationService, 'detail').mockResolvedValue(handled);
+    reload.mockClear();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt đơn' })));
+    await waitFor(() => expect(reload).toHaveBeenCalledWith('a1'));
+    expect(await screen.findByText('Trùng đơn')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Duyệt đơn' })).toBeNull();
+  });
+
+  it('keeps the address of the refusal email from adding recipients or fields', async () => {
+    await open(detail({ status: 'REJECTED', rejectReason: 'x', contactEmail: 'lan&cc=evil?x@gmail.com' }));
+    const link = screen.getByRole('link', { name: 'Gửi email báo kết quả' }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')!.startsWith('mailto:lan%26cc%3Devil%3Fx@gmail.com?subject=')).toBe(true);
+  });
 });
