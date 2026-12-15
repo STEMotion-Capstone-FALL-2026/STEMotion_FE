@@ -258,9 +258,10 @@ export const WorkspaceApplicationForm: React.FC = () => {
             </section>
 
             <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+              {/* A trap for bots, worded so no browser or password manager fills it in. */}
               <label>
-                Website
-                <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+                Để trống ô này
+                <input name="hp_note" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
               </label>
             </div>
 

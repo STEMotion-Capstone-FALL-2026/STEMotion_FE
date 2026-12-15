@@ -9,6 +9,7 @@ import {
 } from '../../../services/workspaceApplicationService';
 import { CreateWorkspaceForm } from './CreateWorkspaceForm';
 import { notifyError, notifySuccess } from '../../../lib/toast';
+import type { WorkspaceSummary } from '../../../services/workspaceService';
 
 /**
  * Workspace applications sent from the public form. Approving puts the team's Gmail addresses on
@@ -55,9 +56,11 @@ const refusalMail = (d: ApplicationDetail) => {
 interface Props {
   /** Called after a change, so the tab can refresh its pending count. */
   onChanged?: () => void;
+  /** Called with the workspace created from an application, so the app shell can load it. */
+  onWorkspaceCreated?: (workspace: WorkspaceSummary) => void;
 }
 
-export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged }) => {
+export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorkspaceCreated }) => {
   const [rows, setRows] = useState<ApplicationSummary[]>([]);
   const [filter, setFilter] = useState<ApplicationStatus | 'ALL'>('ALL');
   const [selected, setSelected] = useState<ApplicationDetail | null>(null);
@@ -282,7 +285,7 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged }) => {
                   <CreateWorkspaceForm
                     initial={initialTeam}
                     submit={(body) => workspaceApplicationService.createWorkspace(selected.id, body)}
-                    onWorkspaceCreated={() => { setCreating(false); onChanged?.(); void openApplication(selected.id); void load(); }}
+                    onWorkspaceCreated={(created) => { setCreating(false); onChanged?.(); onWorkspaceCreated?.(created); void openApplication(selected.id); void load(); }}
                   />
                 )}
               </div>

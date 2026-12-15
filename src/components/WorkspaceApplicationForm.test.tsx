@@ -105,3 +105,12 @@ describe('workspace application form', () => {
     expect(await screen.findByText('Đã có một đơn đang chờ duyệt cho email này.')).toBeTruthy();
   });
 });
+
+it('keeps the hidden trap field unlike anything a browser would autofill', () => {
+  const { container } = render(<MemoryRouter><WorkspaceApplicationForm /></MemoryRouter>);
+  const trap = container.querySelector('input[tabindex="-1"]') as HTMLInputElement;
+  expect(trap).toBeTruthy();
+  expect(trap.closest('label')?.textContent ?? '').not.toMatch(/web|url|site|trang/i);
+  expect(trap.name).not.toMatch(/web|url|site/i);
+  expect(trap.autocomplete).toBe('off');
+});

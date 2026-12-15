@@ -244,7 +244,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           {/* Active Tab Content with smooth entry */}
           <div key={activeTab} className="bento-enter">
             {activeTab === 'GOOGLE_WHITELIST' && <GoogleWhitelistPanel />}
-            {activeTab === 'APPLICATIONS' && <WorkspaceApplicationsPanel onChanged={refreshPendingApplications} />}
+            {activeTab === 'APPLICATIONS' && <WorkspaceApplicationsPanel onChanged={refreshPendingApplications} onWorkspaceCreated={onWorkspaceCreated} />}
             {activeTab === 'AI_SETTINGS' && <AiSettingsPanel />}
             {activeTab === 'STEM_POLICY' && <StemPolicyPanel />}
             {activeTab === 'MONITORING' && <AdminMonitoringTab portal={portal} />}

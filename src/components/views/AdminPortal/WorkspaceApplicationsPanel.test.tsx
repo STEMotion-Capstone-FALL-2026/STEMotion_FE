@@ -108,4 +108,19 @@ describe('workspace applications panel', () => {
     await act(async () => { await formProps.current.submit(body); });
     expect(create).toHaveBeenCalledWith('a1', body);
   });
+
+  it('tells the app shell about the workspace created from an application', async () => {
+    const d = detail({ status: 'APPROVED' });
+    d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: `u${i}` }));
+    vi.spyOn(workspaceApplicationService, 'list').mockResolvedValue([summary('a1', 'APPROVED', '2026-12-15T10:00:00', d.organizationName)]);
+    vi.spyOn(workspaceApplicationService, 'detail').mockResolvedValue(d);
+    const onWorkspaceCreated = vi.fn();
+    render(<WorkspaceApplicationsPanel onWorkspaceCreated={onWorkspaceCreated} />);
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(d.organizationName) }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo workspace' }));
+    await waitFor(() => expect(formProps.current).not.toBeNull());
+    const created = { id: 'w1', name: 'THPT Nguyễn Du · Tổ KHTN' };
+    await act(async () => { formProps.current.onWorkspaceCreated(created); });
+    expect(onWorkspaceCreated).toHaveBeenCalledWith(created);
+  });
 });
