@@ -75,6 +75,27 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('signed-out routes', () => {
+  it('opens the public application form at /dang-ky-to-chuc and the login screen elsewhere', () => {
+    vi.spyOn(apiClient, 'getAuthToken').mockReturnValue(null);
+    render(
+      <MemoryRouter initialEntries={['/dang-ky-to-chuc']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'Đăng ký workspace cho tổ chức' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Login' })).toBeNull();
+    cleanup();
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: 'Login' })).toBeTruthy();
+  });
+});
+
 describe('React Router integration (AppRoutes)', () => {
   it('parses and builds canonical route paths cleanly', () => {
     expect(parseAppRoute('/writer/proj-99')).toEqual({ view: 'writer', projectId: 'proj-99' });

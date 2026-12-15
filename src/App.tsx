@@ -9,6 +9,7 @@ import { useAiScriptAssistant } from './hooks/useAiScriptAssistant';
 import { sceneSaveQueue } from './services/sceneSaveQueue';
 import { STEMScript, FeedbackComment, STEMSubject } from './types/stem';
 import { LoginScreen } from './components/LoginScreen';
+import { WorkspaceApplicationForm } from './components/WorkspaceApplicationForm';
 import type { WorkspaceSummary } from './services/workspaceService';
 import { WORKSPACE_STATUS_LABELS } from './services/workspaceService';
 import {
@@ -75,14 +76,21 @@ export function AppRoutes() {
   }, [endSession]);
 
   if (!isAuthenticated) {
+    const login = (
+      <LoginScreen
+        onAuthenticated={() => {
+          dismissAppToast();
+          setIsAuthenticated(true);
+        }}
+      />
+    );
     return (
       <>
-        <LoginScreen
-          onAuthenticated={() => {
-            dismissAppToast();
-            setIsAuthenticated(true);
-          }}
-        />
+        <Routes>
+          {/* An organisation applies for a workspace without an account. */}
+          <Route path="/dang-ky-to-chuc" element={<WorkspaceApplicationForm />} />
+          <Route path="*" element={login} />
+        </Routes>
         <AppToaster />
       </>
     );

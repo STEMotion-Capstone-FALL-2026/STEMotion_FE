@@ -1,7 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { WorkspaceSummary } from '../../../services/workspaceService';
 import { dismissAppToast, showAppToast } from '../../../lib/toast';
 import { GoogleWhitelistPanel } from './GoogleWhitelistPanel';
+import { WorkspaceApplicationsPanel } from './WorkspaceApplicationsPanel';
+import { workspaceApplicationService } from '../../../services/workspaceApplicationService';
 import { AiSettingsPanel } from './AiSettingsPanel';
 import { StemPolicyPanel } from './StemPolicyPanel';
 import { WorkspaceVideosModal } from './WorkspaceVideosModal';
@@ -10,7 +12,7 @@ import { AdminUsersTab } from './AdminUsersTab';
 import { AdminTemplatesTab } from './AdminTemplatesTab';
 import { useAdminPortal } from './useAdminPortal';
 import { PublishModal } from '../../modals/PublishModal';
-import { UserPlus, Activity, Users, Layers, RefreshCw, Mail, Cpu, BookOpen } from 'lucide-react';
+import { UserPlus, Activity, Users, Layers, RefreshCw, Mail, Cpu, BookOpen, ClipboardList } from 'lucide-react';
 
 interface AdminPortalProps {
   /** Members are added from existing accounts; there are no email invitations. */
@@ -22,6 +24,12 @@ export type { WorkspaceVideoStat } from './workspaceVideoStats';
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersModal, onWorkspaceCreated }) => {
   const portal = useAdminPortal();
+  /** Pending workspace applications, shown on their tab. */
+  const [pendingApplications, setPendingApplications] = useState(0);
+  const refreshPendingApplications = useCallback(() => {
+    workspaceApplicationService.list('PENDING').then((rows) => setPendingApplications(rows.length)).catch(() => {});
+  }, []);
+  useEffect(() => { refreshPendingApplications(); }, [refreshPendingApplications]);
   const {
     actions,
     loadErrors,
@@ -146,7 +154,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           {/* Segmented Bento Navigation Tabs */}
           <nav
             aria-label="Điều hướng quản trị"
-            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-1.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5"
+            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-1.5 flex flex-wrap items-center gap-1.5"
           >
             <button
               onClick={() => setActiveTab('MONITORING')}
@@ -170,6 +178,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
             >
               <Users className="w-4 h-4 shrink-0" />
               <span className="truncate">Người Dùng &amp; Phân Quyền ({users.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('APPLICATIONS')}
+              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
+                activeTab === 'APPLICATIONS'
+                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span className="truncate">Đơn đăng ký ({pendingApplications})</span>
             </button>
 
             <button
@@ -224,6 +244,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           {/* Active Tab Content with smooth entry */}
           <div key={activeTab} className="bento-enter">
             {activeTab === 'GOOGLE_WHITELIST' && <GoogleWhitelistPanel />}
+            {activeTab === 'APPLICATIONS' && <WorkspaceApplicationsPanel onChanged={refreshPendingApplications} onWorkspaceCreated={onWorkspaceCreated} />}
             {activeTab === 'AI_SETTINGS' && <AiSettingsPanel />}
             {activeTab === 'STEM_POLICY' && <StemPolicyPanel />}
             {activeTab === 'MONITORING' && <AdminMonitoringTab portal={portal} />}

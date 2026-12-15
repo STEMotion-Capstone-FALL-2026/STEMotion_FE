@@ -6,6 +6,7 @@ import { workspaceService } from '../../../services/workspaceService';
 import { apiClient } from '../../../services/apiClient';
 import { projectService } from '../../../services/projectService';
 import * as stemClient from '../../../services/stemClient';
+import { workspaceApplicationService } from '../../../services/workspaceApplicationService';
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const EMPTY_SUMMARY = { from: '2026-11-01', to: '2026-11-30', timezone: 'Asia/Ho_Chi_Minh', totalRequests: 0, succeeded: 0, failed: 0,
@@ -213,4 +214,26 @@ it('lets an admin publish an approved clip from the workspace video list', async
   expect(dialog.textContent).not.toContain('Producer hoặc Admin có quyền xuất bản');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Xuất bản video' })).toBeNull());
+});
+
+it('shows the pending application count on its tab and opens the applications', async () => {
+  vi.spyOn(adminService, 'getAllUsers').mockResolvedValue([]);
+  vi.spyOn(adminService, 'getAdminTemplates').mockResolvedValue([]);
+  vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([]);
+  vi.spyOn(workspaceService, 'resolveActiveWorkspaceId').mockResolvedValue(null);
+  vi.spyOn(adminService, 'getAiUsageHistory').mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 } as any);
+  vi.spyOn(adminService, 'getAiUsageSummary').mockResolvedValue(EMPTY_SUMMARY);
+  vi.spyOn(adminService, 'getDashboardOverview').mockResolvedValue({
+    metrics: { cpuUsage: 0, memoryUsage: 0, activeRenderJobs: 0, completedToday: 0, failedToday: 0, storageUsedGb: 0, successRate: -1 },
+    aiUsage: { avgLatencyMs: 0, monthlyBudgetUsd: 0, estimatedCostUsd: 0 }, recentRenderJobs: [], projectsBySubject: {},
+  } as any);
+  const pending = [
+    { id: 'a1', organizationName: 'THPT Nguyễn Du', teamName: 'Tổ KHTN', contactName: 'Lan', contactEmail: 'lan@gmail.com', status: 'PENDING', people: 3, createdAt: '2026-12-15T10:00:00' },
+    { id: 'a2', organizationName: 'THCS Lê Lợi', teamName: 'Tổ Toán', contactName: 'Hà', contactEmail: 'ha@gmail.com', status: 'PENDING', people: 4, createdAt: '2026-12-15T11:00:00' },
+  ];
+  vi.spyOn(workspaceApplicationService, 'list').mockResolvedValue(pending as any);
+  render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
+  const tab = await screen.findByRole('button', { name: 'Đơn đăng ký (2)' });
+  fireEvent.click(tab);
+  expect(await screen.findByRole('heading', { name: 'Đơn đăng ký workspace' })).toBeTruthy();
 });

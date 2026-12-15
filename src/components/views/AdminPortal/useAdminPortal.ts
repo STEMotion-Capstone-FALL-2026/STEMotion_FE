@@ -20,7 +20,7 @@ import type { STEMScript, WorkspaceStatus } from '../../../types/stem';
 import { loadWorkspaceVideoStat, type WorkspaceVideoStat } from './workspaceVideoStats';
 import { notifyError, showAppToast, type AppToastType } from '../../../lib/toast';
 
-export type AdminTab = 'MONITORING' | 'USERS' | 'TEMPLATES' | 'GOOGLE_WHITELIST' | 'AI_SETTINGS' | 'STEM_POLICY';
+export type AdminTab = 'MONITORING' | 'USERS' | 'APPLICATIONS' | 'TEMPLATES' | 'GOOGLE_WHITELIST' | 'AI_SETTINGS' | 'STEM_POLICY';
 
 export function useAdminPortal() {
   const actions = useActionGuard();
