@@ -75,6 +75,14 @@ export const workspaceService = {
     cachedWorkspaces = null;
   },
 
+  /**
+   * Fetches the list again next time, after a workspace was created. Unlike clearCache, a lookup
+   * already running is not cancelled: the session has not changed.
+   */
+  forgetWorkspaceList(): void {
+    cachedWorkspaces = null;
+  },
+
   setActiveWorkspaceId(id: string): void {
     try {
       localStorage.setItem(ACTIVE_WORKSPACE_KEY, id);
@@ -146,7 +154,7 @@ export const workspaceService = {
       }));
     }
     const created = await apiClient.post<any>('/workspaces', payload);
-    cachedWorkspaces = null;
+    this.forgetWorkspaceList();
     return this._toWorkspaceSummary(created);
   },
 

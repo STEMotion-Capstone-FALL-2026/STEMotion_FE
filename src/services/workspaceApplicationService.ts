@@ -44,6 +44,11 @@ export interface MemberState extends ApplicantMember {
   whitelist: 'NONE' | 'ACTIVE' | 'REVOKED';
   /** Set once the person has signed in with Google. */
   userId: string | null;
+  /**
+   * Whether that account can join a workspace: NONE (not signed in yet), READY, INACTIVE (locked)
+   * or ADMIN (a system administrator). Missing from a back end older than this field.
+   */
+  account?: 'NONE' | 'READY' | 'INACTIVE' | 'ADMIN';
 }
 
 export interface ApplicationDetail {
@@ -93,7 +98,7 @@ export const workspaceApplicationService = {
   /** Same body and result as workspaceService.createWorkspace, through the application. */
   async createWorkspace(id: string, body: CreateWorkspaceBody): Promise<WorkspaceSummary> {
     const created = await apiClient.post<any>(`${ADMIN}/${encodeURIComponent(id)}/workspace`, body);
-    workspaceService.clearCache();
+    workspaceService.forgetWorkspaceList();
     return workspaceService._toWorkspaceSummary(created);
   },
 };

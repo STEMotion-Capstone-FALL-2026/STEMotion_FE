@@ -9,6 +9,7 @@ import {
 } from '../../../services/workspaceApplicationService';
 import { CreateWorkspaceForm } from './CreateWorkspaceForm';
 import { notifyError, notifySuccess } from '../../../lib/toast';
+import { ApiError } from '../../../services/apiClient';
 import type { WorkspaceSummary } from '../../../services/workspaceService';
 
 /**
@@ -42,15 +43,24 @@ const FILTERS: { id: ApplicationStatus | 'ALL'; label: string }[] = [
 
 const formatTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN') : '');
 
+/** Signed in, but the create form refuses the account: locked, or a system administrator. */
+const isBlocked = (m: MemberState) => Boolean(m.userId) && (m.account === 'INACTIVE' || m.account === 'ADMIN');
+
 const signInState = (m: MemberState) =>
-  m.whitelist === 'REVOKED' ? 'Gmail bị thu hồi' : m.userId ? 'Đã đăng nhập' : m.whitelist === 'ACTIVE' ? 'Chưa đăng nhập' : 'Chưa có trong whitelist';
+  m.whitelist === 'REVOKED' ? 'Gmail bị thu hồi'
+    : m.userId && m.account === 'INACTIVE' ? 'Tài khoản bị khóa'
+    : m.userId && m.account === 'ADMIN' ? 'Là quản trị hệ thống'
+    : m.userId ? 'Đã đăng nhập' : m.whitelist === 'ACTIVE' ? 'Chưa đăng nhập' : 'Chưa có trong whitelist';
+
+/** The address goes before "?", so a "?", "&" or "#" in it must not start the query. */
+const mailtoAddress = (email: string) => encodeURIComponent(email).replace(/%40/g, '@');
 
 /** The email the administrator sends from their own mail client after refusing. */
 const refusalMail = (d: ApplicationDetail) => {
   const subject = `Kết quả đơn đăng ký workspace STEMotion: ${d.organizationName} · ${d.teamName}`;
   const body = `Chào ${d.contactName},\n\nĐơn đăng ký workspace của ${d.organizationName} · ${d.teamName} chưa được duyệt.\n`
     + `Lý do: ${d.rejectReason ?? ''}\n\nBạn có thể gửi lại đơn sau khi bổ sung thông tin.\n\nQuản trị viên STEMotion`;
-  return `mailto:${d.contactEmail}?${new URLSearchParams({ subject, body }).toString().replace(/\+/g, '%20')}`;
+  return `mailto:${mailtoAddress(d.contactEmail)}?${new URLSearchParams({ subject, body }).toString().replace(/\+/g, '%20')}`;
 };
 
 interface Props {
@@ -100,6 +110,20 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
     }
   };
 
+  /** Another administrator handled the application first: show it as it is now. */
+  const reloadAfterConflict = async (err: unknown, id: string) => {
+    if (!(err instanceof ApiError) || err.status !== 409) return;
+    setRefusing(false);
+    setReason('');
+    try {
+      setSelected(await workspaceApplicationService.detail(id));
+    } catch {
+      // The error toast already shown is enough.
+    }
+    onChanged?.();
+    await load();
+  };
+
   const changed = async (next: ApplicationDetail, message: string) => {
     setSelected(next);
     notifySuccess(message);
@@ -115,6 +139,7 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
         'Đã duyệt đơn. Các Gmail trong đơn đã được thêm vào whitelist.');
     } catch (err) {
       notifyError(err, 'Không duyệt được đơn.');
+      await reloadAfterConflict(err, selected.id);
     } finally {
       setBusy(false);
     }
@@ -128,12 +153,14 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
       setRefusing(false);
     } catch (err) {
       notifyError(err, 'Không từ chối được đơn.');
+      await reloadAfterConflict(err, selected.id);
     } finally {
       setBusy(false);
     }
   };
 
   const notSignedIn = selected ? selected.members.filter((m) => !m.userId || m.whitelist !== 'ACTIVE') : [];
+  const blocked = selected ? selected.members.filter((m) => m.whitelist === 'ACTIVE' && isBlocked(m)) : [];
   const contact = selected?.members.find((m) => m.contact);
   const initialTeam = selected && contact?.userId
     ? {
@@ -218,7 +245,7 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
                     <td className="py-1.5 pr-2">{m.fullName}{m.contact && <span className="ml-1.5 text-slate-500">(trưởng nhóm)</span>}</td>
                     <td className="py-1.5 pr-2 break-all">{m.email}</td>
                     <td className="py-1.5 pr-2">{ROLE_LABELS[m.role]}</td>
-                    <td className={`py-1.5 ${m.userId && m.whitelist === 'ACTIVE' ? 'text-emerald-700' : m.whitelist === 'REVOKED' ? 'text-rose-700' : 'text-slate-600'}`}>{signInState(m)}</td>
+                    <td className={`py-1.5 ${m.whitelist === 'REVOKED' || isBlocked(m) ? 'text-rose-700' : m.userId && m.whitelist === 'ACTIVE' ? 'text-emerald-700' : 'text-slate-600'}`}>{signInState(m)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -275,8 +302,14 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
                     Họ đã nhận email mời đăng nhập bằng Gmail.
                   </p>
                 )}
+                {blocked.length > 0 && (
+                  <p className="text-[14px] text-rose-800">
+                    {blocked.length} người không thể vào workspace: {blocked.map((m) => m.fullName).join(', ')}.
+                    Mở khóa tài khoản ở tab Người dùng; tài khoản quản trị hệ thống không thể là thành viên workspace.
+                  </p>
+                )}
                 {!creating && (
-                  <button type="button" disabled={notSignedIn.length > 0 || !initialTeam} onClick={() => setCreating(true)}
+                  <button type="button" disabled={notSignedIn.length > 0 || blocked.length > 0 || !initialTeam} onClick={() => setCreating(true)}
                     className="inline-flex h-10 items-center rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed">
                     Tạo workspace
                   </button>
