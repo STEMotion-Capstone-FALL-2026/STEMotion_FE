@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { StemotionMark } from './brand/StemotionLogo';
 import { TitleCard } from './brand/TitleCard';
@@ -118,6 +119,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
 
             <p className="text-[15px] text-slate-600">
               Tài khoản do quản trị viên cấp. Liên hệ quản trị viên nếu bạn chưa có tài khoản.
+            </p>
+            <p className="text-[15px] text-slate-600">
+              Trường hoặc tổ chuyên môn chưa có workspace?{' '}
+              <Link to="/dang-ky-to-chuc" className="font-medium text-brand-700 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 rounded">
+                Đăng ký cho tổ chức
+              </Link>
             </p>
           </form>
 
