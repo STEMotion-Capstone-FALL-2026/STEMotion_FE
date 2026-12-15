@@ -386,3 +386,19 @@ export async function getJson(request: APIRequestContext, token: string, path: s
 }
 
 export const authHeader = bearer;
+
+/** A project rendered once and waiting for video review (IN_QA), as WF-03 leaves it. */
+export async function clipInReview(request: APIRequestContext, ws: Awaited<ReturnType<typeof setupWorkspace>>, title: string) {
+  const id = await approvedProject(request, ws, title, syncedFormulaScenes());
+  await post(request, ws.tokens.PRODUCER, `/scripts/${id}/sync-durations`, { baseRevision: 0 });
+  await post(request, ws.tokens.PRODUCER, `/render/projects/${id}/start`);
+  await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus, { timeout: 30_000 }).toBe('IN_QA');
+  return id;
+}
+
+/** An account outside every workspace of the test, password already changed. */
+export async function outsider(request: APIRequestContext, adminToken: string, run: string) {
+  const a = await provision(request, adminToken, `E2E Outsider ${run}`, `e2e-outsider-${run}`, 'WRITER');
+  await changePassword(request, await login(request, a.username, INITIAL_PASSWORD), INITIAL_PASSWORD, CHANGED_PASSWORD);
+  return { ...a, token: await login(request, a.username, CHANGED_PASSWORD) };
+}
