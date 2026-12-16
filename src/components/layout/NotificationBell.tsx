@@ -7,13 +7,18 @@ const POLL_MS = 60_000;
 interface NotificationBellProps {
   /** Opens the project a notice is about (the studio of the user's own role decides the view). */
   onOpenProject: (projectId: string) => void;
+  /**
+   * The account must still change its first password: the server refuses every other call, so the
+   * bell asks nothing (no load, poll or focus refresh) until this turns false.
+   */
+  paused?: boolean;
 }
 
 /**
  * The bell in the app bar: unread count, the 30 newest notices, mark one or all read. It asks the
  * server every minute and whenever the window regains focus; a failed read keeps the last inbox.
  */
-export function NotificationBell({ onOpenProject }: NotificationBellProps) {
+export function NotificationBell({ onOpenProject, paused = false }: NotificationBellProps) {
   const [inbox, setInbox] = useState<NotificationInbox>({ items: [], unread: 0 });
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -34,6 +39,7 @@ export function NotificationBell({ onOpenProject }: NotificationBellProps) {
   }, []);
 
   useEffect(() => {
+    if (paused) return;
     void refresh();
     const timer = window.setInterval(() => void refresh(), POLL_MS);
     const onFocus = () => void refresh();
@@ -42,7 +48,7 @@ export function NotificationBell({ onOpenProject }: NotificationBellProps) {
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
     };
-  }, [refresh]);
+  }, [refresh, paused]);
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +65,7 @@ export function NotificationBell({ onOpenProject }: NotificationBellProps) {
   }, [open]);
 
   const toggle = () => {
-    if (!open) void refresh();
+    if (!open && !paused) void refresh();
     setOpen(value => !value);
   };
 

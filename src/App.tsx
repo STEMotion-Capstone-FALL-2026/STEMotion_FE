@@ -875,6 +875,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         userName={currentUser.name}
         userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
         roleText={roleLabel(currentUser.systemRole, currentRole, isLeader)}
+        notificationsPaused={Boolean(currentUser.requiresPasswordChange)}
         onOpenProfile={() => setProfileOpen(true)}
         onLogout={async () => {
           if (!(await editor.saveBeforeLeave())) return;

@@ -28,6 +28,18 @@ describe('timeAgo', () => {
 });
 
 describe('NotificationBell', () => {
+  it('asks nothing while the first password change is pending, then loads once it is done', async () => {
+    const read = vi.spyOn(notificationService, 'inbox').mockResolvedValue(inbox);
+    const { rerender } = render(<NotificationBell onOpenProject={vi.fn()} paused />);
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    fireEvent.click(screen.getByRole('button', { name: 'Thông báo' }));
+    expect(read).not.toHaveBeenCalled();
+
+    rerender(<NotificationBell onOpenProject={vi.fn()} paused={false} />);
+    expect(await screen.findByRole('button', { name: 'Thông báo, 2 chưa đọc' })).toBeTruthy();
+    expect(read).toHaveBeenCalled();
+  });
+
   it('shows the unread count on the bell', async () => {
     vi.spyOn(notificationService, 'inbox').mockResolvedValue(inbox);
     render(<NotificationBell onOpenProject={vi.fn()} />);

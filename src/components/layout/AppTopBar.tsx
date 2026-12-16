@@ -21,6 +21,8 @@ interface AppTopBarProps {
   roleText: string;
   onOpenProfile?: () => void;
   onLogout: () => void;
+  /** The first password change is still pending: the bell waits (the server refuses other calls). */
+  notificationsPaused?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export function AppTopBar({
   roleText,
   onOpenProfile,
   onLogout,
+  notificationsPaused = false,
 }: AppTopBarProps) {
   const [accountOpen, setAccountOpen] = useState(false);
   const account = useRef<HTMLDivElement>(null);
@@ -94,7 +97,7 @@ export function AppTopBar({
             <span className="hidden sm:inline">Tạo Kịch Bản Mới</span>
           </button>
         )}
-        <NotificationBell onOpenProject={onOpenProject} />
+        <NotificationBell onOpenProject={onOpenProject} paused={notificationsPaused} />
         <div ref={account} className="relative">
           <button
             type="button"
