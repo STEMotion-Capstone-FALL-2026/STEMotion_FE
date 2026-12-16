@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ProducerStudio } from './ProducerStudio';
 import { reviewService } from '../../../services';
@@ -13,8 +13,10 @@ vi.mock('../../stem/StemReadOnlySummary', () => ({ StemReadOnlySummary: () => nu
 vi.mock('./SceneListColumn', () => ({ SceneListColumn: () => null }));
 vi.mock('./SceneInspector', () => ({ SceneInspector: () => null }));
 
-it('reflects a reloaded composition in both the selector and preview after a local choice', () => {
+it('reflects a reloaded composition in both the selector and preview after a local choice', async () => {
   vi.spyOn(reviewService, 'getReviewHistory').mockResolvedValue([]);
+  // The studio loads the QA report on mount; unmocked, it hits the network and settles after the test ends.
+  const qa = vi.spyOn(reviewService, 'getQaReport').mockRejectedValue(new Error('no QA report yet'));
   const scene = { id: 's', type: 'TITLE_HERO' };
   const onUpdateTheme = vi.fn();
   const props = { script: { id: 'p', visualTheme: 'academic', scenes: [scene] },
@@ -27,4 +29,5 @@ it('reflects a reloaded composition in both the selector and preview after a loc
   view.rerender(<ProducerStudio {...props} script={{ ...props.script, visualTheme: 'sunset' }} />);
   expect(screen.getByRole('button', { name: 'Phong cách bản dựng' }).textContent).toContain('Sáng tạo (Đại chúng)');
   expect(screen.getByLabelText('Player theme').textContent).toBe('sunset');
+  await waitFor(() => expect(qa).toHaveBeenCalled());
 });
