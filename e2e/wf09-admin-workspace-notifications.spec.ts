@@ -114,7 +114,7 @@ test.describe.serial('Admin tools, workspace lifecycle and notifications', () =>
     const byName = await post(request, admin, '/stem/catalog/import', { pack: 'stem-demo-pack.v1', idempotencyKey: `e2e-import-${run}` });
     expect(byName.created).toBe(0);
     expect(byName.skipped).toBeGreaterThan(0);
-    const file = JSON.parse(readFileSync('../STEMotion_BE/src/main/resources/stem/demo-pack/stem-demo-pack.v1.json', 'utf-8'));
+    const file = JSON.parse(readFileSync(`${process.env.E2E_BE_DIR ?? '../STEMotion_BE'}/src/main/resources/stem/demo-pack/stem-demo-pack.v1.json`, 'utf-8'));
     const byFile = await post(request, admin, '/stem/catalog/import', { schemaVersion: 'stem.v1', idempotencyKey: `e2e-file-${run}`, items: file.items });
     expect(byFile).toEqual({ created: 0, skipped: byName.skipped });
     expect((await request.post(`${API_URL}/stem/catalog/import`, { headers: authHeader(ws.tokens.WRITER), data: { pack: 'stem-demo-pack.v1', idempotencyKey: `e2e-x-${run}` } })).status()).toBe(403);
