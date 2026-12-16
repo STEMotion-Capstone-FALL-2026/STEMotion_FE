@@ -365,3 +365,40 @@ export async function seedStemBrief(
   expect(savedView.findings.filter((f: any) => f.severity === 'ERROR')).toEqual([]);
   return { versionId, view: savedView };
 }
+
+/**
+ * Signs in a whitelisted Gmail through the E2E Google verifier (credential "e2e:<subject>:<gmail>:<nonce>")
+ * and returns the access token; the first sign-in creates the Google-only USER account.
+ */
+export async function googleSignIn(request: APIRequestContext, gmail: string, subject = `sub-${gmail}`): Promise<string> {
+  const challenge = await (await request.post(`${API_URL}/auth/google/challenge`)).json();
+  const res = await request.post(`${API_URL}/auth/google`, {
+    data: { credential: `e2e:${subject}:${gmail}:${challenge.nonce}`, challengeId: challenge.challengeId, challengeSecret: challenge.challengeSecret },
+  });
+  expect(res.status(), `Google sign-in ${gmail}`).toBe(200);
+  return (await res.json()).accessToken as string;
+}
+
+export async function getJson(request: APIRequestContext, token: string, path: string) {
+  const res = await request.get(`${API_URL}${path}`, { headers: bearer(token) });
+  expect(res.ok(), `GET ${path} -> ${res.status()} ${await res.text()}`).toBeTruthy();
+  return res.json();
+}
+
+export const authHeader = bearer;
+
+/** A project rendered once and waiting for video review (IN_QA), as WF-03 leaves it. */
+export async function clipInReview(request: APIRequestContext, ws: Awaited<ReturnType<typeof setupWorkspace>>, title: string) {
+  const id = await approvedProject(request, ws, title, syncedFormulaScenes());
+  await post(request, ws.tokens.PRODUCER, `/scripts/${id}/sync-durations`, { baseRevision: 0 });
+  await post(request, ws.tokens.PRODUCER, `/render/projects/${id}/start`);
+  await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus, { timeout: 30_000 }).toBe('IN_QA');
+  return id;
+}
+
+/** An account outside every workspace of the test, password already changed. */
+export async function outsider(request: APIRequestContext, adminToken: string, run: string) {
+  const a = await provision(request, adminToken, `E2E Outsider ${run}`, `e2e-outsider-${run}`, 'WRITER');
+  await changePassword(request, await login(request, a.username, INITIAL_PASSWORD), INITIAL_PASSWORD, CHANGED_PASSWORD);
+  return { ...a, token: await login(request, a.username, CHANGED_PASSWORD) };
+}

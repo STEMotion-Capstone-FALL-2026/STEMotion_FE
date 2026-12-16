@@ -116,4 +116,19 @@ test.describe.serial('RF-08 YouTube publishing', () => {
     await expect(page.getByText('YouTube: đã đăng.')).toBeVisible({ timeout: 30_000 });
     expect(await youtubeState(request, ws.tokens.PRODUCER, retryProjectId)).toMatchObject({ uploadStatus: 'UPLOADED' });
   });
+
+  test('DS-06d: only the Producer or an Admin disconnects the channel; publishing to YouTube then needs it again', async ({ request }) => {
+    const writer = await request.delete(`${API_URL}/workspaces/${ws.workspaceId}/youtube`, auth(ws.tokens.WRITER));
+    expect(writer.status()).toBe(403);
+    const off = await request.delete(`${API_URL}/workspaces/${ws.workspaceId}/youtube`, auth(ws.tokens.PRODUCER));
+    expect(off.ok(), await off.text()).toBeTruthy();
+    const status = await (await request.get(`${API_URL}/workspaces/${ws.workspaceId}/youtube`, auth(ws.tokens.PRODUCER))).json();
+    expect(status.connected).toBe(false);
+    const publish = await request.post(`${API_URL}/scripts/${retryProjectId}/publish`, {
+      ...auth(ws.tokens.PRODUCER),
+      data: { targets: ['YOUTUBE'], title: `Sau khi ngắt ${run}`, idempotencyKey: `e2e-after-disconnect-${run}`, legacyUnverifiedAcknowledged: true },
+    });
+    expect(publish.status()).toBe(409);
+    expect((await publish.json()).code).toBe('YOUTUBE_NOT_CONNECTED');
+  });
 });
