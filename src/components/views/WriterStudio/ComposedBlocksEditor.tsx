@@ -43,7 +43,8 @@ const lines = (v: string) => v.split('\n').map((s) => s.trim()).filter(Boolean);
 export const ComposedBlocksEditor: React.FC<{
   scene: ComposedProps;
   updateSceneProperty: (updater: (s: any) => any) => void;
-}> = ({ scene, updateSceneProperty }) => {
+  readOnly?: boolean;
+}> = ({ scene, updateSceneProperty, readOnly = false }) => {
   const blocks = Array.isArray(scene.blocks) ? scene.blocks : [];
   const words = normalizeWords(scene.narration || '');
   const slots = Object.keys(FRAMES[scene.frame] ?? FRAMES.center);
@@ -100,9 +101,11 @@ export const ComposedBlocksEditor: React.FC<{
                     ))}
                   </select>
                 )}
-                <button onClick={() => remove(b.id)} className="p-1 text-slate-400 hover:text-rose-600" title="Xoá khối">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {!readOnly && (
+                  <button onClick={() => remove(b.id)} className="p-1 text-slate-400 hover:text-rose-600" title="Xoá khối">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -216,13 +219,15 @@ export const ComposedBlocksEditor: React.FC<{
         );
       })}
 
-      <button
-        onClick={addText}
-        disabled={blocks.length >= 12}
-        className="w-full py-1.5 rounded-lg border border-dashed border-fuchsia-300 text-[13px] font-semibold text-fuchsia-800 hover:bg-fuchsia-100 disabled:opacity-50 flex items-center justify-center gap-1"
-      >
-        <Plus className="w-4 h-4" /> Thêm khối chữ
-      </button>
+      {!readOnly && (
+        <button
+          onClick={addText}
+          disabled={blocks.length >= 12}
+          className="w-full py-1.5 rounded-lg border border-dashed border-fuchsia-300 text-[13px] font-semibold text-fuchsia-800 hover:bg-fuchsia-100 disabled:opacity-50 flex items-center justify-center gap-1"
+        >
+          <Plus className="w-4 h-4" /> Thêm khối chữ
+        </button>
+      )}
     </div>
   );
 };

@@ -165,13 +165,15 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               <span>Làm mới</span>
             </button>
 
-            <button
-              onClick={onOpenPublishModal}
-              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-[13px] font-bold flex items-center space-x-1.5 cursor-pointer"
-            >
-              <Code className="w-[18px] h-[18px]" />
-              <span>Xuất Bản Bài Giảng Mới</span>
-            </button>
+            {(script.id && (script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED')) && (
+              <button
+                onClick={onOpenPublishModal}
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-[13px] font-bold flex items-center space-x-1.5 cursor-pointer"
+              >
+                <Code className="w-[18px] h-[18px]" />
+                <span>Xuất Bản Bài Giảng Mới</span>
+              </button>
+            )}
           </div>
         </div>
 

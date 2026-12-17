@@ -31,8 +31,7 @@ it('disables editing and explains why after a script is submitted', async () => 
   expect(screen.getByText(/chỉ chỉnh sửa sau khi Reviewer/)).toBeTruthy();
   const title = screen.getByDisplayValue('Scene');
   expect(title.closest('fieldset')?.disabled).toBe(true);
-  const remove = screen.getByTitle('Xóa cảnh');
-  expect(remove.closest('fieldset')?.disabled).toBe(true);
+  expect(screen.queryByTitle('Xóa cảnh')).toBeNull();
   await screen.findByRole('button', { name: 'Lịch Sử (Diff)' });
 });
 
@@ -273,11 +272,27 @@ it('shows changed narration even when scene count and duration match', () => {
 it('offers automatic scene segmentation only while the draft can be edited', async () => {
   const locked = props(); locked.script.scriptStatus = 'IN_REVIEW';
   const view = render(<WriterStudio {...locked} />);
-  const segment = () => screen.getByRole('button', { name: /Phân Cảnh Tự Động/ }) as HTMLButtonElement;
-  expect(segment().disabled).toBe(true);
-  fireEvent.click(segment());
-  expect(locked.handleTriggerAiAction).not.toHaveBeenCalled();
+  // Workflow-locked scripts hide editing, sync, template, submit and AI action buttons completely.
+  expect(screen.queryByRole('button', { name: /Phân Cảnh Tự Động/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Chấm Độ Khó/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Trích Xuất Khái Niệm/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Bắt Lỗi Thuật Ngữ/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Khớp Thời Lượng Giọng Đọc/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /\+ Kho Template STEM/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ })).toBeNull();
   view.unmount();
+
+  // Temporarily lease-locked drafts keep the AI buttons visible but disabled.
+  vi.mocked(collabService.acquireLease).mockResolvedValue({
+    projectId: 'p', resourceType: 'script-draft', mine: false, required: true, held: true, holderName: 'Other Writer',
+  } as any);
+  const leaseLocked = props();
+  const leaseView = render(<WriterStudio {...leaseLocked} />);
+  const segment = () => screen.getByRole('button', { name: /Phân Cảnh Tự Động/ }) as HTMLButtonElement;
+  await waitFor(() => expect(segment().disabled).toBe(true));
+  fireEvent.click(segment());
+  expect(leaseLocked.handleTriggerAiAction).not.toHaveBeenCalled();
+  leaseView.unmount();
 
   vi.mocked(collabService.acquireLease).mockResolvedValue({
     projectId: 'p', resourceType: 'script-draft', mine: true, required: true, held: true,

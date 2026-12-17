@@ -181,4 +181,22 @@ describe('ProducerStudio Phong cách scrollable dropdown', () => {
     fireEvent.click(trigger);
     expect(screen.queryByRole('listbox')).toBeNull();
   });
+
+  it('hides theme selector button, duration sync, submit and optional render when workflow-locked (IN_QA)', () => {
+    render(
+      <ProducerStudio
+        {...baseProps}
+        production={{ revision: 1, scriptVersionNo: 1, editable: false, lockedReason: 'Clip đang chờ duyệt', saving: false }}
+        script={{ ...baseScript, videoStatus: 'IN_QA' }}
+        onSubmitForReview={vi.fn()}
+        onUpdateTheme={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'Phong cách bản dựng' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Khớp giọng đọc/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Kết xuất/ })).toBeNull();
+    expect(screen.getByText('Đang chờ duyệt')).toBeTruthy();
+  });
 });

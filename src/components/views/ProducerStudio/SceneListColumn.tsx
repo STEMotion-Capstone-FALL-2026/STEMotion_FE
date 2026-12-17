@@ -334,16 +334,18 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
         })}
       </div>
 
-      <div className="pt-3 border-t border-slate-100 space-y-1.5 shrink-0">
-        <button
-          type="button"
-          onClick={onOpenTemplateCatalog}
-          className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[13px] cursor-pointer"
-        >
-          <Library className="w-4 h-4 text-brand-600" />
-          <span>+ Kho Template STEM</span>
-        </button>
-      </div>
+      {canRestructure && (
+        <div className="pt-3 border-t border-slate-100 space-y-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenTemplateCatalog}
+            className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[13px] cursor-pointer"
+          >
+            <Library className="w-4 h-4 text-brand-600" />
+            <span>+ Kho Template STEM</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 };

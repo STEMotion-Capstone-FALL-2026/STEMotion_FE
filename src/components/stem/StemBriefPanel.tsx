@@ -953,7 +953,6 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         );
       })}
       <StemWorkspaceSettings workspaceId={workspaceId}/>
-      <fieldset disabled={!isWriter||isLoading||!loaded.current} className="contents">
       {/* Navigation Tabs with live progress badges */}
       <div className="flex flex-wrap border-b border-slate-200 bg-slate-100/60 px-2 pt-2 gap-1">
         {([
@@ -1003,7 +1002,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       </div>
 
       {/* Main Tab Content */}
-      <div className="p-5 space-y-5">
+      <fieldset disabled={!isWriter||isLoading||!loaded.current} className="contents">
+      <div className={`p-5 space-y-5 ${!isWriter ? '[&_button]:hidden' : ''}`}>
         {activeTab === 'OVERVIEW' && (
           <div className="space-y-4">
             <StemCatalogFields
@@ -1604,24 +1604,24 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
       </fieldset>
       {/* Bottom Action Footer */}
-      <div className="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-        <button
-          onClick={handleValidate}
-          disabled={isValidating || rateLimitCountdown !== null}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-[13px] disabled:opacity-50"
-        >
-          {rateLimitCountdown !== null ? (
-            <>
-              <Clock className="w-4 h-4 text-amber-600 animate-spin" /> Đợi {rateLimitCountdown}s
-            </>
-          ) : (
-            <>
-              <ShieldAlert className="w-4 h-4 text-brand-600" /> Kiểm tra quy tắc
-            </>
-          )}
-        </button>
+      {isWriter && (
+        <div className="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+          <button
+            onClick={handleValidate}
+            disabled={isValidating || rateLimitCountdown !== null}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-[13px] disabled:opacity-50"
+          >
+            {rateLimitCountdown !== null ? (
+              <>
+                <Clock className="w-4 h-4 text-amber-600 animate-spin" /> Đợi {rateLimitCountdown}s
+              </>
+            ) : (
+              <>
+                <ShieldAlert className="w-4 h-4 text-brand-600" /> Kiểm tra quy tắc
+              </>
+            )}
+          </button>
 
-        {isWriter && (
           <button
             onClick={handleSaveBrief}
             disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
@@ -1629,8 +1629,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           >
             <Save className="w-4 h-4" /> {isSaving ? 'Đang lưu...' : 'Lưu hồ sơ (CAS)'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 });

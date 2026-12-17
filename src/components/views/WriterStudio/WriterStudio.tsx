@@ -253,48 +253,62 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             <GitCompare className="w-4 h-4 text-brand-600" />
             <span>Lịch Sử (Diff)</span>
           </button>
-          {/* Nút gửi sang Reviewer (Bước 1 -> Bước 2) */}
-          <button
-            onClick={mutations.wrap(async () => {
-              if (isSubmitting || !canEdit) return;
-              setIsSubmitting(true);
-              try {
-                await sceneSaveQueue.saveNow(script.id,script.scenes);
-                if(!isStemUnavailable&&stemTarget&&stemPanel.current){
-                  stemPanel.current.assertSubmitReady();
-                  const saved=await stemPanel.current.saveForSubmit();
-                  if(saved.brief){
-                    const validation=await scriptService.validateStem(script.id,stemTarget.versionId,{
-                      expectedBriefRevision:saved.revision,
-                      expectedScriptRevision:sceneSaveQueue.getDraftRevision(script.id)??script.draftRevision??stemTarget.scriptRevision,phase:'SCRIPT',
-                    });
-                    if(validation.findings.length)showToast(`STEM ${validation.effectiveMode}: ${validation.findings.length} cảnh báo cần Reviewer xem xét.`,'info');
+          {/* Nút gửi sang Reviewer (Bước 1 -> Bước 2) — ẩn khi kịch bản đã khóa theo quy trình */}
+          {statusAllowsEdit ? (
+            <button
+              onClick={mutations.wrap(async () => {
+                if (isSubmitting || !canEdit) return;
+                setIsSubmitting(true);
+                try {
+                  await sceneSaveQueue.saveNow(script.id,script.scenes);
+                  if(!isStemUnavailable&&stemTarget&&stemPanel.current){
+                    stemPanel.current.assertSubmitReady();
+                    const saved=await stemPanel.current.saveForSubmit();
+                    if(saved.brief){
+                      const validation=await scriptService.validateStem(script.id,stemTarget.versionId,{
+                        expectedBriefRevision:saved.revision,
+                        expectedScriptRevision:sceneSaveQueue.getDraftRevision(script.id)??script.draftRevision??stemTarget.scriptRevision,phase:'SCRIPT',
+                      });
+                      if(validation.findings.length)showToast(`STEM ${validation.effectiveMode}: ${validation.findings.length} cảnh báo cần Reviewer xem xét.`,'info');
+                    }
                   }
+                  // An untouched OFF legacy record has no aggregate to validate; preserve that flow.
+                  // OFF/ADVISORY findings do not become a client-only STRICT gate.
+                  await projectService.submitForReview(script.id);
+                  const fresh = await projectService.getProjectById(script.id);
+                  if (activeProject.current !== fresh.id) return;
+                  setScript(fresh);
+                  setActiveSceneId(fresh.scenes[0]?.id || '');
+                  showToast('Kịch bản đã được lưu và gửi vào hàng đợi thẩm định.', 'success');
+                  onSetReviewerMode('script');
+                } catch (error: any) {
+                  setStemSubmitError(error);
+                  if (error?.code !== 'STEM_VALIDATION_FAILED') {
+                    showToast(error.message || 'Không gửi được kịch bản. Vui lòng thử lại.', 'error');
+                  }
+                } finally {
+                  setIsSubmitting(false);
                 }
-                // An untouched OFF legacy record has no aggregate to validate; preserve that flow.
-                // OFF/ADVISORY findings do not become a client-only STRICT gate.
-                await projectService.submitForReview(script.id);
-                const fresh = await projectService.getProjectById(script.id);
-                if (activeProject.current !== fresh.id) return;
-                setScript(fresh);
-                setActiveSceneId(fresh.scenes[0]?.id || '');
-                showToast('Kịch bản đã được lưu và gửi vào hàng đợi thẩm định.', 'success');
-                onSetReviewerMode('script');
-              } catch (error: any) {
-                setStemSubmitError(error);
-                if (error?.code !== 'STEM_VALIDATION_FAILED') {
-                  showToast(error.message || 'Không gửi được kịch bản. Vui lòng thử lại.', 'error');
-                }
-              } finally {
-                setIsSubmitting(false);
-              }
-            })}
-            disabled={isSubmitting || !canEdit}
-            className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold flex items-center whitespace-nowrap space-x-1.5"
-          >
-            <Send className="w-4 h-4" />
-            <span>{isSubmitting ? 'Đang lưu và gửi duyệt…' : 'Gửi Kịch Bản Cho Reviewer Thẩm Định (Bước 1 ➔ 2)'}</span>
-          </button>
+              })}
+              disabled={isSubmitting || !canEdit}
+              className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold flex items-center whitespace-nowrap space-x-1.5"
+            >
+              <Send className="w-4 h-4" />
+              <span>{isSubmitting ? 'Đang lưu và gửi duyệt…' : 'Gửi Kịch Bản Cho Reviewer Thẩm Định (Bước 1 ➔ 2)'}</span>
+            </button>
+          ) : (
+            <span className={`px-3 py-1.5 rounded-lg border font-bold flex items-center whitespace-nowrap gap-1.5 ${
+              script.scriptStatus === 'APPROVED'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-amber-50 text-amber-800 border-amber-200'
+            }`}>
+              {script.scriptStatus === 'APPROVED' ? (
+                <><CheckCircle2 className="w-4 h-4 text-emerald-600" /><span>Kịch bản đã được duyệt</span></>
+              ) : (
+                <><Clock className="w-4 h-4 text-amber-600" /><span>Đang chờ Reviewer thẩm định</span></>
+              )}
+            </span>
+          )}
         </div>
       </div>
 
@@ -385,15 +399,17 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
           </div>
 
           {/* Google Vids: Batch Auto-Fit All Scenes with Backend Sync */}
-          <button
-            onClick={handleSyncDurationsWithBackend}
-            disabled={isSyncingDurations || !canEdit}
-            className="w-full mb-3 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[13px] font-bold border border-brand-200 flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50"
-            title="Đồng bộ thời lượng tất cả phân cảnh theo giọng đọc TTS chuẩn Whisper (POST /scripts/{id}/sync-durations)"
-          >
-            <Clock className={`w-4 h-4 text-brand-600 ${isSyncingDurations ? 'animate-spin' : ''}`} />
-            <span>{isSyncingDurations ? 'Đang Khớp Thời Lượng...' : '⚡ Khớp Thời Lượng Giọng Đọc'}</span>
-          </button>
+          {statusAllowsEdit && (
+            <button
+              onClick={handleSyncDurationsWithBackend}
+              disabled={isSyncingDurations || !canEdit}
+              className="w-full mb-3 px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-[13px] font-bold border border-brand-200 flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50"
+              title="Đồng bộ thời lượng tất cả phân cảnh theo giọng đọc TTS chuẩn Whisper (POST /scripts/{id}/sync-durations)"
+            >
+              <Clock className={`w-4 h-4 text-brand-600 ${isSyncingDurations ? 'animate-spin' : ''}`} />
+              <span>{isSyncingDurations ? 'Đang Khớp Thời Lượng...' : '⚡ Khớp Thời Lượng Giọng Đọc'}</span>
+            </button>
+          )}
 
           {/* Danh sách cảnh */}
           <div className="space-y-2 flex-1 overflow-y-auto pr-1">
@@ -440,12 +456,14 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 >
                   <div className="flex justify-between items-center text-xs">
                     <div className="flex items-center gap-1.5">
-                      <span
-                        className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5"
-                        title="Kéo thả chuột để thay đổi thứ tự phân cảnh"
-                      >
-                        <GripVertical className="w-4 h-4" />
-                      </span>
+                      {canEdit && (
+                        <span
+                          className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5"
+                          title="Kéo thả chuột để thay đổi thứ tự phân cảnh"
+                        >
+                          <GripVertical className="w-4 h-4" />
+                        </span>
+                      )}
                       <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-brand-100 text-brand-800">
                         0{i + 1}
                       </span>
@@ -458,42 +476,44 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                         </span>
                       )}
                     </div>
-                    <fieldset disabled={!canEdit} className="flex items-center gap-1">
-                      {i > 0 && (
+                    {canEdit && (
+                      <div className="flex items-center gap-1">
+                        {i > 0 && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMoveScene(i, 'up');
+                            }}
+                            className="text-slate-400 hover:text-brand-600 p-0.5"
+                            title="Di chuyển lên"
+                          >
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {i < script.scenes.length - 1 && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMoveScene(i, 'down');
+                            }}
+                            className="text-slate-400 hover:text-brand-600 p-0.5"
+                            title="Di chuyển xuống"
+                          >
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleMoveScene(i, 'up');
+                            handleDeleteSceneWithStemCheck(sc.id);
                           }}
-                          className="text-slate-400 hover:text-brand-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-400"
-                          title="Di chuyển lên"
+                          className="text-slate-300 hover:text-rose-600 p-0.5"
+                          title="Xóa cảnh"
                         >
-                          <ChevronUp className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                      )}
-                      {i < script.scenes.length - 1 && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleMoveScene(i, 'down');
-                          }}
-                          className="text-slate-400 hover:text-brand-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-400"
-                          title="Di chuyển xuống"
-                        >
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteSceneWithStemCheck(sc.id);
-                        }}
-                        className="text-slate-300 hover:text-rose-600 p-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-300"
-                        title="Xóa cảnh"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </fieldset>
+                      </div>
+                    )}
                   </div>
                   <p className="text-[13px] font-bold text-slate-800 line-clamp-1">{sc.title}</p>
                   <span className="text-xs font-semibold text-brand-600 block truncate" title={sc.type}>
@@ -505,16 +525,18 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
           </div>
 
           {/* Nút Thêm Cảnh Mới từ Kho Template do Admin quản lý */}
-          <fieldset disabled={!canEdit} className="pt-3 border-t border-slate-100 space-y-1.5">
-            <button
-              type="button"
-              onClick={onOpenTemplateCatalog}
-              className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[13px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50"
-            >
-              <Library className="w-4 h-4 text-brand-600" />
-              <span>+ Kho Template STEM</span>
-            </button>
-          </fieldset>
+          {statusAllowsEdit && (
+            <fieldset disabled={!canEdit} className="pt-3 border-t border-slate-100 space-y-1.5">
+              <button
+                type="button"
+                onClick={onOpenTemplateCatalog}
+                className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[13px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-50"
+              >
+                <Library className="w-4 h-4 text-brand-600" />
+                <span>+ Kho Template STEM</span>
+              </button>
+            </fieldset>
+          )}
         </aside>
 
         {/* Cột 2: KHÔNG GIAN SOẠN THẢO KỊCH BẢN CHI TIẾT */}
@@ -628,7 +650,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   >
                     {getSceneTypeLabel(selectedScene.type)}
                   </span>
-                  {selectedScene.type !== 'COMPOSED' && (
+                  {statusAllowsEdit && selectedScene.type !== 'COMPOSED' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -686,69 +708,71 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               />
 
               {/* AI Quick Helpers cho Lời Thoại */}
-              <div className="flex gap-2 mt-2 flex-wrap">
-                <button
-                  onClick={() => {
-                    const newText = `${selectedScene.narration || ''} Các em hãy quan sát kỹ hiện tượng trên màn hình để rút ra kết luận khoa học quan trọng nhất.`;
-                    const words = countNarrationWords(newText);
-                    const estSeconds = estimateNarrationSeconds(words, 3, 3);
-                    updateSceneProperty((s) => ({
-                      ...s,
-                      narration: newText,
-                      durationInFrames: estSeconds * 30,
-                    }));
-                    showToast('Đã thêm câu dẫn mẫu vào bản nháp; hãy kiểm tra nội dung trước khi gửi duyệt.', 'info');
-                  }}
-                  className="text-[13px] px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-semibold border border-brand-200 flex items-center gap-1"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-                  <span>Thêm Câu Dẫn Mẫu</span>
-                </button>
-                <button
-                  onClick={() => {
-                    const newText = (selectedScene.narration || '').replace(/rất là|hoàn toàn là/g, '');
-                    const words = countNarrationWords(newText);
-                    const estSeconds = estimateNarrationSeconds(words, 3, 3);
-                    updateSceneProperty((s) => ({
-                      ...s,
-                      narration: newText,
-                      durationInFrames: estSeconds * 30,
-                    }));
-                    showToast('Đã bỏ cụm từ thừa theo quy tắc; hãy kiểm tra lại câu văn.', 'info');
-                  }}
-                  className="text-[13px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold border border-emerald-200 flex items-center gap-1"
-                >
-                  <span>Bỏ Cụm Từ Thừa</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handlePlayTts(selectedScene.narration || '')}
-                  className={`text-[13px] px-2.5 py-1 rounded-lg font-semibold border flex items-center gap-1.5 transition-all ${
-                    isSpeaking
-                      ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                      : 'bg-brand-50 text-brand-700 hover:bg-brand-100 border-brand-200'
-                  }`}
-                  title="Nghe máy tính phát âm thử lời thoại bằng tiếng Việt"
-                >
-                  <Volume2 className="w-4 h-4 text-brand-600" />
-                  <span>{isSpeaking ? 'Dừng Đọc' : '🔊 Nghe Thử Giọng Đọc'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const estSeconds = estimateNarrationSeconds(wordsCount, 3);
-                    updateSceneProperty((s) => ({
-                      ...s,
-                      durationInFrames: estSeconds * 30,
-                    }));
-                    showToast(`Đã đặt thời lượng ước tính ${estSeconds}s theo số từ; chưa đo bằng TTS.`, 'info');
-                  }}
-                  className="text-[13px] px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold border border-amber-200 flex items-center gap-1"
-                  title="Tự động tính toán lại thời lượng phân cảnh theo độ dài lời thoại"
-                >
-                  <span>Ước Tính Thời Lượng</span>
-                </button>
-              </div>
+              {statusAllowsEdit && (
+                <div className="flex gap-2 mt-2 flex-wrap">
+                  <button
+                    onClick={() => {
+                      const newText = `${selectedScene.narration || ''} Các em hãy quan sát kỹ hiện tượng trên màn hình để rút ra kết luận khoa học quan trọng nhất.`;
+                      const words = countNarrationWords(newText);
+                      const estSeconds = estimateNarrationSeconds(words, 3, 3);
+                      updateSceneProperty((s) => ({
+                        ...s,
+                        narration: newText,
+                        durationInFrames: estSeconds * 30,
+                      }));
+                      showToast('Đã thêm câu dẫn mẫu vào bản nháp; hãy kiểm tra nội dung trước khi gửi duyệt.', 'info');
+                    }}
+                    className="text-[13px] px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-semibold border border-brand-200 flex items-center gap-1"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+                    <span>Thêm Câu Dẫn Mẫu</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      const newText = (selectedScene.narration || '').replace(/rất là|hoàn toàn là/g, '');
+                      const words = countNarrationWords(newText);
+                      const estSeconds = estimateNarrationSeconds(words, 3, 3);
+                      updateSceneProperty((s) => ({
+                        ...s,
+                        narration: newText,
+                        durationInFrames: estSeconds * 30,
+                      }));
+                      showToast('Đã bỏ cụm từ thừa theo quy tắc; hãy kiểm tra lại câu văn.', 'info');
+                    }}
+                    className="text-[13px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold border border-emerald-200 flex items-center gap-1"
+                  >
+                    <span>Bỏ Cụm Từ Thừa</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePlayTts(selectedScene.narration || '')}
+                    className={`text-[13px] px-2.5 py-1 rounded-lg font-semibold border flex items-center gap-1.5 transition-all ${
+                      isSpeaking
+                        ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
+                        : 'bg-brand-50 text-brand-700 hover:bg-brand-100 border-brand-200'
+                    }`}
+                    title="Nghe máy tính phát âm thử lời thoại bằng tiếng Việt"
+                  >
+                    <Volume2 className="w-4 h-4 text-brand-600" />
+                    <span>{isSpeaking ? 'Dừng Đọc' : '🔊 Nghe Thử Giọng Đọc'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const estSeconds = estimateNarrationSeconds(wordsCount, 3);
+                      updateSceneProperty((s) => ({
+                        ...s,
+                        durationInFrames: estSeconds * 30,
+                      }));
+                      showToast(`Đã đặt thời lượng ước tính ${estSeconds}s theo số từ; chưa đo bằng TTS.`, 'info');
+                    }}
+                    className="text-[13px] px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold border border-amber-200 flex items-center gap-1"
+                    title="Tự động tính toán lại thời lượng phân cảnh theo độ dài lời thoại"
+                  >
+                    <span>Ước Tính Thời Lượng</span>
+                  </button>
+                </div>
+              )}
 
               {/* Google Vids: Real-time Pacing Status & Contextual Template Suggestion */}
               <div className="space-y-2 mt-3 pt-3 border-t border-slate-100">
@@ -776,7 +800,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                     </div>
                   </div>
 
-                  {isPacingTight && (
+                  {statusAllowsEdit && isPacingTight && (
                     <button
                       type="button"
                       onClick={() => handleAutoFitDuration(selectedScene.narration || '')}
@@ -789,7 +813,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 </div>
 
                 {/* Contextual Template Suggestion */}
-                {suggestedTemplate && (
+                {statusAllowsEdit && suggestedTemplate && (
                   <div className=" bg-brand-50/90 border border-brand-200 rounded-xl p-3 flex items-center justify-between shadow-2xs animate-fade-in">
                     <div className="flex items-center gap-2.5">
                       <div className="w-7 h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
@@ -1156,7 +1180,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             )}
 
             {selectedScene.type === 'COMPOSED' && (
-              <ComposedBlocksEditor scene={selectedScene} updateSceneProperty={updateSceneProperty} />
+              <ComposedBlocksEditor scene={selectedScene} updateSceneProperty={updateSceneProperty} readOnly={!statusAllowsEdit} />
             )}
 
             {selectedScene.type === 'GEOMETRY_SPACE' && (
@@ -1223,15 +1247,15 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   {proposal.original.filter(old => !proposal.scenes.some(s => s.id === old.id)).map(old =>
                     <p key={old.id}>Sẽ bỏ cảnh “{old.title}” cùng nội dung mẫu {getSceneTypeLabel(old.type)}. Minh chứng STEM liên kết cần được rà soát.</p>
                   )}
-                  {aiAnalysisResult.requestId && !aiAnalysisResult.decision && <button className="px-3 py-1 rounded bg-brand-600 text-white" onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>
+                  {statusAllowsEdit && aiAnalysisResult.requestId && !aiAnalysisResult.decision && <button disabled={!canEdit} className="px-3 py-1 rounded bg-brand-600 text-white disabled:opacity-50" onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>
                     {aiAnalysisResult.applied ? 'Thử lại ghi nhận quyết định' : `Áp dụng ${proposal.scenes.length} cảnh vào bản nháp`}
                   </button>}
                 </details>}
-                {aiAnalysisResult.requestId && !aiAnalysisResult.decision && !aiAnalysisResult.applied && <div className="flex gap-2">
+                {statusAllowsEdit && aiAnalysisResult.requestId && !aiAnalysisResult.decision && !aiAnalysisResult.applied && <div className="flex gap-2">
                   {aiAnalysisResult.proposal
                     ? <button disabled={isAiRunning || !canEdit} onClick={() => handleTriggerAiAction('resegment')}>Đề xuất lại trong {seconds(script.scenes)} giây</button>
-                    : <button onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>Chấp nhận gợi ý</button>}
-                  <button onClick={mutations.wrap(() => onAiDecision('IGNORED'))}>Bỏ qua gợi ý</button>
+                    : <button disabled={!canEdit} onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>Chấp nhận gợi ý</button>}
+                  <button disabled={!canEdit} onClick={mutations.wrap(() => onAiDecision('IGNORED'))}>Bỏ qua gợi ý</button>
                 </div>}
                 {aiAnalysisResult.applied ? <p>Đã áp dụng phân cảnh vào bản nháp.</p> : aiAnalysisResult.decision && <p>Đã lưu: {aiAnalysisResult.decision === 'ACCEPTED' ? 'Chấp nhận' : 'Bỏ qua'}. Kịch bản chưa tự thay đổi.</p>}
                 <ul className="text-[13px] text-brand-800 space-y-1 pl-4 list-disc">
@@ -1258,57 +1282,63 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2" aria-busy={isAiRunning}>
-              {isAiRunning && <p role="status" className="flex items-center gap-2"><Loader2 className="w-[18px] h-[18px] animate-spin" />Đang phân tích AI…</p>}
-              <button
-                disabled={isAiRunning || !canEdit}
-                onClick={() => handleTriggerAiAction('resegment')}
-                title={canEdit ? undefined : 'Chỉ đề xuất phân cảnh khi bạn đang sửa được bản nháp (kịch bản chưa gửi duyệt và không ai khác đang sửa).'}
-                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:bg-transparent"
-              >
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
-                  <Split className="w-[18px] h-[18px] text-emerald-600" />
-                  <span>1. Phân Cảnh Tự Động</span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">Tối ưu thời lượng các scenes</p>
-              </button>
+            {statusAllowsEdit ? (
+              <div className="space-y-2" aria-busy={isAiRunning}>
+                {isAiRunning && <p role="status" className="flex items-center gap-2"><Loader2 className="w-[18px] h-[18px] animate-spin" />Đang phân tích AI…</p>}
+                <button
+                  disabled={isAiRunning || !canEdit}
+                  onClick={() => handleTriggerAiAction('resegment')}
+                  title={canEdit ? undefined : 'Chỉ đề xuất phân cảnh khi bạn đang sửa được bản nháp (kịch bản chưa gửi duyệt và không ai khác đang sửa).'}
+                  className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:bg-transparent"
+                >
+                  <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
+                    <Split className="w-[18px] h-[18px] text-emerald-600" />
+                    <span>1. Phân Cảnh Tự Động</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">Tối ưu thời lượng các scenes</p>
+                </button>
 
-              <button
-                disabled={isAiRunning}
-                onClick={() => handleTriggerAiAction('grade')}
-                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 text-left transition-all"
-              >
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
-                  <BarChart2 className="w-[18px] h-[18px] text-brand-600" />
-                  <span>2. Chấm Độ Khó (Readability)</span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">Đo độ dễ hiểu & đối tượng tiếp cận</p>
-              </button>
+                <button
+                  disabled={isAiRunning || !canEdit}
+                  onClick={() => handleTriggerAiAction('grade')}
+                  className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:bg-transparent"
+                >
+                  <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
+                    <BarChart2 className="w-[18px] h-[18px] text-brand-600" />
+                    <span>2. Chấm Độ Khó (Readability)</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">Đo độ dễ hiểu & đối tượng tiếp cận</p>
+                </button>
 
-              <button
-                disabled={isAiRunning}
-                onClick={() => handleTriggerAiAction('extract')}
-                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 text-left transition-all"
-              >
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
-                  <Tags className="w-[18px] h-[18px] text-brand-600" />
-                  <span>3. Trích Xuất Khái Niệm</span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">Lấy các STEM concept tags</p>
-              </button>
+                <button
+                  disabled={isAiRunning || !canEdit}
+                  onClick={() => handleTriggerAiAction('extract')}
+                  className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-brand-400 hover:bg-brand-50/50 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:bg-transparent"
+                >
+                  <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
+                    <Tags className="w-[18px] h-[18px] text-brand-600" />
+                    <span>3. Trích Xuất Khái Niệm</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">Lấy các STEM concept tags</p>
+                </button>
 
-              <button
-                disabled={isAiRunning}
-                onClick={() => handleTriggerAiAction('terms')}
-                className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 text-left transition-all"
-              >
-                <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
-                  <ShieldAlert className="w-[18px] h-[18px] text-amber-500" />
-                  <span>4. Bắt Lỗi Thuật Ngữ</span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">Quét tính nhất quán khoa học</p>
-              </button>
-            </div>
+                <button
+                  disabled={isAiRunning || !canEdit}
+                  onClick={() => handleTriggerAiAction('terms')}
+                  className="w-full p-2.5 rounded-lg border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:bg-transparent"
+                >
+                  <div className="flex items-center gap-2 font-bold text-slate-800 text-[13px]">
+                    <ShieldAlert className="w-[18px] h-[18px] text-amber-500" />
+                    <span>4. Bắt Lỗi Thuật Ngữ</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">Quét tính nhất quán khoa học</p>
+                </button>
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs leading-relaxed">
+                Kịch bản đã khóa chỉnh sửa nên các công cụ AI hỗ trợ soạn thảo tạm ẩn. Nếu Reviewer trả về yêu cầu sửa, các công cụ này sẽ mở lại.
+              </div>
+            )}
           </div>
         </aside>
       </div>
@@ -1344,7 +1374,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               }}
             />
           )}
-          {(activeStudioTab === 'STEM_BRIEF' || activeStudioTab === 'SPLIT') && !isStemUnavailable && (
+          {(activeStudioTab === 'STEM_BRIEF' || activeStudioTab === 'SPLIT') && !isStemUnavailable && statusAllowsEdit && (
             <StemGroundedAiPanel key={script.id} projectId={script.id} isWriter={canEdit} />
           )}
         </div>

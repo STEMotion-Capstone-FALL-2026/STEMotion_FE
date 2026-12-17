@@ -30,6 +30,8 @@ interface SceneInspectorProps {
   activeLegoPieceId?: string | null;
   onSelectLegoPiece?: (pieceId: string | null) => void;
   disabled?: boolean;
+  /** True when the clip has moved past production (IN_QA / APPROVED / PUBLISHED / WITHDRAWN), so edit buttons hide completely. */
+  workflowLocked?: boolean;
   onSpeakScene?: (scene: SceneData) => void | Promise<void>;
   isSpeakingScene?: boolean;
   isLoadingTts?: boolean;
@@ -42,6 +44,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
   activeLegoPieceId,
   onSelectLegoPiece,
   disabled = false,
+  workflowLocked = false,
   onSpeakScene,
   isSpeakingScene,
   isLoadingTts = false,
@@ -128,36 +131,42 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
         </div>
       )}
 
-      <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none space-y-4' : 'space-y-4'}`}>
+      <div className="space-y-4">
+        <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none space-y-4' : 'space-y-4'}`}>
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Tiêu đề phân cảnh:</label>
+            <input
+              type="text"
+              value={selectedScene.title}
+              onChange={(e) => updateSceneProperty((s) => ({ ...s, title: e.target.value }))}
+              className="w-full p-2 border border-slate-200 rounded-lg text-[13px] font-semibold focus:outline-none focus:border-brand-500"
+            />
+          </div>
+
+          {!workflowLocked && (
+            <>
+              <SceneDirectorControls
+                selectedScene={selectedScene}
+                updateSceneProperty={updateSceneProperty}
+              />
+
+              <LegoInspectorSection
+                selectedScene={selectedScene}
+                updateSceneProperty={updateSceneProperty}
+                activeLegoPieceId={activeLegoPieceId}
+                onSelectLegoPiece={onSelectLegoPiece}
+              />
+
+              <SceneAppearanceControls
+                selectedScene={selectedScene}
+                onChange={(patch) => updateSceneProperty((scene) => ({ ...scene, ...patch }))}
+              />
+            </>
+          )}
+        </fieldset>
+
         <div>
-          <label className="font-bold text-slate-700 block mb-1">Tiêu đề phân cảnh:</label>
-          <input
-            type="text"
-            value={selectedScene.title}
-            onChange={(e) => updateSceneProperty((s) => ({ ...s, title: e.target.value }))}
-            className="w-full p-2 border border-slate-200 rounded-lg text-[13px] font-semibold focus:outline-none focus:border-brand-500"
-          />
-        </div>
-
-        <SceneDirectorControls
-          selectedScene={selectedScene}
-          updateSceneProperty={updateSceneProperty}
-        />
-
-        <LegoInspectorSection
-          selectedScene={selectedScene}
-          updateSceneProperty={updateSceneProperty}
-          activeLegoPieceId={activeLegoPieceId}
-          onSelectLegoPiece={onSelectLegoPiece}
-        />
-
-        <SceneAppearanceControls
-          selectedScene={selectedScene}
-          onChange={(patch) => updateSceneProperty((scene) => ({ ...scene, ...patch }))}
-        />
-
-        <div>
-          <label className="font-bold text-slate-700 block mb-1 flex items-center justify-between">
+          <div className="font-bold text-slate-700 mb-1 flex items-center justify-between">
             <span>Lời thoại đọc (TTS Voiceover):</span>
             <button
               type="button"
@@ -191,23 +200,34 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
                       : 'Nghe thử giọng'}
               </span>
             </button>
-          </label>
-          <textarea
-            rows={3}
-            value={selectedScene.narration}
-            onChange={(e) => updateSceneProperty((s) => ({ ...s, narration: e.target.value }))}
-            className="w-full p-2 border border-slate-200 rounded-lg text-[13px] leading-relaxed focus:outline-none focus:border-brand-500"
-          />
+          </div>
+          <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none' : ''}`}>
+            <textarea
+              rows={3}
+              value={selectedScene.narration}
+              onChange={(e) => updateSceneProperty((s) => ({ ...s, narration: e.target.value }))}
+              className="w-full p-2 border border-slate-200 rounded-lg text-[13px] leading-relaxed focus:outline-none focus:border-brand-500"
+            />
+          </fieldset>
         </div>
 
-        {renderSceneSpecificInspector()}
+        <fieldset
+          disabled={disabled}
+          className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none space-y-4' : 'space-y-4'} ${workflowLocked ? '[&_button]:hidden' : ''}`}
+        >
+          {renderSceneSpecificInspector()}
 
-        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[13px] text-slate-600">
-          Chưa hỗ trợ chọn giọng đọc riêng cho từng cảnh. Thay đổi nội dung lời dẫn được lưu tự động.
-        </div>
-      </fieldset>
+          {!workflowLocked && (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[13px] text-slate-600">
+              Chưa hỗ trợ chọn giọng đọc riêng cho từng cảnh. Thay đổi nội dung lời dẫn được lưu tự động.
+            </div>
+          )}
+        </fieldset>
+      </div>
 
-      <p className="pt-3 text-[13px] text-slate-500">Theo dõi trạng thái lưu ở phía trên trước khi gửi duyệt hoặc kết xuất MP4.</p>
+      {!workflowLocked && (
+        <p className="pt-3 text-[13px] text-slate-500">Theo dõi trạng thái lưu ở phía trên trước khi gửi duyệt hoặc kết xuất MP4.</p>
+      )}
     </aside>
   );
 };

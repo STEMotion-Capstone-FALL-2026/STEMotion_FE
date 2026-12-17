@@ -5,7 +5,6 @@ import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
 import { notifyError } from '../../../lib/toast';
 import {
-  Image,
   Play,
   Cpu,
   Sparkles,
@@ -435,121 +434,121 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 [&>button]:whitespace-nowrap">
-          {/* Google Vids Theme Selector (scrollable popover) */}
+          {/* Google Vids Theme Selector (scrollable popover when editable, read-only badge when workflow-locked) */}
           <div ref={themeMenuRef} className="relative flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
             <Palette className="w-4 h-4 text-brand-600 shrink-0" />
             <span className="text-[13px] text-slate-500 font-medium whitespace-nowrap">Phong cách</span>
+            {statusEditable ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Phong cách bản dựng"
+                  aria-haspopup="listbox"
+                  aria-expanded={themeMenuOpen}
+                  disabled={isLocked}
+                  onClick={() => {
+                    if (isLocked) {
+                      showToast?.(lockReason, 'warn');
+                      return;
+                    }
+                    setThemeMenuOpen((prev) => !prev);
+                  }}
+                  className={`bg-transparent text-[13px] font-semibold border-none outline-none flex items-center gap-1.5 pr-0.5 whitespace-nowrap ${
+                    isLocked ? 'cursor-not-allowed opacity-60 text-slate-500' : 'cursor-pointer text-slate-800 hover:text-brand-700'
+                  }`}
+                  title={isLocked ? lockReason : 'Chọn bộ Theme màu & phong cách hình ảnh đồng nhất (Google Vids style)'}
+                >
+                  <span>{activeThemeOption.icon} {activeThemeOption.name}</span>
+                  <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${themeMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {themeMenuOpen && !isLocked && (
+                  <div
+                    role="listbox"
+                    aria-label="Danh sách phong cách bản dựng"
+                    className="absolute left-0 top-full mt-1.5 z-50 w-64 max-h-52 overflow-y-auto overscroll-contain bg-white border border-slate-200 rounded-xl shadow-lg py-1"
+                  >
+                    {THEME_OPTIONS.map((theme) => {
+                      const isSelected = theme.id === selectedTheme;
+                      return (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          data-theme-id={theme.id}
+                          onClick={() => {
+                            handleSelectTheme(theme.id);
+                            setThemeMenuOpen(false);
+                          }}
+                          className={`w-full px-3 py-1.5 text-left text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-brand-50 text-brand-700 font-bold'
+                              : 'text-slate-700 hover:bg-slate-50 font-medium'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span
+                              aria-hidden="true"
+                              className={`w-3 h-3 rounded-full shrink-0 ${theme.previewClass} border border-black/10`}
+                            />
+                            <span className="truncate">{theme.icon} {theme.name}</span>
+                          </span>
+                          {isSelected && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : (
+              <span className="text-[13px] font-semibold text-slate-700 whitespace-nowrap pr-0.5">
+                {activeThemeOption.icon} {activeThemeOption.name}
+              </span>
+            )}
+          </div>
+
+          {statusEditable && (
             <button
-              type="button"
-              aria-label="Phong cách bản dựng"
-              aria-haspopup="listbox"
-              aria-expanded={themeMenuOpen}
               disabled={isLocked}
+              aria-busy={isSyncingDurations}
               onClick={() => {
                 if (isLocked) {
                   showToast?.(lockReason, 'warn');
                   return;
                 }
-                setThemeMenuOpen((prev) => !prev);
+                if (onSyncDurations) {
+                  void onSyncDurations();
+                  return;
+                }
+                let adjustedCount = 0;
+                script.scenes.forEach((sc) => {
+                  if (sc.narration && sc.narration.trim()) {
+                    const words = countNarrationWords(sc.narration);
+                    // Google Vids auto-fit pacing: Vietnamese TTS ~2.3 words/sec + 0.5s cushion buffer
+                    const estSeconds = Math.max(4, Math.ceil(words / 2.3) + 1);
+                    handleChangeDuration(sc.id, estSeconds);
+                    adjustedCount++;
+                  }
+                });
+                showToast?.(`⚡ Đã tự động khớp thời lượng cho ${adjustedCount} phân cảnh theo lời thoại`, 'success');
               }}
-              className={`bg-transparent text-[13px] font-semibold border-none outline-none flex items-center gap-1.5 pr-0.5 whitespace-nowrap ${
-                isLocked ? 'cursor-not-allowed opacity-60 text-slate-500' : 'cursor-pointer text-slate-800 hover:text-brand-700'
+              className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 transition-colors ${
+                isLocked
+                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                  : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200 cursor-pointer'
               }`}
-              title={isLocked ? lockReason : 'Chọn bộ Theme màu & phong cách hình ảnh đồng nhất (Google Vids style)'}
+              title={
+                isLocked
+                  ? lockReason
+                  : 'Đồng bộ thời lượng các phân cảnh theo giọng đọc trên máy chủ'
+              }
             >
-              <span>{activeThemeOption.icon} {activeThemeOption.name}</span>
-              <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${themeMenuOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            {themeMenuOpen && !isLocked && (
-              <div
-                role="listbox"
-                aria-label="Danh sách phong cách bản dựng"
-                className="absolute left-0 top-full mt-1.5 z-50 w-64 max-h-52 overflow-y-auto overscroll-contain bg-white border border-slate-200 rounded-xl shadow-lg py-1"
-              >
-                {THEME_OPTIONS.map((theme) => {
-                  const isSelected = theme.id === selectedTheme;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      data-theme-id={theme.id}
-                      onClick={() => {
-                        handleSelectTheme(theme.id);
-                        setThemeMenuOpen(false);
-                      }}
-                      className={`w-full px-3 py-1.5 text-left text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                        isSelected
-                          ? 'bg-brand-50 text-brand-700 font-bold'
-                          : 'text-slate-700 hover:bg-slate-50 font-medium'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span
-                          aria-hidden="true"
-                          className={`w-3 h-3 rounded-full shrink-0 ${theme.previewClass} border border-black/10`}
-                        />
-                        <span className="truncate">{theme.icon} {theme.name}</span>
-                      </span>
-                      {isSelected && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {!production && !isLocked && (
-            <button
-              onClick={onOpenTemplateCatalog}
-              className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg flex items-center space-x-1 cursor-pointer"
-            >
-              <Image className="w-4 h-4 text-brand-600" />
-              <span>Đổi Tài Nguyên STEM</span>
+              {isSyncingDurations ? <Loader2 className="w-4 h-4 animate-spin" />
+                : <Sparkles className={`w-4 h-4 ${isLocked ? 'text-slate-400' : 'text-amber-600'}`} />}
+              <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Khớp giọng đọc'}</span>
             </button>
           )}
-
-          <button
-            disabled={isLocked}
-            aria-busy={isSyncingDurations}
-            onClick={() => {
-              if (isLocked) {
-                showToast?.(lockReason, 'warn');
-                return;
-              }
-              if (onSyncDurations) {
-                void onSyncDurations();
-                return;
-              }
-              let adjustedCount = 0;
-              script.scenes.forEach((sc) => {
-                if (sc.narration && sc.narration.trim()) {
-                  const words = countNarrationWords(sc.narration);
-                  // Google Vids auto-fit pacing: Vietnamese TTS ~2.3 words/sec + 0.5s cushion buffer
-                  const estSeconds = Math.max(4, Math.ceil(words / 2.3) + 1);
-                  handleChangeDuration(sc.id, estSeconds);
-                  adjustedCount++;
-                }
-              });
-              showToast?.(`⚡ Đã tự động khớp thời lượng cho ${adjustedCount} phân cảnh theo lời thoại`, 'success');
-            }}
-            className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 transition-colors ${
-              isLocked
-                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200 cursor-pointer'
-            }`}
-            title={
-              isLocked
-                ? lockReason
-                : 'Đồng bộ thời lượng các phân cảnh theo giọng đọc trên máy chủ'
-            }
-          >
-            {isSyncingDurations ? <Loader2 className="w-4 h-4 animate-spin" />
-              : <Sparkles className={`w-4 h-4 ${isLocked ? 'text-slate-400' : 'text-amber-600'}`} />}
-            <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Khớp giọng đọc'}</span>
-          </button>
 
           <button
             type="button"
@@ -580,7 +579,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                     : 'Tải giọng đọc thật'}
             </span>
           </button>
-          {onSubmitForReview && (
+          {statusEditable && onSubmitForReview ? (
             <button
               onClick={onSubmitForReview}
               aria-busy={isSubmittingForReview}
@@ -593,16 +592,6 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             >
               {isSubmittingForReview ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /><span>Đang lưu và gửi duyệt…</span></>
-              ) : status === 'IN_QA' ? (
-                <>
-                  <Clock className="w-4 h-4 text-amber-700" />
-                  <span>Đang chờ duyệt</span>
-                </>
-              ) : status === 'APPROVED' || status === 'PUBLISHED' ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                  <span>Đã duyệt</span>
-                </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
@@ -610,7 +599,17 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                 </>
               )}
             </button>
-          )}
+          ) : status === 'IN_QA' ? (
+            <span className="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold flex items-center gap-1.5 whitespace-nowrap">
+              <Clock className="w-4 h-4 text-amber-700" />
+              <span>Đang chờ duyệt</span>
+            </span>
+          ) : status === 'APPROVED' || status === 'PUBLISHED' ? (
+            <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1.5 whitespace-nowrap">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+              <span>Đã duyệt</span>
+            </span>
+          ) : null}
           <button
             onClick={() => void handleOpenHistory()}
             className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg flex items-center space-x-1 cursor-pointer"
@@ -619,25 +618,29 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             <History className="w-4 h-4 text-slate-600" />
             <span>Lịch sử Render</span>
           </button>
-          <button
-            onClick={action.run}
-            disabled={action.disabled || isSyncingDurations || isSubmittingForReview}
-            className={`px-3.5 py-1.5 font-bold rounded-lg border flex items-center space-x-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
-              status === 'APPROVED' || status === 'PUBLISHED'
-                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs border-emerald-500'
-                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs'
-            }`}
-            title={
-              status === 'PUBLISHED'
-                ? 'Clip đã xuất bản: tải MP4 và xem trạng thái tải lên YouTube'
-                : status === 'APPROVED'
-                ? 'Clip đã được Reviewer duyệt - xuất bản YouTube hoặc thư viện'
-                : 'Kết xuất MP4 1080p từ bản dựng hiện tại, rồi chuyển Reviewer duyệt clip'
-            }
-          >
-            <Play className="w-4 h-4 fill-current" />
-            <span>{action.label}</span>
-          </button>
+          {(statusEditable || status === 'APPROVED' || status === 'PUBLISHED') && (
+            <button
+              onClick={action.run}
+              disabled={action.disabled || (statusEditable && isLocked) || isSyncingDurations || isSubmittingForReview}
+              className={`px-3.5 py-1.5 font-bold rounded-lg border flex items-center space-x-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
+                status === 'APPROVED' || status === 'PUBLISHED'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs border-emerald-500'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs'
+              }`}
+              title={
+                status === 'PUBLISHED'
+                  ? 'Clip đã xuất bản: tải MP4 và xem trạng thái tải lên YouTube'
+                  : status === 'APPROVED'
+                  ? 'Clip đã được Reviewer duyệt - xuất bản YouTube hoặc thư viện'
+                  : statusEditable && isLocked
+                  ? lockReason
+                  : 'Kết xuất MP4 1080p từ bản dựng hiện tại, rồi chuyển Reviewer duyệt clip'
+              }
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>{action.label}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -850,6 +853,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           activeLegoPieceId={activeLegoPieceId}
           onSelectLegoPiece={setActiveLegoPieceId}
           disabled={isLocked}
+          workflowLocked={!statusEditable}
           onSpeakScene={ttsPreview.speakScene}
           isSpeakingScene={ttsPreview.speakingSceneId === selectedScene.id}
           isLoadingTts={ttsPreview.loadingSceneId === selectedScene.id}
@@ -947,7 +951,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                               <span>Tải MP4</span>
                             </a>
                           )}
-                          {isCancellable && (
+                          {statusEditable && isCancellable && (
                             <button
                               type="button"
                               onClick={() => void handleCancelJob(job.jobId)}
@@ -963,7 +967,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                               <span>{cancellingJobId === job.jobId ? 'Đang hủy…' : 'Hủy'}</span>
                             </button>
                           )}
-                          {isFailed && (
+                          {statusEditable && isFailed && (
                             <button
                               onClick={() => void handleRetryJob(job.jobId)}
                               disabled={retryingJobId === job.jobId}
