@@ -33,6 +33,7 @@ import { projectService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
 import { renderLatexToString } from '../../../utils/latex';
 import { ComposedBlocksEditor } from './ComposedBlocksEditor';
+import { MetaphorPanel } from './MetaphorPanel';
 import { decomposeSceneToComposed } from '../../../remotion/lego/decompose';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
 import { StemBriefPanel, type StemProgressSummary } from '../../stem/StemBriefPanel';
@@ -62,6 +63,7 @@ interface WriterStudioProps {
   onAiDecision: (decision: 'ACCEPTED' | 'IGNORED') => Promise<void>;
   handleTriggerAiAction: (action: 'resegment' | 'grade' | 'extract' | 'terms') => void;
   isAiRunning?: boolean;
+  workspaceReadOnly?: boolean;
   showToast: (message: string, type?: 'success' | 'info' | 'warn' | 'error') => void;
 }
 
@@ -82,6 +84,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
   onAiDecision,
   handleTriggerAiAction,
   isAiRunning = false,
+  workspaceReadOnly = false,
   showToast,
 }) => {
   const proposal = aiAnalysisResult?.proposal;
@@ -139,6 +142,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
     selectedScene,
     updateSceneProperty,
     handleDeleteScene,
+    workspaceReadOnly,
     showToast,
   });
 
@@ -161,7 +165,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
       <fieldset disabled={isSubmitting || isSyncingDurations || mutations.pending} className="min-w-0 min-h-0 flex-1 flex flex-col overflow-hidden border-0 p-0 m-0">
       {statusAllowsEdit && lease.error && <p role="alert" className="bg-amber-50 p-3 text-[15px] text-amber-900">{lease.error} <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
       {statusAllowsEdit && lease.heldBy && <p role="status" className="bg-amber-50 p-3 text-[15px] text-amber-900">{lease.heldBy} đang chỉnh sửa kịch bản này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình soạn (chậm nhất 90 giây sau khi họ rời đi). <button type="button" onClick={lease.retry} className="underline">Thử lại</button></p>}
-      {!statusAllowsEdit && <p role="status" className="bg-amber-50 p-3 text-[15px] text-amber-900">Kịch bản đã gửi duyệt hoặc được khóa xuất bản. Bạn vẫn có thể xem nội dung và góp ý; chỉ chỉnh sửa sau khi Reviewer yêu cầu sửa lại.</p>}
+      {!statusAllowsEdit && !workspaceReadOnly && <p role="status" className="bg-amber-50 p-3 text-[15px] text-amber-900">Kịch bản đã gửi duyệt hoặc được khóa xuất bản. Bạn vẫn có thể xem nội dung và góp ý; chỉ chỉnh sửa sau khi Reviewer yêu cầu sửa lại.</p>}
       {commentsError && <div role="alert" className="bg-amber-50 p-3 text-[15px]"><p>{commentsError}</p><button onClick={() => void fetchComments()} className="underline">Tải lại góp ý</button></div>}
       {/* Top Bar Writer */}
       <div className="studio-toolbar bg-white border-b border-slate-200 px-6 py-2.5 flex flex-wrap gap-x-3 gap-y-2 justify-between items-center text-[13px] shrink-0 z-10 shadow-2xs">
@@ -239,13 +243,15 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <button
-            onClick={onOpenCreateProjectModal}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center whitespace-nowrap space-x-1 shadow-2xs"
-          >
-            <PlusCircle className="w-4 h-4 text-brand-600" />
-            <span>+ Đề Tài Mới</span>
-          </button>
+          {!workspaceReadOnly && (
+            <button
+              onClick={onOpenCreateProjectModal}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center whitespace-nowrap space-x-1 shadow-2xs"
+            >
+              <PlusCircle className="w-4 h-4 text-brand-600" />
+              <span>+ Đề Tài Mới</span>
+            </button>
+          )}
           <button
             onClick={onOpenVersionDiffModal}
             className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center whitespace-nowrap space-x-1 shadow-2xs"
@@ -1164,6 +1170,15 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   ))}
                 </div>
               </div>
+            )}
+
+            {statusAllowsEdit && (
+              <MetaphorPanel
+                script={script}
+                scene={selectedScene}
+                updateSceneProperty={updateSceneProperty}
+                showToast={showToast}
+              />
             )}
 
             {selectedScene.type === 'COMPOSED' && (

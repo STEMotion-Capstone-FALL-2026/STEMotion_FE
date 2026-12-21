@@ -793,6 +793,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   useEffect(() => () => dismissAppToast('stemotion-autosave-status'), []);
 
+  const activeWorkspaceObj = workspaces.find((w) => w.id === activeGroup.id);
+  const isWorkspaceReadOnly = Boolean(activeWorkspaceObj?.status && activeWorkspaceObj.status !== 'ACTIVE');
+  const canPublishCurrent = !isWorkspaceReadOnly && (currentRole === 'producer' || currentUser.systemRole === 'ADMIN');
+
   return (
     <div className="flex h-screen w-full bg-white text-slate-900 overflow-hidden font-ui">
       {isBootstrapping && (
@@ -845,7 +849,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
               }
             : undefined
         }
-        onOpenCreateProjectModal={() => openCreateProject()}
+        onOpenCreateProjectModal={!isWorkspaceReadOnly ? () => openCreateProject() : undefined}
         onCreateWorkspace={async () => {
           if (await editor.saveBeforeLeave()) setIsCreateWorkspaceModalOpen(true);
         }}
@@ -871,7 +875,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         projectTitle={isInStudio && !isLibraryView && currentRole !== 'admin' ? script.title || undefined : undefined}
         onOpenNav={() => setIsNavOpen(true)}
         navCollapsed={studioOpen}
-        onCreateProject={currentRole === 'writer' && !isLibraryView && !hasNoWorkspace ? () => openCreateProject() : undefined}
+        onCreateProject={!isWorkspaceReadOnly && currentRole === 'writer' && !isLibraryView && !hasNoWorkspace ? () => openCreateProject() : undefined}
         userName={currentUser.name}
         userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
         roleText={roleLabel(currentUser.systemRole, currentRole, isLeader)}
@@ -905,7 +909,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         <WithdrawPublicationBar
           projectId={script.id}
           videoStatus={script.videoStatus}
-          canWithdraw={currentUser.systemRole === 'ADMIN' || isLeader || workspaceRole === 'reviewer'}
+          canWithdraw={!isWorkspaceReadOnly && (currentUser.systemRole === 'ADMIN' || isLeader || workspaceRole === 'reviewer')}
           onWithdrawn={(result) => {
             setScript((prev) => (prev.id === result.projectId ? { ...prev, videoStatus: 'WITHDRAWN' } : prev));
             void refreshProjectsList();
@@ -947,13 +951,14 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           isRefreshing={isFetchingProjects}
           scope={dashboardScope}
           onScopeChange={handleScopeChange}
-          onProposeProject={() => setIsProposeOpen(true)}
+          onProposeProject={isWorkspaceReadOnly ? undefined : () => setIsProposeOpen(true)}
           onOpenLeaderDashboard={
             isLeader || currentUser.systemRole === 'ADMIN' ? () => setIsLeaderDashboardOpen(true) : undefined
           }
           onOpenTeam={(id, title) => setTeamProject({ id, title })}
-          canArchiveProject={canArchiveProject}
+          canArchiveProject={isWorkspaceReadOnly ? undefined : canArchiveProject}
           onArchiveProject={(project) => void archiveProject(project)}
+          workspaceReadOnly={isWorkspaceReadOnly}
         />
       )}
 
@@ -981,7 +986,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
               >
                 ← Về kho kịch bản
               </button>
-              {!isBootstrapping && currentRole === 'writer' && (
+              {!isBootstrapping && currentRole === 'writer' && !isWorkspaceReadOnly && (
                 <button
                   onClick={() => editor.handleAddNewScene('MATH_FORMULA')}
                   className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold cursor-pointer"
@@ -1034,6 +1039,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           onSyncDurations={editor.handleProducerSyncDurations}
           isSyncingDurations={editor.isSyncingDurations}
           isSubmittingForReview={editor.isSubmittingVideo}
+          workspaceReadOnly={isWorkspaceReadOnly}
           showToast={showToast}
         />
       )}
@@ -1057,6 +1063,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenProject={openProject}
           isRendering={renderJob.isRendering}
+          workspaceReadOnly={isWorkspaceReadOnly}
           showToast={showToast}
         />
       )}
@@ -1079,6 +1086,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           isAiRunning={aiAssistant.isAiRunning}
           onAiDecision={aiAssistant.handleAiDecision}
           handleTriggerAiAction={aiAssistant.handleTriggerAiAction}
+          workspaceReadOnly={isWorkspaceReadOnly}
           showToast={showToast}
         />
       )}
@@ -1096,6 +1104,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       {isLibraryView && (
         <MediaLibraryView
           script={script}
+          canPublish={canPublishCurrent}
           onOpenPublishModal={() => setIsPublishModalOpen(true)}
           showToast={showToast}
         />
@@ -1142,6 +1151,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         setIsSwapAssetModalOpen={setIsSwapAssetModalOpen}
         isVersionDiffModalOpen={isVersionDiffModalOpen}
         setIsVersionDiffModalOpen={setIsVersionDiffModalOpen}
+        workspaceReadOnly={isWorkspaceReadOnly}
         onCreateProject={handleCreateNewProject}
         onAddNewScene={editor.handleAddNewScene}
         onOpenProject={openProject}

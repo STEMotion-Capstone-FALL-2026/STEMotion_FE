@@ -31,7 +31,7 @@ interface HeaderNavProps {
   onSelectGroup: (workspaceId: string) => void;
   onOpenManageMembersModal?: () => void;
   onOpenYouTubeChannel?: () => void;
-  onOpenCreateProjectModal: () => void;
+  onOpenCreateProjectModal?: () => void;
   onCreateWorkspace?: () => void;
   onNavigateToDashboard?: () => void;
   isInStudio?: boolean;
@@ -253,7 +253,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                     <span>+ Tạo Không Gian Làm Việc Mới</span>
                   </button>
                 )}
-                {currentRole === 'writer' && (
+                {currentRole === 'writer' && onOpenCreateProjectModal && (!activeStatus || activeStatus === 'ACTIVE') && (
                   <button
                     onClick={() => {
                       setIsGroupDropdownOpen(false);

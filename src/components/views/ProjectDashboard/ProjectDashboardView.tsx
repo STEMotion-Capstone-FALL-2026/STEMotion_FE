@@ -39,6 +39,8 @@ interface ProjectDashboardViewProps {
   /** Archiving (DELETE /scripts/{id}) is for the project's owner, the workspace Leader and Admins. */
   canArchiveProject?: (project: STEMScript) => boolean;
   onArchiveProject?: (project: STEMScript) => void;
+  /** BR-NEW-D: true when the active workspace is INACTIVE or ARCHIVED (read-only). */
+  workspaceReadOnly?: boolean;
 }
 
 const STAGE_CONFIGS: Record<PipelineStage, { label: string; bg: string; text: string; border: string }> = {
@@ -190,6 +192,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   onOpenTeam,
   canArchiveProject,
   onArchiveProject,
+  workspaceReadOnly = false,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
@@ -312,7 +315,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   const startItem = filteredScripts.length === 0 ? 0 : (safeCurrentPage - 1) * PROJECTS_PER_PAGE + 1;
   const endItem = Math.min(safeCurrentPage * PROJECTS_PER_PAGE, filteredScripts.length);
 
-  const canCreate = currentRole === 'writer';
+  const canCreate = currentRole === 'writer' && !workspaceReadOnly;
   const pendingReviewCount = stats.inScriptReview + stats.inClipReview;
   const activeProductionCount = stats.readyForProduce + stats.inProduction;
 
@@ -580,7 +583,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                   const isNeedsWriter = stage === 'DRAFT';
                   // A reviewer or producer cannot open a draft; the card leads to its team, where they ask to join.
                   const opensTeamInstead = Boolean(onOpenTeam) && !canRoleOpenProject(currentRole, sc).allowed;
-                  const canArchive = Boolean(onArchiveProject) && Boolean(canArchiveProject?.(sc));
+                  const canArchive = !workspaceReadOnly && Boolean(onArchiveProject) && Boolean(canArchiveProject?.(sc));
 
                   const strong = 'bg-brand-600 text-white group-hover:bg-brand-700';
                   const plain = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 group-hover:bg-slate-200 dark:group-hover:bg-slate-700';

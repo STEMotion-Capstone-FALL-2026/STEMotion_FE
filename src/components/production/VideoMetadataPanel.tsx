@@ -1,13 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { formatSubjectByGrade, parseGradeNumber } from '../../lib/stemCurriculum';
 import { videoMetadataService, type VideoMetadata } from '../../services/videoMetadataService';
-
-const SUBJECTS: Record<string, string> = {
-  Math: 'Toán',
-  Physics: 'Vật lý',
-  Chemistry: 'Hóa học',
-  Biology: 'Sinh học',
-  ComputerScience: 'Tin học',
-};
 
 const YOUTUBE_STATUS: Record<string, string> = {
   PENDING: 'Đang chờ tải lên',
@@ -37,8 +30,16 @@ const dateTime = (iso: string) =>
 const minutes = (sec: number) => (sec < 60 ? `${sec} giây` : `${Math.round(sec / 60)} phút`);
 
 function lesson(meta: VideoMetadata): string | null {
-  const subject = meta.subject ? SUBJECTS[meta.subject] ?? meta.subject : null;
-  const grade = meta.gradeLevel ? (/lớp/i.test(meta.gradeLevel) ? meta.gradeLevel : `Lớp ${meta.gradeLevel}`) : null;
+  const subject = meta.subject ? formatSubjectByGrade(meta.subject, meta.gradeLevel) : null;
+  const gradeNum = parseGradeNumber(meta.gradeLevel);
+  const grade =
+    gradeNum != null
+      ? `Lớp ${gradeNum}`
+      : meta.gradeLevel
+      ? /lớp/i.test(meta.gradeLevel)
+        ? meta.gradeLevel
+        : `Lớp ${meta.gradeLevel}`
+      : null;
   return [subject, grade].filter(Boolean).join(' · ') || null;
 }
 

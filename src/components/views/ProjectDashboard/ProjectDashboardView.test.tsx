@@ -34,6 +34,24 @@ describe('dashboard topic box', () => {
     expect(screen.queryByRole('heading', { name: 'Lối tắt' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Chưa có kịch bản hay video nào chờ bạn duyệt' })).toBeTruthy();
   });
+
+  it('hides create, propose and archive actions when workspaceReadOnly is true (BR-NEW-D)', () => {
+    render(
+      <ProjectDashboardView
+        {...base}
+        scripts={[{ id: 'p1', title: 'Bài 1', subject: 'Physics', gradeLevel: 'Lớp 8', scriptStatus: 'DRAFT', scenes: [] } as any]}
+        currentRole="writer"
+        workspaceReadOnly
+        onOpenCreateProjectModal={vi.fn()}
+        onProposeProject={vi.fn()}
+        canArchiveProject={() => true}
+        onArchiveProject={vi.fn()}
+      />
+    );
+    expect(screen.queryByLabelText('Chủ đề bài học cho video mới')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Đề xuất dự án' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Lưu trữ dự án/ })).toBeNull();
+  });
 });
 
 describe('project card colour', () => {

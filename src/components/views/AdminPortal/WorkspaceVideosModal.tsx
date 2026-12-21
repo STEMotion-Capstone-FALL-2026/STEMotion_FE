@@ -15,6 +15,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import type { STEMScript } from '../../../types/stem';
+import { formatSubjectByGrade, parseGradeNumber } from '../../../lib/stemCurriculum';
 import { SUBJECT_LABELS } from './adminConstants';
 import { isCompletedVideo, type WorkspaceVideoStat } from './workspaceVideoStats';
 
@@ -92,9 +93,9 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                 <span className="font-bold text-[15px] truncate">Đang phát: {previewVideo.title}</span>
-                {previewVideo.subject && SUBJECT_LABELS[previewVideo.subject] && (
+                {previewVideo.subject && (
                   <span className="text-xs px-2 py-0.5 rounded bg-white/10 text-white border border-white/20 shrink-0">
-                    {SUBJECT_LABELS[previewVideo.subject].label}
+                    {formatSubjectByGrade(previewVideo.subject, previewVideo.gradeLevel)}
                   </span>
                 )}
               </div>
@@ -193,11 +194,15 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                     <div className="min-w-0 space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className={'px-2 py-0.5 rounded text-xs font-bold border ' + subjMeta.badgeClass}>
-                          {subjMeta.label}
+                          {formatSubjectByGrade(script.subject, script.gradeLevel)}
                         </span>
                         {script.gradeLevel && (
                           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                            Khối {script.gradeLevel}
+                            {(() => {
+                              const g = parseGradeNumber(script.gradeLevel);
+                              if (g != null) return `Lớp ${g}`;
+                              return /lớp|khối/i.test(script.gradeLevel) ? script.gradeLevel : `Lớp ${script.gradeLevel}`;
+                            })()}
                           </span>
                         )}
                         {isPublished ? (

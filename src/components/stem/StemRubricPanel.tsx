@@ -722,7 +722,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
 
                     {evidenceList.some((e) => e.id) && (
                       <fieldset
-                        disabled={!isReviewerActive || !stemData || Boolean(apiError) || decisionPending}
+                        disabled={isReadOnly || loadingStem || !stemData || Boolean(apiError) || decisionPending}
                         className="pt-1.5 space-y-1.5"
                       >
                         <legend className="text-xs font-bold text-slate-600 mb-1">

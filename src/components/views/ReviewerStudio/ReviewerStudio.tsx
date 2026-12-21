@@ -60,6 +60,7 @@ interface ReviewerStudioProps {
   onOpenProject?: (projectId: string) => void;
   onStartRender?: () => Promise<void>;
   isRendering?: boolean;
+  workspaceReadOnly?: boolean;
   showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
 }
 
@@ -81,6 +82,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   onOpenProject,
   onStartRender,
   isRendering = false,
+  workspaceReadOnly = false,
   showToast,
 }) => {
   const {
@@ -198,7 +200,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   );
   const qaBlocksVideoApproval = reviewerMode === 'video' && blockingQaFails.length > 0;
   const approvedRenderRunning = ['QUEUED', 'PROCESSING', 'RENDERING'].includes(bgRenderStatus || '') || isRendering;
-  const canSendBackApproved = script.videoStatus === 'APPROVED';
+  const scriptReviewable = !workspaceReadOnly && script.scriptStatus === 'IN_REVIEW';
+  const videoReviewable = !workspaceReadOnly && script.videoStatus === 'IN_QA';
+  const activePhaseReviewable = reviewerMode === 'video' ? videoReviewable : scriptReviewable;
+  const canSendBackApproved = !workspaceReadOnly && script.videoStatus === 'APPROVED';
 
   return (
     <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -259,7 +264,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
           </div>
         </div>
       )}
-      {isReviewerActive&&!isStemUnavailable&&(
+      {isReviewerActive && activePhaseReviewable && !isStemUnavailable && (
         isStrictMode ? (
           <div className="px-6 py-2 bg-brand-50 border-b border-brand-100 flex items-center justify-between text-[13px] text-brand-900 font-semibold">
             <span>Chế độ STRICT: Thẩm định Rubric STEM là bắt buộc trước khi phê duyệt.</span>
@@ -272,7 +277,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
       {stemTarget&&!isStemUnavailable&&<StemRubricPanel key={`${script.id}:${stemTarget.versionId}:${reviewerMode}`} isOpen={isStemRubricOpen} onClose={()=>setIsStemRubricOpen(false)}
         scriptId={script.id} versionId={stemTarget.versionId} scriptRevision={script.draftRevision??stemTarget.scriptRevision}
         phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} compositionRevision={composition?.revision}
-        isReviewerActive={isReviewerActive} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
+        isReviewerActive={isReviewerActive && activePhaseReviewable} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
         decisionPending={decisionPending}
         strictMode={isStrictMode}
         phaseCompleted={
@@ -281,7 +286,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             : script.scriptStatus === 'APPROVED'
         }
         approvalBlocked={reviewerMode === 'video' && (isRendering || videoApprovalBlocked || qaBlocksVideoApproval)}
-        onApproveWithAssessment={(reviewerMode === 'video' ? script.videoStatus === 'IN_QA' : script.scriptStatus === 'IN_REVIEW') ? async () => {
+        onApproveWithAssessment={activePhaseReviewable ? async () => {
           const approved = await decide(reviewerMode === 'video' ? 'VIDEO_APPROVED' : 'APPROVED', undefined, undefined, true);
           if (approved) setIsStemRubricOpen(false);
           return Boolean(approved);
@@ -297,7 +302,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         preservedRationales={preservedRationales}
         recheckAfterReloadNotice={recheckAfterReloadNotice}
         onClearRecheckNotice={()=>setRecheckAfterReloadNotice(false)}
-        onRequestChangesWithTarget={reviewerMode==='script'?async(target,note)=>Boolean(await decide('CHANGE_REQUESTED',note,target)):undefined}/>}
+        onRequestChangesWithTarget={scriptReviewable ? async(target,note)=>Boolean(await decide('CHANGE_REQUESTED',note,target)) : undefined}/>}
       {/* Top Bar Reviewer với Bộ Chuyển Chế Độ Duyệt */}
       <div className="studio-toolbar bg-white border-b px-6 py-2.5 flex flex-wrap gap-x-3 gap-y-2 justify-between items-center text-[13px] shrink-0 z-10 shadow-2xs">
         <div className="flex items-center space-x-3">
@@ -417,12 +422,14 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     </span>
                   )}
                 </div>
-              ) : script.scriptStatus !== 'IN_REVIEW' ? (
+              ) : !scriptReviewable ? (
                 <span
                   data-testid="script-not-in-review"
                   className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-[13px]"
                 >
-                  {script.scriptStatus === 'CHANGE_REQUESTED'
+                  {workspaceReadOnly
+                    ? 'Không gian làm việc chỉ đọc'
+                    : script.scriptStatus === 'CHANGE_REQUESTED'
                     ? 'Đã yêu cầu Writer sửa · chờ Writer gửi lại'
                     : 'Writer chưa gửi kịch bản để duyệt'}
                 </span>
@@ -502,12 +509,16 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     </button>
                   ) : null}
                 </div>
-              ) : script.videoStatus !== 'IN_QA' ? (
+              ) : !videoReviewable ? (
                 <span
                   data-testid="video-no-decision"
                   className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-[13px]"
                 >
-                  {script.videoStatus === 'WITHDRAWN' ? 'Clip đã gỡ xuất bản · không còn duyệt được' : 'Clip chưa được gửi duyệt'}
+                  {workspaceReadOnly
+                    ? 'Không gian làm việc chỉ đọc'
+                    : script.videoStatus === 'WITHDRAWN'
+                    ? 'Clip đã gỡ xuất bản · không còn duyệt được'
+                    : 'Clip chưa được gửi duyệt'}
                 </span>
               ) : (
                 <>
@@ -881,7 +892,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                         replyInput={replyInput}
                         setReplyInput={setReplyInput}
                         submittingReply={submittingReply}
-                        readOnly={script.scriptStatus !== 'IN_REVIEW'}
+                        readOnly={!scriptReviewable}
                         canDeleteItem={(item) => {
                           const user = authService.getCurrentUser();
                           if (user.systemRole === 'ADMIN') return true;
@@ -894,7 +905,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 </div>
 
                 {/* Form thêm góp ý cho phân cảnh — chỉ hiện khi kịch bản đang ở trạng thái chờ thẩm định */}
-                {script.scriptStatus === 'IN_REVIEW' && (
+                {scriptReviewable && (
                   <form
                     onSubmit={handleAddSceneComment}
                     className="p-3 bg-white border border-amber-200 rounded-xl space-y-2 shadow-2xs"
@@ -1022,7 +1033,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               </div>
 
               {/* Form Góp Ý Kịch Bản — chỉ hiện khi kịch bản đang ở trạng thái chờ thẩm định */}
-              {script.scriptStatus === 'IN_REVIEW' && (
+              {scriptReviewable && (
                 <div className="space-y-2">
                   <label className="font-bold text-slate-700 block text-[13px]">
                     Ghi chú thẩm định kịch bản cho Writer:
@@ -1038,7 +1049,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               )}
             </div>
 
-            {script.scriptStatus === 'IN_REVIEW' && (
+            {scriptReviewable && (
               <div className="pt-3 border-t border-slate-100 space-y-2 shrink-0 mt-4">
                 <button
                   onClick={() => void decide('APPROVED')}
@@ -1280,7 +1291,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       replyInput={replyInput}
                       setReplyInput={setReplyInput}
                       submittingReply={submittingReply}
-                      readOnly={script.videoStatus !== 'IN_QA'}
+                      readOnly={!videoReviewable}
                       canDeleteItem={(item) => {
                         const user = authService.getCurrentUser();
                         if (user.systemRole === 'ADMIN') return true;
@@ -1293,7 +1304,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               </div>
 
               {/* Form thêm nhận xét ghim vào giây — chỉ hiện khi video đang ở trạng thái chờ QA */}
-              {script.videoStatus === 'IN_QA' && (
+              {videoReviewable && (
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();

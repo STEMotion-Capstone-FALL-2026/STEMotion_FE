@@ -23,6 +23,7 @@ export interface UseWriterStudioParams {
   selectedScene: SceneData;
   updateSceneProperty: (updater: (s: any) => any) => void;
   handleDeleteScene: (sceneId: string) => void;
+  workspaceReadOnly?: boolean;
   showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
 }
 
@@ -32,6 +33,7 @@ export function useWriterStudio({
   selectedScene,
   updateSceneProperty,
   handleDeleteScene,
+  workspaceReadOnly = false,
   showToast,
 }: UseWriterStudioParams) {
   const [activeStudioTab, setActiveStudioTab] = useState<'SCENES' | 'STEM_BRIEF' | 'SPLIT'>('SCENES');
@@ -376,6 +378,7 @@ export function useWriterStudio({
   const isPacingTight = wordsCount > 0 && Number(currentSceneSec) < Number(estimatedReadSec) + 0.5;
 
   const statusAllowsEdit =
+    !workspaceReadOnly &&
     ['DRAFT', 'CHANGE_REQUESTED'].includes(script.scriptStatus) &&
     !['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '');
   const lease = useEditLease(script.id, 'script-draft', statusAllowsEdit && Boolean(script.id));

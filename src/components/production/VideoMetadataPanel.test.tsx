@@ -39,7 +39,7 @@ describe('VideoMetadataPanel', () => {
     expect(get).toHaveBeenCalledWith('/scripts/p/video-metadata');
     expect(screen.getByText('1920×1080 · 30 fps')).toBeTruthy();
     expect(screen.getByText('18,4 MB')).toBeTruthy();
-    expect(screen.getByText('Vật lý · Lớp 9')).toBeTruthy();
+    expect(screen.getByText('Khoa học Tự nhiên · Lớp 9')).toBeTruthy();
     expect(screen.getByText(/Lượt 2 · 4 phút · Producer A/)).toBeTruthy();
     expect(screen.getByText('Kịch bản v3 · composition r2')).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Mở trên YouTube' });
@@ -57,8 +57,19 @@ describe('VideoMetadataPanel', () => {
     render(<VideoMetadataPanel projectId="p" />);
 
     expect(await screen.findByText('Chưa có video đã kết xuất.')).toBeTruthy();
-    expect(screen.getByText('Vật lý · Lớp 9')).toBeTruthy();
+    expect(screen.getByText('Khoa học Tự nhiên · Lớp 9')).toBeTruthy();
     expect(screen.queryByText(/fps/)).toBeNull();
+  });
+
+  it('maps Primary and Upper Secondary subjects accurately per CT GDPT 2018', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ ...published, subject: 'Physics', gradeLevel: 'GRADE_4' });
+    const view = render(<VideoMetadataPanel projectId="p4" />);
+    expect(await screen.findByText('Khoa học · Lớp 4')).toBeTruthy();
+    view.unmount();
+
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ ...published, subject: 'Physics', gradeLevel: 'Lớp 11' });
+    render(<VideoMetadataPanel projectId="p11" />);
+    expect(await screen.findByText('Vật lí · Lớp 11')).toBeTruthy();
   });
 
   it('marks an unknown file size instead of hiding the row', async () => {

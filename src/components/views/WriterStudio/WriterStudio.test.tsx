@@ -342,3 +342,33 @@ it('passes the newly saved draftRevision to syncDurations to avoid 409 STALE_REV
   expect(primaryMath?.type).toBe('MATH_FORMULA');
   expect((primaryMath?.defaultProps as any)?.latex).not.toContain('\\int');
 });
+
+it('hides create and edit controls when workspaceReadOnly is true and surfaces MetaphorPanel only on editable ILLUSTRATED_EXPLAINER scenes', () => {
+  const explainer = {
+    id: 'ex1',
+    type: 'ILLUSTRATED_EXPLAINER',
+    title: 'Dòng điện',
+    narration: 'Dòng các electron dịch chuyển có hướng.',
+    durationInFrames: 150,
+    headline: 'Dòng điện',
+    ambience: 'sky',
+    layout: 'focus',
+    icons: [{ name: 'lightning', label: 'Điện' }],
+  } as any;
+
+  const editable = props();
+  editable.script.scenes = [explainer];
+  editable.selectedScene = explainer;
+  const view = render(<WriterStudio {...editable} />);
+  expect(screen.getByRole('button', { name: 'Gợi ý ẩn dụ' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '+ Đề Tài Mới' })).toBeTruthy();
+  view.unmount();
+
+  const wsReadOnly = props();
+  wsReadOnly.script.scenes = [explainer];
+  wsReadOnly.selectedScene = explainer;
+  render(<WriterStudio {...wsReadOnly} workspaceReadOnly />);
+  expect(screen.queryByRole('button', { name: 'Gợi ý ẩn dụ' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '+ Đề Tài Mới' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ })).toBeNull();
+});

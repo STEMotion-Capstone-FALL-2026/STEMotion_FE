@@ -233,9 +233,10 @@ describe('P4 conflict/settings UX',()=>{
  it('Non-admin users cannot edit workspace stem settings and see warning',async()=>{
    vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_writer',systemRole:'USER'} as any);
    render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
-   await screen.findByRole('combobox',{name:'Mode'});
+   await screen.findByText(/Chế độ kiểm định hiện tại:/);
    expect(screen.getByText(/Chỉ Quản trị viên hệ thống được thay đổi cấu hình này/)).toBeTruthy();
-   expect((screen.getByRole('button',{name:'Lưu cấu hình nhóm'}) as HTMLButtonElement).closest('fieldset')?.disabled).toBe(true);
+   expect(screen.queryByRole('combobox',{name:'Mode'})).toBeNull();
+   expect(screen.queryByRole('button',{name:'Lưu cấu hình nhóm'})).toBeNull();
  });
  it('Admin handling 409 stale revision during workspace mode update',async()=>{
    vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_admin',systemRole:'ADMIN'} as any);

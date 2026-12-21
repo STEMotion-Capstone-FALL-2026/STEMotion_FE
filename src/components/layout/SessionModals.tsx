@@ -58,6 +58,7 @@ interface SessionModalsProps {
   setIsSwapAssetModalOpen: (open: boolean) => void;
   isVersionDiffModalOpen: boolean;
   setIsVersionDiffModalOpen: (open: boolean) => void;
+  workspaceReadOnly?: boolean;
   onCreateProject: (
     title: string,
     subject: STEMSubject,
@@ -117,6 +118,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
   setIsSwapAssetModalOpen,
   isVersionDiffModalOpen,
   setIsVersionDiffModalOpen,
+  workspaceReadOnly = false,
   onCreateProject,
   onAddNewScene,
   onOpenProject,
@@ -237,7 +239,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
       {profileOpen && <ProfileSettingsModal onClose={() => setProfileOpen(false)} onUpdated={setCurrentUser} />}
 
       <PublishModal
-        canPublish={currentRole === 'producer' || currentUser.systemRole === 'ADMIN'}
+        canPublish={!workspaceReadOnly && (currentRole === 'producer' || currentUser.systemRole === 'ADMIN')}
         onPublished={async () => {
           const published = await projectService.getProjectById(script.id);
           setScript((previous) => (previous.id === published.id ? published : previous));

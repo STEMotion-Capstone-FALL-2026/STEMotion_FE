@@ -102,6 +102,7 @@ interface ProducerStudioProps {
   onSyncDurations?: () => Promise<void>;
   isSyncingDurations?: boolean;
   isSubmittingForReview?: boolean;
+  workspaceReadOnly?: boolean;
   showToast?: (message: string, type?: 'success' | 'info' | 'warn') => void;
 }
 
@@ -133,6 +134,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   isSyncingDurations = false,
   loadingComposition = false,
   isSubmittingForReview = false,
+  workspaceReadOnly = false,
   showToast,
 }) => {
   // Driven by the clip's state, not by whether an old video URL exists: a clip
@@ -141,7 +143,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const status = script.videoStatus;
   const rendering = isRendering || status === 'RENDERING';
   const withdrawn = status === 'WITHDRAWN';
-  const statusEditable = !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED' || withdrawn);
+  const statusEditable =
+    !workspaceReadOnly &&
+    !(status === 'IN_QA' || status === 'APPROVED' || status === 'PUBLISHED' || withdrawn);
   const lease = useEditLease(script.id, 'composition', statusEditable && Boolean(script.id));
   // The preview draws the STEM layer the render will draw (chip, opening, summary).
   const { target: stemTarget } = useStemTarget(script.id, script.currentVersionNo ?? script.version);
@@ -610,7 +614,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             <History className="w-4 h-4 text-slate-600" />
             <span>Lịch sử Render</span>
           </button>
-          {(statusEditable || status === 'APPROVED' || status === 'PUBLISHED') && (
+          {(statusEditable || (!workspaceReadOnly && status === 'APPROVED') || status === 'PUBLISHED') && (
             <button
               onClick={action.run}
               disabled={action.disabled || (statusEditable && isLocked) || isSyncingDurations || isSubmittingForReview}
@@ -759,7 +763,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         </div>
       )}
 
-      {unsyncedScenes.length > 0 && (
+      {statusEditable && unsyncedScenes.length > 0 && (
         <div role="status" data-testid="narration-not-synced" className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 flex items-center gap-3 text-amber-900 shrink-0 z-10">
           <AlertTriangle className="w-[18px] h-[18px] text-amber-600 shrink-0" />
           <p className="text-[13px] flex-1">
@@ -809,7 +813,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               originalScenes={originalScenes}
               activeSceneId={selectedScene.id}
               onSceneChange={(id) => setActiveSceneId(id)}
-              updateSceneProperty={updatePresentation}
+              updateSceneProperty={statusEditable ? updatePresentation : undefined}
               activeLegoPieceId={activeLegoPieceId}
               onSelectLegoPiece={setActiveLegoPieceId}
               disabled={isLocked}

@@ -97,4 +97,19 @@ describe('library loading states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Đóng hồ sơ STEM' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('shows publish buttons only when canPublish is true and an active project id exists', async () => {
+    vi.spyOn(libraryService, 'getPublishedClips').mockResolvedValue([]);
+    const approvedScript = { id: 'p1', title: 'Định luật Ôm', videoStatus: 'APPROVED' } as any;
+
+    const nonPublisher = render(<MediaLibraryView script={approvedScript} canPublish={false} onOpenPublishModal={vi.fn()} />);
+    await screen.findByText('Chưa có video bài giảng nào trong Thư viện học liệu');
+    expect(screen.queryByRole('button', { name: /Xuất Bản Bài Giảng/ })).toBeNull();
+    nonPublisher.unmount();
+
+    render(<MediaLibraryView script={approvedScript} canPublish onOpenPublishModal={vi.fn()} />);
+    await screen.findByText('Chưa có video bài giảng nào trong Thư viện học liệu');
+    expect(screen.getByRole('button', { name: 'Xuất Bản Bài Giảng Mới' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Xuất Bản Bài Giảng Hiện Tại/ })).toBeTruthy();
+  });
 });
