@@ -303,3 +303,42 @@ it('offers automatic scene segmentation only while the draft can be edited', asy
   fireEvent.click(segment());
   expect(editable.handleTriggerAiAction).toHaveBeenCalledWith('resegment');
 });
+
+import { getContextualTemplateSuggestion } from './suggestTemplate';
+
+it('passes the newly saved draftRevision to syncDurations to avoid 409 STALE_REVISION and keeps TTS preview active when locked', async () => {
+  const input = props();
+  input.script.draftRevision = 3;
+  vi.spyOn(sceneSaveQueue, 'saveNow').mockResolvedValue({ ...input.script, draftRevision: 4 });
+  const sync = vi.spyOn(narrationService, 'syncDurations').mockResolvedValue({
+    revision: 5,
+    totalDurationSeconds: 5,
+    scenes: [{ id: 's', durationInFrames: 150 }],
+  } as any);
+
+  const view = render(<WriterStudio {...input} />);
+  const syncBtn = screen.getByRole('button', { name: /Khớp Thời Lượng Giọng Đọc/ });
+  await waitFor(() => expect(syncBtn.matches(':disabled')).toBe(false));
+  expect(screen.queryByRole('button', { name: /Thêm Câu Dẫn Mẫu/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Bỏ Cụm Từ Thừa/ })).toBeNull();
+
+  await act(async () => {
+    fireEvent.click(syncBtn);
+  });
+  expect(sync).toHaveBeenCalledWith('p', 4);
+  view.unmount();
+
+  // In locked IN_REVIEW state, TTS preview remains enabled while edit helpers hide
+  const locked = props();
+  locked.script.scriptStatus = 'IN_REVIEW';
+  render(<WriterStudio {...locked} />);
+  const ttsBtn = screen.getByRole('button', { name: /Nghe Thử Giọng Đọc/ });
+  expect(ttsBtn.matches(':disabled')).toBe(false);
+  expect(screen.queryByRole('button', { name: /Ước Tính Thời Lượng/ })).toBeNull();
+
+  // Primary grades (GDPT 2018 CV 909) never receive CHEMICAL_REACTION or calculus integral suggestions
+  expect(getContextualTemplateSuggestion('Phản ứng hóa học giữa axit và bazơ', 'TITLE_HERO', 'Lớp 4')).toBeNull();
+  const primaryMath = getContextualTemplateSuggestion('Công thức tính diện tích hình chữ nhật', 'TITLE_HERO', 'Lớp 4');
+  expect(primaryMath?.type).toBe('MATH_FORMULA');
+  expect((primaryMath?.defaultProps as any)?.latex).not.toContain('\\int');
+});

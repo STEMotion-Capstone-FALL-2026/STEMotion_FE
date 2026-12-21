@@ -260,14 +260,18 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 if (isSubmitting || !canEdit) return;
                 setIsSubmitting(true);
                 try {
-                  await sceneSaveQueue.saveNow(script.id,script.scenes);
+                  const savedDraft = await sceneSaveQueue.saveNow(script.id,script.scenes);
+                  const latestScriptRevision =
+                    typeof savedDraft?.draftRevision === 'number'
+                      ? savedDraft.draftRevision
+                      : sceneSaveQueue.getDraftRevision(script.id) ?? script.draftRevision ?? stemTarget?.scriptRevision;
                   if(!isStemUnavailable&&stemTarget&&stemPanel.current){
                     stemPanel.current.assertSubmitReady();
                     const saved=await stemPanel.current.saveForSubmit();
                     if(saved.brief){
                       const validation=await scriptService.validateStem(script.id,stemTarget.versionId,{
                         expectedBriefRevision:saved.revision,
-                        expectedScriptRevision:sceneSaveQueue.getDraftRevision(script.id)??script.draftRevision??stemTarget.scriptRevision,phase:'SCRIPT',
+                        expectedScriptRevision:latestScriptRevision ?? stemTarget.scriptRevision,phase:'SCRIPT',
                       });
                       if(validation.findings.length)showToast(`STEM ${validation.effectiveMode}: ${validation.findings.length} cảnh báo cần Reviewer xem xét.`,'info');
                     }
@@ -578,57 +582,71 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                         </div>
                       )}
 
-                      {cm.status !== 'RESOLVED' && <button type="button" disabled={mutations.pending} className="text-emerald-700 underline" onClick={() => void resolveNote(cm.id)}>Đánh dấu đã sửa</button>}
-                      {/* Reply button */}
-                      <div className="pt-1 flex items-center justify-end">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (replyingToId === cm.id) {
-                              setReplyingToId(null);
-                            } else {
-                              setReplyingToId(cm.id);
-                              setReplyInput('');
-                            }
-                          }}
-                          className="text-xs text-amber-800 hover:text-amber-900 font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Reply className="w-3.5 h-3.5" /> Trả lời Reviewer
-                        </button>
-                      </div>
-
-                      {replyingToId === cm.id && (
-                        <div className="pt-1 space-y-1.5">
-                          <textarea
-                            rows={2}
-                            value={replyInput}
-                            onChange={(e) => setReplyInput(e.target.value)}
-                            placeholder="Nhập nội dung phản hồi cho Reviewer..."
-                            className="w-full p-2 text-[13px] border border-amber-300 rounded-lg bg-amber-50/30 focus:bg-white focus:outline-none"
-                            autoFocus
-                          />
-                          <div className="flex justify-end gap-1.5">
+                      {statusAllowsEdit && (
+                        <>
+                          {cm.status !== 'RESOLVED' && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setReplyingToId(null);
-                                setReplyInput('');
-                              }}
-                              className="px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-100 rounded cursor-pointer"
+                              disabled={mutations.pending || !canEdit}
+                              className="text-emerald-700 underline disabled:opacity-50"
+                              onClick={() => void resolveNote(cm.id)}
                             >
-                              Hủy
+                              Đánh dấu đã sửa
                             </button>
+                          )}
+                          {/* Reply button */}
+                          <div className="pt-1 flex items-center justify-end">
                             <button
                               type="button"
-                              disabled={submittingReply || !replyInput.trim()}
-                              onClick={() => void handleSendReply(cm.id)}
-                              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded text-xs font-bold flex items-center gap-1 cursor-pointer"
+                              disabled={!canEdit}
+                              onClick={() => {
+                                if (replyingToId === cm.id) {
+                                  setReplyingToId(null);
+                                } else {
+                                  setReplyingToId(cm.id);
+                                  setReplyInput('');
+                                }
+                              }}
+                              className="text-xs text-amber-800 hover:text-amber-900 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             >
-                              {submittingReply && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                              <span>Gửi Phản Hồi</span>
+                              <Reply className="w-3.5 h-3.5" /> Trả lời Reviewer
                             </button>
                           </div>
-                        </div>
+
+                          {replyingToId === cm.id && (
+                            <div className="pt-1 space-y-1.5">
+                              <textarea
+                                rows={2}
+                                value={replyInput}
+                                onChange={(e) => setReplyInput(e.target.value)}
+                                placeholder="Nhập nội dung phản hồi cho Reviewer..."
+                                className="w-full p-2 text-[13px] border border-amber-300 rounded-lg bg-amber-50/30 focus:bg-white focus:outline-none"
+                                autoFocus
+                              />
+                              <div className="flex justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReplyingToId(null);
+                                    setReplyInput('');
+                                  }}
+                                  className="px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-100 rounded cursor-pointer"
+                                >
+                                  Hủy
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={submittingReply || !replyInput.trim()}
+                                  onClick={() => void handleSendReply(cm.id)}
+                                  className="px-3 py-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded text-xs font-bold flex items-center gap-1 cursor-pointer"
+                                >
+                                  {submittingReply && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                                  <span>Gửi Phản Hồi</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   ))}
@@ -673,23 +691,36 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 className="w-full text-[15px] font-bold text-slate-900 p-2.5 border border-slate-200 rounded-xl focus:border-brand-500 focus:outline-none shadow-2xs"
               />
             </div>
+            </fieldset>
 
-            {/* 2. Lời Thoại Thuyết Minh (TTS Audio Script) với Đếm Từ */}
+            {/* 2. Lời Thoại Thuyết Minh (TTS Audio Script) với Đếm Từ — Nút Nghe thử đặt ngoài fieldset để luôn nghe được ở chế độ chỉ đọc */}
             <div>
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
                 <label className="text-[13px] font-bold text-slate-700 flex items-center space-x-1.5">
                   <Mic className="w-4 h-4 text-brand-600" />
                   <span>Lời Thoại Thuyết Minh (Giọng Đọc AI Đọc):</span>
                 </label>
-                <span className="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
-                  {wordsCount} từ (~
-                  {Math.round(
-                    wordsCount / 2.2
-                  )}
-                  s đọc)
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handlePlayTts(selectedScene.narration || '')}
+                    className={`text-xs px-2.5 py-1 rounded-lg font-semibold border flex items-center gap-1.5 transition-all cursor-pointer ${
+                      isSpeaking
+                        ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
+                        : 'bg-brand-50 text-brand-700 hover:bg-brand-100 border-brand-200'
+                    }`}
+                    title="Nghe máy tính phát âm thử lời thoại bằng tiếng Việt"
+                  >
+                    <Volume2 className="w-3.5 h-3.5 text-brand-600" />
+                    <span>{isSpeaking ? 'Dừng Đọc' : '🔊 Nghe Thử Giọng Đọc'}</span>
+                  </button>
+                  <span className="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                    {wordsCount} từ (~{Math.round(wordsCount / 2.2)}s đọc)
+                  </span>
+                </div>
               </div>
 
+              <fieldset disabled={!canEdit} className="min-w-0 border-0 p-0 m-0">
               <textarea
                 rows={5}
                 value={selectedScene.narration}
@@ -707,55 +738,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 className="w-full text-[15px] text-slate-800 p-3.5 border border-slate-200 rounded-xl focus:border-brand-500 focus:outline-none leading-relaxed shadow-2xs"
               />
 
-              {/* AI Quick Helpers cho Lời Thoại */}
+              {/* Công cụ ước tính thời lượng theo số từ (chỉ hiện khi được phép sửa) */}
               {statusAllowsEdit && (
                 <div className="flex gap-2 mt-2 flex-wrap">
-                  <button
-                    onClick={() => {
-                      const newText = `${selectedScene.narration || ''} Các em hãy quan sát kỹ hiện tượng trên màn hình để rút ra kết luận khoa học quan trọng nhất.`;
-                      const words = countNarrationWords(newText);
-                      const estSeconds = estimateNarrationSeconds(words, 3, 3);
-                      updateSceneProperty((s) => ({
-                        ...s,
-                        narration: newText,
-                        durationInFrames: estSeconds * 30,
-                      }));
-                      showToast('Đã thêm câu dẫn mẫu vào bản nháp; hãy kiểm tra nội dung trước khi gửi duyệt.', 'info');
-                    }}
-                    className="text-[13px] px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 hover:bg-brand-100 font-semibold border border-brand-200 flex items-center gap-1"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-                    <span>Thêm Câu Dẫn Mẫu</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      const newText = (selectedScene.narration || '').replace(/rất là|hoàn toàn là/g, '');
-                      const words = countNarrationWords(newText);
-                      const estSeconds = estimateNarrationSeconds(words, 3, 3);
-                      updateSceneProperty((s) => ({
-                        ...s,
-                        narration: newText,
-                        durationInFrames: estSeconds * 30,
-                      }));
-                      showToast('Đã bỏ cụm từ thừa theo quy tắc; hãy kiểm tra lại câu văn.', 'info');
-                    }}
-                    className="text-[13px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold border border-emerald-200 flex items-center gap-1"
-                  >
-                    <span>Bỏ Cụm Từ Thừa</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handlePlayTts(selectedScene.narration || '')}
-                    className={`text-[13px] px-2.5 py-1 rounded-lg font-semibold border flex items-center gap-1.5 transition-all ${
-                      isSpeaking
-                        ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                        : 'bg-brand-50 text-brand-700 hover:bg-brand-100 border-brand-200'
-                    }`}
-                    title="Nghe máy tính phát âm thử lời thoại bằng tiếng Việt"
-                  >
-                    <Volume2 className="w-4 h-4 text-brand-600" />
-                    <span>{isSpeaking ? 'Dừng Đọc' : '🔊 Nghe Thử Giọng Đọc'}</span>
-                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -766,7 +751,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                       }));
                       showToast(`Đã đặt thời lượng ước tính ${estSeconds}s theo số từ; chưa đo bằng TTS.`, 'info');
                     }}
-                    className="text-[13px] px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold border border-amber-200 flex items-center gap-1"
+                    className="text-[13px] px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold border border-amber-200 flex items-center gap-1 cursor-pointer"
                     title="Tự động tính toán lại thời lượng phân cảnh theo độ dài lời thoại"
                   >
                     <span>Ước Tính Thời Lượng</span>
@@ -842,8 +827,10 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   </div>
                 )}
               </div>
+              </fieldset>
             </div>
 
+            <fieldset disabled={!canEdit} className="min-w-0 flex flex-col space-y-5 border-0 p-0 m-0">
             {/* 3. Nội Dung Trọng Tâm: KaTeX / Biểu Đồ / Quiz / Hóa Học / So Sánh / Chu Trình / Hình Học */}
             {selectedScene.type === 'MATH_FORMULA' && (
               <div className="p-4 bg-brand-50/70 border border-brand-200 rounded-xl space-y-3">
@@ -1222,42 +1209,78 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
             {/* Kết quả AI hiển thị ngay dưới form */}
             {aiAnalysisResult?.type && (
-              <div className="p-4 rounded-xl bg-brand-50 border border-brand-200 space-y-2 animate-fade-in">
+              <div id="writer-ai-result-card" className="p-4 rounded-xl bg-brand-50 border border-brand-200 space-y-2.5 animate-fade-in">
                 <div className="flex items-center gap-2 font-bold text-[13px] text-brand-900">
                   <Sparkles className="w-[18px] h-[18px] text-brand-600" />
                   <span>{aiAnalysisResult.title}</span>
                 </div>
                 {proposal && !hasChanges && <p role="status" className="text-[13px]">AI đề xuất giữ nguyên {proposal.original.length} cảnh ({seconds(proposal.original)}s). Không có thay đổi để áp dụng.</p>}
-                {proposal && hasChanges && <details key={aiAnalysisResult.requestId} className="text-[13px] space-y-2">
-                  <summary className="cursor-pointer font-semibold">Xem thay đổi · {proposal.original.length} cảnh ({seconds(proposal.original)}s) → {proposal.scenes.length} cảnh ({seconds(proposal.scenes)}s)</summary>
+                {proposal && hasChanges && <details open key={aiAnalysisResult.requestId} className="text-[13px] space-y-2 bg-white/80 p-3 rounded-lg border border-brand-200/80">
+                  <summary className="cursor-pointer font-semibold text-brand-950">Xem thay đổi · {proposal.original.length} cảnh ({seconds(proposal.original)}s) → {proposal.scenes.length} cảnh ({seconds(proposal.scenes)}s)</summary>
                   {proposal.scenes.map((scene, i) => {
                     if (!sceneChanged(proposal.original[i], scene)) return null;
                     const previousIndex = proposal.original.findIndex(s => s.id === scene.id);
                     const old = proposal.original[previousIndex];
-                    return <div key={scene.id} className="border-t pt-1">
+                    return <div key={scene.id} className="border-t border-slate-200 pt-1.5 space-y-0.5">
                       <strong>{i + 1}. {scene.title} · {scene.durationInFrames / 30}s</strong>
-                      {!old && <p>Cảnh mới · {getSceneTypeLabel(scene.type)}</p>}
+                      {!old && <p className="text-emerald-700 font-medium">Cảnh mới · {getSceneTypeLabel(scene.type)}</p>}
                       {old && previousIndex !== i && <p>Vị trí: cảnh {previousIndex + 1} → cảnh {i + 1}</p>}
                       {old && old.title !== scene.title && <p>Tiêu đề cũ: {old.title}</p>}
                       {old && old.durationInFrames !== scene.durationInFrames && <p>Thời lượng: {old.durationInFrames / 30}s → {scene.durationInFrames / 30}s</p>}
-                      {old && old.narration !== scene.narration && <p>Lời cũ: {old.narration}</p>}
-                      {old?.narration !== scene.narration && <p>Lời đề xuất: {scene.narration}</p>}
+                      {old && old.narration !== scene.narration && <p className="text-slate-500">Lời cũ: {old.narration}</p>}
+                      {old?.narration !== scene.narration && <p className="text-slate-900">Lời đề xuất: {scene.narration}</p>}
                     </div>;
                   })}
                   {proposal.original.filter(old => !proposal.scenes.some(s => s.id === old.id)).map(old =>
-                    <p key={old.id}>Sẽ bỏ cảnh “{old.title}” cùng nội dung mẫu {getSceneTypeLabel(old.type)}. Minh chứng STEM liên kết cần được rà soát.</p>
+                    <p key={old.id} className="text-amber-800 font-medium">Sẽ bỏ cảnh “{old.title}” cùng nội dung mẫu {getSceneTypeLabel(old.type)}. Minh chứng STEM liên kết cần được rà soát.</p>
                   )}
-                  {statusAllowsEdit && aiAnalysisResult.requestId && !aiAnalysisResult.decision && <button disabled={!canEdit} className="px-3 py-1 rounded bg-brand-600 text-white disabled:opacity-50" onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>
-                    {aiAnalysisResult.applied ? 'Thử lại ghi nhận quyết định' : `Áp dụng ${proposal.scenes.length} cảnh vào bản nháp`}
-                  </button>}
                 </details>}
-                {statusAllowsEdit && aiAnalysisResult.requestId && !aiAnalysisResult.decision && !aiAnalysisResult.applied && <div className="flex gap-2">
-                  {aiAnalysisResult.proposal
-                    ? <button disabled={isAiRunning || !canEdit} onClick={() => handleTriggerAiAction('resegment')}>Đề xuất lại trong {seconds(script.scenes)} giây</button>
-                    : <button disabled={!canEdit} onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}>Chấp nhận gợi ý</button>}
-                  <button disabled={!canEdit} onClick={mutations.wrap(() => onAiDecision('IGNORED'))}>Bỏ qua gợi ý</button>
-                </div>}
-                {aiAnalysisResult.applied ? <p>Đã áp dụng phân cảnh vào bản nháp.</p> : aiAnalysisResult.decision && <p>Đã lưu: {aiAnalysisResult.decision === 'ACCEPTED' ? 'Chấp nhận' : 'Bỏ qua'}. Kịch bản chưa tự thay đổi.</p>}
+                {statusAllowsEdit && aiAnalysisResult.requestId && !aiAnalysisResult.decision && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {proposal && hasChanges && (
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        className="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[13px] disabled:opacity-50 cursor-pointer shadow-2xs"
+                        onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}
+                      >
+                        {aiAnalysisResult.applied ? 'Thử lại ghi nhận quyết định' : `Áp dụng ${proposal.scenes.length} cảnh vào bản nháp`}
+                      </button>
+                    )}
+                    {!aiAnalysisResult.applied && (
+                      <>
+                        {aiAnalysisResult.proposal ? (
+                          <button
+                            type="button"
+                            disabled={isAiRunning || !canEdit}
+                            className="px-3 py-1.5 rounded-lg bg-white hover:bg-brand-100 text-brand-800 border border-brand-300 font-semibold text-[13px] disabled:opacity-50 cursor-pointer"
+                            onClick={() => handleTriggerAiAction('resegment')}
+                          >
+                            Đề xuất lại trong {seconds(script.scenes)} giây
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!canEdit}
+                            className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-[13px] disabled:opacity-50 cursor-pointer"
+                            onClick={mutations.wrap(() => onAiDecision('ACCEPTED'))}
+                          >
+                            Chấp nhận gợi ý
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={!canEdit}
+                          className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-[13px] disabled:opacity-50 cursor-pointer"
+                          onClick={mutations.wrap(() => onAiDecision('IGNORED'))}
+                        >
+                          Bỏ qua gợi ý
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {aiAnalysisResult.applied ? <p className="text-emerald-800 font-semibold text-[13px]">Đã áp dụng phân cảnh vào bản nháp.</p> : aiAnalysisResult.decision && <p className="text-slate-600 text-[13px]">Đã lưu: {aiAnalysisResult.decision === 'ACCEPTED' ? 'Chấp nhận' : 'Bỏ qua'}. Kịch bản chưa tự thay đổi.</p>}
                 <ul className="text-[13px] text-brand-800 space-y-1 pl-4 list-disc">
                   {aiAnalysisResult.details.map((item, idx) => (
                     <li key={idx}>{item}</li>
@@ -1333,6 +1356,24 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">Quét tính nhất quán khoa học</p>
                 </button>
+
+                {aiAnalysisResult?.type && (
+                  <div className="p-3 rounded-xl bg-brand-50 border border-brand-200 space-y-1.5 text-xs">
+                    <div className="font-bold text-brand-900">Đã có kết quả phân tích AI</div>
+                    <p className="text-brand-800 leading-snug">{aiAnalysisResult.title}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        document
+                          .getElementById('writer-ai-result-card')
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                      }}
+                      className="text-brand-700 hover:text-brand-900 font-bold underline cursor-pointer"
+                    >
+                      Cuộn tới khung kết quả ↵
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs leading-relaxed">

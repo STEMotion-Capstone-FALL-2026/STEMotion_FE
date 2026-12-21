@@ -1,4 +1,4 @@
-import { countNarrationWords, unsyncedNarrationScenes, withPreviewAudio } from '../../../utils/narration';
+import { unsyncedNarrationScenes, withPreviewAudio } from '../../../utils/narration';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
@@ -510,42 +510,34 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
 
           {statusEditable && (
             <button
-              disabled={isLocked}
+              disabled={isLocked || !onSyncDurations}
               aria-busy={isSyncingDurations}
               onClick={() => {
                 if (isLocked) {
                   showToast?.(lockReason, 'warn');
                   return;
                 }
-                if (onSyncDurations) {
-                  void onSyncDurations();
+                if (!onSyncDurations) {
+                  showToast?.('Chưa kết nối được dịch vụ đo giọng đọc từ máy chủ.', 'warn');
                   return;
                 }
-                let adjustedCount = 0;
-                script.scenes.forEach((sc) => {
-                  if (sc.narration && sc.narration.trim()) {
-                    const words = countNarrationWords(sc.narration);
-                    // Google Vids auto-fit pacing: Vietnamese TTS ~2.3 words/sec + 0.5s cushion buffer
-                    const estSeconds = Math.max(4, Math.ceil(words / 2.3) + 1);
-                    handleChangeDuration(sc.id, estSeconds);
-                    adjustedCount++;
-                  }
-                });
-                showToast?.(`⚡ Đã tự động khớp thời lượng cho ${adjustedCount} phân cảnh theo lời thoại`, 'success');
+                void onSyncDurations();
               }}
               className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 transition-colors ${
-                isLocked
+                isLocked || !onSyncDurations
                   ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
                   : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200 cursor-pointer'
               }`}
               title={
                 isLocked
                   ? lockReason
+                  : !onSyncDurations
+                  ? 'Chưa sẵn sàng kết nối dịch vụ đồng bộ giọng đọc máy chủ'
                   : 'Đồng bộ thời lượng các phân cảnh theo giọng đọc trên máy chủ'
               }
             >
               {isSyncingDurations ? <Loader2 className="w-4 h-4 animate-spin" />
-                : <Sparkles className={`w-4 h-4 ${isLocked ? 'text-slate-400' : 'text-amber-600'}`} />}
+                : <Sparkles className={`w-4 h-4 ${isLocked || !onSyncDurations ? 'text-slate-400' : 'text-amber-600'}`} />}
               <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Khớp giọng đọc'}</span>
             </button>
           )}

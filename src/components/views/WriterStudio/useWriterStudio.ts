@@ -317,8 +317,21 @@ export function useWriterStudio({
     const projectId = script.id;
     setIsSyncingDurations(true);
     try {
-      await sceneSaveQueue.saveNow(script.id, script.scenes);
-      const res = await narrationService.syncDurations(script.id, script.draftRevision);
+      const savedDraft = await sceneSaveQueue.saveNow(script.id, script.scenes);
+      const latestRevision =
+        typeof savedDraft?.draftRevision === 'number'
+          ? savedDraft.draftRevision
+          : sceneSaveQueue.getDraftRevision(script.id) ?? script.draftRevision;
+      if (
+        typeof savedDraft?.draftRevision === 'number' &&
+        savedDraft.draftRevision !== script.draftRevision &&
+        activeProject.current === projectId
+      ) {
+        setScript((prev) =>
+          prev.id === projectId ? { ...prev, draftRevision: savedDraft.draftRevision } : prev
+        );
+      }
+      const res = await narrationService.syncDurations(script.id, latestRevision);
       if (activeProject.current !== projectId) return;
       if (res && Array.isArray(res.scenes) && res.scenes.length > 0) {
         const durationMap = new Map(res.scenes.map((s) => [s.id, s.durationInFrames]));
@@ -370,7 +383,7 @@ export function useWriterStudio({
   const { templates: activeCatalogTemplates } = useActiveTemplates(canEdit);
 
   const rawSuggestedTemplate = selectedScene
-    ? getContextualTemplateSuggestion(selectedScene.narration || '', selectedScene.type)
+    ? getContextualTemplateSuggestion(selectedScene.narration || '', selectedScene.type, script.gradeLevel)
     : null;
   const matchedActiveTemplate = rawSuggestedTemplate
     ? activeCatalogTemplates.find((tpl) => tpl.sceneType === rawSuggestedTemplate.type) ?? null

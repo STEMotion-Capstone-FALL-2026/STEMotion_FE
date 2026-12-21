@@ -100,7 +100,6 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
           <button
             type="button"
             onClick={() => {
-              const value = Math.round((Math.random() * 4 + 1) * 100) / 100;
               updateSceneProperty((s) => {
                 if (s.type !== 'DATA_CHART') return s;
                 const currentPoints = s.dataPoints || [];
@@ -111,7 +110,7 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
                     ...currentPoints,
                     {
                       label: `Mẫu ${nextNum}`,
-                      value,
+                      value: 0,
                       color: 'linear-gradient(to top, #059669, #34d399)',
                     },
                   ],

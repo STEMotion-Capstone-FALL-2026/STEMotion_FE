@@ -33,10 +33,30 @@ it('applies the previewed scenes to the draft before accepting, retaining linked
   await act(() => result.current.handleAiDecision('ACCEPTED'));
   expect(save).toHaveBeenCalledWith('tower', [
     expect.objectContaining({id: 'old', title: 'So sánh', durationInFrames: 1050, conclusion: 'Cùng 12 khối'}),
-    expect.objectContaining({title: 'Dự đoán', durationInFrames: 1200}),
+    expect.objectContaining({title: 'Dự đoán', type: 'ILLUSTRATED_EXPLAINER', durationInFrames: 1200}),
   ], 3);
   expect(onSaved).toHaveBeenCalledOnce();
   expect(decide).toHaveBeenCalledWith('proposal', 'ACCEPTED');
+});
+
+it('includes slide formulas and title alongside narration for scientific term checks', async () => {
+  const script = {
+    id: 'ohm',
+    title: 'Định luật Ôm',
+    subject: 'Physics',
+    gradeLevel: 'Lớp 9',
+    scenes: [
+      { id: 's1', type: 'MATH_FORMULA', title: 'Công thức Ôm', narration: 'Tính cường độ dòng điện.', latex: 'I = \\frac{U}{R}', steps: [], durationInFrames: 150 },
+    ],
+  } as unknown as STEMScript;
+  const run = vi.spyOn(scriptService, 'runAiAction').mockResolvedValue({
+    requestId: 'terms-1', action: 'terms', model: 'test', elapsedMs: 80, result: { issues: [] },
+  });
+  const { result } = renderHook(() =>
+    useAiScriptAssistant({ script, onSaved: vi.fn(), activeProjectIdRef: { current: script.id }, showToast: vi.fn() })
+  );
+  await act(() => result.current.handleTriggerAiAction('terms'));
+  expect(run).toHaveBeenCalledWith('terms', expect.stringContaining('I = \\frac{U}{R}'), 'Physics', 'Lớp 9');
 });
 
 it('keeps a stale proposal from overwriting the current draft', async () => {

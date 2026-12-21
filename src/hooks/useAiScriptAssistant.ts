@@ -15,6 +15,70 @@ export interface AiAnalysisResultState {
   applied?: boolean;
 }
 
+function extractSceneAnalysisText(scene: SceneData, index: number): string {
+  const parts: string[] = [];
+  if (scene.title?.trim()) parts.push(`[Cảnh ${index + 1}: ${scene.title.trim()}]`);
+  if (scene.narration?.trim()) parts.push(scene.narration.trim());
+
+  const anyScene = scene as Record<string, any>;
+  for (const key of [
+    'subtitle',
+    'headline',
+    'caption',
+    'latex',
+    'formulaLatex',
+    'theoremName',
+    'equation',
+    'reactants',
+    'products',
+    'condition',
+    'observation',
+    'question',
+    'explanation',
+    'processTitle',
+    'conclusion',
+    'codeSnippet',
+  ]) {
+    const val = anyScene[key];
+    if (typeof val === 'string' && val.trim()) parts.push(val.trim());
+  }
+
+  if (Array.isArray(anyScene.options)) {
+    const opts = anyScene.options.filter((o: unknown) => typeof o === 'string' && o.trim());
+    if (opts.length) parts.push(opts.join('; '));
+  }
+  if (Array.isArray(anyScene.steps)) {
+    anyScene.steps.forEach((st: any) => {
+      for (const k of ['label', 'latexSnippet', 'explanation', 'note', 'variableState']) {
+        if (typeof st?.[k] === 'string' && st[k].trim()) parts.push(st[k].trim());
+      }
+    });
+  }
+  if (Array.isArray(anyScene.stages)) {
+    anyScene.stages.forEach((st: any) => {
+      if (st?.title) parts.push(String(st.title));
+      if (st?.description) parts.push(String(st.description));
+    });
+  }
+  if (anyScene.topicA?.title || Array.isArray(anyScene.topicA?.points)) {
+    parts.push([anyScene.topicA.title, ...(anyScene.topicA.points || [])].filter(Boolean).join(': '));
+  }
+  if (anyScene.topicB?.title || Array.isArray(anyScene.topicB?.points)) {
+    parts.push([anyScene.topicB.title, ...(anyScene.topicB.points || [])].filter(Boolean).join(': '));
+  }
+  if (scene.type === 'COMPOSED' && Array.isArray(scene.blocks)) {
+    scene.blocks.forEach((b) => {
+      if (b.hidden) return;
+      if (b.text?.trim()) parts.push(b.text.trim());
+      if (b.latex?.trim()) parts.push(b.latex.trim());
+      if (b.question?.trim()) parts.push(b.question.trim());
+      if (Array.isArray(b.items) && b.items.length) parts.push(b.items.filter(Boolean).join('; '));
+      if (Array.isArray(b.options) && b.options.length) parts.push(b.options.filter(Boolean).join('; '));
+    });
+  }
+  return parts.join(' ');
+}
+
 const INITIAL_AI_RESULT: AiAnalysisResultState = {
   type: null,
   title: 'AI Script Intelligence',
@@ -54,8 +118,9 @@ export function useAiScriptAssistant({
     setIsAiRunning(true);
 
     const rawScript = script.scenes
-      .map((s) => s.narration || (s as any).latex || (s as any).question || '')
-      .join(' ');
+      .map((s, idx) => extractSceneAnalysisText(s, idx))
+      .filter(Boolean)
+      .join('\n');
 
     showToast(`Đang gửi kịch bản cho AI phân tích (${action})...`, 'info');
 

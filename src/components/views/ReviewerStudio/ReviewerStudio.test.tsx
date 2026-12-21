@@ -36,6 +36,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 it('keeps separate scene drafts and preserves typing during a save', async () => {
   const input = props();
   input.reviewerMode = 'script';
+  input.script.scriptStatus = 'IN_REVIEW';
   const second = { ...input.selectedScene, id: 's2', title: 'Cảnh 2' };
   input.script.scenes = [input.selectedScene, second];
   let finish!: (value: any) => void;
@@ -286,8 +287,25 @@ describe('decision buttons follow the state the server accepts', () => {
     const inReview = props();
     inReview.reviewerMode = 'script';
     inReview.script.scriptStatus = 'IN_REVIEW' as any;
-    render(<ReviewerStudio {...inReview} />);
+    const inReviewView = render(<ReviewerStudio {...inReview} />);
     expect(await screen.findByRole('button', { name: /Duyệt Kịch Bản ➔/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Phê Duyệt Kịch Bản \(Chuyển Bước 3\)/ })).toBeTruthy();
+    inReviewView.unmount();
+
+    // Once script is APPROVED, bottom duplicate approve button, scene comment form, and comment mutation actions hide
+    const approvedScript = props();
+    approvedScript.reviewerMode = 'script';
+    approvedScript.script.scriptStatus = 'APPROVED' as any;
+    approvedScript.comments = [
+      { id: 'cm1', sceneId: 's1', content: 'Old note', status: 'OPEN', author: 'Reviewer' } as any,
+    ];
+    render(<ReviewerStudio {...approvedScript} />);
+    await waitFor(() => expect(scriptService.getStemTarget).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /Phê Duyệt Kịch Bản \(Chuyển Bước 3\)/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Gửi Nhận Xét Cảnh' })).toBeNull();
+    expect(await screen.findByText('Old note')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Đánh dấu đã sửa/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Trả lời/ })).toBeNull();
   });
 
   it('offers no video decision on a withdrawn clip', async () => {

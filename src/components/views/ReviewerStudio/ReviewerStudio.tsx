@@ -37,6 +37,7 @@ import { ClipCompareModal } from '../../modals/ClipCompareModal';
 import { useReviewerStudio } from './useReviewerStudio';
 import { useTtsPreview } from '../ProducerStudio/useTtsPreview';
 import { withPreviewAudio } from '../../../utils/narration';
+import { authService } from '../../../services';
 import type { STEMScript as ReviewScript } from '../../../types/stem';
 
 const NO_SCENES: SceneData[] = [];
@@ -880,44 +881,53 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                         replyInput={replyInput}
                         setReplyInput={setReplyInput}
                         submittingReply={submittingReply}
+                        readOnly={script.scriptStatus !== 'IN_REVIEW'}
+                        canDeleteItem={(item) => {
+                          const user = authService.getCurrentUser();
+                          if (user.systemRole === 'ADMIN') return true;
+                          if (!user.name || !item.author) return true;
+                          return item.author.trim() === user.name.trim();
+                        }}
                       />
                     ))
                   )}
                 </div>
 
-                {/* Form thêm góp ý cho phân cảnh */}
-                <form
-                  onSubmit={handleAddSceneComment}
-                  className="p-3 bg-white border border-amber-200 rounded-xl space-y-2 shadow-2xs"
-                >
-                  <label className="font-bold text-amber-900 block text-[13px]">
-                    Thêm nhận xét cho phân cảnh {selectedScene.title}:
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={sceneCommentInput}
-                    onChange={(e) => {
-                      const text = e.target.value;
-                      setSceneDrafts(drafts => ({ ...drafts, [sceneId]: text }));
-                    }}
-                    placeholder="Nhập nội dung cần tác giả sửa ở cảnh này..."
-                    className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-400"
-                  />
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={submittingSceneComment || !sceneCommentInput.trim()}
-                      className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold rounded-lg text-[13px] flex items-center space-x-1 cursor-pointer"
-                    >
-                      {submittingSceneComment ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Plus className="w-4 h-4" />
-                      )}
-                      <span>Gửi Nhận Xét Cảnh</span>
-                    </button>
-                  </div>
-                </form>
+                {/* Form thêm góp ý cho phân cảnh — chỉ hiện khi kịch bản đang ở trạng thái chờ thẩm định */}
+                {script.scriptStatus === 'IN_REVIEW' && (
+                  <form
+                    onSubmit={handleAddSceneComment}
+                    className="p-3 bg-white border border-amber-200 rounded-xl space-y-2 shadow-2xs"
+                  >
+                    <label className="font-bold text-amber-900 block text-[13px]">
+                      Thêm nhận xét cho phân cảnh {selectedScene.title}:
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={sceneCommentInput}
+                      onChange={(e) => {
+                        const text = e.target.value;
+                        setSceneDrafts(drafts => ({ ...drafts, [sceneId]: text }));
+                      }}
+                      placeholder="Nhập nội dung cần tác giả sửa ở cảnh này..."
+                      className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-400"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={submittingSceneComment || !sceneCommentInput.trim()}
+                        className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold rounded-lg text-[13px] flex items-center space-x-1 cursor-pointer"
+                      >
+                        {submittingSceneComment ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Plus className="w-4 h-4" />
+                        )}
+                        <span>Gửi Nhận Xét Cảnh</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             </div>
           </main>
@@ -1011,32 +1021,36 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 )}
               </div>
 
-              {/* Form Góp Ý Kịch Bản */}
-              <div className="space-y-2">
-                <label className="font-bold text-slate-700 block text-[13px]">
-                  Ghi chú thẩm định kịch bản cho Writer:
-                </label>
-                <textarea
-                  rows={4}
-                  value={reviewNote}
-                  onChange={(event) => setReviewNote(event.target.value)}
-                  placeholder="Nhập nhận xét hoặc chỉ dẫn sửa đổi trước khi duyệt..."
-                  className="w-full p-2.5 border border-slate-200 rounded-xl text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500"
-                />
-              </div>
+              {/* Form Góp Ý Kịch Bản — chỉ hiện khi kịch bản đang ở trạng thái chờ thẩm định */}
+              {script.scriptStatus === 'IN_REVIEW' && (
+                <div className="space-y-2">
+                  <label className="font-bold text-slate-700 block text-[13px]">
+                    Ghi chú thẩm định kịch bản cho Writer:
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={reviewNote}
+                    onChange={(event) => setReviewNote(event.target.value)}
+                    placeholder="Nhập nhận xét hoặc chỉ dẫn sửa đổi trước khi duyệt..."
+                    className="w-full p-2.5 border border-slate-200 rounded-xl text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              )}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 space-y-2 shrink-0 mt-4">
-              <button
-                onClick={() => void decide('APPROVED')}
-                disabled={decisionPending}
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-[13px] flex items-center justify-center space-x-1.5"
-              >
-                <CheckCheck className="w-[18px] h-[18px]" />
-                {decisionPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{decisionPending ? 'Đang lưu quyết định…' : 'Phê Duyệt Kịch Bản (Chuyển Bước 3)'}</span>
-              </button>
-            </div>
+            {script.scriptStatus === 'IN_REVIEW' && (
+              <div className="pt-3 border-t border-slate-100 space-y-2 shrink-0 mt-4">
+                <button
+                  onClick={() => void decide('APPROVED')}
+                  disabled={decisionPending}
+                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-[13px] flex items-center justify-center space-x-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <CheckCheck className="w-[18px] h-[18px]" />
+                  {decisionPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{decisionPending ? 'Đang lưu quyết định…' : 'Phê Duyệt Kịch Bản (Chuyển Bước 3)'}</span>
+                </button>
+              </div>
+            )}
           </aside>
         </div>
       ) : (
@@ -1266,40 +1280,49 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       replyInput={replyInput}
                       setReplyInput={setReplyInput}
                       submittingReply={submittingReply}
+                      readOnly={script.videoStatus !== 'IN_QA'}
+                      canDeleteItem={(item) => {
+                        const user = authService.getCurrentUser();
+                        if (user.systemRole === 'ADMIN') return true;
+                        if (!user.name || !item.author) return true;
+                        return item.author.trim() === user.name.trim();
+                      }}
                     />
                   ))
                 )}
               </div>
 
-              {/* Form thêm nhận xét ghim vào giây */}
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (canPinComment) handleAddComment(mp4Ref.current?.currentTime ?? currentSec);
-                }}
-                className="p-3 bg-brand-50/50 border border-brand-200 rounded-xl space-y-2"
-              >
-                <span className="font-bold text-brand-900 block text-[13px]">
-                  Ghim nhận xét tại giây thứ {Math.round(currentSec)}:
-                </span>
-                <textarea
-                  rows={2}
-                  value={newCommentInput}
-                  disabled={isAddingComment}
-                  onChange={(e) => setNewCommentInput(e.target.value)}
-                  placeholder="Nhập góp ý sư phạm hoặc đồ họa..."
-                  className="w-full p-2 border border-brand-300 rounded-lg text-[13px] bg-white focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={isAddingComment || !canPinComment || !newCommentInput.trim()}
-                  aria-busy={isAddingComment}
-                  className="w-full py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg flex items-center justify-center space-x-1"
+              {/* Form thêm nhận xét ghim vào giây — chỉ hiện khi video đang ở trạng thái chờ QA */}
+              {script.videoStatus === 'IN_QA' && (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (canPinComment) handleAddComment(mp4Ref.current?.currentTime ?? currentSec);
+                  }}
+                  className="p-3 bg-brand-50/50 border border-brand-200 rounded-xl space-y-2"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>{isAddingComment ? 'Đang gửi nhận xét…' : 'Ghim Vào Clip'}</span>
-                </button>
-              </form>
+                  <span className="font-bold text-brand-900 block text-[13px]">
+                    Ghim nhận xét tại giây thứ {Math.round(currentSec)}:
+                  </span>
+                  <textarea
+                    rows={2}
+                    value={newCommentInput}
+                    disabled={isAddingComment}
+                    onChange={(e) => setNewCommentInput(e.target.value)}
+                    placeholder="Nhập góp ý sư phạm hoặc đồ họa..."
+                    className="w-full p-2 border border-brand-300 rounded-lg text-[13px] bg-white focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isAddingComment || !canPinComment || !newCommentInput.trim()}
+                    aria-busy={isAddingComment}
+                    className="w-full py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg flex items-center justify-center space-x-1 cursor-pointer disabled:opacity-50"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{isAddingComment ? 'Đang gửi nhận xét…' : 'Ghim Vào Clip'}</span>
+                  </button>
+                </form>
+              )}
             </div>
           </aside>
         </div>

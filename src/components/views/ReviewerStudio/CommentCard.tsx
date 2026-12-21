@@ -14,6 +14,8 @@ interface CommentCardProps {
   replyInput: string;
   setReplyInput: (val: string) => void;
   submittingReply: boolean;
+  readOnly?: boolean;
+  canDeleteItem?: (item: FeedbackComment) => boolean;
 }
 
 export function CommentCard({
@@ -28,6 +30,8 @@ export function CommentCard({
   replyInput,
   setReplyInput,
   submittingReply,
+  readOnly = false,
+  canDeleteItem,
 }: CommentCardProps) {
   const actionInFlight = useRef(false);
   const [actionPending, setActionPending] = useState(false);
@@ -89,54 +93,58 @@ export function CommentCard({
         {comment.content}
       </p>
 
-      {/* Action buttons for ROOT comment */}
-      <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
-        {actionPending && <span role="status" className="text-[13px] text-slate-500">Đang cập nhật…</span>}
-        <button
-          type="button"
-          onClick={() => {
-            if (isReplying) {
-              setReplyingToId(null);
-            } else {
-              setReplyingToId(comment.id);
-              setReplyInput('');
-            }
-          }}
-          className="text-xs text-brand-700 hover:text-brand-800 font-semibold flex items-center gap-0.5 cursor-pointer"
-        >
-          <Reply className="w-3.5 h-3.5" /> Trả lời
-        </button>
-
-        {isResolved ? (
+      {/* Action buttons for ROOT comment — ẩn toàn bộ khi chế độ thẩm định đã khóa */}
+      {!readOnly && (
+        <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+          {actionPending && <span role="status" className="text-[13px] text-slate-500">Đang cập nhật…</span>}
           <button
             type="button"
-            disabled={actionPending}
-            onClick={() => void runAction(() => onReopen(comment.id))}
-            className="text-xs text-amber-700 hover:text-amber-800 font-semibold cursor-pointer"
+            onClick={() => {
+              if (isReplying) {
+                setReplyingToId(null);
+              } else {
+                setReplyingToId(comment.id);
+                setReplyInput('');
+              }
+            }}
+            className="text-xs text-brand-700 hover:text-brand-800 font-semibold flex items-center gap-0.5 cursor-pointer"
           >
-            Mở lại
+            <Reply className="w-3.5 h-3.5" /> Trả lời
           </button>
-        ) : (
-          <button
-            type="button"
-            disabled={actionPending}
-            onClick={() => void runAction(() => onResolve(comment.id))}
-            className="text-xs text-emerald-700 hover:text-emerald-800 font-semibold flex items-center gap-0.5 cursor-pointer"
-          >
-            <Check className="w-3.5 h-3.5" /> Đánh dấu đã sửa
-          </button>
-        )}
 
-        <button
-          type="button"
-          disabled={actionPending}
-          onClick={() => void runAction(() => onDelete(comment.id))}
-          className="text-xs text-rose-600 hover:text-rose-700 p-0.5 rounded hover:bg-rose-50 cursor-pointer"
-          title="Xóa nhận xét"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
-      </div>
+          {isResolved ? (
+            <button
+              type="button"
+              disabled={actionPending}
+              onClick={() => void runAction(() => onReopen(comment.id))}
+              className="text-xs text-amber-700 hover:text-amber-800 font-semibold cursor-pointer"
+            >
+              Mở lại
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={actionPending}
+              onClick={() => void runAction(() => onResolve(comment.id))}
+              className="text-xs text-emerald-700 hover:text-emerald-800 font-semibold flex items-center gap-0.5 cursor-pointer"
+            >
+              <Check className="w-3.5 h-3.5" /> Đánh dấu đã sửa
+            </button>
+          )}
+
+          {(!canDeleteItem || canDeleteItem(comment)) && (
+            <button
+              type="button"
+              disabled={actionPending}
+              onClick={() => void runAction(() => onDelete(comment.id))}
+              className="text-xs text-rose-600 hover:text-rose-700 p-0.5 rounded hover:bg-rose-50 cursor-pointer"
+              title="Xóa nhận xét"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Nested Replies (Bug 2.2: Note that reply items do NOT have a resolve button) */}
       {hasReplies && (
@@ -147,15 +155,17 @@ export function CommentCard({
                 <span className="font-bold text-slate-800">
                   {reply.author || 'Thành viên'} <span className="font-normal text-slate-500">({reply.role || 'Member'})</span>
                 </span>
-                <button
-                  type="button"
-                  disabled={actionPending}
-                  onClick={() => void runAction(() => onDelete(reply.id))}
-                  className="text-rose-600 hover:text-rose-700 p-0.5 rounded cursor-pointer"
-                  title="Xóa phản hồi"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
+                {!readOnly && (!canDeleteItem || canDeleteItem(reply)) && (
+                  <button
+                    type="button"
+                    disabled={actionPending}
+                    onClick={() => void runAction(() => onDelete(reply.id))}
+                    className="text-rose-600 hover:text-rose-700 p-0.5 rounded cursor-pointer"
+                    title="Xóa phản hồi"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
               </div>
               <p className="text-slate-700 leading-snug">{reply.content}</p>
             </div>
@@ -164,7 +174,7 @@ export function CommentCard({
       )}
 
       {/* Inline Reply Form */}
-      {isReplying && (
+      {!readOnly && isReplying && (
         <div className="ml-3 pl-3 border-l-2 border-brand-300 space-y-1.5 mt-2 pt-1">
           <textarea
             rows={2}

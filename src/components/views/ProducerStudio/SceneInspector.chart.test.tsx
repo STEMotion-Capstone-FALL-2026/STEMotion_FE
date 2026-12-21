@@ -14,4 +14,8 @@ it('edits a chart point without mutating the displayed scene or overwriting newe
   expect(scene.dataPoints[0]).toEqual({ label: 'Original', value: 4 });
   const latest = { ...scene, dataPoints: [{ label: 'Original', value: 8 }] };
   expect(save.mock.calls[0][0](latest).dataPoints).toEqual([{ label: 'Edited', value: 8 }]);
+
+  fireEvent.click(screen.getByRole('button', { name: /Thêm Cột/ }));
+  const added = save.mock.calls[1][0](scene);
+  expect(added.dataPoints[1]).toMatchObject({ label: 'Mẫu 2', value: 0 });
 });

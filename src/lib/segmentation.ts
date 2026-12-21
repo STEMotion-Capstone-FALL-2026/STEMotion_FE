@@ -24,6 +24,23 @@ export function segmentationChanged(original: SceneData[], scenes: SceneData[]) 
   return original.length !== scenes.length || scenes.some((scene, i) => sceneChanged(original[i], scene));
 }
 
+function buildNewSplitScene(title: string, narration: string): SceneData {
+  return {
+    id: 'scene_' + crypto.randomUUID(),
+    type: 'ILLUSTRATED_EXPLAINER',
+    title,
+    narration,
+    durationInFrames: 0,
+    motionVersion: 1,
+    headline: title,
+    caption: narration.trim().slice(0, 140),
+    ambience: 'sky',
+    layout: 'focus',
+    detail: 'minimal',
+    icons: [{ name: 'book', label: title.slice(0, 32) }],
+  };
+}
+
 export function buildSegmentation(script: STEMScript, result: unknown): SceneData[] {
   if (!Array.isArray(result) || !result.length) throw Error('AI chưa trả về danh sách cảnh hợp lệ.');
   const used = new Set<string>();
@@ -39,10 +56,9 @@ export function buildSegmentation(script: STEMScript, result: unknown): SceneDat
     const title = rawTitle.trim().slice(prefix?.[0].length ?? 0).trim();
     if (!title) throw Error('Một cảnh AI thiếu tiêu đề. Hãy đề xuất lại.');
     const source = prefix ? script.scenes[Number(prefix[1]) - 1] : script.scenes.find(s => sameText(s.title, title) && !used.has(s.id));
-    const scene: SceneData = source && !used.has(source.id) ? {...source} : {
-      id: 'scene_' + crypto.randomUUID(), type: 'TITLE_HERO', subject: script.subject, gradeLevel: script.gradeLevel,
-      subtitle: '', badgeText: '', title, narration, durationInFrames: 0, motionVersion: 1,
-    };
+    const scene: SceneData = source && !used.has(source.id)
+      ? { ...source }
+      : buildNewSplitScene(title, narration);
     used.add(scene.id);
     const nextNarration = sameText(scene.narration, narration) ? scene.narration : narration.trim();
     const nextTitle = sameText(scene.title, title) ? scene.title : title;

@@ -85,7 +85,7 @@ const TAB_LABELS: Record<StemBriefTab, string> = {
   OVERVIEW: 'Tổng quan',
   CONTEXT: 'Bối cảnh',
   OBJECTIVES: 'Mục tiêu & Nhiệm vụ',
-  STEPS: 'Tiến trình 6 bước',
+  STEPS: 'Tiến trình bài học',
   EVIDENCE: 'Minh chứng STEM',
 };
 
@@ -907,8 +907,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   onClick={() => void handleSmartPrefill()}
                   className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-[13px] flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>{isPrefilling ? 'Đang khởi tạo...' : '✨ Gợi ý điền nhanh từ kịch bản'}</span>
+                  <ListOrdered className="w-4 h-4" />
+                  <span>{isPrefilling ? 'Đang khởi tạo...' : 'Gợi ý điền nhanh từ kịch bản'}</span>
                 </button>
               </div>
             </div>
@@ -959,7 +959,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           { id: 'OVERVIEW' as const, label: 'Tổng quan', Icon: BookOpen },
           { id: 'CONTEXT' as const, label: 'Bối cảnh', Icon: Compass },
           { id: 'OBJECTIVES' as const, label: 'Mục tiêu & Nhiệm vụ', Icon: Target },
-          { id: 'STEPS' as const, label: 'Tiến trình 6 bước', Icon: ListOrdered },
+          { id: 'STEPS' as const, label: 'Tiến trình bài học', Icon: ListOrdered },
           { id: 'EVIDENCE' as const, label: 'Minh chứng STEM', Icon: FileCheck2 },
         ]).map(({ id, label, Icon }) => {
           const missing = tabMissing[id];
@@ -1235,22 +1235,31 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           </div>
         )}
 
-        {activeTab === 'STEPS' && (
+        {activeTab === 'STEPS' && (() => {
+          const stepGradeNum = parseGradeNumber(brief.gradeKey || scriptGradeLevel);
+          const isPrimarySteps = stepGradeNum !== null && stepGradeNum >= 1 && stepGradeNum <= 5;
+          return (
           <div className="space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b">
+            <div className="flex items-center justify-between gap-3 pb-2 border-b">
               <div>
-                <h3 className="font-bold text-slate-800 text-[13px]">Tiến trình sư phạm STEM (Mẫu 6 bước)</h3>
+                <h3 className="font-bold text-slate-800 text-[13px]">
+                  {isPrimarySteps
+                    ? 'Tiến trình bài học STEM Tiểu học (CV 909/BGDĐT-GDTH — 4 bước)'
+                    : 'Tiến trình hoạt động STEM Trung học (CV 3089/BGDĐT-GDTrH — 5 hoạt động)'}
+                </h3>
                 <p className="text-xs text-slate-500">
-                  Quy định tiến trình chuẩn theo GDPT 2018 (CV 909 / CV 3089 / TT 86). Bước 1 và Bước 6 bắt buộc phải gắn với phân cảnh hoặc nhiệm vụ.
+                  {isPrimarySteps
+                    ? 'Ánh xạ 4 bước CV 909 & TT 86/2026/TT-BGDĐT trên khung kiểm định hệ thống: Mở đầu và Kết thúc/Vận dụng bắt buộc gắn với phân cảnh hoặc nhiệm vụ.'
+                    : 'Ánh xạ 5 hoạt động CV 3089 & TT 86/2026/TT-BGDĐT trên khung kiểm định hệ thống: Mở đầu và Chia sẻ/Thảo luận bắt buộc gắn với phân cảnh hoặc nhiệm vụ.'}
                 </p>
               </div>
               {isWriter && (
                 <button
                   type="button"
                   onClick={handleApplyDefaultSteps}
-                  className="px-2.5 py-1 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded font-semibold text-xs"
+                  className="px-2.5 py-1 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded font-semibold text-xs shrink-0 cursor-pointer"
                 >
-                  Áp dụng mẫu 6 bước
+                  Áp dụng khung tiến trình chuẩn
                 </button>
               )}
             </div>
@@ -1430,7 +1439,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
               })}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {activeTab === 'EVIDENCE' && (
           <fieldset disabled={isSaving} className="space-y-3">
@@ -1446,7 +1456,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       onClick={handleSuggestEvidenceFromScenes}
                       className="flex items-center gap-1 px-2 py-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-[13px] font-semibold cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5" /> Tự đề xuất từ các cảnh
+                      <ListOrdered className="w-3.5 h-3.5" /> Tự đề xuất từ các cảnh
                     </button>
                   )}
                   <button

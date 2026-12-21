@@ -12,26 +12,65 @@ type TemplateSuggestion = {
   }
 }[SuggestedType];
 
-export const getContextualTemplateSuggestion = (narration: string, currentType: SceneData['type']): TemplateSuggestion | null => {
+function parseNumericGrade(gradeLevel?: string): number | null {
+  if (!gradeLevel) return null;
+  const match = gradeLevel.match(/(\d{1,2})/);
+  if (!match) return null;
+  const n = Number(match[1]);
+  return n >= 1 && n <= 12 ? n : null;
+}
+
+export const getContextualTemplateSuggestion = (
+  narration: string,
+  currentType: SceneData['type'],
+  gradeLevel?: string
+): TemplateSuggestion | null => {
   if (!narration || narration.trim().length < 8) return null;
   const lower = narration.toLowerCase();
+  const grade = parseNumericGrade(gradeLevel);
+  const isPrimary = grade !== null && grade <= 5;
+  const isLowerSecondary = grade !== null && grade >= 6 && grade <= 9;
 
-  if (
-    currentType !== 'MATH_FORMULA' &&
-    /(công thức|đạo hàm|tích phân|hàm số|phương trình|toán học|vi phân|số mũ|logarit|biểu thức)/i.test(lower)
-  ) {
+  const mathRegex = isPrimary
+    ? /(công thức|toán học|biểu thức|phép tính|chu vi|diện tích)/i
+    : /(công thức|đạo hàm|tích phân|hàm số|phương trình|toán học|vi phân|số mũ|logarit|biểu thức)/i;
+
+  if (currentType !== 'MATH_FORMULA' && mathRegex.test(lower)) {
+    const useCalculus =
+      !isPrimary &&
+      !isLowerSecondary &&
+      (grade === null || grade === 12) &&
+      /(đạo hàm|tích phân|vi phân)/i.test(lower);
+    const defaultProps = isPrimary
+      ? {
+          latex: 'S = a \\times b',
+          steps: [{ label: 'Bước 1', latexSnippet: 'S = a \\times b', explanation: 'Thay số đo các cạnh vào công thức' }],
+        }
+      : isLowerSecondary
+      ? {
+          latex: 'v = \\frac{s}{t}',
+          steps: [{ label: 'Bước 1', latexSnippet: 'v = \\frac{s}{t}', explanation: 'Xác định các đại lượng trong công thức' }],
+        }
+      : useCalculus
+      ? {
+          latex: 'f(x) = \\int x \\, dx',
+          steps: [{ label: 'Bước 1', latexSnippet: 'f(x)', explanation: 'Khai triển biểu thức' }],
+        }
+      : {
+          latex: 'y = ax^2 + bx + c',
+          steps: [{ label: 'Bước 1', latexSnippet: 'y = ax^2 + bx + c', explanation: 'Xác định hệ số và biến số' }],
+        };
     return {
       type: 'MATH_FORMULA' as const,
       title: 'Công Thức Toán Học (KaTeX)',
       keyword: 'công thức / phương trình',
-      defaultProps: {
-        latex: 'f(x) = \\int x \\, dx',
-        steps: [{ label: 'Bước 1', latexSnippet: 'f(x)', explanation: 'Khai triển biểu thức' }],
-      },
+      defaultProps,
     };
   }
 
+  // CT GDPT 2018: Tiểu học (Lớp 1-5) không có môn Hóa học riêng và không viết phương trình phân tử hóa học
   if (
+    !isPrimary &&
     currentType !== 'CHEMICAL_REACTION' &&
     /(phản ứng|hóa học|nguyên tử|phân tử|dung dịch|oxi hóa|axit|bazơ|kết tủa|chất tan|phương trình hóa)/i.test(lower)
   ) {

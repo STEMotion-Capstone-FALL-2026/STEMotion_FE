@@ -145,11 +145,11 @@ describe('Task 4: Template 6 bước trong Panel Brief', () => {
     );
 
     // Switch to STEPS tab
-    const stepsTab = await screen.findByRole('button', { name: /Tiến trình 6 bước/ });
+    const stepsTab = await screen.findByRole('button', { name: /Tiến trình bài học/ });
     fireEvent.click(stepsTab);
 
     // Click apply default steps
-    const applyBtn = screen.getByRole('button', { name: /Áp dụng mẫu 6 bước/ });
+    const applyBtn = screen.getByRole('button', { name: /Áp dụng khung tiến trình chuẩn/ });
     fireEvent.click(applyBtn);
 
     // Verify all 6 steps are rendered
@@ -186,7 +186,7 @@ describe('Task 4: Template 6 bước trong Panel Brief', () => {
       />
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: /Tiến trình 6 bước/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Tiến trình bài học/ }));
 
     // Global order and steps warnings
     expect(screen.getByText(/Lỗi thứ tự: Các bước bài học bị trùng, sai tên hoặc sai thứ tự/)).toBeTruthy();

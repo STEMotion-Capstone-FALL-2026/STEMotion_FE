@@ -107,7 +107,7 @@ describe('P4 Writer panel',()=>{
    expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
 
    expect(screen.getByRole('button',{name:'Bối cảnh'}).getAttribute('data-missing-count')).toBe('0');
-   expect(screen.getByRole('button',{name:'Tiến trình 6 bước'}).getAttribute('data-missing-count')).toBe('0');
+   expect(screen.getByRole('button',{name:'Tiến trình bài học'}).getAttribute('data-missing-count')).toBe('0');
 
    act(()=>{ref.current!.focusFinding({ruleId:'TECH-OBJECTIVE',field:'brief.objectives'});});
    expect(await screen.findByTestId('stem-objectives-section')).toBeTruthy();
