@@ -54,6 +54,8 @@ const project99 = {
 } as any;
 
 beforeEach(() => {
+  // Module-level state: a value left by the test before keeps the YouTube dialog closed.
+  resetYouTubeReturnForTest();
   vi.spyOn(apiClient, 'getAuthToken').mockReturnValue('tok');
   const writerProfile = { id: 'u1', name: 'Writer', email: 'w@stem.vn', systemRole: 'USER', role: 'writer' } as any;
   vi.spyOn(authService, 'getCurrentUser').mockReturnValue(writerProfile);
@@ -70,7 +72,6 @@ beforeEach(() => {
 
 afterEach(() => {
   dismissAppToast();
-  resetYouTubeReturnForTest();
   cleanup();
   vi.restoreAllMocks();
 });
