@@ -46,7 +46,7 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
 
     await page.getByRole('button', { name: /Hồ Sơ STEM/ }).click();
 
-    const stepsTab = page.getByRole('button', { name: /Tiến trình 6 bước/ });
+    const stepsTab = page.getByRole('button', { name: /Tiến trình bài học/ });
     await expect(stepsTab).toBeVisible();
     await stepsTab.click();
 

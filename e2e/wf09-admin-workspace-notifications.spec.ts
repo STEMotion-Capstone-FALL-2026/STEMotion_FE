@@ -174,7 +174,8 @@ test.describe.serial('Admin tools, workspace lifecycle and notifications', () =>
     expect((await unread()).some((i) => i.id === others.id)).toBe(true);
 
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
-    await page.getByRole('button', { name: 'Thông báo' }).click();
+    // Anchored: the cards of the projects above carry "Thông báo" in their buttons' names too.
+    await page.getByRole('button', { name: /^Thông báo/ }).click();
     await page.getByRole('button', { name: 'Đánh dấu đã đọc hết' }).click();
     await expect.poll(async () => (await unread()).length).toBe(0);
   });

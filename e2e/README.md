@@ -8,6 +8,7 @@ One spec per main workflow of the Design Brief (A1) and BM04, each walking its d
 | `wf02-script.spec.ts` | WF-02 Script authoring and approval (DS-02a, DS-02b) | Nguyễn Việt Hoàng | done |
 | `wf03-production.spec.ts` | WF-03 Production and rendering (DS-03a, DS-03b) | Trần Nguyễn Hoàng Lê | done |
 | `wf04-review-publish.spec.ts` | WF-04 Clip review and publishing (DS-04a, DS-04b) | Phan Thế Trung | done |
+| `wf10-recovery.spec.ts` | WF-10 Recovery: sent back, failed render, simultaneous decisions | Trần Nguyễn Hoàng Lê | done |
 
 ## Run
 

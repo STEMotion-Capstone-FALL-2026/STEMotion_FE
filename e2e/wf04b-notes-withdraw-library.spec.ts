@@ -110,7 +110,8 @@ test.describe.serial('WF-04 notes, library and withdrawal', () => {
 
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: 'Gỡ xuất bản' }).click();
+    // Exact: the project card's own buttons carry its title, which starts with the same words.
+    await page.getByRole('button', { name: 'Gỡ xuất bản', exact: true }).click();
     const confirm = page.getByRole('button', { name: 'Xác nhận gỡ xuất bản' });
     await expect(confirm).toBeDisabled();
     await page.getByLabel('Lý do gỡ xuất bản').fill('Sai công thức ở cảnh 2');

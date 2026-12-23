@@ -11,7 +11,8 @@ function toComment(c: any): FeedbackComment {
     avatar: c.avatar,
     role: (c.systemRole === 'ADMIN' ? 'Admin' : 'Thành viên') as FeedbackComment['role'],
     timestampSec: c.timestampSec ?? 0,
-    sceneId: c.sceneId ?? undefined,
+    // A returned script has new scene ids; the server says which current scene the note belongs to.
+    sceneId: c.currentSceneId ?? c.sceneId ?? undefined,
     content: c.content,
     status: c.status,
     createdAt: c.createdAt,
