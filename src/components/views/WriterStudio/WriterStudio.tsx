@@ -17,7 +17,6 @@ import {
   Tags,
   ShieldAlert,
   GripVertical,
-  Volume2,
   Wand2,
   CheckCircle2,
   Clock,
@@ -104,7 +103,6 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
     setDraggedSceneIdx,
     dragOverSceneIdx,
     setDragOverSceneIdx,
-    isSpeaking,
     isSubmitting,
     setIsSubmitting,
     mutations,
@@ -122,7 +120,6 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
     submittingReply,
     resolveNote,
     handleSendReply,
-    handlePlayTts,
     handleApplySuggestedTemplate,
     handleAutoFitDuration,
     isSyncingDurations,
@@ -697,36 +694,19 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                 className="w-full text-[15px] font-bold text-slate-900 p-2.5 border border-slate-200 rounded-xl focus:border-brand-500 focus:outline-none shadow-2xs"
               />
             </div>
-            </fieldset>
 
-            {/* 2. Lời Thoại Thuyết Minh (TTS Audio Script) với Đếm Từ — Nút Nghe thử đặt ngoài fieldset để luôn nghe được ở chế độ chỉ đọc */}
+            {/* 2. Lời Thoại Thuyết Minh (TTS Audio Script) với Đếm Từ */}
             <div>
               <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
                 <label className="text-[13px] font-bold text-slate-700 flex items-center space-x-1.5">
                   <Mic className="w-4 h-4 text-brand-600" />
                   <span>Lời Thoại Thuyết Minh (Giọng Đọc AI Đọc):</span>
                 </label>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handlePlayTts(selectedScene.narration || '')}
-                    className={`text-xs px-2.5 py-1 rounded-lg font-semibold border flex items-center gap-1.5 transition-all cursor-pointer ${
-                      isSpeaking
-                        ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                        : 'bg-brand-50 text-brand-700 hover:bg-brand-100 border-brand-200'
-                    }`}
-                    title="Nghe máy tính phát âm thử lời thoại bằng tiếng Việt"
-                  >
-                    <Volume2 className="w-3.5 h-3.5 text-brand-600" />
-                    <span>{isSpeaking ? 'Dừng Đọc' : '🔊 Nghe Thử Giọng Đọc'}</span>
-                  </button>
-                  <span className="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
-                    {wordsCount} từ (~{Math.round(wordsCount / 2.2)}s đọc)
-                  </span>
-                </div>
+                <span className="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                  {wordsCount} từ (~{Math.round(wordsCount / 2.2)}s đọc)
+                </span>
               </div>
 
-              <fieldset disabled={!canEdit} className="min-w-0 border-0 p-0 m-0">
               <textarea
                 rows={5}
                 value={selectedScene.narration}
@@ -833,10 +813,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                   </div>
                 )}
               </div>
-              </fieldset>
             </div>
 
-            <fieldset disabled={!canEdit} className="min-w-0 flex flex-col space-y-5 border-0 p-0 m-0">
             {/* 3. Nội Dung Trọng Tâm: KaTeX / Biểu Đồ / Quiz / Hóa Học / So Sánh / Chu Trình / Hình Học */}
             {selectedScene.type === 'MATH_FORMULA' && (
               <div className="p-4 bg-brand-50/70 border border-brand-200 rounded-xl space-y-3">

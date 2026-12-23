@@ -464,7 +464,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
                 ? 'Bật âm thanh thuyết minh'
                 : audioReadyCount > 0
                   ? 'Tắt âm thanh thuyết minh (đã có giọng TTS thật đồng bộ với bản render)'
-                  : 'Chưa tải audio TTS từ máy chủ. Bấm "Tải giọng đọc thật" hoặc "Nghe thử giọng" ở cột phải.'
+                  : 'Chưa tải audio TTS từ máy chủ. Bấm "Tải giọng đọc thật" trên thanh công cụ để phát giọng đọc.'
             }
           >
             {isMuted || audioReadyCount === 0 ? (

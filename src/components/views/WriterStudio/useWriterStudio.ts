@@ -65,7 +65,6 @@ export function useWriterStudio({
 
   const [draggedSceneIdx, setDraggedSceneIdx] = useState<number | null>(null);
   const [dragOverSceneIdx, setDragOverSceneIdx] = useState<number | null>(null);
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const mutations = useActionGuard();
   const activeProject = React.useRef(script.id);
@@ -73,30 +72,6 @@ export function useWriterStudio({
 
   const [rejectionNote, setRejectionNote] = useState<string | null>(script.reviewNote || null);
   const [rejectionVersion, setRejectionVersion] = useState<number | null>(null);
-  const currentAudioRef = React.useRef<HTMLAudioElement | null>(null);
-  const speechRequest = React.useRef(0);
-  const speechActive = React.useRef(false);
-  const speechUrl = React.useRef<string | null>(null);
-
-  const stopSpeech = useCallback(() => {
-    speechRequest.current++;
-    speechActive.current = false;
-    if (currentAudioRef.current) {
-      currentAudioRef.current.onended = null;
-      currentAudioRef.current.onerror = null;
-      currentAudioRef.current.pause();
-      currentAudioRef.current = null;
-    }
-    if (speechUrl.current) URL.revokeObjectURL(speechUrl.current);
-    speechUrl.current = null;
-    window.speechSynthesis?.cancel();
-  }, []);
-
-  useEffect(() => {
-    stopSpeech();
-    setIsSpeaking(false);
-    return stopSpeech;
-  }, [script.id, selectedScene?.id, stopSpeech]);
 
   const [comments, setComments] = useState<FeedbackComment[]>([]);
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
@@ -199,76 +174,6 @@ export function useWriterStudio({
         .catch(() => {});
     }
   }, [script.id, script.scriptStatus, script.reviewNote]);
-
-  const fallbackSpeechSynthesis = (text: string) => {
-    if (!('speechSynthesis' in window)) {
-      showToast('Trình duyệt chưa hỗ trợ nghe thử lời thoại này.', 'warn');
-      setIsSpeaking(false);
-      speechActive.current = false;
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'vi-VN';
-    const request = speechRequest.current;
-    const finish = () => {
-      if (request === speechRequest.current) {
-        speechActive.current = false;
-        setIsSpeaking(false);
-      }
-    };
-    utterance.onend = finish;
-    utterance.onerror = finish;
-    setIsSpeaking(true);
-    showToast('Nghe thử bằng giọng của trình duyệt; giọng video được tạo khi kết xuất.', 'info');
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const handlePlayTts = async (text: string) => {
-    if (!text?.trim()) {
-      showToast('Chưa có lời thoại để nghe thử.', 'warn');
-      return;
-    }
-    if (speechActive.current) {
-      stopSpeech();
-      setIsSpeaking(false);
-      return;
-    }
-
-    speechActive.current = true;
-    const request = ++speechRequest.current;
-    setIsSpeaking(true);
-    try {
-      const audioUrl = await narrationService.getTtsPreview(script.id, text, selectedScene?.id);
-      if (request !== speechRequest.current) {
-        URL.revokeObjectURL(audioUrl);
-        return;
-      }
-      speechUrl.current = audioUrl;
-      const audio = new Audio(audioUrl);
-      currentAudioRef.current = audio;
-      audio.onended = () => {
-        if (request !== speechRequest.current) return;
-        stopSpeech();
-        setIsSpeaking(false);
-      };
-      audio.onerror = () => {
-        if (request !== speechRequest.current) return;
-        URL.revokeObjectURL(audioUrl);
-        speechUrl.current = null;
-        currentAudioRef.current = null;
-        fallbackSpeechSynthesis(text);
-      };
-      await audio.play();
-      if (request !== speechRequest.current) return;
-      showToast('Đang phát giọng đọc TTS trực tiếp từ máy chủ...', 'info');
-    } catch {
-      if (request !== speechRequest.current) return;
-      if (speechUrl.current) URL.revokeObjectURL(speechUrl.current);
-      speechUrl.current = null;
-      fallbackSpeechSynthesis(text);
-    }
-  };
 
   const handleApplySuggestedTemplate = (
     suggestion: NonNullable<ReturnType<typeof getContextualTemplateSuggestion>> & {
@@ -415,7 +320,6 @@ export function useWriterStudio({
     setDraggedSceneIdx,
     dragOverSceneIdx,
     setDragOverSceneIdx,
-    isSpeaking,
     isSubmitting,
     setIsSubmitting,
     mutations,
@@ -433,7 +337,6 @@ export function useWriterStudio({
     submittingReply,
     resolveNote,
     handleSendReply,
-    handlePlayTts,
     handleApplySuggestedTemplate,
     handleAutoFitDuration,
     isSyncingDurations,

@@ -103,7 +103,7 @@ describe('useTtsPreview', () => {
     expect(result.current.readyAudioCount).toBe(0);
   });
 
-  it('falls back to browser speechSynthesis with a warning toast when TTS server is offline', async () => {
+  it('never falls back to robotic browser speechSynthesis when TTS server is offline, showing a warning toast instead', async () => {
     vi.spyOn(narrationService, 'getTtsPreview').mockRejectedValue(new Error('503 Service Unavailable'));
     const toast = vi.fn();
     const scenes = [makeScene('s1', 'Mạch điện kín gồm nguồn và điện trở')];
@@ -114,9 +114,9 @@ describe('useTtsPreview', () => {
       await result.current.speakScene(scenes[0]);
     });
 
-    expect(speakMock).toHaveBeenCalledTimes(1);
-    expect(result.current.speakingSceneId).toBe('s1');
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining('giọng đọc dự phòng'), 'warn');
+    expect(speakMock).not.toHaveBeenCalled();
+    expect(result.current.speakingSceneId).toBeNull();
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Máy chủ TTS'), 'warn');
   });
 
   it('preloads all narrated scenes and stops early if TTS server fails', async () => {

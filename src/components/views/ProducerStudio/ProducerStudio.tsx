@@ -850,12 +850,6 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           onSelectLegoPiece={setActiveLegoPieceId}
           disabled={isLocked}
           workflowLocked={!statusEditable}
-          onSpeakScene={ttsPreview.speakScene}
-          isSpeakingScene={ttsPreview.speakingSceneId === selectedScene.id}
-          isLoadingTts={ttsPreview.loadingSceneId === selectedScene.id}
-          hasServerTtsAudio={Boolean(
-            selectedScene.narrationAudioUrl || ttsPreview.previewAudioBySceneId[selectedScene.id]
-          )}
         />
       </div>
 

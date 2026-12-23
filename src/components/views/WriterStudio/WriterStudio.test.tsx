@@ -51,20 +51,6 @@ it('locks sync while saving and preserves durations on a 503 response', async ()
   expect(button.closest('fieldset')?.disabled).toBe(false);
 });
 
-it('discards audio from a preview request after switching project', async () => {
-  let finish!: (url: string) => void;
-  vi.spyOn(narrationService, 'getTtsPreview').mockImplementation(() => new Promise(done => { finish = done; }));
-  const revoke = vi.fn(); Object.defineProperty(URL, 'revokeObjectURL', { value: revoke, configurable: true });
-  const audio = vi.fn(function () {}); vi.stubGlobal('Audio', audio);
-  const { rerender } = render(<WriterStudio {...props('old')} />);
-  await waitFor(() => expect(screen.getByRole('button', { name: /Nghe Thử Giọng Đọc/ }).matches(':disabled')).toBe(false));
-  fireEvent.click(screen.getByRole('button', { name: /Nghe Thử Giọng Đọc/ }));
-  rerender(<WriterStudio {...props('new')} />);
-  await act(async () => finish('blob:old-audio'));
-  expect(audio).not.toHaveBeenCalled();
-  expect(revoke).toHaveBeenCalledWith('blob:old-audio');
-});
-
 it('P4 keeps untouched OFF legacy submission without creating or validating a missing brief',async()=>{
   const input=props();
   vi.spyOn(scriptService,'getStemTarget').mockResolvedValue({versionId:'TEST_ONLY_real_version',scriptRevision:0,workspaceId:'w',versionNo:1});
@@ -326,14 +312,13 @@ it('passes the newly saved draftRevision to syncDurations to avoid 409 STALE_REV
     fireEvent.click(syncBtn);
   });
   expect(sync).toHaveBeenCalledWith('p', 4);
+  expect(screen.queryByRole('button', { name: /Nghe Thử Giọng Đọc/ })).toBeNull();
   view.unmount();
 
-  // In locked IN_REVIEW state, TTS preview remains enabled while edit helpers hide
   const locked = props();
   locked.script.scriptStatus = 'IN_REVIEW';
   render(<WriterStudio {...locked} />);
-  const ttsBtn = screen.getByRole('button', { name: /Nghe Thử Giọng Đọc/ });
-  expect(ttsBtn.matches(':disabled')).toBe(false);
+  expect(screen.queryByRole('button', { name: /Nghe Thử Giọng Đọc/ })).toBeNull();
   expect(screen.queryByRole('button', { name: /Ước Tính Thời Lượng/ })).toBeNull();
 
   // Primary grades (GDPT 2018 CV 909) never receive CHEMICAL_REACTION or calculus integral suggestions

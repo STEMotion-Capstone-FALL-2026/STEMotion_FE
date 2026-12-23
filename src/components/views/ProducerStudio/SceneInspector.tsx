@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Loader2, Lock, Volume2 } from 'lucide-react';
+import React from 'react';
+import { Lock } from 'lucide-react';
 import { SceneData } from '../../../types/stem';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import { IllustratedExplainerInspector } from './IllustratedExplainerInspector';
@@ -32,10 +32,6 @@ interface SceneInspectorProps {
   disabled?: boolean;
   /** True when the clip has moved past production (IN_QA / APPROVED / PUBLISHED / WITHDRAWN), so edit buttons hide completely. */
   workflowLocked?: boolean;
-  onSpeakScene?: (scene: SceneData) => void | Promise<void>;
-  isSpeakingScene?: boolean;
-  isLoadingTts?: boolean;
-  hasServerTtsAudio?: boolean;
 }
 
 export const SceneInspector: React.FC<SceneInspectorProps> = ({
@@ -45,38 +41,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
   onSelectLegoPiece,
   disabled = false,
   workflowLocked = false,
-  onSpeakScene,
-  isSpeakingScene,
-  isLoadingTts = false,
-  hasServerTtsAudio = false,
 }) => {
-  const [localIsSpeaking, setLocalIsSpeaking] = useState(false);
-  const isSpeaking = isSpeakingScene !== undefined ? isSpeakingScene : localIsSpeaking;
-
-  const handleSpeak = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (onSpeakScene) {
-      void onSpeakScene(selectedScene);
-      return;
-    }
-    if (!('speechSynthesis' in window)) return;
-    if (localIsSpeaking) {
-      window.speechSynthesis.cancel();
-      setLocalIsSpeaking(false);
-      return;
-    }
-    const text = selectedScene?.narration?.trim();
-    if (!text) return;
-
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'vi-VN';
-    utterance.onend = () => setLocalIsSpeaking(false);
-    utterance.onerror = () => setLocalIsSpeaking(false);
-    setLocalIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
-  };
-
   const renderSceneSpecificInspector = () => {
     switch (selectedScene.type) {
       case 'MATH_FORMULA':
@@ -165,51 +130,15 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
           )}
         </fieldset>
 
-        <div>
-          <div className="font-bold text-slate-700 mb-1 flex items-center justify-between">
-            <span>Lời thoại đọc (TTS Voiceover):</span>
-            <button
-              type="button"
-              disabled={isLoadingTts}
-              onClick={handleSpeak}
-              className={`text-[13px] font-semibold flex items-center gap-1 px-2 py-0.5 rounded transition-colors cursor-pointer disabled:opacity-60 ${
-                isSpeaking
-                  ? 'bg-rose-100 text-rose-700 hover:bg-rose-200'
-                  : hasServerTtsAudio
-                    ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    : 'bg-brand-50 text-brand-600 hover:bg-brand-100'
-              }`}
-              title={
-                hasServerTtsAudio
-                  ? 'Nghe giọng đọc TTS thật (đã gắn vào trình phát, đồng bộ với bản render)'
-                  : 'Tải & nghe thử giọng đọc TTS thật từ máy chủ Render (tự động dùng giọng trình duyệt nếu máy chủ tắt)'
-              }
-            >
-              {isLoadingTts ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Volume2 className="w-4 h-4" />
-              )}
-              <span>
-                {isLoadingTts
-                  ? 'Đang tải TTS…'
-                  : isSpeaking
-                    ? 'Dừng đọc'
-                    : hasServerTtsAudio
-                      ? 'Nghe giọng TTS'
-                      : 'Nghe thử giọng'}
-              </span>
-            </button>
-          </div>
-          <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none' : ''}`}>
-            <textarea
-              rows={3}
-              value={selectedScene.narration}
-              onChange={(e) => updateSceneProperty((s) => ({ ...s, narration: e.target.value }))}
-              className="w-full p-2 border border-slate-200 rounded-lg text-[13px] leading-relaxed focus:outline-none focus:border-brand-500"
-            />
-          </fieldset>
-        </div>
+        <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none' : ''}`}>
+          <label className="font-bold text-slate-700 block mb-1">Lời thoại thuyết minh:</label>
+          <textarea
+            rows={3}
+            value={selectedScene.narration}
+            onChange={(e) => updateSceneProperty((s) => ({ ...s, narration: e.target.value }))}
+            className="w-full p-2 border border-slate-200 rounded-lg text-[13px] leading-relaxed focus:outline-none focus:border-brand-500"
+          />
+        </fieldset>
 
         <fieldset
           disabled={disabled}

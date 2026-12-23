@@ -24,7 +24,7 @@ export interface UseTtsPreviewResult {
   narrationSceneCount: number;
   /** Stop any active single-scene preview playback. */
   stopSpeaking: () => void;
-  /** Play real server TTS for a single scene (caches into Player) with browser speechSynthesis fallback. */
+  /** Play real server TTS for a single scene (caches into Player); never uses browser speechSynthesis. */
   speakScene: (scene: SceneData) => Promise<void>;
   /** Preload real server TTS audio for all narrated scenes so Remotion Player plays with render-identical voice. */
   preloadAllScenes: () => Promise<void>;
@@ -52,9 +52,6 @@ export function useTtsPreview(
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       audioRef.current = null;
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
     }
     setSpeakingSceneId(null);
   }, []);
@@ -131,28 +128,6 @@ export function useTtsPreview(
     [projectId]
   );
 
-  const speakWithBrowserFallback = useCallback(
-    (sceneId: string, text: string) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        showToast?.('Trình duyệt không hỗ trợ giọng đọc dự phòng và máy chủ TTS đang tạm tắt.', 'warn');
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'vi-VN';
-      utterance.onend = () => {
-        if (mountedRef.current) setSpeakingSceneId((cur) => (cur === sceneId ? null : cur));
-      };
-      utterance.onerror = () => {
-        if (mountedRef.current) setSpeakingSceneId((cur) => (cur === sceneId ? null : cur));
-      };
-      setSpeakingSceneId(sceneId);
-      window.speechSynthesis.speak(utterance);
-      showToast?.('Máy chủ TTS đang tạm tắt — đang phát giọng đọc dự phòng của trình duyệt.', 'warn');
-    },
-    [showToast]
-  );
-
   const speakScene = useCallback(
     async (scene: SceneData) => {
       const text = scene.narration?.trim();
@@ -206,10 +181,11 @@ export function useTtsPreview(
       } catch {
         if (!mountedRef.current || requestSeqRef.current !== seq) return;
         setLoadingSceneId(null);
-        speakWithBrowserFallback(scene.id, text);
+        setSpeakingSceneId(null);
+        showToast?.('Máy chủ TTS hiện chưa phản hồi để tải giọng đọc.', 'warn');
       }
     },
-    [speakingSceneId, stopSpeaking, fetchOrGetCachedTts, speakWithBrowserFallback, showToast]
+    [speakingSceneId, stopSpeaking, fetchOrGetCachedTts, showToast]
   );
 
   const preloadAllScenes = useCallback(async () => {
@@ -252,12 +228,12 @@ export function useTtsPreview(
     if (failed) {
       if (loaded > 0) {
         showToast?.(
-          `Đã tải ${loaded}/${targets.length} cảnh thì mất kết nối máy chủ TTS. Bạn vẫn có thể bấm "Nghe thử giọng" từng cảnh để nghe giọng dự phòng.`,
+          `Đã tải ${loaded}/${targets.length} cảnh thì mất kết nối máy chủ TTS. Vui lòng thử lại sau.`,
           'warn'
         );
       } else {
         showToast?.(
-          'Máy chủ TTS/Render hiện không phản hồi nên chưa thể tải giọng đọc thật vào trình phát. Bạn có thể bấm "Nghe thử giọng" từng cảnh để dùng giọng trình duyệt.',
+          'Máy chủ TTS/Render hiện không phản hồi nên chưa thể tải giọng đọc thật vào trình phát.',
           'warn'
         );
       }
