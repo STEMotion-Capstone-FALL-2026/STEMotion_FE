@@ -195,10 +195,23 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   const narrationReady =
     reviewTts.narrationSceneCount > 0 && reviewTts.readyAudioCount >= reviewTts.narrationSceneCount;
 
-  const blockingQaFails = (qaReport?.findings || []).filter(
-    (f) => f.severity === 'FAIL' && (Boolean(script.videoUrl) || f.check !== 'RENDER_FRESHNESS')
+  const reviewQaFindings = React.useMemo(
+    () =>
+      (qaReport?.findings || []).filter(
+        (f) => f.check !== 'RENDER_FRESHNESS' || (reviewerMode === 'video' && Boolean(script.videoUrl))
+      ),
+    [qaReport, reviewerMode, script.videoUrl]
   );
-  const qaBlocksVideoApproval = reviewerMode === 'video' && blockingQaFails.length > 0;
+  const blockingQaFails = React.useMemo(
+    () => reviewQaFindings.filter((f) => f.severity === 'FAIL'),
+    [reviewQaFindings]
+  );
+  const reviewQaWarns = React.useMemo(
+    () => reviewQaFindings.filter((f) => f.severity === 'WARN'),
+    [reviewQaFindings]
+  );
+  const reviewQaPassed = blockingQaFails.length === 0;
+  const qaBlocksVideoApproval = reviewerMode === 'video' && !reviewQaPassed;
   const approvedRenderRunning = ['QUEUED', 'PROCESSING', 'RENDERING'].includes(bgRenderStatus || '') || isRendering;
   const scriptReviewable = !workspaceReadOnly && script.scriptStatus === 'IN_REVIEW';
   const videoReviewable = !workspaceReadOnly && script.videoStatus === 'IN_QA';
@@ -978,26 +991,26 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 ) : qaReport ? (
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      {qaReport.passed ? (
+                      {reviewQaPassed ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-emerald-100 text-emerald-800">
                           <CheckCircle2 className="w-4 h-4" /> Đạt chuẩn xuất bản
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-rose-100 text-rose-800">
-                          <AlertTriangle className="w-4 h-4" /> Có {qaReport.failCount} lỗi cần sửa
+                          <AlertTriangle className="w-4 h-4" /> Có {blockingQaFails.length} lỗi cần sửa
                         </span>
                       )}
-                      {qaReport.warnCount > 0 && (
+                      {reviewQaWarns.length > 0 && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">
-                          {qaReport.warnCount} lưu ý
+                          {reviewQaWarns.length} lưu ý
                         </span>
                       )}
                     </div>
 
                     {/* Danh sách các vi phạm / kiểm tra */}
                     <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                      {qaReport.findings && qaReport.findings.length > 0 ? (
-                        qaReport.findings.map((f, fIdx) => (
+                      {reviewQaFindings.length > 0 ? (
+                        reviewQaFindings.map((f, fIdx) => (
                           <div
                             key={fIdx}
                             className={`p-2 rounded-lg border text-[13px] leading-snug ${
@@ -1215,26 +1228,24 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     <div className="flex items-center justify-between text-[13px]">
                       <span
                         className={`font-bold ${
-                          qaReport.passed ? 'text-emerald-700' : 'text-rose-700'
+                          reviewQaPassed ? 'text-emerald-700' : 'text-rose-700'
                         }`}
                       >
-                        {qaReport.passed
+                        {reviewQaPassed
                           ? '✓ Đạt kiểm định kỹ thuật'
-                          : `✕ Chưa đạt (${qaReport.failCount} lỗi sẽ chặn xuất bản)`}
+                          : `✕ Chưa đạt (${blockingQaFails.length} lỗi sẽ chặn xuất bản)`}
                       </span>
-                      {qaReport.warnCount > 0 && (
-                        <span className="text-amber-700 font-semibold">{qaReport.warnCount} cảnh báo</span>
+                      {reviewQaWarns.length > 0 && (
+                        <span className="text-amber-700 font-semibold">{reviewQaWarns.length} cảnh báo</span>
                       )}
                     </div>
-                    {!qaReport.passed && (
+                    {!reviewQaPassed && (
                       <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 leading-snug">
-                        {qaBlocksVideoApproval
-                          ? `Nút Duyệt video đã tạm khóa vì còn ${blockingQaFails.length} lỗi kỹ thuật sẽ chặn xuất bản. Hãy bấm "Yêu Cầu Producer Sửa Clip" để Producer khắc phục trước.`
-                          : 'Nếu duyệt video ngay, bước Xuất bản sẽ bị chặn. Hãy trả về Producer sửa các lỗi đỏ bên dưới trước.'}
+                        {`Nút Duyệt video đã tạm khóa vì còn ${blockingQaFails.length} lỗi kỹ thuật sẽ chặn xuất bản. Hãy bấm "Yêu Cầu Producer Sửa Clip" để Producer khắc phục trước.`}
                       </p>
                     )}
                     <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5">
-                      {(qaReport.findings || [])
+                      {reviewQaFindings
                         .filter((f) => f.severity === 'FAIL' || f.severity === 'WARN')
                         .map((f, idx) => (
                           <div

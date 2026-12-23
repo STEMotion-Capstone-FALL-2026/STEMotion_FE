@@ -199,4 +199,39 @@ describe('ProducerStudio Phong cách scrollable dropdown', () => {
     expect(screen.queryByRole('button', { name: /Kết xuất/ })).toBeNull();
     expect(screen.getByText('Đang chờ duyệt')).toBeTruthy();
   });
+
+  it('does not treat RENDER_FRESHNESS as a technical QA error in ProducerStudio across workflow states', async () => {
+    const { reviewService } = await import('../../../services');
+    vi.mocked(reviewService.getQaReport).mockResolvedValue({
+      projectId: 'proj-1',
+      passed: false,
+      failCount: 1,
+      warnCount: 0,
+      findings: [
+        {
+          check: 'RENDER_FRESHNESS',
+          severity: 'FAIL',
+          sceneId: null,
+          message: 'Dự án chưa có video đã kết xuất.',
+        },
+      ],
+    } as any);
+
+    const validScene: SceneData = { ...sampleScene, durationInFrames: 750 }; // 25s >= 20s minimum
+    for (const videoStatus of ['NOT_RENDERED', 'IN_QA', 'RENDERING'] as const) {
+      const view = render(
+        <ProducerStudio
+          {...baseProps}
+          selectedScene={validScene}
+          script={{ ...baseScript, videoStatus, scenes: [validScene] }}
+          onUpdateTheme={vi.fn()}
+        />
+      );
+
+      expect(await screen.findByText('Đạt QA kỹ thuật')).toBeTruthy();
+      expect(screen.queryByText(/QA kỹ thuật:.*lỗi cần sửa/)).toBeNull();
+      expect(screen.queryByText('Dự án chưa có video đã kết xuất.')).toBeNull();
+      view.unmount();
+    }
+  });
 });

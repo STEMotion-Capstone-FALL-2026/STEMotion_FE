@@ -319,5 +319,41 @@ describe('decision buttons follow the state the server accepts', () => {
     expect(screen.queryByRole('button', { name: 'Yêu Cầu Producer Sửa Clip' })).toBeNull();
     expect(screen.getByTestId('video-no-decision').textContent).toContain('Clip đã gỡ xuất bản');
   });
+
+  it('ignores RENDER_FRESHNESS in script review and web-first video review without MP4', async () => {
+    vi.spyOn(compositionService, 'get').mockResolvedValue(composition());
+    vi.spyOn(reviewService, 'getQaReport').mockResolvedValue({
+      projectId: 'p',
+      passed: false,
+      failCount: 1,
+      warnCount: 0,
+      findings: [
+        {
+          check: 'RENDER_FRESHNESS',
+          severity: 'FAIL',
+          sceneId: null,
+          message: 'Dự án chưa có video đã kết xuất.',
+        },
+      ],
+    } as any);
+
+    const scriptReview = props();
+    scriptReview.reviewerMode = 'script';
+    scriptReview.script.scriptStatus = 'IN_REVIEW' as any;
+    scriptReview.script.videoUrl = undefined;
+    const scriptView = render(<ReviewerStudio {...scriptReview} />);
+    expect(await screen.findByText('Đạt chuẩn xuất bản')).toBeTruthy();
+    expect(screen.queryByText('Dự án chưa có video đã kết xuất.')).toBeNull();
+    scriptView.unmount();
+
+    const videoReview = props();
+    videoReview.reviewerMode = 'video';
+    videoReview.script.videoStatus = 'IN_QA' as any;
+    videoReview.script.videoUrl = undefined;
+    const videoView = render(<ReviewerStudio {...videoReview} />);
+    expect(await screen.findByText('✓ Đạt kiểm định kỹ thuật')).toBeTruthy();
+    expect(screen.queryByText('Dự án chưa có video đã kết xuất.')).toBeNull();
+    videoView.unmount();
+  });
 });
 

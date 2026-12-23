@@ -217,8 +217,10 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   // From the scenes on screen, so the header matches the timeline right after a duration edit.
   const totalDurationSec = scenesDurationSeconds(script.scenes, script.fps);
   const actionableQaFails = useMemo(() => {
+    // Rendering an MP4 before Web-First Review is optional (and post-approval auto-render runs in background),
+    // so RENDER_FRESHNESS is a final publish gate rather than a composition QA defect in ProducerStudio.
     const serverFails = (qaReport?.findings || []).filter(
-      (f) => f.severity === 'FAIL' && !(status === 'NOT_RENDERED' && f.check === 'RENDER_FRESHNESS')
+      (f) => f.severity === 'FAIL' && f.check !== 'RENDER_FRESHNESS'
     );
     const hasDurationFail = serverFails.some((f) => f.check === 'DURATION_BOUNDS' && !f.sceneId);
     if (!hasDurationFail && script.scenes.length > 0 && totalDurationSec < 20) {
@@ -233,7 +235,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       ];
     }
     return serverFails;
-  }, [qaReport, status, totalDurationSec, script.scenes.length]);
+  }, [qaReport, totalDurationSec, script.scenes.length]);
   // BR-08: 180 s is a recommended maximum. A longer clip gets a warning, never a blocking error.
   const overRecommendedLength = totalDurationSec > RECOMMENDED_MAX_CLIP_SECONDS;
   const activeProject = React.useRef(script.id);
@@ -429,7 +431,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
               <span>QA kỹ thuật: {actionableQaFails.length} lỗi cần sửa</span>
             </button>
-          ) : qaReport?.passed ? (
+          ) : qaReport ? (
             <span className="px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[13px] font-semibold flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Đạt QA kỹ thuật</span>
