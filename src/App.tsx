@@ -132,6 +132,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   locationPathRef.current = location.pathname;
   const hasBootstrappedWorkspace = useRef(false);
   const lastAutoLoadedProjectRef = useRef<string | null>(null);
+  const openingPathRef = useRef<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(false);
 
   const [currentRole, setCurrentRole] = useState<AppView>(() =>
@@ -159,6 +160,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   const [projectsList, setProjectsList] = useState<STEMScript[]>([]);
   const [isInStudio, setIsInStudio] = useState<boolean>(false);
+  const isInStudioRef = useRef(isInStudio);
+  isInStudioRef.current = isInStudio;
   const [isLibraryView, setIsLibraryView] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
   /** A studio with its script open gets the full width; the sidebar becomes a drawer. */
@@ -557,6 +560,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           : 'writer';
       const targetUrl = buildAppRoute(studioView, full.id);
       if (locationPathRef.current !== targetUrl) {
+        openingPathRef.current = targetUrl;
         navigate(targetUrl);
       }
     } catch (err: any) {
@@ -570,6 +574,9 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   // Synchronize React Router URL (including Back/Forward & F5 deep-links) with SessionWorkspace state
   useEffect(() => {
     if (isBootstrapping || !hasBootstrappedWorkspace.current) return;
+    // A project was just opened and its URL is still on its way: acting on the older path would close it again.
+    if (openingPathRef.current && lastAutoLoadedProjectRef.current && location.pathname !== openingPathRef.current) return;
+    openingPathRef.current = null;
     const parsed = parseAppRoute(location.pathname);
 
     if (!parsed) {
@@ -625,7 +632,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     setIsLibraryView(false);
     setCurrentRole(parsed.view);
     if (parsed.projectId) {
-      if (activeProjectId.current !== parsed.projectId && lastAutoLoadedProjectRef.current !== parsed.projectId) {
+      const alreadyOpen = isInStudioRef.current && activeProjectId.current === parsed.projectId;
+      if (!alreadyOpen && lastAutoLoadedProjectRef.current !== parsed.projectId) {
         lastAutoLoadedProjectRef.current = parsed.projectId;
         void openProjectRef.current?.(parsed.projectId, parsed.view);
       }
