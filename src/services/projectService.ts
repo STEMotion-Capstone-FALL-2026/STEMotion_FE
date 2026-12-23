@@ -22,6 +22,34 @@ export interface CreateProjectPayload {
   scenes?: SceneData[];
 }
 
+export interface ScriptVersionInfo {
+  id: string;
+  versionNo: number;
+  title: string;
+  status: 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'CHANGE_REQUESTED';
+  reviewNote?: string | null;
+  isCurrent: boolean;
+  createdAt: string;
+  /** Null while the version is still being edited. */
+  submittedAt?: string | null;
+}
+
+/** A scene that differs between two versions; positions start at 1, and an added or removed scene has one side only. */
+export interface SceneChange {
+  beforeNo: number | null;
+  before: SceneData | null;
+  afterNo: number | null;
+  after: SceneData | null;
+  moved: boolean;
+}
+
+export interface VersionDiff {
+  left: ScriptVersionInfo;
+  right: ScriptVersionInfo;
+  sceneNotes: { sceneNo: number; content: string }[];
+  changes: SceneChange[];
+}
+
 export const projectService = {
   /** Scripts of the active workspace, optionally narrowed by subject. */
   async getProjects(filterSubject?: STEMSubject): Promise<STEMScript[]> {
@@ -89,12 +117,12 @@ export const projectService = {
   },
 
   /** Version history, newest first. */
-  async getVersions(id: string): Promise<any[]> {
-    return apiClient.get<any[]>(`/scripts/${id}/versions`);
+  async getVersions(id: string): Promise<ScriptVersionInfo[]> {
+    return apiClient.get<ScriptVersionInfo[]>(`/scripts/${id}/versions`);
   },
 
-  /** Two versions side by side, for the diff modal. */
-  async diffVersions(id: string, left: string, right: string): Promise<any> {
-    return apiClient.get<any>(`/scripts/${id}/diff?left=${left}&right=${right}`);
+  /** What the reviewer asked for on `left` and the scenes that changed in `right`. */
+  async diffVersions(id: string, left: string, right: string): Promise<VersionDiff> {
+    return apiClient.get<VersionDiff>(`/scripts/${id}/diff?left=${left}&right=${right}`);
   },
 };

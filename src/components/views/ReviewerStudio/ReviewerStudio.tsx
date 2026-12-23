@@ -417,10 +417,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 <button
                   onClick={onOpenVersionDiffModal}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold flex items-center space-x-1 shadow-2xs cursor-pointer"
-                  title="So sánh các phiên bản kịch bản qua các vòng chỉnh sửa"
+                  title="Xem Writer đã sửa gì theo yêu cầu"
                 >
                   <GitCompare className="w-4 h-4 text-amber-600" />
-                  <span>Lịch Sử (Diff)</span>
+                  <span>Lịch sử phiên bản</span>
                 </button>
               )}
               {script.scriptStatus === 'APPROVED' ? (

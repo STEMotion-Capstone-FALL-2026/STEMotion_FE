@@ -254,7 +254,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center whitespace-nowrap space-x-1 shadow-2xs"
           >
             <GitCompare className="w-4 h-4 text-brand-600" />
-            <span>Lịch Sử (Diff)</span>
+            <span>Lịch sử phiên bản</span>
           </button>
           {/* Nút gửi sang Reviewer (Bước 1 -> Bước 2) — ẩn khi kịch bản đã khóa theo quy trình */}
           {statusAllowsEdit ? (
