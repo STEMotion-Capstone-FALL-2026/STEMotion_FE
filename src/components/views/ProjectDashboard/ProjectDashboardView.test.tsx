@@ -54,6 +54,18 @@ describe('dashboard topic box', () => {
   });
 });
 
+describe('stage filter', () => {
+  it('lets a writer find the projects whose video waits for review', () => {
+    const row = (id: string, videoStatus: string) =>
+      ({ id, title: id, subject: 'Physics', gradeLevel: 'Lớp 8', scriptStatus: 'APPROVED', videoStatus, scenes: [] }) as any;
+    render(<ProjectDashboardView {...base} scripts={[row('Đang duyệt', 'IN_QA'), row('Đang dựng', 'NOT_RENDERED')]}
+      currentRole="writer" onOpenCreateProjectModal={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Chờ duyệt video/ }));
+    expect(screen.getAllByText('Đang duyệt').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Đang dựng')).toBeNull();
+  });
+});
+
 describe('project card colour', () => {
   const card = (scriptStatus: string, videoStatus: string) => thumbTone({ scriptStatus, videoStatus } as any);
 

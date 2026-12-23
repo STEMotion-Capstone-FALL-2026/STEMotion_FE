@@ -254,7 +254,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
       tabs.push({ id: 'IN_PRODUCTION', label: 'Đang dựng video', count: stats.inProduction });
     }
 
-    if (currentRole === 'reviewer' || currentRole === 'producer' || currentRole === 'admin') {
+    if (currentRole === 'writer' || currentRole === 'reviewer' || currentRole === 'producer' || currentRole === 'admin') {
       tabs.push({
         id: 'CLIP_REVIEW',
         label: currentRole === 'reviewer' ? 'Cần duyệt video' : 'Chờ duyệt video',

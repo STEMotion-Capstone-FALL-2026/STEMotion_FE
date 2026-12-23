@@ -1,5 +1,5 @@
 import { unsyncedNarrationScenes, withPreviewAudio } from '../../../utils/narration';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useDialog } from '../../../hooks/useDialog';
@@ -12,7 +12,6 @@ import {
   Lock,
   Loader2,
   History,
-  RotateCcw,
   CheckCircle2,
   AlertTriangle,
   X,
@@ -28,6 +27,9 @@ import { STEMScript, SceneData } from '../../../types/stem';
 import { renderService, RenderHistoryEntry, reviewService, type QaReport } from '../../../services';
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
 import { SceneListColumn } from './SceneListColumn';
+import { ClipNotesBar } from './ClipNotesBar';
+import { useRenderProgress } from '../../../hooks/useRenderProgress';
+import { translateRenderJobError } from '../../../lib/errorMessages';
 import { StemReadOnlySummary } from '../../stem/StemReadOnlySummary';
 import { useStemTarget } from '../../stem/useStemTarget';
 import { useStemOverlay } from '../../stem/useStemOverlay';
@@ -96,6 +98,8 @@ interface ProducerStudioProps {
   renderError?: string;
   renderPercentageText: string;
   startRender: () => void;
+  /** The MP4 of an approved clip finished rendering in the background. */
+  onVideoReady?: (videoUrl: string) => void;
   onOpenPublishModal?: () => void;
   onSubmitForReview?: () => void;
   onUpdateTheme?: (theme: VisualTheme) => void;
@@ -127,6 +131,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   renderError,
   renderPercentageText,
   startRender,
+  onVideoReady,
   onOpenPublishModal,
   onSubmitForReview,
   onUpdateTheme,
@@ -139,7 +144,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
 }) => {
   // Driven by the clip's state, not by whether an old video URL exists: a clip
   // sent back to production keeps its old URL but must be rendered again.
-  const retryActions = useActionGuard();
+  const jobActions = useActionGuard();
   const status = script.videoStatus;
   const rendering = isRendering || status === 'RENDERING';
   const withdrawn = status === 'WITHDRAWN';
@@ -178,15 +183,43 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       ? 'Clip đã được phê duyệt hoặc xuất bản. Không thể chỉnh sửa thêm.'
       : production?.lockedReason || 'Bản dựng đang ở chế độ chỉ đọc.';
 
+  // Approving a clip starts its MP4. Publishing needs that file, so the button follows the render.
+  const approvedRender = useRenderProgress(script.id, status === 'APPROVED' && !isRendering, (url) => onVideoReady?.(url), true);
+  const [renderFailure, setRenderFailure] = useState<string | null>(null);
+  useEffect(() => {
+    setRenderFailure(null);
+    if (isRendering || !(status === 'NOT_RENDERED' || approvedRender.status === 'FAILED')) return;
+    let active = true;
+    renderService
+      .getHistory(script.id)
+      .then(([latest]) => {
+        // A render somebody cancelled is not a fault to report.
+        if (active && latest?.status === 'FAILED' && latest.errorMessage !== 'Cancelled by user') {
+          setRenderFailure(translateRenderJobError(latest.errorMessage));
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [script.id, status, isRendering, approvedRender.status]);
+
+  const canPublish = status === 'PUBLISHED' || (status === 'APPROVED' && approvedRender.status === 'COMPLETED' && !isRendering);
   const action = withdrawn
     ? { label: 'Đã gỡ xuất bản', run: undefined, disabled: true }
-    : status === 'APPROVED' || status === 'PUBLISHED'
-    ? { label: status === 'PUBLISHED' ? 'Xem clip đã xuất bản' : 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
+    : status === 'PUBLISHED'
+    ? { label: 'Xem clip đã xuất bản', run: onOpenPublishModal, disabled: !onOpenPublishModal }
+    : canPublish
+    ? { label: 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
+    : status === 'APPROVED'
+    ? !isRendering && approvedRender.status === 'FAILED'
+      ? { label: 'Kết xuất lại', run: startRender, disabled: false }
+      : { label: 'Đang kết xuất MP4…', run: undefined, disabled: true }
     : rendering
       ? { label: 'Đang kết xuất…', run: undefined, disabled: true }
       : { label: production ? `Kết xuất bản dựng r${production.revision} (Tùy chọn)` : 'Kết xuất MP4 (Tùy chọn)', run: startRender, disabled: isRendering };
 
   const [activeLegoPieceId, setActiveLegoPieceId] = useState<string | null>(null);
+  const [seekSec, setSeekSec] = useState<number | null>(null);
+  const clearSeek = useCallback(() => setSeekSec(null), []);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const historyDialog = useDialog(showHistoryModal, 'Lịch sử kết xuất video', () => setShowHistoryModal(false));
   const [historyJobs, setHistoryJobs] = useState<RenderHistoryEntry[]>([]);
@@ -240,7 +273,6 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const overRecommendedLength = totalDurationSec > RECOMMENDED_MAX_CLIP_SECONDS;
   const activeProject = React.useRef(script.id);
   activeProject.current = script.id;
-  const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
   const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
   const [historyRejectNote, setHistoryRejectNote] = useState<string | null>(null);
 
@@ -336,29 +368,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     }
   };
 
-  const handleRetryJob = retryActions.wrap(async (jobId: string) => {
-    const projectId = script.id;
-    setRetryingJobId(jobId);
-    try {
-      await renderService.retryRender(jobId);
-      if (activeProject.current !== projectId) return;
-      showToast?.('Đã gửi lệnh thử render lại thành công! Máy chủ đang xử lý.', 'success');
-      try {
-        const jobs = await renderService.getHistory(projectId);
-        if (activeProject.current === projectId) setHistoryJobs(jobs);
-      } catch {
-        const msg = 'Đã gửi lệnh thử lại nhưng chưa tải được tiến độ. Hãy tải lại lịch sử.';
-        setHistoryError(msg);
-        notifyError(msg);
-      }
-    } catch (err: any) {
-      showToast?.(err.message || 'Không thể thử lại job render.', 'warn');
-    } finally {
-      setRetryingJobId(null);
-    }
-  });
-
-  const handleCancelJob = retryActions.wrap(async (jobId: string) => {
+  const handleCancelJob = jobActions.wrap(async (jobId: string) => {
     const projectId = script.id;
     setCancellingJobId(jobId);
     try {
@@ -611,7 +621,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           <button
             onClick={() => void handleOpenHistory()}
             className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg flex items-center space-x-1 cursor-pointer"
-            title="Xem danh sách các lần kết xuất và thử lại nếu thất bại"
+            title="Xem các lần kết xuất và tải MP4"
           >
             <History className="w-4 h-4 text-slate-600" />
             <span>Lịch sử Render</span>
@@ -621,15 +631,19 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               onClick={action.run}
               disabled={action.disabled || (statusEditable && isLocked) || isSyncingDurations || isSubmittingForReview}
               className={`px-3.5 py-1.5 font-bold rounded-lg border flex items-center space-x-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
-                status === 'APPROVED' || status === 'PUBLISHED'
+                canPublish
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs border-emerald-500'
+                  : status === 'APPROVED' && !action.disabled
+                  ? 'bg-brand-600 hover:bg-brand-700 text-white border-brand-600'
                   : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs'
               }`}
               title={
                 status === 'PUBLISHED'
                   ? 'Clip đã xuất bản: tải MP4 và xem trạng thái tải lên YouTube'
-                  : status === 'APPROVED'
+                  : canPublish
                   ? 'Clip đã được Reviewer duyệt - xuất bản YouTube hoặc thư viện'
+                  : status === 'APPROVED'
+                  ? action.disabled ? 'Xuất bản được khi MP4 kết xuất xong' : 'Kết xuất lại MP4 của bản đã duyệt'
                   : statusEditable && isLocked
                   ? lockReason
                   : 'Kết xuất MP4 1080p từ bản dựng hiện tại, rồi chuyển Reviewer duyệt clip'
@@ -765,6 +779,24 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         </div>
       )}
 
+      <ClipNotesBar
+        projectId={script.id}
+        videoStatus={status}
+        canResolve={statusEditable}
+        onSeek={setSeekSec}
+        showToast={showToast}
+      />
+
+      {renderFailure && !renderError && (
+        <div role="alert" className="bg-rose-50 border-b border-rose-200 px-6 py-2.5 flex items-start gap-3 text-rose-900 text-[13px] shrink-0">
+          <AlertTriangle className="w-[18px] h-[18px] text-rose-600 shrink-0 mt-0.5" />
+          <p>
+            <span className="font-bold">Lần kết xuất gần nhất thất bại: </span>{renderFailure}
+            {status === 'APPROVED' && ' Bấm “Kết xuất lại”; không cần duyệt lại video.'}
+          </p>
+        </div>
+      )}
+
       {statusEditable && unsyncedScenes.length > 0 && (
         <div role="status" data-testid="narration-not-synced" className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 flex items-center gap-3 text-amber-900 shrink-0 z-10">
           <AlertTriangle className="w-[18px] h-[18px] text-amber-600 shrink-0" />
@@ -819,6 +851,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               activeLegoPieceId={activeLegoPieceId}
               onSelectLegoPiece={setActiveLegoPieceId}
               disabled={isLocked}
+              seekTimestampSec={seekSec}
+              onSeekHandled={clearSeek}
               stem={stemOverlay ?? null}
             />
 
@@ -943,7 +977,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                               <span>Tải MP4</span>
                             </a>
                           )}
-                          {statusEditable && isCancellable && (
+                          {(statusEditable || (!workspaceReadOnly && status === 'APPROVED')) && isCancellable && (
                             <button
                               type="button"
                               onClick={() => void handleCancelJob(job.jobId)}
@@ -957,17 +991,6 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                                 <X className="w-4 h-4" />
                               )}
                               <span>{cancellingJobId === job.jobId ? 'Đang hủy…' : 'Hủy'}</span>
-                            </button>
-                          )}
-                          {statusEditable && isFailed && (
-                            <button
-                              onClick={() => void handleRetryJob(job.jobId)}
-                              disabled={retryingJobId === job.jobId}
-                              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-lg text-[13px] font-bold flex items-center gap-1 cursor-pointer"
-                              title="Thử kết xuất lại tác vụ này"
-                            >
-                              <RotateCcw className={`w-4 h-4 ${retryingJobId === job.jobId ? 'animate-spin' : ''}`} />
-                              <span>Thử lại (Retry)</span>
                             </button>
                           )}
                         </div>

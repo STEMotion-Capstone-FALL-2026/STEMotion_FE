@@ -14,7 +14,7 @@ vi.mock('../../hooks/useActiveTemplates', () => ({
 vi.mock('../../services', async (load) => ({
   ...(await load<typeof import('../../services')>()),
   projectService: { getVersions: vi.fn(async () => []) },
-  reviewService: { getReviewComments: vi.fn(async () => []) },
+  reviewService: { getComments: vi.fn(async () => []) },
 }));
 vi.mock('./StemWorkspaceSettings', () => ({ StemWorkspaceSettings: () => null }));
 vi.mock('./StemGroundedAiPanel', () => ({ StemGroundedAiPanel: () => null }));

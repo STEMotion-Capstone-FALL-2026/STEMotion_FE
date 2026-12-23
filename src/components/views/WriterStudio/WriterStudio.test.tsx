@@ -32,7 +32,7 @@ it('disables editing and explains why after a script is submitted', async () => 
   const title = screen.getByDisplayValue('Scene');
   expect(title.closest('fieldset')?.disabled).toBe(true);
   expect(screen.queryByTitle('Xóa cảnh')).toBeNull();
-  await screen.findByRole('button', { name: 'Lịch Sử (Diff)' });
+  await screen.findByRole('button', { name: 'Lịch sử phiên bản' });
 });
 
 it('locks sync while saving and preserves durations on a 503 response', async () => {

@@ -7,7 +7,7 @@ import { openProject, signInReady } from './support/ui';
 /**
  * The script and render tools around WF-02/WF-03 that those walks do not reach: the AI's lesson
  * approaches, one-click actions and the accept/ignore decision, the storyboard suggestion, the
- * review queue, version history and its diff, the narration preview, cancelling and retrying a
+ * review queue, version history, the narration preview, cancelling and retrying a
  * render job, and archiving a project (who may, and not while it renders).
  */
 test.describe.serial('WF-02/03 script tools and render jobs', () => {
@@ -49,37 +49,46 @@ test.describe.serial('WF-02/03 script tools and render jobs', () => {
     expect(noBase.status()).toBe(400);
   });
 
-  test('the review queue, version history and the diff window', async ({ page, request }) => {
+  test('the history shows the request and only the scene the Writer edited', async ({ browser, page, request }) => {
     const title = `Phiên bản ${run}`;
     const id = await createProject(request, ws.tokens.WRITER, ws.workspaceId, title);
     await post(request, ws.tokens.WRITER, `/scripts/${id}/submit-review`);
     const queue = await getJson(request, ws.tokens.REVIEWER, '/scripts/review-queue');
     expect(JSON.stringify(queue)).toContain(id);
-
+    const second = (await getProject(request, ws.tokens.REVIEWER, id)).scenes[1].id;
+    await post(request, ws.tokens.REVIEWER, `/scripts/${id}/qa-comments`, { sceneId: second, content: 'Thiếu ví dụ về bóng đèn' });
     await post(request, ws.tokens.REVIEWER, `/scripts/${id}/request-changes`, { note: 'Thêm ví dụ thực tế.' });
-    const draft = await getProject(request, ws.tokens.WRITER, id);
-    const saved = await request.put(`${API_URL}/scripts/${id}`, {
-      headers: authHeader(ws.tokens.WRITER),
-      data: { scenes: formulaScenes('Phần'), baseRevision: draft.draftRevision ?? 0 },
-    });
-    expect(saved.ok(), await saved.text()).toBeTruthy();
-    await post(request, ws.tokens.WRITER, `/scripts/${id}/submit-review`);
-    const versions = await getJson(request, ws.tokens.WRITER, `/scripts/${id}/versions`);
-    const list = (Array.isArray(versions) ? versions : versions.content) as { id: string; versionNo: number }[];
-    expect(list.length).toBeGreaterThanOrEqual(2);
-    const [newer, older] = [...list].sort((a, b) => b.versionNo - a.versionNo);
-    const diff = await getJson(request, ws.tokens.REVIEWER, `/scripts/${id}/diff?left=${older.id}&right=${newer.id}`);
-    expect(diff.left.versionNo).toBe(older.versionNo);
-    expect(JSON.stringify(diff.rightScenes)).toContain('Phần 1');
-    expect(JSON.stringify(diff.leftScenes)).toContain('Cảnh 1');
 
+    // The Writer edits scene 2 in the studio, which saves the whole script.
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: /Lịch Sử \(Diff\)/ }).click();
-    await expect(page.getByRole('heading', { name: 'So sánh lịch sử phiên bản' })).toBeVisible();
-    await expect(page.getByLabel('Phiên bản trước')).toBeVisible();
-    await expect(page.getByLabel('Phiên bản đối chiếu')).toBeVisible();
-    await page.getByRole('button', { name: 'Đóng lịch sử phiên bản' }).click();
+    await page.getByRole('button', { name: 'Lịch sử phiên bản' }).click();
+    const own = page.getByRole('dialog', { name: 'Lịch sử phiên bản' });
+    await expect(own.getByText('Nội dung các cảnh không thay đổi so với phiên bản trước.')).toBeVisible();
+    await expect(own.getByText('Đang sửa, chưa gửi duyệt')).toBeVisible();
+    await own.getByRole('button', { name: 'Đóng lịch sử phiên bản' }).click();
+    await page.getByText('Cảnh 2', { exact: true }).first().click();
+    const narration = page.getByPlaceholder('Nhập lời giảng sư phạm để AI đọc thuyết minh cho phân cảnh này...');
+    await expect(narration).toHaveValue(/cảnh 2/);
+    await narration.fill('Đây là lời thoại của cảnh 2 về định luật Ôm, ví dụ bóng đèn.');
+    await page.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }).click();
+    await expect.poll(async () => (await getProject(request, ws.tokens.WRITER, id)).scriptStatus).toBe('IN_REVIEW');
+
+    // The Reviewer sees what was asked for and that one scene, nothing else.
+    const reviewer = await (await browser.newContext()).newPage();
+    await signInReady(reviewer, ws.reviewer.username, CHANGED_PASSWORD);
+    await openProject(reviewer, title);
+    await reviewer.getByRole('button', { name: 'Lịch sử phiên bản' }).click();
+    const history = reviewer.getByRole('dialog', { name: 'Lịch sử phiên bản' });
+    const asked = history.getByRole('region', { name: 'Yêu cầu sửa của Reviewer' });
+    await expect(asked.getByText('Thêm ví dụ thực tế.')).toBeVisible();
+    await expect(asked.getByText('Cảnh 2: Thiếu ví dụ về bóng đèn')).toBeVisible();
+    await expect(history.getByRole('heading', { name: /^Cảnh \d/ })).toHaveText(['Cảnh 2: Cảnh 2']);
+    await expect(history.locator('ins')).toHaveText(', ví dụ bóng đèn');
+    await expect(history.getByText('Lời thoại', { exact: true })).toHaveCount(1);
+    await expect(history.getByText(/^Gửi .* · Yêu cầu sửa$/)).toBeVisible();
+    await expect(history.getByText(/^Gửi .* · Đang chờ duyệt$/)).toBeVisible();
+    await reviewer.context().close();
   });
 
   test('the narration preview is a WAV; an empty text is refused', async ({ request }) => {

@@ -65,13 +65,14 @@ test.describe.serial('WF-03 production and rendering', () => {
 
     // A completed render of the composition moves the clip to video review (RENDERING -> IN_QA).
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, projectId)).videoStatus).toBe('IN_QA');
-    // The Producer sees that the clip waits for the Reviewer: the submit button turns into a
-    // disabled "Đang chờ duyệt" and the read-only bar says why the composition is locked.
-    await expect(page.getByRole('button', { name: 'Đang chờ duyệt' })).toBeDisabled();
+    // The Producer sees that the clip waits for the Reviewer: a status replaces the submit button
+    // and the read-only bar says why the composition is locked.
+    await expect(page.getByText('Đang chờ duyệt', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Gửi duyệt' })).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Clip đang chờ thẩm định.' })).toBeVisible();
   });
 
-  test('DS-03b: a failed render shows as failed and can be retried', async ({ page, request }) => {
+  test('DS-03b: a failed render says so and can be started again', async ({ page, request }) => {
     const failing = `Lỗi render [render-fail] ${run}`;
     const id = await approvedProject(request, ws, failing);
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
@@ -84,7 +85,11 @@ test.describe.serial('WF-03 production and rendering', () => {
 
     await page.getByRole('button', { name: 'Lịch sử Render' }).first().click();
     await expect(page.getByText('Thất bại').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /Thử lại \(Retry\)/ }).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    // After a reload the failure is still told, and the render button is there to press again.
+    await page.reload();
+    await expect(page.getByText('Lần kết xuất gần nhất thất bại:')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Kết xuất bản dựng r\d+|Kết xuất MP4/ })).toBeEnabled();
   });
 
   test('DS-03b: a second render while one is running is refused (409)', async ({ request }) => {

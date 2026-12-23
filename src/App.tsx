@@ -1033,6 +1033,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           renderError={renderJob.renderError}
           renderPercentageText={renderJob.renderPercentageText}
           startRender={renderJob.startRender}
+          onVideoReady={(videoUrl) => setScript((prev) =>
+            prev.id === script.id && prev.videoUrl !== videoUrl ? { ...prev, videoUrl } : prev)}
           onOpenPublishModal={() => setIsPublishModalOpen(true)}
           onSubmitForReview={editor.handleSubmitVideoForReview}
           onUpdateTheme={editor.handleUpdateTheme}

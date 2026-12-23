@@ -17,12 +17,12 @@ vi.mock('../../../hooks/useDialog', () => ({
 
 vi.mock('../../../services', () => ({
   renderService: {
-    getRenderHistory: vi.fn(async () => []),
+    getHistory: vi.fn(async () => []),
   },
   reviewService: {
     getQaReport: vi.fn(async () => null),
     getReviewHistory: vi.fn(async () => []),
-    getReviewComments: vi.fn(async () => []),
+    getComments: vi.fn(async () => []),
   },
 }));
 
