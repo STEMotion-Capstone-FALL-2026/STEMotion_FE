@@ -6,6 +6,7 @@ import { scriptService } from '../../../services/scriptService';
 import { projectService } from '../../../services/projectService';
 import { narrationService, reviewService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
+import { apiClient } from '../../../services/apiClient';
 import { collabService } from '../../../services/collabService';
 
 const scene = { id: 's', title: 'Scene', narration: 'Hello', type: 'TITLE_HERO', durationInFrames: 90 };
@@ -356,4 +357,39 @@ it('hides create and edit controls when workspaceReadOnly is true and surfaces M
   expect(screen.queryByRole('button', { name: 'Gợi ý ẩn dụ' })).toBeNull();
   expect(screen.queryByRole('button', { name: '+ Đề Tài Mới' })).toBeNull();
   expect(screen.queryByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ })).toBeNull();
+});
+
+it('imports from Excel: saves pending edits first, then opens the draft and the STEM brief again', async () => {
+  const input = props();
+  vi.spyOn(scriptService, 'getStemTarget').mockResolvedValue({ versionId: 'v1', scriptRevision: 1, workspaceId: 'w', versionNo: 1 });
+  const brief = vi.spyOn(scriptService, 'getStemBrief').mockResolvedValue({
+    schemaVersion: 'stem.v1', scriptVersionId: 'v1', briefId: null, brief: null, revision: 0, modeRevision: 0,
+    verificationStatus: 'UNVERIFIED', readiness: 'INCOMPLETE', effectiveMode: 'ADVISORY', evidence: [], findings: [],
+  } as any);
+  const flush = vi.spyOn(sceneSaveQueue, 'flush').mockResolvedValue(undefined);
+  const change = { beforeNo: null, before: null, afterNo: 2, after: { ...scene, id: 's2', title: 'Cảnh từ Excel' }, moved: false };
+  const post = vi.spyOn(apiClient, 'postForm').mockResolvedValue({ applied: false, errors: [], warnings: [], sceneCount: 2, totalDurationSeconds: 6,
+    sceneChanges: [change], briefChanges: [], stemMissing: [], scriptRevision: 1, briefRevision: null });
+  const fresh = { ...input.script, draftRevision: 2, scenes: [scene, change.after] } as any;
+  vi.spyOn(projectService, 'getProjectById').mockResolvedValue(fresh);
+  render(<WriterStudio {...input} />);
+  await waitFor(() => expect(brief).toHaveBeenCalledTimes(1));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Nhập từ Excel' }));
+  const file = new File(['x'], 'kich-ban.xlsx');
+  Object.defineProperty(file, 'arrayBuffer', { value: async () => new ArrayBuffer(1) });
+  fireEvent.change(screen.getByTestId('workbook-input'), { target: { files: [file] } });
+  expect(await screen.findByText('Cảnh 2: Cảnh từ Excel (cảnh mới)')).toBeTruthy();
+  expect(flush.mock.invocationCallOrder[0]).toBeLessThan(post.mock.invocationCallOrder[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Áp dụng vào dự án' }));
+  await waitFor(() => expect(input.setScript).toHaveBeenCalledWith(fresh));
+  expect(screen.queryByRole('dialog', { name: 'Nhập kịch bản từ Excel' })).toBeNull();
+  expect(input.showToast).toHaveBeenCalledWith('Đã áp dụng nội dung từ Excel vào kịch bản.', 'success');
+  await waitFor(() => expect(brief).toHaveBeenCalledTimes(2));
+});
+
+it('offers no Excel import once the script is submitted', () => {
+  const input = props(); input.script.scriptStatus = 'IN_REVIEW';
+  render(<WriterStudio {...input} />);
+  expect(screen.queryByRole('button', { name: 'Nhập từ Excel' })).toBeNull();
 });

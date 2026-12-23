@@ -4,7 +4,7 @@ import { StemProfilePanel } from '../../stem/StemProfilePanel';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import { CurriculumCard } from '../../curriculum/CurriculumCard';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Columns2,
   FileText,
@@ -37,6 +37,7 @@ import { renderLatexToString } from '../../../utils/latex';
 import { ClipCompareModal } from '../../modals/ClipCompareModal';
 import { useReviewerStudio } from './useReviewerStudio';
 import { useTtsPreview } from '../ProducerStudio/useTtsPreview';
+import { AttachmentPicker } from '../../files/CommentAttachment';
 import { withPreviewAudio } from '../../../utils/narration';
 import { authService } from '../../../services';
 import type { STEMScript as ReviewScript } from '../../../types/stem';
@@ -54,7 +55,8 @@ interface ReviewerStudioProps {
   onCommentsChange?: React.Dispatch<React.SetStateAction<FeedbackComment[]>>;
   newCommentInput: string;
   setNewCommentInput: (val: string) => void;
-  handleAddComment: (seconds: number) => void;
+  /** Resolves to true once the server has kept the comment. */
+  handleAddComment: (seconds: number, file?: File | null) => Promise<boolean>;
   isAddingComment?: boolean;
   onOpenPublishModal: () => void;
   onOpenVersionDiffModal?: () => void;
@@ -86,6 +88,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   workspaceReadOnly = false,
   showToast,
 }) => {
+  const [pinFile, setPinFile] = useState<File | null>(null);
+  useEffect(() => { setPinFile(null); }, [script.id]);
   const {
     decisionPending,
     compareOpen,
@@ -135,6 +139,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     setReplyingToId,
     replyInput,
     setReplyInput,
+    replyFile,
+    setReplyFile,
+    sceneFile,
+    setSceneFile,
     submittingReply,
     handleSendReply,
     handleResolveComment,
@@ -905,6 +913,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                         setReplyingToId={setReplyingToId}
                         replyInput={replyInput}
                         setReplyInput={setReplyInput}
+                        replyFile={replyFile}
+                        setReplyFile={setReplyFile}
                         submittingReply={submittingReply}
                         readOnly={!scriptReviewable}
                         canDeleteItem={(item) => {
@@ -937,6 +947,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       placeholder="Nhập nội dung cần tác giả sửa ở cảnh này..."
                       className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-400"
                     />
+                    <AttachmentPicker file={sceneFile} onChange={setSceneFile} disabled={submittingSceneComment} />
                     <div className="flex justify-end">
                       <button
                         type="submit"
@@ -1118,7 +1129,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     </button>
                   </div>
                   <span className="text-[13px] text-emerald-400 font-semibold px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800">
-                    MP4 Full HD sẵn sàng
+                    MP4 sẵn sàng
                   </span>
                 </div>
               )}
@@ -1305,6 +1316,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                       setReplyingToId={setReplyingToId}
                       replyInput={replyInput}
                       setReplyInput={setReplyInput}
+                      replyFile={replyFile}
+                      setReplyFile={setReplyFile}
                       submittingReply={submittingReply}
                       readOnly={!videoReviewable}
                       canDeleteItem={(item) => {
@@ -1323,7 +1336,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
-                    if (canPinComment) handleAddComment(mp4Ref.current?.currentTime ?? currentSec);
+                    if (!canPinComment) return;
+                    void handleAddComment(mp4Ref.current?.currentTime ?? currentSec, pinFile)
+                      .then((saved) => { if (saved) setPinFile(null); });
                   }}
                   className="p-3 bg-brand-50/50 border border-brand-200 rounded-xl space-y-2"
                 >
@@ -1338,6 +1353,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                     placeholder="Nhập góp ý sư phạm hoặc đồ họa..."
                     className="w-full p-2 border border-brand-300 rounded-lg text-[13px] bg-white focus:outline-none"
                   />
+                  <AttachmentPicker file={pinFile} onChange={setPinFile} disabled={isAddingComment} />
                   <button
                     type="submit"
                     disabled={isAddingComment || !canPinComment || !newCommentInput.trim()}

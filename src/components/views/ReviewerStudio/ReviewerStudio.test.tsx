@@ -19,7 +19,7 @@ function props(id = 'p'): ComponentProps<typeof ReviewerStudio> {
     newCommentInput: '',
     setScript: vi.fn(), setReviewerMode: vi.fn(), setActiveSceneId: vi.fn(),
     setNewCommentInput: vi.fn(),
-    handleAddComment: vi.fn(), onOpenPublishModal: vi.fn(), showToast: vi.fn(),
+    handleAddComment: vi.fn().mockResolvedValue(true), onOpenPublishModal: vi.fn(), showToast: vi.fn(),
   } as unknown as ComponentProps<typeof ReviewerStudio>;
 }
 const composition = (id = 'p'): Composition => ({
@@ -50,7 +50,7 @@ it('keeps separate scene drafts and preserves typing during a save', async () =>
   rerender(<ReviewerStudio {...input} />);
   expect(field().value).toBe('Cảnh một');
   fireEvent.submit(field().closest('form')!);
-  expect(add).toHaveBeenCalledWith('p', expect.objectContaining({ sceneId: 's1', content: 'Cảnh một' }));
+  expect(add).toHaveBeenCalledWith('p', expect.objectContaining({ sceneId: 's1', content: 'Cảnh một' }), null);
   fireEvent.change(field(), { target: { value: 'Góp ý tiếp theo' } });
   await act(async () => finish({ id: 'c', sceneId: 's1', content: 'Cảnh một', status: 'OPEN', author: 'RV' }));
   expect(field().value).toBe('Góp ý tiếp theo');
@@ -77,7 +77,7 @@ it('only pins to a loaded MP4 and uses the newly opened clip clock', async () =>
   expect(second.handleAddComment).not.toHaveBeenCalled();
   fireEvent.loadedMetadata(player.container.querySelector('video')!);
   fireEvent.click(pin);
-  expect(second.handleAddComment).toHaveBeenCalledWith(0);
+  expect(second.handleAddComment).toHaveBeenCalledWith(0, null);
 });
 
 describe('reviewing the producer composition', () => {

@@ -28,6 +28,7 @@ import { renderService, RenderHistoryEntry, reviewService, type QaReport } from 
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
 import { SceneListColumn } from './SceneListColumn';
 import { ClipNotesBar } from './ClipNotesBar';
+import { ClipFileInfo, useClipFile } from '../../files/ClipFileInfo';
 import { useRenderProgress } from '../../../hooks/useRenderProgress';
 import { translateRenderJobError } from '../../../lib/errorMessages';
 import { StemReadOnlySummary } from '../../stem/StemReadOnlySummary';
@@ -37,6 +38,7 @@ import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../..
 import { SceneInspector } from './SceneInspector';
 import { useTtsPreview } from './useTtsPreview';
 import { scenesDurationSeconds } from '../../../utils/duration';
+import { clipDownloadUrl } from '../../../utils/fileInfo';
 
 /** BR-08: recommended maximum clip length in seconds; longer clips only get a warning. */
 const RECOMMENDED_MAX_CLIP_SECONDS = 180;
@@ -147,6 +149,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const jobActions = useActionGuard();
   const status = script.videoStatus;
   const rendering = isRendering || status === 'RENDERING';
+  const clipFile = useClipFile(script.id, script.videoUrl);
   const withdrawn = status === 'WITHDRAWN';
   const statusEditable =
     !workspaceReadOnly &&
@@ -787,6 +790,12 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         showToast={showToast}
       />
 
+      {clipFile && !rendering && (
+        <div className="border-b border-slate-200 bg-white px-6 py-2 shrink-0" data-testid="producer-clip-file">
+          <ClipFileInfo file={clipFile} />
+        </div>
+      )}
+
       {renderFailure && !renderError && (
         <div role="alert" className="bg-rose-50 border-b border-rose-200 px-6 py-2.5 flex items-start gap-3 text-rose-900 text-[13px] shrink-0">
           <AlertTriangle className="w-[18px] h-[18px] text-rose-600 shrink-0 mt-0.5" />
@@ -967,7 +976,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                         <div className="flex items-center gap-2">
                           {isCompleted && job.videoUrl && (
                             <a
-                              href={job.videoUrl}
+                              href={clipDownloadUrl(job.videoUrl, `${script.title}.mp4`)}
                               target="_blank"
                               rel="noreferrer"
                               download

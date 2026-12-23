@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FeedbackComment } from '../../../types/stem';
 import { Check, Reply, Trash2, Loader2 } from 'lucide-react';
+import { AttachmentPicker, CommentAttachment } from '../../files/CommentAttachment';
 
 interface CommentCardProps {
   comment: FeedbackComment;
@@ -13,6 +14,8 @@ interface CommentCardProps {
   setReplyingToId: (id: string | null) => void;
   replyInput: string;
   setReplyInput: (val: string) => void;
+  replyFile: File | null;
+  setReplyFile: (file: File | null) => void;
   submittingReply: boolean;
   readOnly?: boolean;
   canDeleteItem?: (item: FeedbackComment) => boolean;
@@ -29,6 +32,8 @@ export function CommentCard({
   setReplyingToId,
   replyInput,
   setReplyInput,
+  replyFile,
+  setReplyFile,
   submittingReply,
   readOnly = false,
   canDeleteItem,
@@ -92,6 +97,7 @@ export function CommentCard({
       <p className={`text-[13px] leading-relaxed ${isResolved ? 'line-through text-slate-500' : 'text-slate-700'}`}>
         {comment.content}
       </p>
+      <CommentAttachment comment={comment} />
 
       {/* Action buttons for ROOT comment — ẩn toàn bộ khi chế độ thẩm định đã khóa */}
       {!readOnly && (
@@ -168,6 +174,7 @@ export function CommentCard({
                 )}
               </div>
               <p className="text-slate-700 leading-snug">{reply.content}</p>
+              <CommentAttachment comment={reply} />
             </div>
           ))}
         </div>
@@ -184,6 +191,7 @@ export function CommentCard({
             className="w-full p-2 border border-brand-200 rounded-lg text-[13px] bg-white focus:outline-none focus:border-brand-400"
             autoFocus
           />
+          <AttachmentPicker file={replyFile} onChange={setReplyFile} disabled={submittingReply} />
           <div className="flex justify-end gap-1.5">
             <button
               type="button"

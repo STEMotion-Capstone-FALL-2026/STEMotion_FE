@@ -25,6 +25,7 @@ import {
   Reply,
   Loader2,
   Columns2,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
@@ -38,6 +39,8 @@ import { StemErrorNotice } from '../../stem/StemErrorNotice';
 import { StemBriefPanel, type StemProgressSummary } from '../../stem/StemBriefPanel';
 import { scriptService } from '../../../services/scriptService';
 import { useWriterStudio } from './useWriterStudio';
+import { AttachmentPicker, CommentAttachment } from '../../files/CommentAttachment';
+import { WorkbookImportModal } from '../../modals/WorkbookImportModal';
 
 import type { AiAnalysisResultState } from '../../../hooks/useAiScriptAssistant';
 import { segmentationChanged, sceneChanged } from '../../../lib/segmentation';
@@ -117,6 +120,8 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
     setReplyingToId,
     replyInput,
     setReplyInput,
+    replyFile,
+    setReplyFile,
     submittingReply,
     resolveNote,
     handleSendReply,
@@ -144,9 +149,31 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
   });
 
   const [stemProgress, setStemProgress] = React.useState<StemProgressSummary | null>(null);
+  const [importing, setImporting] = React.useState(false);
+  // Counts imports, so the STEM panel opens again on what the file wrote.
+  const [imports, setImports] = React.useState(0);
   React.useEffect(() => {
     setStemProgress(null);
+    setImporting(false);
   }, [script.id]);
+
+  const saveBeforeImport = async () => {
+    await sceneSaveQueue.flush(script.id);
+    await stemPanel.current?.saveChanges();
+  };
+  const showImported = async () => {
+    setImporting(false);
+    try {
+      const fresh = await sceneSaveQueue.reloadDraft(script.id, (id) => projectService.getProjectById(id));
+      if (activeProject.current !== fresh.id) return;
+      setScript(fresh);
+      setActiveSceneId(fresh.scenes[0]?.id || '');
+      setImports((n) => n + 1);
+      showToast('Đã áp dụng nội dung từ Excel vào kịch bản.', 'success');
+    } catch {
+      showToast('Đã áp dụng nội dung từ Excel, nhưng chưa hiện được bản mới. Hãy tải lại trang.', 'warn');
+    }
+  };
 
   // From the scenes being edited: the cached project total lags behind unsaved/inspector edits.
   const totalDurationSec = scenesDurationSeconds(script.scenes, script.fps);
@@ -257,6 +284,16 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
             <GitCompare className="w-4 h-4 text-brand-600" />
             <span>Lịch sử phiên bản</span>
           </button>
+          {statusAllowsEdit && script.id && (
+            <button
+              onClick={() => setImporting(true)}
+              disabled={!canEdit}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold flex items-center whitespace-nowrap space-x-1 shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-brand-600" />
+              <span>Nhập từ Excel</span>
+            </button>
+          )}
           {/* Nút gửi sang Reviewer (Bước 1 -> Bước 2) — ẩn khi kịch bản đã khóa theo quy trình */}
           {statusAllowsEdit ? (
             <button
@@ -573,6 +610,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                         </span>
                       </div>
                       <p className="text-[13px] text-slate-700 leading-relaxed">{cm.content}</p>
+                      <CommentAttachment comment={cm} />
 
                       {/* Nested Replies */}
                       {cm.replies && cm.replies.length > 0 && (
@@ -581,6 +619,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                             <div key={reply.id} className="text-[13px] bg-slate-50 p-2 rounded border border-slate-100">
                               <span className="font-bold text-slate-700">{reply.author || 'Writer'}: </span>
                               <span className="text-slate-600">{reply.content}</span>
+                              <CommentAttachment comment={reply} />
                             </div>
                           ))}
                         </div>
@@ -627,6 +666,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
                                 className="w-full p-2 text-[13px] border border-amber-300 rounded-lg bg-amber-50/30 focus:bg-white focus:outline-none"
                                 autoFocus
                               />
+                              <AttachmentPicker file={replyFile} onChange={setReplyFile} disabled={submittingReply} />
                               <div className="flex justify-end gap-1.5">
                                 <button
                                   type="button"
@@ -1390,7 +1430,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
         <div className="max-w-4xl mx-auto space-y-5">
           {stemTarget && !isStemUnavailable && (
             <StemBriefPanel
-              key={`${script.id}:${stemTarget.versionId}`}
+              key={`${script.id}:${stemTarget.versionId}:${imports}`}
               ref={stemPanel}
               projectId={script.id}
               versionId={stemTarget.versionId}
@@ -1417,6 +1457,15 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
       </div>
       </div>
       </fieldset>
+      {importing && (
+        <WorkbookImportModal
+          projectId={script.id}
+          title={script.title}
+          onClose={() => setImporting(false)}
+          onBeforeRead={saveBeforeImport}
+          onApplied={showImported}
+        />
+      )}
     </section>
   );
 };

@@ -181,6 +181,10 @@ export function useReviewerStudio({
   const [sceneDrafts, setSceneDrafts] = useState<Record<string, string>>({});
   const sceneId = selectedScene?.id ?? '';
   const sceneCommentInput = sceneDrafts[sceneId] ?? '';
+  /** Kept with the scene it was chosen for, like the draft text. */
+  const [sceneFiles, setSceneFiles] = useState<Record<string, File | null>>({});
+  const sceneFile = sceneFiles[sceneId] ?? null;
+  const setSceneFile = (file: File | null) => setSceneFiles((files) => ({ ...files, [sceneId]: file }));
   const [submittingSceneComment, setSubmittingSceneComment] = useState(false);
   const sceneCommentPending = useRef(false);
 
@@ -200,8 +204,9 @@ export function useReviewerStudio({
         avatar: 'RV',
         role: 'Reviewer',
         createdAt: 'Vừa xong',
-      });
+      }, sceneFile);
       if (activeProject.current !== projectId) return;
+      setSceneFiles((files) => (files[sceneId] === sceneFile ? { ...files, [sceneId]: null } : files));
       setLocalComments((prev) => [...prev, added]);
       onCommentsChange?.((prev) => [...prev, added]);
       setSceneDrafts((drafts) => {
@@ -221,6 +226,8 @@ export function useReviewerStudio({
 
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyInput, setReplyInput] = useState('');
+  const [replyFile, setReplyFile] = useState<File | null>(null);
+  useEffect(() => { setReplyFile(null); }, [replyingToId]);
   const [submittingReply, setSubmittingReply] = useState(false);
   const replyPending = useRef(false);
 
@@ -230,7 +237,7 @@ export function useReviewerStudio({
     const projectId = script.id;
     setSubmittingReply(true);
     try {
-      const replied = await reviewService.replyComment(commentId, replyInput.trim());
+      const replied = await reviewService.replyComment(commentId, replyInput.trim(), replyFile);
       if (activeProject.current !== projectId) return;
       setLocalComments((prev) => [...prev, replied]);
       onCommentsChange?.((prev) => [...prev, replied]);
@@ -659,6 +666,10 @@ export function useReviewerStudio({
     setReplyingToId,
     replyInput,
     setReplyInput,
+    replyFile,
+    setReplyFile,
+    sceneFile,
+    setSceneFile,
     submittingReply,
     handleSendReply,
     handleResolveComment,

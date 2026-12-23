@@ -4,6 +4,7 @@ import { PublishModal } from './PublishModal';
 import { projectService } from '../../services/projectService';
 import { STEMScript } from '../../types/stem';
 import { publicationService } from '../../services/publicationService';
+import { videoMetadataService, type VideoMetadata } from '../../services/videoMetadataService';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const script: STEMScript = { id: 'project', title: 'STEM', subject: 'Math', gradeLevel: '10',
@@ -56,13 +57,32 @@ describe('existing video export', () => {
     expect(screen.queryByRole('button', { name: /Đăng kèm lên YouTube/ })).toBeNull();
   });
 
+  it('shows the file before the download and saves it under that name', async () => {
+    const videoUrl = 'https://worker.example/videos/job-1.mp4';
+    vi.spyOn(videoMetadataService, 'get').mockResolvedValue({ fileName: 'STEM.mp4', durationSec: 134, width: 1920, height: 1080,
+      fps: 30, fileSizeBytes: 19_293_798 } as VideoMetadata);
+    vi.spyOn(projectService, 'getProjectById').mockResolvedValue({ ...script, videoUrl });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    // Closed first, as in the app: it is always mounted and opens later.
+    const modal = (isOpen: boolean) => <PublishModal isOpen={isOpen} onClose={() => {}} script={{ ...script, videoUrl }} onNotify={() => {}} />;
+    const view = render(modal(false));
+    view.rerender(modal(true));
+    expect(await screen.findByText('2:14 · 1920×1080 · 30 fps · 18,4 MB')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /tải video MP4/i }));
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    const link = click.mock.contexts[0] as HTMLAnchorElement;
+    expect(link.download).toBe('STEM.mp4');
+    expect(link.href).toBe(`${videoUrl}?download=1&filename=STEM.mp4`);
+  });
+
   it('reports server failure without rendering directly from the browser', async () => {
     const notify = vi.fn();
     vi.spyOn(projectService, 'getProjectById').mockRejectedValue(new Error('Forbidden'));
-    const fetch = vi.spyOn(globalThis, 'fetch');
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 404 }));
     render(<PublishModal isOpen onClose={() => {}} script={script} onNotify={notify} />);
     fireEvent.click(screen.getByRole('button', { name: /tải video MP4/i }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Forbidden', 'warn'));
-    expect(fetch).not.toHaveBeenCalled();
+    // Only the file details are read; the MP4 itself is not fetched by the page.
+    expect(fetch.mock.calls.filter(([url]) => !String(url).endsWith('/video-metadata'))).toEqual([]);
   });
 });

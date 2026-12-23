@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../services/apiClient';
 import type { VideoMetadata } from '../../services/videoMetadataService';
-import { VideoMetadataPanel, formatBytes, formatDuration } from './VideoMetadataPanel';
+import { VideoMetadataPanel } from './VideoMetadataPanel';
+import { formatBytes, formatDuration } from '../../utils/fileInfo';
 
 const published: VideoMetadata = {
   projectId: 'p',

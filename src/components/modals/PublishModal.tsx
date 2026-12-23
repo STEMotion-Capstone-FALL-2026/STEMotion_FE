@@ -18,6 +18,8 @@ import { YouTubeMetadataForm, initialYouTubeForm, toMetadata, youtubeFormProblem
 import { YouTubeUploadStatus } from '../youtube/YouTubeUploadStatus';
 import { isYoutubeUnavailable, youtubeErrorMessage } from '../youtube/youtubeErrors';
 import { notifyError } from '../../lib/toast';
+import { ClipFileInfo, useClipFile } from '../files/ClipFileInfo';
+import { clipDownloadUrl } from '../../utils/fileInfo';
 
 interface PublishModalProps {
   isOpen: boolean;
@@ -85,6 +87,8 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
   }, [script.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const workspaceId = script.workspaceId || workspaceService.getCachedWorkspaceId() || '';
   const dialog = useDialog(isOpen, 'Xuất bản video', onClose, busy);
+
+  const clipFile = useClipFile(script.id, script.videoUrl, isOpen);
 
   if (!isOpen) return null;
 
@@ -203,8 +207,9 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
       if (!['http:', 'https:'].includes(url.protocol)) throw new Error('URL video không hợp lệ.');
       // Keep signed object-storage URLs intact; adding query params invalidates them.
       const link = document.createElement('a');
-      link.href = url.href;
-      link.download = `${latest.title || 'STEMotion'}.mp4`;
+      const name = clipFile?.name ?? `${latest.title || 'STEMotion'}.mp4`;
+      link.href = clipDownloadUrl(url.href, name);
+      link.download = name;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       document.body.appendChild(link);
@@ -225,7 +230,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           <h2 className="font-bold text-xl">Video: {script.title}</h2>
           <button onClick={onClose} disabled={busy} aria-label="Đóng"><X size={20} /></button>
         </div>
-        <p className="text-[15px] text-slate-600">Trạng thái: {script.videoStatus}. File tải xuống là video đã kết xuất trên máy chủ.</p>
+        <p className="text-[15px] text-slate-600">Trạng thái: {script.videoStatus}.</p>
         {artifact&&<div className="text-[15px] space-y-1"><p>Trạng thái video: {integrityLabel(artifact.integrity)} · {freshnessLabel(artifact.freshness)}</p>
           {artifact.verificationStatus === 'UNVERIFIED' && <p>Hồ sơ STEM chưa được thẩm định chuyên môn.</p>}
           {artifact.verificationStatus === 'LEGACY_UNMAPPED' && <p>Video cũ chưa có liên kết với hồ sơ STEM.</p>}
@@ -266,6 +271,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           </div>
         )}
 
+        {clipFile && <ClipFileInfo file={clipFile} />}
         <button disabled={busy || !script.videoUrl} onClick={download}
           className="bg-brand-600 text-white rounded-lg px-4 py-2 flex items-center gap-2 disabled:opacity-50">
           <Download size={18} /> {busy ? 'Đang lấy video…' : 'Mở / tải video MP4'}

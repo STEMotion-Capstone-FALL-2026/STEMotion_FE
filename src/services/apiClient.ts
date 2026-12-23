@@ -110,14 +110,15 @@ export const apiClient = {
     }
   },
 
-  async request<T>(endpoint: string, options: RequestInit & { anonymous?: boolean; onResponseHeaders?: (headers: Headers) => void } = {}): Promise<T> {
-    const { anonymous = false, onResponseHeaders, ...fetchOptions } = options;
+  async request<T>(endpoint: string, options: RequestInit & { anonymous?: boolean; asFile?: boolean; onResponseHeaders?: (headers: Headers) => void } = {}): Promise<T> {
+    const { anonymous = false, asFile = false, onResponseHeaders, ...fetchOptions } = options;
     const url = `${this.getBaseUrl()}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
     const token = anonymous ? null : this.getAuthToken();
 
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      // The browser writes the multipart boundary itself.
+      ...(fetchOptions.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      'Accept': asFile ? '*/*' : 'application/json',
       ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       ...((options.headers as Record<string, string>) || {}),
     };
@@ -127,6 +128,8 @@ export const apiClient = {
         ...fetchOptions,
         headers,
       });
+
+      if (asFile && response.ok) return (await response.blob()) as T;
 
       const raw = await response.text();
       let json: any = {};
@@ -213,6 +216,16 @@ export const apiClient = {
       body: body ? JSON.stringify(body) : undefined,
       headers,
     });
+  },
+
+  /** Multipart upload; the caller builds the parts. */
+  async postForm<T>(endpoint: string, form: FormData): Promise<T> {
+    return this.request<T>(endpoint, { method: 'POST', body: form });
+  },
+
+  /** A file the API serves only to signed-in people, so a plain link cannot open it. */
+  async getFile(endpoint: string): Promise<Blob> {
+    return this.request<Blob>(endpoint, { method: 'GET', asFile: true });
   },
 
   async put<T>(endpoint: string, body?: any, headers?: Record<string, string>): Promise<T> {
