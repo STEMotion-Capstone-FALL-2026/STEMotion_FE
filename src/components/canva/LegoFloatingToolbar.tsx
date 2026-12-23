@@ -228,7 +228,7 @@ export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
               title="Đặt lại khối này về vị trí & cỡ mặc định"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
+              <span>Đặt lại</span>
             </button>
 
             <button

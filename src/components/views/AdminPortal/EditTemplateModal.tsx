@@ -25,7 +25,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2">
             <Edit3 className="w-[18px] h-[18px] text-brand-600" />
-            <h2 className="text-[15px] font-bold text-slate-900">Sửa Mẫu Remotion Template</h2>
+            <h2 className="text-[15px] font-bold text-slate-900">Sửa mẫu cảnh</h2>
           </div>
           <button
             onClick={() => setEditingTemplate(null)}
@@ -79,7 +79,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
           </div>
 
           <div>
-            <label className="font-bold text-slate-700 block mb-1">Loại Phân Cảnh (SceneType)</label>
+            <label className="font-bold text-slate-700 block mb-1">Loại cảnh</label>
             <select
               value={editingTemplate.previewUrl || ''}
               onChange={(e) => {
@@ -105,7 +105,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="font-bold text-slate-700">Props Schema (JSON Metadata)</label>
+              <label className="font-bold text-slate-700">Cấu trúc dữ liệu (JSON)</label>
               <span className="text-xs text-slate-400">Tùy biến tham số AI sinh</span>
             </div>
             <input
@@ -117,7 +117,7 @@ export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ port
 
           <div>
             <label className="font-bold text-slate-700 block mb-1">
-              Môn Khuyến Nghị (recommendedSubjects)
+              Môn phù hợp
             </label>
             <div className="flex flex-wrap gap-4 pt-1">
               {['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'].map((subj) => {

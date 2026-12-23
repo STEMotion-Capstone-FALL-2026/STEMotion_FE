@@ -366,14 +366,14 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
       <div className="flex items-center justify-between">
         <span className="font-bold text-slate-900 text-[13px] flex items-center gap-1.5">
           <Puzzle className="w-4 h-4 text-brand-600" />
-          <span>Tách & Điều Chỉnh Khối Lego ({pieces.length})</span>
+          <span>Các khối trong cảnh ({pieces.length})</span>
         </span>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setIsAddingBlock((v) => !v)}
             className="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-0.5 cursor-pointer shadow-2xs"
-            title="Thêm một khối Lego tự do vào cảnh này"
+            title="Thêm một khối vào cảnh này"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Thêm Khối</span>
@@ -396,8 +396,8 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
               disabled={isStageIconsFull}
               title={
                 isStageIconsFull
-                  ? `Mỗi cảnh Minh họa hỗ trợ tối đa ${MAX_STAGE_ICONS} Icon Vệ tinh trên sân khấu`
-                  : `Thêm Icon Vệ tinh vào sân khấu (${stageIconCount}/${MAX_STAGE_ICONS})`
+                  ? `Mỗi cảnh minh họa có tối đa ${MAX_STAGE_ICONS} biểu tượng phụ`
+                  : `Thêm biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`
               }
               onClick={() => {
                 if (isStageIconsFull) return;
@@ -427,13 +427,13 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
               }`}
             >
               {isStageIconsFull
-                ? `✨ Icon Vệ tinh đã đạt tối đa (${stageIconCount}/${MAX_STAGE_ICONS})`
-                : `✨ Thêm Icon Vệ tinh vào Sân khấu (${stageIconCount}/${MAX_STAGE_ICONS})`}
+                ? `Đã đủ biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`
+                : `Thêm biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`}
             </button>
           )}
           {isComposedFull && (
             <div className="px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
-              Cảnh COMPOSED đã đạt tối đa {MAX_COMPOSED_BLOCKS}/{MAX_COMPOSED_BLOCKS} khối theo quy định máy chủ.
+              Cảnh đã đủ {MAX_COMPOSED_BLOCKS} khối, không thêm được nữa.
             </div>
           )}
           <div className="grid grid-cols-2 gap-1">
@@ -519,7 +519,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                       type="button"
                       onClick={() => deletePiece(piece)}
                       className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                      title="Xóa khối Lego này"
+                      title="Xóa khối này"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -681,12 +681,12 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                               }
                               className="w-full p-1 bg-white border border-slate-200 rounded text-xs font-medium"
                             >
-                              <option value="pop">Bật nảy (pop)</option>
-                              <option value="rise">Trồi lên (rise)</option>
-                              <option value="slide">Trượt ngang (slide)</option>
-                              <option value="draw">Vẽ nét (draw)</option>
-                              <option value="type">Gõ chữ (type)</option>
-                              <option value="count">Đếm số (count)</option>
+                              <option value="pop">Bật nảy</option>
+                              <option value="rise">Trồi lên</option>
+                              <option value="slide">Trượt ngang</option>
+                              <option value="draw">Vẽ nét</option>
+                              <option value="type">Gõ chữ</option>
+                              <option value="count">Đếm số</option>
                             </select>
                             <select
                               aria-label="Hiệu ứng nhấn mạnh"
@@ -700,9 +700,9 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                               className="w-full p-1 bg-white border border-slate-200 rounded text-xs font-medium"
                             >
                               <option value="none">Không lặp</option>
-                              <option value="pulse">Nhịp đập (pulse)</option>
-                              <option value="float">Lơ lửng (float)</option>
-                              <option value="shake">Rung nhấn (shake)</option>
+                              <option value="pulse">Nhịp đập</option>
+                              <option value="float">Lơ lửng</option>
+                              <option value="shake">Rung nhấn</option>
                             </select>
                           </div>
                         </div>
@@ -746,11 +746,11 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                             className="w-full p-1 bg-white border border-slate-200 rounded text-xs font-medium"
                           >
                             <option value="default">Mặc định mẫu</option>
-                            <option value="pop">Bật nảy (Pop)</option>
-                            <option value="rise">Trồi lên (Rise)</option>
-                            <option value="slide">Trượt ngang (Slide)</option>
-                            <option value="pulse">Nhịp đập (Pulse)</option>
-                            <option value="float">Lơ lửng (Float)</option>
+                            <option value="pop">Bật nảy</option>
+                            <option value="rise">Trồi lên</option>
+                            <option value="slide">Trượt ngang</option>
+                            <option value="pulse">Nhịp đập</option>
+                            <option value="float">Lơ lửng</option>
                           </select>
                         </div>
                       </div>

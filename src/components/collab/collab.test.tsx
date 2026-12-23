@@ -177,7 +177,7 @@ describe('project team (UC-30, UC-32)', () => {
     expect(screen.queryByText('Thầy Minh')).toBeNull();
 
     // Optional toggle reveals full Workspace members if desired
-    fireEvent.click(screen.getByRole('button', { name: /Xem cả Workspace/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Xem cả tổ/i }));
     expect(screen.getByText('Thầy Minh')).toBeTruthy();
   });
 });

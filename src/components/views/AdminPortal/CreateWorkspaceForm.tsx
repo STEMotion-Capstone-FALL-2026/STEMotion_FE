@@ -144,7 +144,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
         <div>
           <h2 className="font-extrabold text-[15px] text-slate-900">Tạo Không Gian Làm Việc Mới</h2>
           <p className="text-[13px] text-slate-500">
-            Tạo không gian làm việc (Workspace) với tối thiểu 3 thành viên bao phủ đủ 3 vai trò WRITER, REVIEWER và PRODUCER.
+            Tạo không gian làm việc với ít nhất 3 thành viên, đủ 3 vai trò Writer, Reviewer và Producer.
           </p>
         </div>
       </div>
@@ -157,7 +157,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ví dụ: Team Vật Lý - K11 hoặc Kênh STEM Motion"
+            placeholder="Ví dụ: Tổ Vật lí khối 11"
             className="mt-1 block w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
           />
         </label>
@@ -178,7 +178,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
       <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
         <div className="flex items-center space-x-2 font-bold text-slate-800">
           <Users className="w-[18px] h-[18px] text-brand-600" />
-          <span>Trưởng nhóm phụ trách (Leader)</span>
+          <span>Trưởng nhóm phụ trách</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block">
@@ -294,13 +294,13 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
           {isTeamValid ? (
             <>
               <CheckCircle2 className="w-[18px] h-[18px] text-emerald-600 shrink-0 mt-0.5" />
-              <span>Đội ngũ hợp lệ: đủ {uniqueUserIds.size} người dùng khác nhau và bao phủ đủ 3 vai trò (WRITER, REVIEWER, PRODUCER).</span>
+              <span>Đội ngũ hợp lệ: đủ {uniqueUserIds.size} người dùng khác nhau và bao phủ đủ 3 vai trò (Writer, Reviewer, Producer).</span>
             </>
           ) : (
             <>
               <AlertCircle className="w-[18px] h-[18px] text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-bold">Quy tắc nhân sự tổ (M11):</span>
+                <span className="font-bold">Quy tắc nhân sự của tổ:</span>
                 {uniqueUserIds.size < 3 && <div>• Cần tối thiểu 3 người dùng khác nhau trong nhóm (hiện có: {uniqueUserIds.size}/3).</div>}
                 {hasDuplicateUsers && <div>• Có người dùng bị chọn trùng lặp giữa Leader và các thành viên.</div>}
                 {missingRoles.length > 0 && <div>• Nhóm còn thiếu vai trò: <span className="font-semibold">{missingRoles.join(', ')}</span>.</div>}

@@ -24,7 +24,7 @@ it('reflects a reloaded composition in both the selector and preview after a loc
   const view = render(<ProducerStudio {...props} />);
   const trigger = screen.getByRole('button', { name: 'Phong cách bản dựng' });
   fireEvent.click(trigger);
-  fireEvent.click(screen.getByRole('option', { name: /Dark Cyber/i }));
+  fireEvent.click(screen.getByRole('option', { name: /Nền tối/i }));
   expect(onUpdateTheme).toHaveBeenCalledWith('cyber');
   view.rerender(<ProducerStudio {...props} script={{ ...props.script, visualTheme: 'sunset' }} />);
   expect(screen.getByRole('button', { name: 'Phong cách bản dựng' }).textContent).toContain('Sáng tạo (Đại chúng)');

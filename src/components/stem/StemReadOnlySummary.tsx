@@ -108,7 +108,9 @@ export function StemReadOnlySummary({
     ? 'bg-rose-100 text-rose-800 border-rose-200'
     : stale
       ? 'bg-amber-100 text-amber-800 border-amber-200'
-      : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      : brief
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        : 'bg-slate-100 text-slate-700 border-slate-200';
 
   return (
     <details
@@ -123,7 +125,7 @@ export function StemReadOnlySummary({
         <div className="flex items-center gap-2">
           <BookOpen className="w-4 h-4 text-brand-600 shrink-0" />
           <span className="font-bold text-slate-800">
-            Hồ sơ STEM{!compact ? ' · Bản nháp, chưa thẩm định' : ''}
+            Hồ sơ STEM
           </span>
           {compact && view && (
             <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${pillTone}`}>
@@ -171,13 +173,13 @@ export function StemReadOnlySummary({
               </span>
               {view && (
                 <span className="text-[13px] text-slate-500">
-                  {readinessLabel(view.readiness)} · Chế độ STEM: <b className="text-slate-700">{modeLabel(view.effectiveMode)}</b>
+                  {readinessLabel(view.readiness)} · Mức kiểm tra: <b className="text-slate-700">{modeLabel(view.effectiveMode)}</b>
                 </span>
               )}
             </div>
 
             {artifact ? (
-              <div aria-label="Trạng thái artifact STEM" className={`rounded-lg border px-3 py-2 space-y-1 leading-relaxed ${tone}`}>
+              <div aria-label="Trạng thái video" className={`rounded-lg border px-3 py-2 space-y-1 leading-relaxed ${tone}`}>
                 <p className="font-bold">
                   {routeLabel(artifact.publishEligibility.route)} · {freshnessLabel(artifact.freshness)}
                 </p>
@@ -189,7 +191,7 @@ export function StemReadOnlySummary({
                 </p>
                 {modeChanged && (
                   <p className="text-[13px]">
-                    Chế độ STEM đã đổi từ {modeLabel(artifact.snapshotOrigin.capturedMode)} (lúc tạo video) sang{' '}
+                    Mức kiểm tra STEM đã đổi từ {modeLabel(artifact.snapshotOrigin.capturedMode)} (lúc tạo video) sang{' '}
                     {modeLabel(artifact.snapshotOrigin.effectiveMode)}.
                   </p>
                 )}
@@ -209,20 +211,20 @@ export function StemReadOnlySummary({
 
             {qa && (
               <p
-                aria-label="Media QA"
+                aria-label="Kiểm tra kỹ thuật"
                 className={`text-[13px] rounded-lg px-2.5 py-1.5 border ${
                   qa.passed
                     ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800'
                     : 'bg-rose-50/70 border-rose-200 text-rose-800'
                 }`}
               >
-                Kiểm tra kỹ thuật video: {qa.passed ? 'Đạt' : 'Chưa đạt'} · {qa.failCount} lỗi · {qa.warnCount} cảnh báo. Kết quả kỹ thuật không phải chứng nhận STEM.
+                Kiểm tra kỹ thuật video: {qa.passed ? 'Đạt' : 'Chưa đạt'} · {qa.failCount} lỗi · {qa.warnCount} cảnh báo. Phần này không đánh giá nội dung STEM.
               </p>
             )}
 
             {compositionVersionNo !== undefined && target && compositionVersionNo !== target.versionNo && (
               <p role="alert" className="text-[13px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                Bản dựng v{compositionVersionNo} khác kịch bản hiện tại v{target.versionNo}; cần rà soát lại trước khi duyệt.
+                Bản dựng làm từ kịch bản lần {compositionVersionNo}, kịch bản hiện tại là lần {target.versionNo}. Hãy kiểm tra lại trước khi duyệt.
               </p>
             )}
 
@@ -343,47 +345,6 @@ export function StemReadOnlySummary({
             )}
           </section>
         )}
-
-        <details
-          aria-label="Chi tiết kỹ thuật"
-          className="border-t border-slate-200 pt-2 text-[13px] text-slate-500"
-        >
-          <summary className="cursor-pointer font-semibold select-none">Chi tiết kỹ thuật</summary>
-          <div className="mt-1.5 font-mono text-xs bg-white border border-slate-200 rounded-lg p-2.5 space-y-0.5 text-slate-600">
-            {artifact && (
-              <>
-                <p>Mã snapshot: {artifact.snapshotOrigin.snapshotId ?? 'chưa có (dự án cũ)'}</p>
-                <p>
-                  Mode lúc chụp: {artifact.snapshotOrigin.capturedMode || 'không rõ'} · mode hiện tại:{' '}
-                  {artifact.snapshotOrigin.effectiveMode || 'không rõ'}
-                </p>
-                <p>
-                  freshness {artifact.freshness} · classification {artifact.classification} · integrity{' '}
-                  {artifact.integrity} · route {artifact.publishEligibility.route}
-                </p>
-                {artifact.reasons.length > 0 && <p>reasons: {artifact.reasons.join(', ')}</p>}
-              </>
-            )}
-            {qa && (
-              <p>
-                QA đối chiếu snapshot {qa.evaluatedAgainst?.snapshotId ?? 'chưa có'} · job{' '}
-                {qa.evaluatedAgainst?.jobId ?? 'không rõ'}
-              </p>
-            )}
-            {view && (
-              <p>
-                readiness {view.readiness} · mode {view.effectiveMode} · brief revision {view.revision} · mode
-                revision {view.modeRevision}
-              </p>
-            )}
-            {brief && <p>Policy: {brief.policyVersionId ?? 'chưa chọn'}</p>}
-            {view?.findings.map((f, i) => (
-              <p key={i}>
-                [{f.ruleId}] {f.field}
-              </p>
-            ))}
-          </div>
-        </details>
       </div>
     </details>
   );

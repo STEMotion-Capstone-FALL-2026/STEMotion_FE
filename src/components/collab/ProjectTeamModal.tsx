@@ -112,7 +112,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
               {team && !team.usesProjectRoles && (
                 <div className="bg-slate-50 p-3 rounded text-slate-700 border border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Dự án dùng chung quyền Workspace; danh sách dưới đây chỉ hiển thị thành viên đã trực tiếp chỉnh sửa, thẩm định hoặc dựng video cho dự án này.
+                    Danh sách này chỉ gồm người đã sửa, thẩm định hoặc dựng video cho dự án.
                   </span>
                   {wsMembers.length > 0 && (
                     <button
@@ -120,7 +120,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                       onClick={() => setShowAllWorkspace((v) => !v)}
                       className="text-brand-600 hover:underline font-semibold shrink-0 cursor-pointer"
                     >
-                      {showAllWorkspace ? 'Chỉ hiện người tham gia dự án' : `Xem cả Workspace (${wsMembers.length})`}
+                      {showAllWorkspace ? 'Chỉ hiện người tham gia dự án' : `Xem cả tổ (${wsMembers.length})`}
                     </button>
                   )}
                 </div>
@@ -175,7 +175,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                       <thead>
                         <tr className="text-slate-500">
                           <th className="py-1">Thành viên</th>
-                          <th>Vai trò (Workspace)</th>
+                          <th>Vai trò</th>
                           <th>{!team.usesProjectRoles && !showAllWorkspace ? 'Đóng góp' : 'Trạng thái'}</th>
                           {team.usesProjectRoles && canManage && <th />}
                         </tr>
@@ -227,7 +227,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                       <button disabled={busy} onClick={() => void act(() => collabService.requestJoin(projectId), 'Đã gửi yêu cầu tham gia.')}
                         className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold shrink-0 whitespace-nowrap">Xin tham gia</button>
                       <span className="text-slate-500">
-                        Bạn tham gia với đúng vai trò của mình trong workspace.
+                        Bạn tham gia với đúng vai trò của mình trong tổ.
                         {canManage ? ' Là Trưởng nhóm, bạn vẫn cần là thành viên dự án mới soạn, duyệt hay dựng được.' : ''}
                       </span>
                     </div>

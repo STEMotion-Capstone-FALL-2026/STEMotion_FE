@@ -134,7 +134,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <button
             type="button"
             onClick={() => (isLibraryView ? onNavigateToDashboard?.() : onRoleChange('library'))}
-            aria-label="Thư Viện Media"
+            aria-label="Thư viện video"
             title="Kho học liệu & tư liệu dùng chung"
             className={railItem(isLibraryView)}
           >
@@ -146,7 +146,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             </button>
           )}
           {accountRole === 'ADMIN' && (
-            <button type="button" onClick={() => onRoleChange('admin')} aria-label="Admin Portal" title="Trang quản trị hệ thống" className={railItem(onAdmin)}>
+            <button type="button" onClick={() => onRoleChange('admin')} aria-label="Quản trị hệ thống" title="Trang quản trị hệ thống" className={railItem(onAdmin)}>
               <Shield className="h-[22px] w-[22px]" />
             </button>
           )}
@@ -193,7 +193,6 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-semibold text-slate-900">{activeGroup.name}</span>
               <span className="flex items-center gap-1.5 text-[13px] text-slate-600">
-                <span className="tabular-nums">{activeGroup.code}</span>
                 {activeStatus && activeStatus !== 'ACTIVE' && (
                   <span className="rounded px-1 bg-amber-100 text-amber-800 font-medium">
                     {activeStatus === 'ARCHIVED' ? 'Đã lưu trữ' : 'Tạm ngưng'}
@@ -318,7 +317,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
               className={navItem(isLibraryView)}
             >
               <Library className="w-[18px] h-[18px] text-slate-600" />
-              <span>Thư Viện Media</span>
+              <span>Thư viện video</span>
             </button>
             {onOpenManageMembersModal && (
               <button
@@ -342,7 +341,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 className={navItem(onAdmin)}
               >
                 <Shield className="w-[18px] h-[18px] text-slate-600" />
-                <span>Admin Portal</span>
+                <span>Quản trị hệ thống</span>
               </button>
             </div>
           )}

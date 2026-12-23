@@ -39,7 +39,7 @@ describe('StemPolicyPanel', () => {
     await screen.findByText('Tiểu học (Lớp 1-5)');
     fireEvent.change(screen.getByPlaceholderText('VD: SCI4-WATER-01'), { target: { value: 'SCI4-WATER-01' } });
     fireEvent.change(screen.getByPlaceholderText(/tính chất của nước/), { target: { value: 'Vận dụng tính chất của nước để lọc nước đơn giản.' } });
-    fireEvent.change(screen.getByLabelText('Hồ sơ cấp học (Profile)'), { target: { value: 'prof-1' } });
+    fireEvent.change(screen.getByLabelText('Hồ sơ cấp học'), { target: { value: 'prof-1' } });
     fireEvent.change(screen.getByLabelText('Văn bản nguồn'), { target: { value: 'src-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu YCCĐ vào danh mục' }));
 
@@ -80,7 +80,7 @@ describe('StemPolicyPanel', () => {
         <StemPolicyPanel />
       </>
     );
-    const fileInput = screen.getByLabelText('Chọn file JSON gói danh mục') as HTMLInputElement;
+    const fileInput = screen.getByLabelText('Chọn tệp JSON') as HTMLInputElement;
     const jsonText = JSON.stringify({
       schemaVersion: 'stem.v1',
       items: [
@@ -137,7 +137,7 @@ describe('StemPolicyPanel', () => {
         revision: 1,
         status: 'DRAFT',
         verificationStatus: 'UNVERIFIED',
-        data: { name: 'Chính sách STEM THCS (CV 3089)' },
+        data: { name: 'Hướng dẫn STEM THCS (CV 3089)' },
       },
     ]);
     const saveSettings = vi.spyOn(scriptService, 'saveWorkspaceStemSettings').mockResolvedValue({

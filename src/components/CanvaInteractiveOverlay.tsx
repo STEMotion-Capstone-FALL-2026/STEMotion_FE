@@ -105,7 +105,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
       if (!knownIds.has(id) && measuredRects[id]) {
         extras.push({
           id,
-          label: meta.label || `Khối Lego (${id})`,
+          label: meta.label || 'Khối',
           kind: meta.kind || 'card',
           defaultRect: measuredRects[id],
         });

@@ -20,7 +20,7 @@ const sizeOf = (progress: YouTubeUploadProgress) =>
 export function progressLabel(progress: YouTubeUploadProgress): string {
   switch (progress.phase) {
     case 'QUEUED': return 'Đang chờ đến lượt tải lên…';
-    case 'FETCHING_VIDEO': return `Đang lấy video từ máy render ${sizeOf(progress)}`;
+    case 'FETCHING_VIDEO': return `Đang lấy video từ máy kết xuất ${sizeOf(progress)}`;
     case 'STARTING': return 'Đang mở phiên tải lên YouTube…';
     case 'SENDING': return `Đang gửi lên YouTube ${progress.percent ?? 0}% (${sizeOf(progress)})`;
     case 'PROCESSING': return 'YouTube đang xử lý video…';

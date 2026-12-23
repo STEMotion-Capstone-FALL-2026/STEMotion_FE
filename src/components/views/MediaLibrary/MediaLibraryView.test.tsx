@@ -16,7 +16,7 @@ describe('library loading states', () => {
     vi.spyOn(libraryService, 'getPublishedClips').mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce([clip('Recovered')]);
     render(<MediaLibraryView {...props} />);
     expect((await screen.findByRole('alert')).textContent).toContain('Offline');
-    expect(screen.queryByText('Chưa có video bài giảng nào trong Thư viện học liệu')).toBeNull();
+    expect(screen.queryByText('Chưa có video nào')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Thử tải lại' }));
     await screen.findByText('Recovered');
     expect(screen.queryByRole('alert')).toBeNull();
@@ -47,7 +47,7 @@ describe('library loading states', () => {
     expect(filters).not.toHaveBeenCalled();
   });
 
-  it('shows compact STEM verified badge on card and opens detail modal with formatted locator on click', async () => {
+  it('shows one line on the card and opens the video with its STEM detail on click', async () => {
     const publishedWithObjectLocator: LibraryItem = {
       ...clip('Mạch nối tiếp và song song — KHTN Lớp 8', 'Physics'),
       learningCard: {
@@ -63,7 +63,7 @@ describe('library loading states', () => {
         sources: [
           {
             id: 'src-1',
-            kind: 'CURRICULUM',
+            kind: 'SOURCE',
             version: 1,
             title: 'CT GDPT 2018 — KHTN 8',
             locator: {
@@ -81,20 +81,20 @@ describe('library loading states', () => {
     render(<MediaLibraryView {...props} />);
     await screen.findByText('Mạch nối tiếp và song song — KHTN Lớp 8');
 
-    // Card stays compact: objectives are NOT dumped inline before clicking
-    expect(screen.getByText('Đã kiểm định hồ sơ STEM')).toBeTruthy();
-    expect(screen.getByText(/Lớp 8 · THCS · Khoa học Tự nhiên, Toán học/)).toBeTruthy();
-    expect(screen.queryByText('Phân biệt mạch nối tiếp và song song')).toBeNull();
+    // The card says what students learn; the tasks and the reviewer wait for the click.
+    expect(screen.getByText(/Phân biệt mạch nối tiếp và song song/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Có người chịu trách nhiệm' })).toBeNull();
 
     // Clicking the compact STEM badge opens the detail modal
-    fireEvent.click(screen.getByRole('button', { name: /Xem hồ sơ kiểm định STEM/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Xem video/ }));
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByText('Phân biệt mạch nối tiếp và song song')).toBeTruthy();
-    expect(screen.getByText(/CT GDPT 2018 — KHTN 8 · bản 1 · khtn8\.pdf · Chủ đề Điện · trang 42/)).toBeTruthy();
+    expect(screen.getByText(/Lớp 8 · THCS · Khoa học Tự nhiên, Toán học/)).toBeTruthy();
+    expect(screen.getByText(/CT GDPT 2018 — KHTN 8/)).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Có người chịu trách nhiệm' })).toBeTruthy();
     expect(screen.queryByText(/deadbeef1234567890/)).toBeNull();
 
     // Closing modal hides detail again
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng hồ sơ STEM' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng video' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -103,13 +103,13 @@ describe('library loading states', () => {
     const approvedScript = { id: 'p1', title: 'Định luật Ôm', videoStatus: 'APPROVED' } as any;
 
     const nonPublisher = render(<MediaLibraryView script={approvedScript} canPublish={false} onOpenPublishModal={vi.fn()} />);
-    await screen.findByText('Chưa có video bài giảng nào trong Thư viện học liệu');
-    expect(screen.queryByRole('button', { name: /Xuất Bản Bài Giảng/ })).toBeNull();
+    await screen.findByText('Chưa có video nào');
+    expect(screen.queryByRole('button', { name: /Xuất bản video/ })).toBeNull();
     nonPublisher.unmount();
 
     render(<MediaLibraryView script={approvedScript} canPublish onOpenPublishModal={vi.fn()} />);
-    await screen.findByText('Chưa có video bài giảng nào trong Thư viện học liệu');
-    expect(screen.getByRole('button', { name: 'Xuất Bản Bài Giảng Mới' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Xuất Bản Bài Giảng Hiện Tại/ })).toBeTruthy();
+    await screen.findByText('Chưa có video nào');
+    expect(screen.getByRole('button', { name: 'Xuất bản video đang mở' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Xuất bản video đang mở (Định luật Ôm)' })).toBeTruthy();
   });
 });

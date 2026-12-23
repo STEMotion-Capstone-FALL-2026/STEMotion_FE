@@ -323,10 +323,10 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   const activeProductionCount = stats.readyForProduce + stats.inProduction;
 
   const roleName =
-    currentRole === 'admin' ? 'Quản trị viên (Admin)'
-      : currentRole === 'producer' ? 'Nhà Sản Xuất (Producer)'
-      : currentRole === 'reviewer' ? 'Người Thẩm Định (Reviewer)'
-      : currentRole === 'writer' ? 'Biên Kịch Viên (Writer)'
+    currentRole === 'admin' ? 'Quản trị viên'
+      : currentRole === 'producer' ? 'Producer (Dựng video)'
+      : currentRole === 'reviewer' ? 'Reviewer (Thẩm định)'
+      : currentRole === 'writer' ? 'Writer (Biên kịch)'
       : currentRole;
 
   const changeRequested = roleAccessibleScripts.filter((s) => s.scriptStatus === 'CHANGE_REQUESTED').length;
@@ -347,7 +347,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
       ? 'Kịch bản đã được phê duyệt sẵn sàng để dựng video, các clip đang sản xuất và các dự án đang soạn mà bạn có thể xin tham gia.'
       : currentRole === 'reviewer'
       ? 'Thẩm định kịch bản do Biên kịch gửi lên, phê duyệt video thành phẩm và xin tham gia các dự án đang soạn.'
-      : 'Chọn kịch bản bên dưới để soạn thảo, chỉnh sửa visual Lego hoặc theo dõi quy trình.';
+      : 'Chọn dự án bên dưới để soạn hoặc xem đang ở bước nào.';
 
   const startFromTopic = (event: React.FormEvent) => {
     event.preventDefault();
@@ -545,8 +545,8 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                 <option value="Physics">KHTN / Khoa học / Vật lí</option>
                 <option value="Math">Toán học</option>
                 <option value="ComputerScience">Tin học &amp; Công nghệ</option>
-                <option value="Chemistry">Hóa học (THPT)</option>
-                <option value="Biology">Sinh học (THPT)</option>
+                <option value="Chemistry">Hóa học</option>
+                <option value="Biology">Sinh học</option>
               </select>
             </div>
           </div>

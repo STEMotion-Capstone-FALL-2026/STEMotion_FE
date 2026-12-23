@@ -66,7 +66,7 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
           <Puzzle className="w-4 h-4 text-brand-400 shrink-0" />
         )}
         <span className="text-[13px] font-bold text-slate-200 whitespace-nowrap shrink-0">
-          {disabled ? `Chỉ đọc (${visibleCount} khối)` : `Lego Mode (${visibleCount} khối độc lập)`}
+          {disabled ? `Chỉ đọc (${visibleCount} khối)` : `Sửa trực tiếp trên hình (${visibleCount} khối)`}
         </span>
         <span className="text-xs text-slate-400 hidden lg:inline truncate min-w-0">
           {disabled ? '' : '• Kéo để gióng căn giữa (giữ Alt tắt hút), phím mũi tên dịch chuyển, đúp chuột sửa chữ'}
@@ -83,7 +83,7 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
               className="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[13px] font-bold flex items-center gap-1 border border-emerald-400/40 cursor-pointer transition-all whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
-              <span>Thêm Khối Lego</span>
+              <span>Thêm khối</span>
             </button>
 
             {showAddMenu && (
@@ -100,8 +100,8 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
                     disabled={isStageIconsFull}
                     title={
                       isStageIconsFull
-                        ? `Mỗi cảnh Minh họa hỗ trợ tối đa ${MAX_STAGE_ICONS} Icon Vệ tinh trên sân khấu`
-                        : `Thêm Icon Vệ tinh vào sân khấu (${stageIconCount}/${MAX_STAGE_ICONS})`
+                        ? `Mỗi cảnh minh họa có tối đa ${MAX_STAGE_ICONS} biểu tượng phụ`
+                        : `Thêm biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`
                     }
                     onClick={onAddStageIcon}
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] font-bold border transition-colors ${
@@ -111,8 +111,8 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
                     }`}
                   >
                     {isStageIconsFull
-                      ? `✨ Icon Vệ tinh đã tối đa (${stageIconCount}/${MAX_STAGE_ICONS})`
-                      : `✨ Thêm Icon Vệ tinh (${stageIconCount}/${MAX_STAGE_ICONS})`}
+                      ? `Đã đủ biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`
+                      : `Thêm biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`}
                   </button>
                 )}
                 {isBlocksFull && (

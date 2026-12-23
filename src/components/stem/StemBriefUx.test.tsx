@@ -17,7 +17,6 @@ vi.mock('../../services', async (load) => ({
   reviewService: { getComments: vi.fn(async () => []) },
 }));
 vi.mock('./StemWorkspaceSettings', () => ({ StemWorkspaceSettings: () => null }));
-vi.mock('./StemGroundedAiPanel', () => ({ StemGroundedAiPanel: () => null }));
 
 const scenes: SceneData[] = [
   {
@@ -95,7 +94,6 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
 
     // Wait for brief load & checklist bar to appear
     const jumpBtn = await screen.findByRole('button', { name: 'Tới mục thiếu tiếp theo →' });
-    expect(screen.getByText('Checklist cần hoàn tất:')).toBeTruthy();
 
     // Jump from OVERVIEW -> CONTEXT
     fireEvent.click(jumpBtn);
@@ -103,13 +101,27 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
 
     // Go straight to EVIDENCE tab
     fireEvent.click(screen.getByRole('button', { name: 'Minh chứng STEM' }));
-    fireEvent.click(await screen.findByRole('button', { name: /Tự đề xuất từ các cảnh/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Gợi ý từ các cảnh/i }));
 
     // Should auto-create M (MATH_FORMULA) and T (ALGORITHM_WALKTHROUGH) evidence with inline scene narration
     await waitFor(() => {
       expect(screen.getAllByText(/Nội dung cảnh:/i).length).toBe(2);
     });
     expect(screen.getByText(/Cường độ dòng điện tỉ lệ thuận với hiệu điện thế/i)).toBeTruthy();
+  });
+
+  it('marks fields as required only when the group checks the STEM profile', async () => {
+    const stars = async (mode: 'OFF' | 'STRICT') => {
+      vi.mocked(scriptService.getWorkspaceStemSettings).mockResolvedValue({ workspaceId: 'ws-1', modeRevision: 1, mode, policyVersionIds: [], defaultPolicyVersionId: null });
+      vi.mocked(scriptService.getStemBrief).mockResolvedValue({ ...emptyView(), effectiveMode: mode });
+      const { container } = render(<StemBriefPanel projectId="proj-1" versionId="ver-1" scriptRevision={1} scenes={scenes} isWriter workspaceId="ws-1" effectiveMode={mode} showToast={vi.fn()} />);
+      await waitFor(() => expect(screen.getByLabelText('Phạm vi clip').hasAttribute('disabled')).toBe(false));
+      const count = [...container.querySelectorAll('span')].filter((el) => el.textContent === '*').length;
+      cleanup();
+      return count;
+    };
+    expect(await stars('STRICT')).toBeGreaterThan(0);
+    expect(await stars('OFF')).toBe(0);
   });
 
   it('allows WriterStudio split-view ("Song song") showing both scenes and StemBriefPanel side-by-side', async () => {
@@ -132,7 +144,6 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
         handleDeleteScene={vi.fn()}
         handleMoveScene={vi.fn()}
         handleReorderScenes={vi.fn()}
-        onOpenCreateProjectModal={vi.fn()}
         onOpenVersionDiffModal={vi.fn()}
         onOpenTemplateCatalog={vi.fn()}
         onSetReviewerMode={vi.fn()}

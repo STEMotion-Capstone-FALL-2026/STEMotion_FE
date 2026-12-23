@@ -76,7 +76,7 @@ export const CurriculumPicker: React.FC<{
     return (
       <CurriculumCard
         outcome={value}
-        hint="Lớp, môn và chính sách STEM của dự án theo yêu cầu này và không đổi được sau khi tạo."
+        hint="Lớp, môn và hướng dẫn STEM của dự án theo yêu cầu này và không đổi được sau khi tạo."
         action={
           <button type="button" onClick={() => onChange(null)} className="shrink-0 font-semibold text-emerald-800 underline">
             Chọn lại

@@ -16,7 +16,7 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
         <div className="flex items-center justify-between">
           <span className="text-[13px] text-brand-900 font-bold flex items-center gap-1.5">
             <Type className="w-4 h-4 text-brand-600" />
-            <span>Cỡ Chữ Phân Cảnh (Fluid Scale):</span>
+            <span>Cỡ chữ:</span>
           </span>
           <span className="font-mono font-bold text-brand-700 text-[13px] bg-white border border-brand-300 px-2 py-0.5 rounded shadow-2xs">
             {selectedScene.customFontSize || 30}px
@@ -199,11 +199,11 @@ export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceP
 
         {/* Độ Rộng Khung (Card Width) */}
         <div className="pt-2 border-t border-brand-100">
-          <span className="text-xs font-bold text-slate-700 block mb-1">Độ Phủ Màn Hình (Width):</span>
+          <span className="text-xs font-bold text-slate-700 block mb-1">Độ Phủ Màn Hình:</span>
           <div className="grid grid-cols-3 gap-1 text-xs">
             {[
               { label: 'Tiêu Chuẩn', width: 'standard' as const },
-              { label: 'Rộng (Wide)', width: 'wide' as const },
+              { label: 'Rộng', width: 'wide' as const },
               { label: 'Tràn Viền', width: 'full' as const },
             ].map((w) => (
               <button

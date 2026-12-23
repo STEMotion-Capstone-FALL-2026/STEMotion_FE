@@ -150,7 +150,7 @@ export const SceneDirectorControls: React.FC<SceneDirectorControlsProps> = ({
           <div className="space-y-2 pt-1 border-t border-slate-200/70">
             <div>
               <label className="text-xs font-bold text-slate-600 block mb-0.5">
-                Bối cảnh không gian nền (Ambience):
+                Bối cảnh không gian nền:
               </label>
               <select
                 aria-label="Bối cảnh không gian nền"
@@ -172,7 +172,7 @@ export const SceneDirectorControls: React.FC<SceneDirectorControlsProps> = ({
 
             <div>
               <label className="text-xs font-bold text-slate-600 block mb-0.5">
-                Họa tiết lớp học / kỹ thuật (Pattern):
+                Họa tiết lớp học / kỹ thuật:
               </label>
               <select
                 aria-label="Họa tiết lớp học"
@@ -234,7 +234,7 @@ export const SceneDirectorControls: React.FC<SceneDirectorControlsProps> = ({
 
             <div>
               <label className="text-xs font-bold text-slate-600 block mb-0.5">
-                Kiểu hiển thị Phụ đề (Captions):
+                Kiểu hiển thị Phụ đề:
               </label>
               <select
                 aria-label="Kiểu hiển thị Phụ đề"

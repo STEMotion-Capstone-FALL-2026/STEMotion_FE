@@ -109,6 +109,6 @@ export const SUBJECT_OPTIONS: { value: STEMSubject; label: string }[] = [
   { value: 'Physics', label: 'KHTN / Khoa học / Vật lí' },
   { value: 'Math', label: 'Toán học' },
   { value: 'ComputerScience', label: 'Tin học & Công nghệ' },
-  { value: 'Chemistry', label: 'Hóa học (THPT)' },
-  { value: 'Biology', label: 'Sinh học (THPT)' },
+  { value: 'Chemistry', label: 'Hóa học' },
+  { value: 'Biology', label: 'Sinh học' },
 ];

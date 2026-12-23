@@ -187,28 +187,11 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const safeCodeSnippet =
-    codeSnippet || 'def bubble_sort(arr):\n    # Hoán đổi hai phần tử liền kề nếu sai thứ tự\n    return arr';
+  const safeCodeSnippet = codeSnippet || '';
   const safeSteps =
     Array.isArray(steps) && steps.length > 0
       ? steps
-      : [
-          {
-            lineHighlight: 1,
-            variableState: 'arr = [5, 2, 8, 1]',
-            note: 'Khởi tạo mảng số cần sắp xếp.',
-          },
-          {
-            lineHighlight: 2,
-            variableState: 'arr = [5, 2, 8, 1] | So sánh 5 > 2',
-            note: 'So sánh hai số 5 và 2: vì 5 > 2 nên chuẩn bị hoán đổi.',
-          },
-          {
-            lineHighlight: 3,
-            variableState: 'arr = [2, 5, 8, 1] | Hoán đổi 5 và 2',
-            note: 'Hoán đổi vị trí: số 5 nổi bọt dần về phía sau.',
-          },
-        ];
+      : [{ lineHighlight: 1, variableState: '', note: '' }];
 
   const codeLines = safeCodeSnippet.split('\n');
 
@@ -230,19 +213,10 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
   });
 
   // Trích xuất và giải quyết mảng số xuyên suốt các bước
-  const titleLower = (title || '').toLowerCase();
-  const isSortingOrArrayTopic =
-    titleLower.includes('sort') ||
-    titleLower.includes('sắp xếp') ||
-    titleLower.includes('bubble') ||
-    titleLower.includes('mảng') ||
-    titleLower.includes('array');
-
   const initialArrayFromSnippet = extractNumberArray(safeCodeSnippet);
   const rawStepArrays = safeSteps.map((s) => extractNumberArray(s.variableState));
-  const fallbackInitialArray = initialArrayFromSnippet || (isSortingOrArrayTopic ? [5, 2, 8, 1, 4] : null);
 
-  let runningArray = fallbackInitialArray;
+  let runningArray = initialArrayFromSnippet;
   const resolvedStepArrays: (number[] | null)[] = rawStepArrays.map((arr) => {
     if (arr) {
       runningArray = arr;
@@ -368,7 +342,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
         {/* Memory & Variable State Box (Cột phải) */}
         <LegoBlock
           id="memory-panel"
-          label="Khung Trạng thái Bộ nhớ (Memory Heap)"
+          label="Khung Trạng thái Bộ nhớ"
           kind="card"
           className={colSpans.memory}
         >
@@ -389,7 +363,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
 
               {/* 1. TRỰC QUAN HÓA MẢNG BÓNG (Visual Array Animation) */}
               {hasVisualArray && currentArray && (
-                <LegoBlock id="visual-array" label="Mô phỏng Mảng bóng (Visual Array)" kind="diagram">
+                <LegoBlock id="visual-array" label="Mô phỏng Mảng bóng" kind="diagram">
                   <div className="bg-slate-950/90 rounded-xl p-4 border border-slate-800/80 shadow-inner flex flex-col items-center justify-center min-h-[145px] relative overflow-hidden">
                     {/* Header thông báo trạng thái thao tác */}
                     <div className="w-full flex items-center justify-between mb-3 px-1 text-[11px] font-mono text-slate-400 border-b border-slate-800/70 pb-2">
@@ -534,7 +508,7 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
               )}
 
               {/* 2. KHỐI TRẠNG THÁI BIẾN SỐ (Variables Snapshot) */}
-              <LegoBlock id="variables-box" label="Khối Trạng thái Biến số (Variables)" kind="step">
+              <LegoBlock id="variables-box" label="Khối Trạng thái Biến số" kind="step">
                 <div
                   className="bg-slate-950 p-3.5 rounded-lg border border-slate-800 font-mono text-xs text-emerald-400"
                   style={{ fontSize: `var(--lego-font-size, ${Math.max(12, Math.round(baseSize * 0.46))}px)` }}
@@ -569,15 +543,14 @@ export const AlgorithmWalkthrough: React.FC<AlgorithmWalkthroughProps> = ({
                     className="text-sm text-slate-200 leading-relaxed"
                     style={{ fontSize: `var(--lego-font-size, ${Math.max(13, Math.round(baseSize * 0.5))}px)` }}
                   >
-                    {activeStep?.note || 'Đang thực thi lệnh tiếp theo trong thuật toán.'}
+                    {activeStep?.note}
                   </p>
                 </div>
               </LegoBlock>
             </div>
 
             {/* Footer chân bảng */}
-            <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
-              <span>Đồng bộ thời gian thực với lời thuyết minh</span>
+            <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-end text-xs text-slate-500">
               <span className="text-amber-400/80 font-mono font-bold">Dòng {activeStep?.lineHighlight || 1}</span>
             </div>
           </div>

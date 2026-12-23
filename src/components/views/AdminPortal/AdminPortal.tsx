@@ -125,7 +125,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                 Bảng Quản Trị &amp; Giám Sát Vận Hành STEMotion
               </h1>
               <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-2xl">
-                Quản lý người dùng &amp; phân quyền, kho mẫu hoạt họa Remotion STEM, ngân sách AI, danh mục chính sách STEM và giám sát hàng đợi kết xuất.
+                Người dùng, đơn đăng ký, kho mẫu cảnh, ngân sách AI, danh mục STEM và hàng đợi kết xuất.
               </p>
             </div>
 
@@ -201,7 +201,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               }`}
             >
               <Mail className="w-4 h-4 shrink-0" />
-              <span className="truncate">Whitelist Google</span>
+              <span className="truncate">Gmail được phép</span>
             </button>
 
             <button
@@ -213,7 +213,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               }`}
             >
               <Layers className="w-4 h-4 shrink-0" />
-              <span className="truncate">Kho Mẫu Hoạt Họa ({templates.length})</span>
+              <span className="truncate">Kho mẫu cảnh ({templates.length})</span>
             </button>
 
             <button
@@ -237,7 +237,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
               }`}
             >
               <BookOpen className="w-4 h-4 shrink-0" />
-              <span className="truncate">Chính Sách STEM</span>
+              <span className="truncate">Danh mục STEM</span>
             </button>
           </nav>
 

@@ -56,15 +56,15 @@ export type VisualTheme =
   | 'notebook';
 
 export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previewClass: string }[] = [
-  { id: 'default', name: 'Hiện đại (Indigo)', icon: '✨', previewClass: 'from-brand-600 to-brand-700' },
-  { id: 'cyber', name: 'Dark Cyber (Tin / Lý)', icon: '⚡', previewClass: 'from-slate-900 via-cyan-950 to-slate-900' },
-  { id: 'emerald', name: 'Nature Lab (Sinh / Hóa)', icon: '🌿', previewClass: 'from-emerald-700 to-teal-800' },
+  { id: 'default', name: 'Hiện đại', icon: '✨', previewClass: 'from-brand-600 to-brand-700' },
+  { id: 'cyber', name: 'Nền tối (Tin, Vật lí)', icon: '⚡', previewClass: 'from-slate-900 via-cyan-950 to-slate-900' },
+  { id: 'emerald', name: 'Thiên nhiên (Sinh, Hóa)', icon: '🌿', previewClass: 'from-emerald-700 to-teal-800' },
   { id: 'sunset', name: 'Sáng tạo (Đại chúng)', icon: '🌅', previewClass: 'from-amber-600 to-rose-600' },
   { id: 'academic', name: 'Học thuật (Toán học)', icon: '📘', previewClass: 'from-slate-800 to-slate-900' },
-  { id: 'chalkboard', name: 'Bảng Phấn Lớp Học (Toán / Lý)', icon: '🖍️', previewClass: 'from-emerald-950 to-green-900' },
-  { id: 'daylight', name: 'Canva Pastel Sáng (Bài giảng)', icon: '☀️', previewClass: 'from-amber-100 via-sky-100 to-brand-100' },
-  { id: 'blueprint', name: 'Kỹ thuật & Robotics (Blueprint)', icon: '📐', previewClass: 'from-brand-800 to-brand-950' },
-  { id: 'solar', name: 'Quang học & Thực nghiệm (Vids Lab)', icon: '🧪', previewClass: 'from-teal-800 to-amber-700' },
+  { id: 'chalkboard', name: 'Bảng phấn (Toán, Vật lí)', icon: '🖍️', previewClass: 'from-emerald-950 to-green-900' },
+  { id: 'daylight', name: 'Sáng nhẹ (bài giảng)', icon: '☀️', previewClass: 'from-amber-100 via-sky-100 to-brand-100' },
+  { id: 'blueprint', name: 'Kỹ thuật & Robotics', icon: '📐', previewClass: 'from-brand-800 to-brand-950' },
+  { id: 'solar', name: 'Quang học & Thực nghiệm', icon: '🧪', previewClass: 'from-teal-800 to-amber-700' },
   { id: 'notebook', name: 'Sổ tay STEM (Nền giấy, viền mực)', icon: '📒', previewClass: 'from-amber-50 via-orange-50 to-yellow-100' },
 ];
 
@@ -179,7 +179,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     : isSyncingDurations
     ? 'Đang đồng bộ thời lượng. Vui lòng chờ trước khi chỉnh sửa hoặc gửi duyệt.'
     : withdrawn
-      ? 'Clip đã bị gỡ xuất bản: không render hay xuất bản lại được. Muốn sửa, lưu trữ dự án này và tạo dự án mới.'
+      ? 'Video đã bị gỡ xuất bản: không kết xuất hay xuất bản lại được. Muốn sửa, lưu trữ dự án này và tạo dự án mới.'
     : status === 'IN_QA'
       ? 'Clip đang chờ thẩm định.'
       : status === 'APPROVED' || status === 'PUBLISHED'
@@ -218,7 +218,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       : { label: 'Đang kết xuất MP4…', run: undefined, disabled: true }
     : rendering
       ? { label: 'Đang kết xuất…', run: undefined, disabled: true }
-      : { label: production ? `Kết xuất bản dựng r${production.revision} (Tùy chọn)` : 'Kết xuất MP4 (Tùy chọn)', run: startRender, disabled: isRendering };
+      : { label: 'Kết xuất video (không bắt buộc)', run: startRender, disabled: isRendering };
 
   const [activeLegoPieceId, setActiveLegoPieceId] = useState<string | null>(null);
   const [seekSec, setSeekSec] = useState<number | null>(null);
@@ -362,9 +362,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       setHistoryJobs(jobs);
     } catch (err: any) {
       if (activeProject.current === projectId) {
-        const msg = err.message || 'Lỗi khi tải lịch sử render.';
+        const msg = err.message || 'Lỗi khi tải lịch sử kết xuất.';
         setHistoryError(msg);
-        notifyError(err, 'Lỗi khi tải lịch sử render.');
+        notifyError(err, 'Lỗi khi tải lịch sử kết xuất.');
       }
     } finally {
       setLoadingHistory(false);
@@ -387,7 +387,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         notifyError(msg);
       }
     } catch (err: any) {
-      showToast?.(err.message || 'Không thể hủy job render này.', 'warn');
+      showToast?.(err.message || 'Không hủy được lượt kết xuất này.', 'warn');
     } finally {
       setCancellingJobId(null);
     }
@@ -431,7 +431,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             >
               {production.editable ? null : <Lock className="w-3.5 h-3.5" />}
               {production.saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Bản dựng {production.revision === 0 ? 'chưa chỉnh' : `r${production.revision}`} · từ kịch bản v{production.scriptVersionNo}
+              Bản dựng {production.revision === 0 ? 'chưa chỉnh' : 'đã chỉnh'} · từ kịch bản v{production.scriptVersionNo}
             </span>
           )}
           {actionableQaFails.length > 0 ? (
@@ -439,15 +439,15 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               type="button"
               onClick={() => setShowQaPanel((v) => !v)}
               className="px-2.5 py-0.5 rounded-full border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
-              title="Bấm để xem/ẩn danh sách lỗi Kiểm định kỹ thuật sẽ chặn xuất bản"
+              title="Bấm để xem các lỗi sẽ chặn xuất bản"
             >
               <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-              <span>QA kỹ thuật: {actionableQaFails.length} lỗi cần sửa</span>
+              <span>Kiểm tra kỹ thuật: {actionableQaFails.length} lỗi cần sửa</span>
             </button>
           ) : qaReport ? (
             <span className="px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[13px] font-semibold flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Đạt QA kỹ thuật</span>
+              <span>Không có lỗi kỹ thuật</span>
             </span>
           ) : null}
         </div>
@@ -475,7 +475,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                   className={`bg-transparent text-[13px] font-semibold border-none outline-none flex items-center gap-1.5 pr-0.5 whitespace-nowrap ${
                     isLocked ? 'cursor-not-allowed opacity-60 text-slate-500' : 'cursor-pointer text-slate-800 hover:text-brand-700'
                   }`}
-                  title={isLocked ? lockReason : 'Chọn bộ Theme màu & phong cách hình ảnh đồng nhất (Google Vids style)'}
+                  title={isLocked ? lockReason : 'Chọn màu và phong cách chung cho cả video'}
                 >
                   <span>{activeThemeOption.icon} {activeThemeOption.name}</span>
                   <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${themeMenuOpen ? 'rotate-180' : ''}`} />
@@ -509,7 +509,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                           <span className="flex items-center gap-2 min-w-0">
                             <span
                               aria-hidden="true"
-                              className={`w-3 h-3 rounded-full shrink-0 ${theme.previewClass} border border-black/10`}
+                              className={`w-3 h-3 rounded-full shrink-0 bg-gradient-to-br ${theme.previewClass} border border-black/10`}
                             />
                             <span className="truncate">{theme.icon} {theme.name}</span>
                           </span>
@@ -573,7 +573,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                   ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200 cursor-pointer'
                   : 'bg-sky-50 text-sky-800 hover:bg-sky-100 border-sky-200 cursor-pointer'
             }`}
-            title="Tải giọng đọc TTS thật từ máy chủ Render vào trình phát xem trước (đồng bộ với video kết xuất)"
+            title="Tải giọng đọc để nghe thử đúng như video sẽ kết xuất"
           >
             {ttsPreview.isPreloadingAll ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -584,10 +584,10 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               {ttsPreview.isPreloadingAll
                 ? 'Đang tải giọng đọc…'
                 : ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount && ttsPreview.narrationSceneCount > 0
-                  ? `Giọng TTS (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
+                  ? `Giọng đọc (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
                   : ttsPreview.readyAudioCount > 0
-                    ? `Tải giọng TTS (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
-                    : 'Tải giọng đọc thật'}
+                    ? `Tải giọng đọc (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
+                    : 'Tải giọng đọc'}
             </span>
           </button>
           {statusEditable && onSubmitForReview ? (
@@ -627,7 +627,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             title="Xem các lần kết xuất và tải MP4"
           >
             <History className="w-4 h-4 text-slate-600" />
-            <span>Lịch sử Render</span>
+            <span>Lịch sử kết xuất</span>
           </button>
           {(statusEditable || (!workspaceReadOnly && status === 'APPROVED') || status === 'PUBLISHED') && (
             <button
@@ -682,7 +682,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Chi tiết lỗi kiểm định kỹ thuật"
+          aria-label="Các lỗi kỹ thuật cần sửa"
           className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
           onClick={() => setShowQaPanel(false)}
         >
@@ -695,7 +695,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                 <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                 <div>
                   <h3 className="font-extrabold text-[15px] text-slate-900">
-                    Kiểm định kỹ thuật chưa đạt ({actionableQaFails.length} lỗi)
+                    Còn {actionableQaFails.length} lỗi kỹ thuật cần sửa
                   </h3>
                   <p className="text-[13px] text-slate-600 mt-0.5">
                     Các lỗi dưới đây sẽ chặn bước Xuất bản vào Thư viện. Hãy khắc phục trước khi gửi duyệt.
@@ -705,7 +705,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               <button
                 type="button"
                 onClick={() => setShowQaPanel(false)}
-                aria-label="Đóng danh sách lỗi QA"
+                aria-label="Đóng danh sách lỗi"
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer shrink-0"
               >
                 <X className="w-[18px] h-[18px]" />
@@ -733,7 +733,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                         }}
                         className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[13px] shrink-0 cursor-pointer"
                       >
-                        Sửa Cảnh #{targetSceneIdx + 1} →
+                        Sửa cảnh {targetSceneIdx + 1}
                       </button>
                     )}
                   </div>
@@ -755,7 +755,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                 className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-[13px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${loadingQa ? 'animate-spin' : ''}`} />
-                <span>Quét lại QA</span>
+                <span>Kiểm tra lại</span>
               </button>
               <button
                 type="button"
@@ -829,7 +829,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         </div>
       )}
 
-      {renderError && <div role="alert" className="bg-rose-50 border-b border-rose-200 p-3 text-[15px] text-rose-900"><p>{renderError}</p><p>Job có thể vẫn chạy trên máy chủ nếu mất kết nối. Kiểm tra lịch sử trước khi gửi yêu cầu kết xuất mới.</p><button className="underline font-semibold" onClick={() => void handleOpenHistory()}>Kiểm tra lịch sử render</button></div>}
+      {renderError && <div role="alert" className="bg-rose-50 border-b border-rose-200 p-3 text-[15px] text-rose-900"><p>{renderError}</p><p>Nếu vừa mất mạng, lượt kết xuất có thể vẫn đang chạy. Hãy xem lịch sử trước khi kết xuất lại.</p><button className="underline font-semibold" onClick={() => void handleOpenHistory()}>Kiểm tra lịch sử kết xuất</button></div>}
       {/* 3 CỘT ĐỘNG: Cột Trái (Scenes list) - Cột Giữa (Remotion Player Live) - Cột Phải (Live Props Inspector) */}
       <div className="studio-columns flex-1 min-h-0 flex overflow-hidden">
         {/* Cột 1: Danh sách cảnh */}
@@ -905,7 +905,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div className="flex items-center gap-2">
                 <History className="w-5 h-5 text-brand-600" />
-                <h2 className="text-base font-bold text-slate-900">Lịch Sử Kết Xuất Video (Render Jobs)</h2>
+                <h2 className="text-base font-bold text-slate-900">Lịch sử kết xuất</h2>
               </div>
               <button
                 onClick={() => setShowHistoryModal(false)}
@@ -920,7 +920,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
               {loadingHistory ? (
                 <div className="py-12 text-center text-slate-500">
                   <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-brand-600" />
-                  Đang tải danh sách các tiến trình render...
+                  Đang tải lịch sử…
                 </div>
               ) : historyJobs.length === 0 && !historyError ? (
                 <div className="py-12 text-center text-slate-500">
@@ -940,8 +940,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-slate-900">
-                              Job #{job.jobId.slice(0, 8)}
+                            <span className="font-bold text-slate-900">
+                              {job.createdAt ? new Date(job.createdAt).toLocaleString('vi-VN') : 'Không rõ thời gian'}
                             </span>
                             {isCompleted ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-emerald-100 text-emerald-800">
@@ -953,11 +953,11 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                               </span>
                             ) : isProcessing ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-brand-100 text-brand-800">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang render
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang kết xuất
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-amber-100 text-amber-800">
-                                {job.status}
+                                {job.status === 'CANCELLED' ? 'Đã hủy' : 'Đang chờ'}
                               </span>
                             )}
                             {job.scriptVersionNo && (
@@ -965,11 +965,6 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
                                 • Kịch bản v{job.scriptVersionNo}
                               </span>
                             )}
-                          </div>
-                          <div className="text-[13px] text-slate-500 flex items-center gap-3">
-                            <span>
-                              Thời gian: {job.createdAt ? new Date(job.createdAt).toLocaleString('vi-VN') : 'N/A'}
-                            </span>
                           </div>
                         </div>
 

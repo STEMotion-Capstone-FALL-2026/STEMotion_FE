@@ -17,11 +17,11 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
     motionVersion,
     durationInFrames = 150,
     title,
-    equation = '2H_2 + O_2 \\xrightarrow{t^\\circ} 2H_2O',
-    reactants = 'Khí Hydro (H2) + Khí Oxy (O2)',
-    products = 'Nước (H2O)',
-    condition = 'Đốt nóng (t° > 500°C)',
-    observation = 'Hỗn hợp phát nổ kèm nhiệt lượng lớn, thành bình xuất hiện hơi nước ngưng tụ.',
+    equation = '',
+    reactants,
+    products,
+    condition,
+    observation,
     flaskColor = '#38bdf8',
     customFontSize,
     cardScale: userCardScale = 1.0,
@@ -85,13 +85,9 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
   const obsLower = `${observation || ''} ${products || ''}`.toLowerCase();
   const isHeated = /t\^|t°|đốt|nóng|nhiệt|°c|sôi/.test(condLower);
   const hasPrecipitate = /kết tủa|lắng|↓|cặn/.test(obsLower);
-  const parsedTempMatch = /(\d{2,4})\s*°?\s*c/i.exec(condition || '');
-  const maxTemp = parsedTempMatch
-    ? Math.min(1200, Math.max(45, Number(parsedTempMatch[1])))
-    : isHeated
-    ? 92
-    : 34;
-  const currentTemp = Math.round(25 + (maxTemp - 25) * reactionProgress);
+  const parsedTempMatch = /(-?\d{1,4}(?:[.,]\d+)?)\s*°\s*c/i.exec(condition || '');
+  // The thermometer appears only when the scene states a temperature, and shows that temperature.
+  const statedTemp = parsedTempMatch?.[1];
   const mercuryFill = interpolate(reactionProgress, [0, 1], [18, 92]);
 
   const flaskBubble = (offset: number) => {
@@ -233,8 +229,8 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
           );
         })}
 
-        {/* Live Laboratory Thermometer Gauge (Right Side) */}
-        <g transform="translate(198, 48)">
+        {/* Thermometer (right side) */}
+        {statedTemp && <g transform="translate(198, 48)">
           <rect
             x="-7"
             y="0"
@@ -264,20 +260,9 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
             fontWeight="700"
             textAnchor="middle"
           >
-            {currentTemp}°C
+            {statedTemp}°C
           </text>
-          <text
-            x="0"
-            y="153"
-            fill="#a7f3d0"
-            fontSize="10"
-            fontFamily="monospace"
-            fontWeight="700"
-            textAnchor="middle"
-          >
-            {Math.round(reactionProgress * 100)}%
-          </text>
-        </g>
+        </g>}
       </svg>
     );
   };
@@ -310,9 +295,11 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
             <div className={`${getSubCardThemeClass('bg-gradient-to-r from-slate-900 via-indigo-950/70 to-slate-900 border border-indigo-500/40 shadow-2xl', 'border-indigo-400')} rounded-2xl px-8 py-5 text-center`}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-mono text-indigo-300 uppercase tracking-widest">Phương Trình Phản Ứng Trung Tâm</span>
-                <span className="px-3 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-mono">
-                  Điều kiện: {condition}
-                </span>
+                {condition && (
+                  <span className="px-3 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-mono">
+                    Điều kiện: {condition}
+                  </span>
+                )}
               </div>
               <div
                 style={{ fontSize: `var(--lego-font-size, ${Math.round(equationFontSize * 1.1)}px)` }}
@@ -349,7 +336,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
             </LegoBlock>
           </div>
 
-          <LegoBlock id="observation-banner" label="Khung Hiện tượng Quan sát" kind="subtitle">
+          {observation && <LegoBlock id="observation-banner" label="Khung Hiện tượng Quan sát" kind="subtitle">
             <div className={`${getSubCardThemeClass('bg-rose-950/30 border border-rose-500/30', 'border-rose-400')} rounded-xl px-5 py-3 flex items-center gap-3`}>
               <span className="text-base shrink-0">🧪</span>
               <span className="text-xs font-bold text-rose-300 shrink-0 uppercase font-mono">Hiện tượng:</span>
@@ -357,7 +344,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
                 {observation}
               </p>
             </div>
-          </LegoBlock>
+          </LegoBlock>}
         </div>
       </FlatStage>
     );
@@ -374,13 +361,15 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
         <LegoBlock id="flask-card" label="Mô phỏng Bình phản ứng" kind="diagram" className="col-span-5 h-full">
           <div className={`${getThemeClass()} rounded-2xl p-6 flex flex-col items-center justify-center relative shadow-2xl backdrop-blur-md h-full`}>
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 font-mono">
-              Mô Phỏng Ống Nghiệm / Bình Phản Ứng
+              Bình phản ứng
             </span>
             {flaskSvg(false)}
-            <div className="mt-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono font-semibold flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-              <span>Điều kiện: {condition}</span>
-            </div>
+            {condition && (
+              <div className="mt-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono font-semibold flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                <span>Điều kiện: {condition}</span>
+              </div>
+            )}
           </div>
         </LegoBlock>
 
@@ -405,7 +394,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
             <LegoBlock id="reactants-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 0, 2) } : undefined} label="Thẻ Chất tham gia" kind="card">
               <div className={`${getSubCardThemeClass('bg-slate-900/80 border border-slate-800', 'border-amber-400')} rounded-xl p-4 h-full`}>
                 <span className="text-[11px] font-bold text-amber-400 block mb-1 font-mono uppercase">
-                  Chất Tham Gia (Reactants)
+                  Chất tham gia
                 </span>
                 <p style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }} className="text-slate-200 font-medium leading-snug">
                   {reactants}
@@ -415,7 +404,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
             <LegoBlock id="products-box" style={motionVersion === 1 ? { opacity: sceneBeat(frame, durationInFrames, 1, 2) } : undefined} label="Thẻ Sản phẩm" kind="card">
               <div className={`${getSubCardThemeClass('bg-slate-900/80 border border-slate-800', 'border-emerald-400')} rounded-xl p-4 h-full`}>
                 <span className="text-[11px] font-bold text-emerald-400 block mb-1 font-mono uppercase">
-                  Sản Phẩm Thu Được (Products)
+                  Sản phẩm
                 </span>
                 <p style={{ fontSize: `var(--lego-font-size, ${textFontSize}px)` }} className="text-slate-200 font-medium leading-snug">
                   {products}
@@ -424,7 +413,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
             </LegoBlock>
           </div>
 
-          <LegoBlock id="observation-banner" label="Khung Hiện tượng Quan sát" kind="subtitle">
+          {observation && <LegoBlock id="observation-banner" label="Khung Hiện tượng Quan sát" kind="subtitle">
             <div className={`${getSubCardThemeClass('bg-rose-950/30 border border-rose-500/30', 'border-rose-400')} rounded-xl p-4 flex items-start gap-3`}>
               <div className="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm font-bold shrink-0">
                 🧪
@@ -436,7 +425,7 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
                 </p>
               </div>
             </div>
-          </LegoBlock>
+          </LegoBlock>}
         </div>
       </div>
     </FlatStage>

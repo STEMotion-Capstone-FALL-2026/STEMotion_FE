@@ -16,7 +16,8 @@ import {
 } from '../mascot/StemMascotCompanion';
 import { ChemicalReaction } from './ChemicalReaction';
 import { DiagramGraphic } from './DiagramGraphic';
-import { LiveFunctionPlot, detectMathCurveMode } from './LiveFunctionPlot';
+import { LiveFunctionPlot } from './LiveFunctionPlot';
+import { parseFunctionOfX } from '@/utils/functionOfX';
 import { STEMQuizCard } from './STEMQuizCard';
 import { TitleHeroReveal } from './TitleHeroReveal';
 
@@ -77,11 +78,8 @@ describe('Captivating 5-Package STEM Video Output Upgrades', () => {
   });
 
   it('2. renders live 3B1B math plots, color-morphing heated chemistry flask with thermometer, and optics/wave physics diagrams', () => {
-    expect(detectMathCurveMode('f(x) = ax^2 + bx + c')).toBe('parabola');
-    expect(detectMathCurveMode('u = A\\cos(\\omega t + \\varphi)')).toBe('wave');
-
-    const plot = render(<LiveFunctionPlot latex="y = x^2 - 4" frame={60} durationInFrames={150} />);
-    expect(plot.getByRole('img', { name: 'Đồ thị hàm số động' })).toBeTruthy();
+    const plot = render(<LiveFunctionPlot plotted={parseFunctionOfX('y = x^2 - 4')!} frame={60} durationInFrames={150} />);
+    expect(plot.getByRole('img', { name: 'Đồ thị hàm số' })).toBeTruthy();
 
     clock.frame = 75;
     const chemScene: ChemicalReactionProps = {

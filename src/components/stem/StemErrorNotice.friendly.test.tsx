@@ -52,7 +52,7 @@ describe('StemErrorNotice in plain Vietnamese', () => {
   it('shows a Vietnamese server message as it is, with the field it names', () => {
     render(<StemErrorNotice error={new ApiError('Tiêu chí X không có trong Rubric.', 'BAD_REQUEST', 400, { field: 'criteria.key' })} onReload={vi.fn()} />);
     expect(screen.getByText('Tiêu chí X không có trong Rubric.')).toBeTruthy();
-    expect(screen.getByText('Ở mục: Tiêu chí Rubric')).toBeTruthy();
+    expect(screen.getByText('Ở mục: Tiêu chí')).toBeTruthy();
   });
 
   it('supports Click-to-Fix jump buttons and direct open-brief button on STEM_VALIDATION_FAILED', () => {
@@ -87,8 +87,8 @@ describe('StemErrorNotice in plain Vietnamese', () => {
 
     const shown = visibleText(container);
     expect(shown).toContain('Dữ liệu STEM chưa hợp lệ.');
-    expect(shown).toContain('Ở mục: Chính sách STEM');
-    expect(shown).toContain('Chính sách STEM đã chọn chưa được gán cho nhóm làm việc (Workspace) này');
+    expect(shown).toContain('Ở mục: Hướng dẫn STEM');
+    expect(shown).toContain('Hướng dẫn STEM đã chọn không dùng được cho tổ này');
     expect(shown).not.toContain('Policy is not assigned');
     expect(shown).not.toContain('STEM_INVALID_FIELD');
   });

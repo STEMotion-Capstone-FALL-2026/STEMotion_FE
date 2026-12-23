@@ -95,7 +95,7 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-slate-700">
-            {activeChartType === 'line' ? 'Các Điểm Dữ Liệu (Points):' : 'Các Cột Biểu Đồ (Bars):'}
+            {activeChartType === 'line' ? 'Các Điểm Dữ Liệu:' : 'Các Cột Biểu Đồ:'}
           </span>
           <button
             type="button"

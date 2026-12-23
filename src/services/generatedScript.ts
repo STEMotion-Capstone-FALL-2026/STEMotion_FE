@@ -63,7 +63,7 @@ function readGeneratedScene(sc: any, idx: number, subject: STEMSubject, gradeLev
     return {
       ...base,
       subtitle: sc.subtitle || sc.props?.subtitle || `Chuyên đề ${subject} ${gradeLevel}`,
-      badgeText: sc.badgeText || sc.props?.badgeText || 'STEMotion AI Studio',
+      badgeText: sc.badgeText || sc.props?.badgeText || 'STEMotion',
       subject,
       gradeLevel,
     } as SceneData;
@@ -210,7 +210,7 @@ function readGeneratedScene(sc: any, idx: number, subject: STEMSubject, gradeLev
         ? rawSummary
         : ['Nắm vững kiến thức trọng tâm', 'Liên hệ cơ chế thực tiễn', 'Khám phá chủ đề tiếp theo'],
       nextLessonSuggestion: sc.nextLessonSuggestion || sc.props?.nextLessonSuggestion || 'Hẹn gặp lại các bạn trong video khám phá tiếp theo!',
-      instructorName: sc.instructorName || sc.props?.instructorName || 'STEMotion Studio',
+      instructorName: sc.instructorName || sc.props?.instructorName || 'STEMotion',
     } as SceneData;
   }
 

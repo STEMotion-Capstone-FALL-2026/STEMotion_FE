@@ -23,7 +23,7 @@ export function useRenderJobController({
 }: UseRenderJobControllerArgs) {
   const [isRendering, setIsRendering] = useState(false);
   const [renderProgress, setRenderProgress] = useState(0);
-  const [renderStageText, setRenderStageText] = useState('Khởi động BullMQ Worker...');
+  const [renderStageText, setRenderStageText] = useState('Đang bắt đầu kết xuất…');
   const [renderError, setRenderError] = useState('');
   const [renderPercentageText, setRenderPercentageText] = useState('0%');
 

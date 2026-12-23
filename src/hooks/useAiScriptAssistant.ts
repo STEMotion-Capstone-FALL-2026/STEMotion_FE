@@ -3,17 +3,57 @@ import { scriptService } from '../services';
 import { ERROR_CODE_MESSAGES, formatErrorForUser } from '../lib/errorMessages';
 import { buildSegmentation, segmentationInput, segmentationChanged } from '../lib/segmentation';
 import { sceneSaveQueue } from '../services/sceneSaveQueue';
-import type { SceneData, STEMScript } from '../types/stem';
+import { readGeneratedScript } from '../services/generatedScript';
+import type { GroundedAiResult, GroundedAiTarget, SceneData, STEMScript } from '../types/stem';
+
+export type AiOperation = GroundedAiResult['operation'];
+
+/** A sentence the grade would find hard. `sceneId` is set when the sentence is in that scene's narration. */
+export interface HardSentence {
+  sentence: string;
+  reason: string;
+  rewrite: string;
+  sceneId?: string;
+  sceneNo?: number;
+}
 
 export interface AiAnalysisResultState {
-  type: 'resegment' | 'grade' | 'extract' | 'terms' | null;
+  type: AiOperation | null;
   title: string;
   details: string[];
+  hardSentences?: HardSentence[];
   requestId?: string;
   decision?: string;
   proposal?: { scenes: SceneData[]; original: SceneData[]; revision?: number };
   applied?: boolean;
+  /** Set when the answer was based on the saved STEM brief; the decision is recorded against the same version. */
+  grounding?: { projectId: string; target: GroundedAiTarget; contextDigest: string };
 }
+
+const sentencePattern = (sentence: string) =>
+  new RegExp(sentence.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'i');
+
+/** The narration with the hard sentence replaced; the same text when the sentence is no longer there. */
+export function replaceSentence(narration: string, item: Pick<HardSentence, 'sentence' | 'rewrite'>): string {
+  return narration.replace(sentencePattern(item.sentence), () => item.rewrite.trim());
+}
+
+function readHardSentences(raw: unknown, scenes: SceneData[]): HardSentence[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((x) => [x?.sentence, x?.reason, x?.rewrite].every((v) => typeof v === 'string' && v.trim()))
+    .map((x) => {
+      const at = scenes.findIndex((sc) => sentencePattern(x.sentence).test(sc.narration || ''));
+      return {
+        sentence: x.sentence.trim(),
+        reason: x.reason.trim(),
+        rewrite: x.rewrite.trim(),
+        ...(at >= 0 ? { sceneId: scenes[at].id, sceneNo: at + 1 } : {}),
+      };
+    });
+}
+
+const SEVERITY: Record<string, string> = { HIGH: 'Sai kiến thức', MEDIUM: 'Nên sửa', LOW: 'Lưu ý' };
 
 function extractSceneAnalysisText(scene: SceneData, index: number): string {
   const parts: string[] = [];
@@ -79,11 +119,7 @@ function extractSceneAnalysisText(scene: SceneData, index: number): string {
   return parts.join(' ');
 }
 
-const INITIAL_AI_RESULT: AiAnalysisResultState = {
-  type: null,
-  title: 'AI Script Intelligence',
-  details: ['Chọn một tác vụ AI bên dưới để phân tích kịch bản này.'],
-};
+const INITIAL_AI_RESULT: AiAnalysisResultState = { type: null, title: '', details: [] };
 
 interface UseAiScriptAssistantArgs {
   script: STEMScript;
@@ -104,109 +140,106 @@ export function useAiScriptAssistant({
   const aiDecisionPending = useRef(false);
 
   useEffect(() => {
-    setAiAnalysisResult({
-      type: null,
-      title: 'AI Script Intelligence',
-      details: ['Chọn một tác vụ AI để phân tích kịch bản này.'],
-    });
+    setAiAnalysisResult(INITIAL_AI_RESULT);
   }, [script.id]);
 
-  const handleTriggerAiAction = async (action: 'resegment' | 'grade' | 'extract' | 'terms') => {
+  /**
+   * The answer based on the STEM brief when the project has one saved, so the AI knows the requirement,
+   * the tasks and the safety notes. Null when there is no brief (or no STEM module) to base it on.
+   */
+  const askWithBrief = async (projectId: string, operation: AiOperation) => {
+    let target, brief;
+    try {
+      target = await scriptService.getStemTarget(projectId);
+      brief = await scriptService.getStemBrief(projectId, target.versionId);
+    } catch (error: any) {
+      if (error?.status === 404) return null;
+      throw error;
+    }
+    if (!brief.briefId) return null;
+    const answer = await scriptService.getGroundedSuggestion(projectId, operation, {
+      scriptVersionId: target.versionId,
+      expectedScriptRevision: target.scriptRevision,
+      expectedBriefRevision: brief.revision,
+      expectedModeRevision: brief.modeRevision,
+    });
+    const { target: answered, contextDigest } = answer.grounding;
+    return { result: answer.result as any, requestId: answer.requestId, grounding: { projectId, target: answered, contextDigest } };
+  };
+
+  const handleTriggerAiAction = async (action: AiOperation) => {
     if (aiPending.current || aiDecisionPending.current) return;
     aiPending.current = true;
     const projectId = script.id;
     setIsAiRunning(true);
-
-    const rawScript = script.scenes
-      .map((s, idx) => extractSceneAnalysisText(s, idx))
-      .filter(Boolean)
-      .join('\n');
-
-    showToast(`Đang gửi kịch bản cho AI phân tích (${action})...`, 'info');
+    showToast('Đang gửi kịch bản cho AI…', 'info');
 
     try {
-      if (action === 'resegment') await sceneSaveQueue.flush(projectId);
+      await sceneSaveQueue.flush(projectId);
       const revision = sceneSaveQueue.getDraftRevision(projectId) ?? script.draftRevision;
-      const input = action === 'resegment' ? segmentationInput(script) : rawScript;
-      const res = await scriptService.runAiAction(action, input, script.subject, script.gradeLevel);
+      // Splitting needs the scene numbers and the target length, which only the plain request carries.
+      const grounded = action === 'resegment' ? null : await askWithBrief(projectId, action);
+      if (!grounded && action === 'generate') {
+        showToast('Hãy lưu hồ sơ STEM trước, AI viết nháp theo mục tiêu và nhiệm vụ trong hồ sơ.', 'warn');
+        return;
+      }
+      const answer: { result: any; requestId?: string; grounding?: AiAnalysisResultState['grounding'] } =
+        grounded ??
+        (await scriptService.runAiAction(
+          action as Exclude<AiOperation, 'generate'>,
+          action === 'resegment'
+            ? segmentationInput(script)
+            : script.scenes.map((s, idx) => extractSceneAnalysisText(s, idx)).filter(Boolean).join('\n'),
+          script.subject,
+          script.gradeLevel
+        ));
       if (activeProjectIdRef.current !== projectId) return;
-      const response = res.result;
-      const footer = `— ${res.model} · ${(res.elapsedMs / 1000).toFixed(1)}s`;
+      const response = answer.result;
+      const base = { type: action, requestId: answer.requestId, grounding: answer.grounding };
 
-      if (action === 'resegment') {
-        const scenes = buildSegmentation(script, response?.scenes);
+      if (action === 'resegment' || action === 'generate') {
+        const scenes =
+          action === 'resegment'
+            ? buildSegmentation(script, response?.scenes)
+            : readGeneratedScript({ result: response }, script.title, script.subject, script.gradeLevel).scenes;
         setAiAnalysisResult({
-          requestId: res.requestId,
-          type: 'resegment',
-          title: 'Đề xuất phân cảnh',
-          details: [footer],
+          ...base,
+          title: action === 'resegment' ? 'Đề xuất chia lại cảnh' : 'Bản nháp AI viết theo hồ sơ STEM',
+          details: [],
           proposal: { scenes, original: script.scenes, revision },
         });
-        if (segmentationChanged(script.scenes, scenes)) showToast('Đã có đề xuất phân cảnh để xem trước.', 'success');
+        if (segmentationChanged(script.scenes, scenes)) showToast('Đã có đề xuất để bạn xem trước.', 'success');
       } else if (action === 'grade') {
+        const hardSentences = readHardSentences(response?.hardSentences, script.scenes);
         const details: string[] = [];
-        if (response?.readabilityScore !== undefined) {
-          details.push(`Điểm dễ đọc (Readability Score): ${response.readabilityScore}/100`);
-        }
-        if (response?.estimatedGrade) {
-          details.push(
-            `Cấp độ tiếp cận đánh giá: ${response.estimatedGrade} (${
-              response.matchesTargetGrade ? 'Khớp chuẩn mục tiêu' : 'Cần tinh chỉnh'
-            })`
-          );
-        }
-        if (response?.verdict) {
-          details.push(`Nhận định sư phạm: ${response.verdict}`);
-        }
-        if (Array.isArray(response?.suggestions) && response.suggestions.length > 0) {
-          response.suggestions.forEach((sug: string) => details.push(`Gợi ý: ${sug}`));
-        }
-        details.push(footer);
+        if (response?.verdict) details.push(String(response.verdict));
+        if (response?.estimatedGrade) details.push(`Lời thoại đang ở mức: ${response.estimatedGrade}`);
+        if (Array.isArray(response?.suggestions)) details.push(...response.suggestions.map(String));
         setAiAnalysisResult({
-          requestId: res.requestId,
-          type: 'grade',
-          title: `Chấm Độ Khó Sư Phạm (${response?.readabilityScore ?? '?'}/100)`,
+          ...base,
+          title: hardSentences.length ? `${hardSentences.length} câu khó hiểu với học sinh` : 'Không có câu nào cần viết lại',
           details,
+          hardSentences,
         });
-        showToast('AI: Đã phân tích độ đọc dễ hiểu cho học sinh!', 'success');
       } else if (action === 'extract') {
         const concepts = response?.concepts || [];
         setAiAnalysisResult({
-          requestId: res.requestId,
-          type: 'extract',
-          title: `Trích Xuất Khái Niệm STEM (${concepts.length} Khái niệm)`,
-          details: [
-            ...(concepts.length
-              ? concepts.map(
-                  (c: any) =>
-                    `#${String(c.name || '').replace(/\s+/g, '')} [${c.category || 'STEM'}] - Mức độ: ${
-                      c.importance || 'Quan trọng'
-                    }`
-                )
-              : ['Không trích xuất được khái niệm nào.']),
-            footer,
-          ],
+          ...base,
+          title: `Kịch bản đang dạy ${concepts.length} khái niệm`,
+          details: concepts.length
+            ? concepts.map((c: any) => [c.name, c.category].filter(Boolean).join(': '))
+            : ['Không tìm thấy khái niệm nào.'],
         });
-        showToast('AI: Đã trích xuất các từ khóa khái niệm STEM cốt lõi!', 'success');
       } else if (action === 'terms') {
         const issues = response?.issues || [];
         setAiAnalysisResult({
-          requestId: res.requestId,
-          type: 'terms',
-          title: `Rà Soát Tính Nhất Quán Thuật Ngữ (${issues.length} cảnh báo)`,
-          details: [
-            ...(issues.length
-              ? issues.map(
-                  (iss: any) =>
-                    `[${iss.severity || 'Lưu ý'}] ${iss.term}: ${iss.issue}${
-                      iss.suggestion ? ` (Gợi ý: ${iss.suggestion})` : ''
-                    }`
-                )
-              : ['Không phát hiện mâu thuẫn thuật ngữ khoa học.']),
-            footer,
-          ],
+          ...base,
+          title: issues.length ? `${issues.length} thuật ngữ cần xem lại` : 'Không thấy thuật ngữ sai hoặc dùng không thống nhất',
+          details: issues.map(
+            (iss: any) =>
+              `${SEVERITY[iss.severity] || 'Lưu ý'}: ${iss.term}. ${iss.issue}${iss.suggestion ? ` Nên dùng: ${iss.suggestion}` : ''}`
+          ),
         });
-        showToast('AI: Đã quét tính nhất quán thuật ngữ khoa học!', 'success');
       }
     } catch (err: any) {
       console.error('AI action failed:', err);
@@ -216,7 +249,7 @@ export function useAiScriptAssistant({
           : err?.code === 'AI_BUSY'
             ? 'Mô hình AI đang quá tải, vui lòng thử lại sau ít phút.'
             : formatErrorForUser(err, 'Không gọi được dịch vụ AI.');
-      showToast('Lỗi AI: ' + message, 'warn');
+      showToast(message, 'warn');
     } finally {
       aiPending.current = false;
       setIsAiRunning(false);
@@ -226,30 +259,36 @@ export function useAiScriptAssistant({
   const handleAiDecision = async (decision: 'ACCEPTED' | 'IGNORED') => {
     if (!aiAnalysisResult.requestId || aiDecisionPending.current || aiPending.current || aiAnalysisResult.decision) return;
     aiDecisionPending.current = true;
-    const { proposal, applied, requestId } = aiAnalysisResult;
+    const { proposal, applied, requestId, grounding } = aiAnalysisResult;
     let scenesSaved = Boolean(applied);
+    const patch = (change: Partial<AiAnalysisResultState>) =>
+      setAiAnalysisResult((prev) => (prev.requestId === requestId ? { ...prev, ...change } : prev));
     try {
-      if (proposal && decision === 'ACCEPTED' && !applied) {
+      const applies = proposal && decision === 'ACCEPTED' && !applied;
+      if (applies) {
         if (!segmentationChanged(proposal.original, proposal.scenes)) return;
         if (JSON.stringify(script.scenes) !== JSON.stringify(proposal.original) ||
             sceneSaveQueue.isDirty(script.id) ||
             sceneSaveQueue.getDraftRevision(script.id) !== proposal.revision) {
           throw Error('Bản nháp đã thay đổi. Hãy lấy đề xuất mới trước khi áp dụng.');
         }
+      }
+      // A decision on an answer from the STEM brief is only accepted while the draft is the one it read,
+      // so it goes before the save. Recording the same decision again is allowed, so a failed save can be retried.
+      if (grounding) await scriptService.decideAiRequest(requestId, decision, grounding);
+      if (applies) {
         const saved = await sceneSaveQueue.saveNow(script.id, proposal.scenes, proposal.revision);
         scenesSaved = true;
         if (activeProjectIdRef.current === script.id) {
           onSaved(saved);
-          setAiAnalysisResult(prev => prev.requestId === requestId ? {...prev, applied: true} : prev);
+          patch({ applied: true });
         }
       }
-      await scriptService.decideAiRequest(aiAnalysisResult.requestId, decision);
-      setAiAnalysisResult((previous) =>
-        previous.requestId === aiAnalysisResult.requestId ? { ...previous, decision } : previous
-      );
-      showToast(scenesSaved ? 'Đã áp dụng phân cảnh vào bản nháp.' : 'Đã lưu quyết định AI.', 'success');
+      if (!grounding) await scriptService.decideAiRequest(requestId, decision);
+      patch({ decision });
+      showToast(scenesSaved ? 'Đã đưa đề xuất vào bản nháp.' : 'Đã ghi lại lựa chọn của bạn.', 'success');
     } catch (error: any) {
-      showToast(scenesSaved ? 'Đã lưu phân cảnh. Hãy thử lại việc ghi nhận quyết định AI.' : formatErrorForUser(error, error.message || 'Không lưu được quyết định AI'), 'warn');
+      showToast(scenesSaved ? 'Đã lưu các cảnh, nhưng chưa ghi lại được lựa chọn. Hãy thử lại.' : formatErrorForUser(error, error.message || 'Chưa ghi lại được lựa chọn.'), 'warn');
     } finally {
       aiDecisionPending.current = false;
     }

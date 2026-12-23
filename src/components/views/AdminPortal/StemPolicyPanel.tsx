@@ -19,10 +19,10 @@ interface CatalogEntry {
 }
 
 const KINDS: { value: string; label: string }[] = [
-  { value: 'POLICY', label: 'Chính sách' },
-  { value: 'RUBRIC', label: 'Rubric' },
+  { value: 'POLICY', label: 'Hướng dẫn STEM' },
+  { value: 'RUBRIC', label: 'Bảng chấm STEM' },
   { value: 'PROFILE', label: 'Hồ sơ cấp học' },
-  { value: 'OUTCOME', label: 'YCCĐ' },
+  { value: 'OUTCOME', label: 'Yêu cầu cần đạt' },
   { value: 'SOURCE_EDITION', label: 'Văn bản nguồn' },
   { value: 'TOPIC_VERSION', label: 'Chủ đề' },
 ];
@@ -161,7 +161,7 @@ export const StemPolicyPanel: React.FC = () => {
       const parsed = JSON.parse(text);
       const items = Array.isArray(parsed) ? parsed : parsed?.items;
       if (!Array.isArray(items) || items.length === 0) {
-        throw new Error('File JSON phải chứa mảng "items" hợp lệ.');
+        throw new Error('Tệp JSON phải có danh sách "items" hợp lệ.');
       }
       const result = await apiClient.post<{ created: number; skipped: number }>('/stem/catalog/import', {
         schemaVersion: 'stem.v1',
@@ -171,7 +171,7 @@ export const StemPolicyPanel: React.FC = () => {
       notifySuccess(`Đã nhập từ file ${file.name}: ${result.created} mục mới, ${result.skipped} mục đã có.`);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (err) {
-      notifyError(err, 'Không đọc hoặc nhập được file JSON.');
+      notifyError(err, 'Không đọc được tệp JSON.');
     } finally {
       setBusy(false);
     }
@@ -190,7 +190,7 @@ export const StemPolicyPanel: React.FC = () => {
       slugifyKey(outcomeForm.logicalKey) ||
       slugifyKey(`stem-outcome-${outcomeForm.gradeKey}-${outcomeForm.subjectKey}-${code}`);
     if (!resolvedKey) {
-      notifyError('Khóa định danh (logicalKey) không hợp lệ.');
+      notifyError('Mã định danh không hợp lệ.');
       return;
     }
 
@@ -231,7 +231,7 @@ export const StemPolicyPanel: React.FC = () => {
       });
       notifySuccess(
         result.created > 0
-          ? `Đã thêm YCCĐ "${code}" (${resolvedKey} v${item.versionNo}) vào danh mục (DRAFT/UNVERIFIED).`
+          ? `Đã thêm YCCĐ "${code}" (${resolvedKey} v${item.versionNo}) vào danh mục, chưa xác minh.`
           : `YCCĐ "${resolvedKey} v${item.versionNo}" đã tồn tại và không có thay đổi.`
       );
       setOutcomeForm((prev) => ({
@@ -260,14 +260,14 @@ export const StemPolicyPanel: React.FC = () => {
       {/* Workspace-level STEM Policy Assignment & Mode Configuration */}
       <section
         className="bg-white rounded-xl border border-slate-200 p-6 space-y-3 text-[13px]"
-        aria-label="Cấu hình chính sách STEM theo nhóm"
+        aria-label="Cấu hình hướng dẫn STEM theo nhóm"
       >
         <div>
           <h3 className="font-extrabold text-[15px] text-slate-900">
-            Cấu hình chế độ &amp; chính sách STEM theo nhóm (Workspace)
+            Mức kiểm tra và hướng dẫn STEM của từng tổ
           </h3>
           <p className="text-slate-600 mt-0.5">
-            Chọn một nhóm làm việc để bật chế độ kiểm định (OFF / ADVISORY / STRICT) và gán các bộ Chính sách STEM mà Writer trong nhóm đó được phép chọn.
+            Chọn một tổ để đặt mức kiểm tra hồ sơ STEM (tắt, khuyến nghị, bắt buộc) và các hướng dẫn STEM mà Writer trong tổ được chọn.
           </p>
         </div>
 
@@ -308,15 +308,15 @@ export const StemPolicyPanel: React.FC = () => {
             )}
           </div>
         ) : (
-          <p className="text-slate-500">Chưa có nhóm làm việc nào để cấu hình chính sách STEM.</p>
+          <p className="text-slate-500">Chưa có tổ nào để đặt mức kiểm tra STEM.</p>
         )}
       </section>
 
-      <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-4 text-[13px]" aria-label="Chính sách STEM">
+      <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-4 text-[13px]" aria-label="Danh mục STEM">
       <div>
-        <h3 className="font-extrabold text-[15px] text-slate-900">Chính sách và danh mục STEM</h3>
+        <h3 className="font-extrabold text-[15px] text-slate-900">Danh mục STEM</h3>
         <p className="text-slate-600">
-          Nhập gói danh mục có sẵn, tải file JSON từ máy, hoặc thêm trực tiếp YCCĐ mới trên web. Mục mới ở trạng thái DRAFT/UNVERIFIED cho đến khi được xác minh.
+          Nhập gói danh mục có sẵn, tải tệp JSON từ máy, hoặc thêm yêu cầu cần đạt mới. Mục mới ở trạng thái chưa xác minh.
         </p>
       </div>
 
@@ -342,7 +342,7 @@ export const StemPolicyPanel: React.FC = () => {
           ref={fileInputRef}
           type="file"
           accept=".json,application/json"
-          aria-label="Chọn file JSON gói danh mục"
+          aria-label="Chọn tệp JSON"
           onChange={(e) => void handleUploadJsonFile(e)}
           className="hidden"
         />
@@ -352,7 +352,7 @@ export const StemPolicyPanel: React.FC = () => {
           disabled={busy}
           className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold border border-slate-300 disabled:opacity-50"
         >
-          Tải file JSON
+          Tải tệp JSON
         </button>
 
         <button
@@ -369,7 +369,7 @@ export const StemPolicyPanel: React.FC = () => {
         <form onSubmit={(e) => void handleCreateOutcome(e)} className="p-4 rounded-xl border border-brand-200 bg-brand-50/40 space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="font-extrabold text-brand-950 text-[13px]">Thêm Yêu cầu cần đạt (YCCĐ) trực tiếp</h4>
-            <span className="text-[13px] text-brand-700">Lưu ở trạng thái DRAFT / UNVERIFIED</span>
+            <span className="text-[13px] text-brand-700">Lưu ở trạng thái chưa xác minh</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -413,7 +413,7 @@ export const StemPolicyPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Hồ sơ cấp học (Profile)</span>
+              <span className="font-bold text-slate-700 block">Hồ sơ cấp học</span>
               <select
                 value={outcomeForm.parentId}
                 onChange={(e) => setOutcomeForm((f) => ({ ...f, parentId: e.target.value }))}

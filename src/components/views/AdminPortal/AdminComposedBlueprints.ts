@@ -191,7 +191,7 @@ export const ADMIN_COMPOSED_BLUEPRINTS: AdminComposedBlueprint[] = [
         kind: 'choice',
         slot: 'right',
         question: 'Bào quan nào thực hiện chuyển hóa quang năng thành hóa năng ở thực vật?',
-        options: ['Ti thể', 'Lục lạp (Chloroplast)', 'Bộ máy Golgi'],
+        options: ['Ti thể', 'Lục lạp', 'Bộ máy Golgi'],
         answer: 1,
         motion: 'rise',
       },

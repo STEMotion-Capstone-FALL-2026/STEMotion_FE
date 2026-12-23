@@ -1,4 +1,5 @@
 ﻿import { useActionGuard } from '../../hooks/useActionGuard';
+import { pipelineLabel } from '../../lib/pipeline';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Download, X, Youtube, Code } from 'lucide-react';
@@ -99,7 +100,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
     setInlineError(null);
     setPublicationError(null);
     try {
-      if(artifact?.integrity==='MISMATCH'||artifact?.publishEligibility.route==='BLOCKED')throw new Error('Artifact không khớp nội dung đã duyệt; cần tải lại và duyệt đúng phiên bản.');
+      if(artifact?.integrity==='MISMATCH'||artifact?.publishEligibility.route==='BLOCKED')throw new Error('Tệp video không khớp nội dung đã duyệt. Hãy tải lại trang và duyệt lại đúng phiên bản.');
       if(artifact?.publishEligibility.requiresLegacyAcknowledgement&&!acknowledged)throw new Error('Cần xác nhận xuất bản nội dung chưa thẩm định.');
       const expectation=artifact?artifactExpectation(artifact):undefined;
       const withYoutube=youtubeOn&&!ytUnavailable;
@@ -202,9 +203,9 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
     setInlineError(null);
     try {
       const latest = await projectService.getProjectById(script.id);
-      if (!latest.videoUrl) throw new Error('Chưa có video đã kết xuất. Hãy kết xuất từ Producer Studio.');
+      if (!latest.videoUrl) throw new Error('Chưa có video. Hãy kết xuất ở màn dựng video trước.');
       const url = new URL(latest.videoUrl);
-      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('URL video không hợp lệ.');
+      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Đường dẫn video không hợp lệ.');
       // Keep signed object-storage URLs intact; adding query params invalidates them.
       const link = document.createElement('a');
       const name = clipFile?.name ?? `${latest.title || 'STEMotion'}.mp4`;
@@ -230,7 +231,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           <h2 className="font-bold text-xl">Video: {script.title}</h2>
           <button onClick={onClose} disabled={busy} aria-label="Đóng"><X size={20} /></button>
         </div>
-        <p className="text-[15px] text-slate-600">Trạng thái: {script.videoStatus}.</p>
+        <p className="text-[15px] text-slate-600">{pipelineLabel(script)}</p>
         {artifact&&<div className="text-[15px] space-y-1"><p>Trạng thái video: {integrityLabel(artifact.integrity)} · {freshnessLabel(artifact.freshness)}</p>
           {artifact.verificationStatus === 'UNVERIFIED' && <p>Hồ sơ STEM chưa được thẩm định chuyên môn.</p>}
           {artifact.verificationStatus === 'LEGACY_UNMAPPED' && <p>Video cũ chưa có liên kết với hồ sơ STEM.</p>}
@@ -255,7 +256,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
                 ))}
             </ul>
             <p className="text-[13px] text-rose-700">
-              Cần xử lý các lỗi kỹ thuật trên (hoặc render lại bản mới đạt chuẩn) trước khi xuất bản vào Thư viện Media.
+              Hãy sửa các lỗi trên rồi kết xuất lại trước khi xuất bản.
             </p>
           </div>
         )}

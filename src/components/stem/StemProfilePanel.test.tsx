@@ -50,7 +50,7 @@ describe('buildStemProfile', () => {
     expect(rows[2].detail).toBe('2 mục tiêu, đều có bằng chứng quan sát được');
     expect(rows[3].detail).toBe('1 nhiệm vụ cho học sinh, có lưu ý an toàn');
     expect(rows[4].detail).toBe('Sơ đồ Minh họa, Công thức Toán, Trắc nghiệm STEM');
-    expect(rows[5].detail).toBe('Chế độ Bắt buộc · kiểm tra tự động: 0 lỗi, 1 cảnh báo · người duyệt chấm rubric STEM');
+    expect(rows[5].detail).toBe('Mức kiểm tra: bắt buộc · kiểm tra tự động: 0 lỗi, 1 cảnh báo · Reviewer chấm theo tiêu chí STEM');
   });
 
   it('says what is missing instead of hiding it', () => {
@@ -65,7 +65,7 @@ describe('buildStemProfile', () => {
     expect(rows[2].detail).toBe('Chưa có mục tiêu kèm bằng chứng quan sát được');
     expect(rows[3].detail).toBe('Chưa có nhiệm vụ cho học sinh');
     expect(rows[4].detail).toBe('Chưa dùng cảnh minh họa STEM');
-    expect(rows[5].detail).toBe('Workspace đang tắt kiểm tra STEM');
+    expect(rows[5].detail).toBe('Tổ đang tắt kiểm tra STEM');
   });
 
   it('counts components from the brief when no scene is tagged yet', () => {
@@ -100,7 +100,6 @@ describe('StemProfilePanel', () => {
     expect(get).toHaveBeenCalledWith('p', 'v1');
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
     expect(screen.getByText('Bám chương trình')).toBeTruthy();
-    expect(screen.getByText(/Video thông thường chỉ có tiêu đề và mô tả/)).toBeTruthy();
   });
 
   it('loads the scenes when the list row came without them', async () => {
@@ -117,8 +116,12 @@ describe('StemProfilePanel', () => {
   it('explains a clip that has no STEM brief', async () => {
     vi.spyOn(scriptService, 'getStemTarget').mockResolvedValue({ versionId: 'v1', scriptRevision: 1, workspaceId: 'w', versionNo: 1 });
     vi.spyOn(scriptService, 'getStemBrief').mockResolvedValue(view({ brief: null }));
-    render(<StemProfilePanel script={script} />);
-    expect(await screen.findByText('Clip này chưa có hồ sơ STEM, nên chưa khác một video thông thường.')).toBeTruthy();
+    const { unmount } = render(<StemProfilePanel script={script} />);
+    expect(await screen.findByText(/chưa khác một video thông thường/)).toBeTruthy();
+    unmount();
+    render(<StemProfilePanel script={{ ...script, curriculumCode: 'KHTN8.49.8' }} />);
+    expect(await screen.findByText(/đã gắn yêu cầu cần đạt/)).toBeTruthy();
+    expect(screen.queryByText(/chưa khác một video thông thường/)).toBeNull();
   });
 
   it('reports a failed read without breaking the page', async () => {

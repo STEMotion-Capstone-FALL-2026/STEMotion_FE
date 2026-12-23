@@ -14,8 +14,8 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = (props) => {
   const {
     motionVersion,
     durationInFrames = 150,
-    title = 'Sơ đồ cơ chế khoa học',
-    diagramTitle = 'Mô hình trực quan',
+    title,
+    diagramTitle,
     labels,
     svgType,
     circuits,
@@ -25,10 +25,7 @@ export const DiagramExplainer: React.FC<DiagramExplainerProps> = (props) => {
     cardWidth = 'standard',
   } = props;
   const isDiagramRight = resolveLayoutVariant(props) === 'diagram-right';
-  const safeLabels = Array.isArray(labels) && labels.length > 0 ? labels : [
-    { name: 'Cấu trúc trọng tâm', description: 'Phần tử tương tác chính của hệ thống' },
-    { name: 'Trường lực / Môi trường', description: 'Tác nhân kích hoạt phản ứng hoặc chuyển động' },
-  ];
+  const safeLabels = Array.isArray(labels) && labels.length > 0 ? labels : [];
 
   const getThemeClass = () => {
     switch (cardTheme) {

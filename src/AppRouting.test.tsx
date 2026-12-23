@@ -84,7 +84,7 @@ describe('signed-out routes', () => {
         <AppRoutes />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { name: 'Đăng ký workspace cho tổ chức' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Đăng ký không gian làm việc cho tổ chức' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Login' })).toBeNull();
     cleanup();
 

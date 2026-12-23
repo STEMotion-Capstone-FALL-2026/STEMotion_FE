@@ -29,7 +29,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 it('disables editing and explains why after a script is submitted', async () => {
   const input = props(); input.script.scriptStatus = 'IN_REVIEW';
   render(<WriterStudio {...input} />);
-  expect(screen.getByText(/chỉ chỉnh sửa sau khi Reviewer/)).toBeTruthy();
+  expect(screen.getByText(/kịch bản mở lại khi Reviewer yêu cầu sửa/)).toBeTruthy();
   const title = screen.getByDisplayValue('Scene');
   expect(title.closest('fieldset')?.disabled).toBe(true);
   expect(screen.queryByTitle('Xóa cảnh')).toBeNull();
@@ -41,7 +41,7 @@ it('locks sync while saving and preserves durations on a 503 response', async ()
   let fail!: (e: Error) => void;
   const sync = vi.spyOn(narrationService, 'syncDurations').mockImplementation(() => new Promise((_, reject) => { fail = reject; }));
   const input = props(); render(<WriterStudio {...input} />);
-  const button = screen.getByRole('button', { name: /Khớp Thời Lượng Giọng Đọc/ });
+  const button = screen.getByRole('button', { name: /Khớp thời lượng theo giọng đọc/ });
   await waitFor(() => expect(button.matches(':disabled')).toBe(false));
   await act(async () => { fireEvent.click(button); fireEvent.click(button); });
   expect(sync).toHaveBeenCalledTimes(1);
@@ -65,7 +65,7 @@ it('P4 keeps untouched OFF legacy submission without creating or validating a mi
   render(<WriterStudio {...input}/>);
   fireEvent.click(screen.getByRole('button',{name:/Hồ Sơ STEM/}));
   await waitFor(()=>expect(screen.getByLabelText('Phạm vi clip').closest('fieldset')?.disabled).toBe(false));
-  fireEvent.click(screen.getByRole('button',{name:/Gửi Kịch Bản Cho Reviewer/}));
+  fireEvent.click(screen.getByRole('button',{name:/Gửi duyệt/}));
   await waitFor(()=>expect(submit).toHaveBeenCalledWith('p'));
   expect(create).not.toHaveBeenCalled();expect(validate).not.toHaveBeenCalled();
 });
@@ -88,7 +88,7 @@ it('applies the timeline template to a planned scene with fields the renderer ca
   input.selectedScene = selected;
   input.script.scenes = [selected];
   render(<WriterStudio {...input} />);
-  const apply = await screen.findByRole('button', { name: 'Áp Dụng Mẫu Này' });
+  const apply = await screen.findByRole('button', { name: 'Dùng mẫu này' });
   await waitFor(() => expect(apply.matches(':disabled')).toBe(false));
   fireEvent.click(apply);
   const updater = vi.mocked(input.updateSceneProperty).mock.calls[0][0];
@@ -109,12 +109,12 @@ it('shows early QA duration warnings below 20s and above the recommended 180s in
   const shortInput = props();
   shortInput.script.scenes = [{ ...scene, durationInFrames: 360 }] as any;
   const { rerender } = render(<WriterStudio {...shortInput} />);
-  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dưới ngưỡng 20s QA');
+  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dưới 20s');
 
   const longInput = props();
   longInput.script.scenes = [{ ...scene, durationInFrames: 6000 }] as any;
   rerender(<WriterStudio {...longInput} />);
-  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dài hơn khuyến nghị 180s');
+  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dài hơn 180s');
 
   const okInput = props();
   okInput.script.scenes = [{ ...scene, durationInFrames: 3600 }] as any;
@@ -207,10 +207,10 @@ it('jumps from STEM_VALIDATION_FAILED finding directly to the matching StemBrief
   );
 
   render(<WriterStudio {...input} />);
-  await screen.findByText('(Thiếu 7 mục)');
+  await screen.findByText('Thiếu 7 mục');
 
   // Submit -> opens centered popup modal without firing a duplicate warning toast
-  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Gửi duyệt/ }));
   const modal = await screen.findByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' });
   expect(modal.getAttribute('aria-modal')).toBe('true');
   expect(screen.getByText('Cần bổ sung (1 mục bắt buộc)')).toBeTruthy();
@@ -223,13 +223,13 @@ it('jumps from STEM_VALIDATION_FAILED finding directly to the matching StemBrief
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
 
   // Re-trigger and test clicking dark backdrop closes it
-  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Gửi duyệt/ }));
   await screen.findByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' });
   fireEvent.click(screen.getByTestId('stem-validation-modal-backdrop'));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
 
   // Re-trigger and click "Điền ngay →" -> closes modal, switches to STEM_BRIEF, opens CONTEXT sub-tab
-  fireEvent.click(screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Gửi duyệt/ }));
   const jumpBtn = await screen.findByRole('button', { name: /Điền ngay:/ });
   fireEvent.click(jumpBtn);
 
@@ -260,13 +260,13 @@ it('offers automatic scene segmentation only while the draft can be edited', asy
   const locked = props(); locked.script.scriptStatus = 'IN_REVIEW';
   const view = render(<WriterStudio {...locked} />);
   // Workflow-locked scripts hide editing, sync, template, submit and AI action buttons completely.
-  expect(screen.queryByRole('button', { name: /Phân Cảnh Tự Động/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Chấm Độ Khó/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Trích Xuất Khái Niệm/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Bắt Lỗi Thuật Ngữ/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Khớp Thời Lượng Giọng Đọc/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: /\+ Kho Template STEM/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Chia lại cảnh/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Tìm câu khó hiểu/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Liệt kê khái niệm/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Soát thuật ngữ/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Khớp thời lượng theo giọng đọc/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /\+ Thêm cảnh từ mẫu/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).toBeNull();
   view.unmount();
 
   // Temporarily lease-locked drafts keep the AI buttons visible but disabled.
@@ -275,7 +275,7 @@ it('offers automatic scene segmentation only while the draft can be edited', asy
   } as any);
   const leaseLocked = props();
   const leaseView = render(<WriterStudio {...leaseLocked} />);
-  const segment = () => screen.getByRole('button', { name: /Phân Cảnh Tự Động/ }) as HTMLButtonElement;
+  const segment = () => screen.getByRole('button', { name: /Chia lại cảnh/ }) as HTMLButtonElement;
   await waitFor(() => expect(segment().disabled).toBe(true));
   fireEvent.click(segment());
   expect(leaseLocked.handleTriggerAiAction).not.toHaveBeenCalled();
@@ -304,7 +304,7 @@ it('passes the newly saved draftRevision to syncDurations to avoid 409 STALE_REV
   } as any);
 
   const view = render(<WriterStudio {...input} />);
-  const syncBtn = screen.getByRole('button', { name: /Khớp Thời Lượng Giọng Đọc/ });
+  const syncBtn = screen.getByRole('button', { name: /Khớp thời lượng theo giọng đọc/ });
   await waitFor(() => expect(syncBtn.matches(':disabled')).toBe(false));
   expect(screen.queryByRole('button', { name: /Thêm Câu Dẫn Mẫu/ })).toBeNull();
   expect(screen.queryByRole('button', { name: /Bỏ Cụm Từ Thừa/ })).toBeNull();
@@ -347,7 +347,6 @@ it('hides create and edit controls when workspaceReadOnly is true and surfaces M
   editable.selectedScene = explainer;
   const view = render(<WriterStudio {...editable} />);
   expect(screen.getByRole('button', { name: 'Gợi ý ẩn dụ' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: '+ Đề Tài Mới' })).toBeTruthy();
   view.unmount();
 
   const wsReadOnly = props();
@@ -355,8 +354,7 @@ it('hides create and edit controls when workspaceReadOnly is true and surfaces M
   wsReadOnly.selectedScene = explainer;
   render(<WriterStudio {...wsReadOnly} workspaceReadOnly />);
   expect(screen.queryByRole('button', { name: 'Gợi ý ẩn dụ' })).toBeNull();
-  expect(screen.queryByRole('button', { name: '+ Đề Tài Mới' })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).toBeNull();
 });
 
 it('imports from Excel: saves pending edits first, then opens the draft and the STEM brief again', async () => {

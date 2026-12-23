@@ -50,7 +50,7 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
     void load().then(value => {
       if (!current || !announceReturn || announced.current || !value) return;
       announced.current = true;
-      if (value.connected) notify.current?.(`Đã kết nối kênh YouTube: ${value.channelTitle || 'kênh của workspace'}.`, 'success');
+      if (value.connected) notify.current?.(`Đã kết nối kênh YouTube: ${value.channelTitle || 'kênh của tổ'}.`, 'success');
       else notify.current?.('Kênh YouTube chưa được kết nối. Hãy thử kết nối lại.', 'warn');
     });
     return () => { current = false; };
@@ -80,7 +80,7 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
 
   return (
     <section aria-label="Kênh YouTube" className="space-y-3 text-[15px]">
-      <h3 className="flex items-center gap-2 font-semibold text-slate-900"><Youtube size={18} className="text-rose-600" /> Kênh YouTube của workspace</h3>
+      <h3 className="flex items-center gap-2 font-semibold text-slate-900"><Youtube size={18} className="text-rose-600" /> Kênh YouTube của tổ</h3>
       {!connection && !loadFailed && <p>Đang đọc trạng thái kênh…</p>}
       {connection && (connection.connected ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900">
@@ -110,14 +110,14 @@ export function YouTubeChannelPanel({ workspaceId, canManage, onNotify, announce
         <button type="button" onClick={() => setConfirming(true)} disabled={busy} className="rounded-lg border border-rose-300 px-4 py-2 text-rose-700 disabled:opacity-50">Ngắt kết nối</button>
       ) : (
         <div role="group" aria-label="Xác nhận ngắt kết nối" className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">
-          <p>Ngắt kết nối thì workspace không đăng video lên kênh này được nữa cho tới khi kết nối lại.</p>
+          <p>Ngắt kết nối thì tổ không đăng video lên kênh này được nữa cho tới khi kết nối lại.</p>
           <div className="flex gap-2">
             <button type="button" onClick={disconnect} disabled={busy} className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Xác nhận ngắt kết nối</button>
             <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="rounded-lg border px-3 py-1.5">Hủy</button>
           </div>
         </div>
       ))}
-      {connection && !canManage && <p className="text-slate-500">Producer của workspace hoặc Admin mới kết nối hay ngắt kết nối được kênh.</p>}
+      {connection && !canManage && <p className="text-slate-500">Chỉ Producer của tổ hoặc quản trị viên kết nối hay ngắt kết nối được kênh.</p>}
       <p className="text-[13px] text-slate-500">Video có thể bị giữ ở chế độ riêng tư cho tới khi dự án Google được kiểm định.</p>
     </section>
   );

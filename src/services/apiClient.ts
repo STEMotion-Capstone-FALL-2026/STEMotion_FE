@@ -35,12 +35,12 @@ export const BUSINESS_RULE_MESSAGES: Record<string, string> = {
   WORKSPACE_READ_ONLY:
     'Không gian làm việc này đang tạm ngưng hoặc đã lưu trữ: chỉ xem được, không thay đổi được. Liên hệ Admin để kích hoạt lại.',
   WORKSPACE_RENDER_RUNNING:
-    'Không gian làm việc đang có video được render. Hãy chờ render xong hoặc huỷ render trước khi tạm ngưng hay lưu trữ.',
+    'Không gian làm việc đang có video được kết xuất. Hãy chờ kết xuất xong hoặc huỷ kết xuất trước khi tạm ngưng hay lưu trữ.',
   WORKSPACE_STATUS_REASON_REQUIRED: 'Cần nhập lý do cho thay đổi trạng thái này.',
   WORKSPACE_TRANSITION_NOT_ALLOWED:
     'Không thể chuyển sang trạng thái này. Được phép: Hoạt động ⇄ Tạm ngưng, Hoạt động/Tạm ngưng → Lưu trữ, Lưu trữ → Hoạt động.',
   PROJECT_WITHDRAWN:
-    'Clip đã bị gỡ xuất bản: không render, duyệt hay xuất bản lại được. Muốn sửa, hãy lưu trữ dự án này và tạo dự án mới.',
+    'Clip đã bị gỡ xuất bản: không kết xuất, duyệt hay xuất bản lại được. Muốn sửa, hãy lưu trữ dự án này và tạo dự án mới.',
   PROJECT_NOT_PUBLISHED: 'Chỉ gỡ được clip đang ở trạng thái đã xuất bản.',
   WITHDRAW_REASON_REQUIRED: 'Cần nhập lý do gỡ xuất bản (tối đa 2000 ký tự).',
 };

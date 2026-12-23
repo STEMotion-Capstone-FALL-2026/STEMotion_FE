@@ -19,7 +19,7 @@ import {
 import { STEMScript, STEMSubject } from '../../../types/stem';
 import { notifyError } from '../../../lib/toast';
 import { libraryService, LibraryItem, type LibraryQuery, type LibraryFilters } from '../../../services/libraryService';
-import { StemLearningCard, StemLearningSummaryBadge } from '../../stem/StemLearningCard';
+import { StemLearningCard, StemLearningSummaryBadge, formatGradeLabel } from '../../stem/StemLearningCard';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import { ClipFileInfo } from '../../files/ClipFileInfo';
 import { clipDownloadUrl } from '../../../utils/fileInfo';
@@ -93,7 +93,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
     const code = clip.embedCode || `<iframe src="${clip.videoUrl}" width="100%" height="450" frameborder="0" allowfullscreen></iframe>`;
     navigator.clipboard.writeText(code).then(() => {
       setCopiedId(clip.id);
-      showToast?.('Đã sao chép mã nhúng LMS vào bộ nhớ tạm!', 'success');
+      showToast?.('Đã sao chép mã nhúng. Dán vào LMS để phát video.', 'success');
       setTimeout(() => setCopiedId(null), 2500);
     }).catch(() => showToast?.('Chưa sao chép được mã nhúng. Hãy mở mã nhúng và sao chép thủ công.', 'warn'));
   };
@@ -114,31 +114,9 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
     LOWER_SECONDARY: 'THCS (Lớp 6–9)',
     UPPER_SECONDARY: 'THPT (Lớp 10–12)',
   };
-  const GRADE_SUGGESTIONS = Array.from(
-    new Set([
-      ...(facets?.gradeLevels ?? []),
-      'GRADE_1', 'GRADE_2', 'GRADE_3', 'GRADE_4', 'GRADE_5',
-      'GRADE_6', 'GRADE_7', 'GRADE_8', 'GRADE_9',
-      'GRADE_10', 'GRADE_11', 'GRADE_12',
-    ])
-  );
-  const SUBJECT_SUGGESTIONS = Array.from(
-    new Set([...(facets?.subjectIds ?? []), 'Physics', 'Math', 'Chemistry', 'Biology', 'ComputerScience', 'Science', 'Technology'])
-  );
   const openFilters = async () => {
     setAdvanced(v=>!v);const request=++facetRequest.current;
     try {const value=await libraryService.getFilters({...query,q:searchQuery});if(request===facetRequest.current)setFacets(value);} catch(err:any){if(request===facetRequest.current && err?.status !== 404){const msg=err.message || 'Không tải được bộ lọc.';setLoadError(msg);notifyError(err, 'Không tải được bộ lọc.');}}
-  };
-
-  const getSubjectColor = (subj: STEMSubject) => {
-    switch (subj) {
-      case 'Math': return 'from-brand-600 to-brand-800 text-brand-200 border-brand-400';
-      case 'Physics': return 'from-brand-600 to-brand-800 text-brand-200 border-brand-400';
-      case 'Chemistry': return 'from-emerald-600 to-teal-800 text-emerald-200 border-emerald-400';
-      case 'Biology': return 'from-amber-600 to-orange-800 text-amber-200 border-amber-400';
-      case 'ComputerScience': return 'from-cyan-600 to-brand-800 text-cyan-200 border-cyan-400';
-      default: return 'from-slate-700 to-slate-900 text-slate-200 border-slate-400';
-    }
   };
 
   return (
@@ -150,11 +128,11 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
             <div className="flex items-center gap-2">
               <Film className="w-6 h-6 text-brand-600" />
               <h1 className="text-xl font-extrabold text-slate-900">
-                Thư Viện Clip STEM Học Liệu Số (Media Library)
+                Thư viện video STEM
               </h1>
             </div>
             <p className="text-[13px] text-slate-500 mt-1">
-              Kho lưu trữ các video bài giảng STEM đã xuất bản, kèm hồ sơ kiểm định sư phạm và mã nhúng LMS.
+              Video đã được duyệt và xuất bản. Mở video để xem yêu cầu cần đạt, việc học sinh làm và người duyệt.
             </p>
           </div>
 
@@ -175,7 +153,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                 className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-[13px] font-bold flex items-center space-x-1.5 cursor-pointer"
               >
                 <Code className="w-[18px] h-[18px]" />
-                <span>Xuất Bản Bài Giảng Mới</span>
+                <span>Xuất bản video đang mở</span>
               </button>
             )}
           </div>
@@ -190,7 +168,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => {setPage(0);setSearchQuery(e.target.value);}}
-              placeholder="Tìm kiếm clip giải thích STEM theo tiêu đề, tác giả, bộ môn..."
+              placeholder="Tìm theo tên video hoặc lớp"
               className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-brand-500"
             />
           </div>
@@ -204,18 +182,18 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               aria-label="Lọc theo môn học"
               className="px-3 py-2 border border-slate-200 rounded-xl text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-brand-500 font-medium text-slate-700"
             >
-              <option value="">Tất cả môn STEM</option>
-              <option value="Physics">KHTN / Khoa học / Vật lí</option>
+              <option value="">Tất cả môn</option>
+              <option value="Physics">Vật lí, KHTN, Khoa học</option>
               <option value="Math">Toán học</option>
-              <option value="ComputerScience">Tin học & Công nghệ</option>
-              <option value="Chemistry">Hóa học (THPT)</option>
-              <option value="Biology">Sinh học (THPT)</option>
+              <option value="ComputerScience">Tin học, Công nghệ</option>
+              <option value="Chemistry">Hóa học</option>
+              <option value="Biology">Sinh học</option>
             </select>
           </div>
 
           <button type="button" onClick={()=>void openFilters()} aria-expanded={advanced} aria-controls="library-stem-filters"
             className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 aria-expanded:border-brand-300 aria-expanded:bg-brand-50 aria-expanded:text-brand-700 focus-visible:outline-brand-600">
-            Bộ lọc STEM <ChevronDown aria-hidden="true" size={15} className={advanced ? 'rotate-180' : ''} />
+            Thêm bộ lọc <ChevronDown aria-hidden="true" size={15} className={advanced ? 'rotate-180' : ''} />
           </button>
           </div>
         {advanced && <div id="library-stem-filters" className="library-stem-filters mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -228,27 +206,23 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
             </select>
           </label>
           <label>Lớp
-            <input aria-label="Lọc theo lớp" list="library-grade-options" placeholder="Chọn hoặc nhập (VD: GRADE_8)" value={query.grade || ''} maxLength={128} onChange={e=>changeFilter('grade',e.target.value)}/>
-            <datalist id="library-grade-options">
-              {GRADE_SUGGESTIONS.map((g) => <option key={g} value={g} />)}
-            </datalist>
+            <select aria-label="Lọc theo lớp" value={query.grade || ''} onChange={e=>changeFilter('grade',e.target.value)}>
+              <option value="">Tất cả</option>
+              {(facets?.gradeLevels ?? []).map((g) => <option key={g} value={g}>{formatGradeLabel(g)}</option>)}
+            </select>
           </label>
-          <label>Môn trong hồ sơ
-            <input aria-label="Môn trong hồ sơ" list="library-subject-options" placeholder="Chọn hoặc nhập (VD: Physics)" value={query.subjectId || ''} maxLength={128} onChange={e=>changeFilter('subjectId',e.target.value)}/>
-            <datalist id="library-subject-options">
-              {SUBJECT_SUGGESTIONS.map((s) => <option key={s} value={s}>{formatSubjectByGrade(s)}</option>)}
-            </datalist>
+          <label className="sm:col-span-2">Yêu cầu cần đạt
+            <select aria-label="Yêu cầu cần đạt" value={query.curriculumCode || ''} onChange={e=>changeFilter('curriculumCode',e.target.value)}>
+              <option value="">{facets?.curriculumCodes?.length ? 'Tất cả' : 'Chưa có video nào gắn yêu cầu cần đạt'}</option>
+              {(facets?.curriculumCodes ?? []).map((code, i) => <option key={code} value={code}>{facets?.curriculumTexts?.[i] ?? code}</option>)}
+            </select>
           </label>
-          <label>Yêu cầu cần đạt
-            <input aria-label="Yêu cầu cần đạt" list="library-outcome-options" placeholder="Chọn hoặc nhập mã YCCĐ..." value={query.outcomeId || ''} maxLength={128} onChange={e=>changeFilter('outcomeId',e.target.value)}/>
-            <datalist id="library-outcome-options">
-              {(facets?.outcomeIds ?? []).map((o) => <option key={o} value={o} />)}
-            </datalist>
+          <label>Dùng khi
+            <select aria-label="Bối cảnh học" value={query.usageContext || ''}
+              onChange={e=>{setPage(0);setQuery(old=>({...old,usageContext:e.target.value,contextRole:e.target.value ? 'ANY' : ''}));}}>
+              <option value="">Tất cả</option><option value="IN_CLASS_SCREEN">Chiếu trong lớp</option><option value="GROUP_PRACTICE">Thực hành nhóm</option>
+            </select>
           </label>
-          <label>Bối cảnh<select aria-label="Bối cảnh học" value={query.usageContext || ''} onChange={e=>changeFilter('usageContext',e.target.value)}><option value="">Tất cả</option><option value="IN_CLASS_SCREEN">Chiếu trong lớp</option><option value="GROUP_PRACTICE">Thực hành nhóm</option></select></label>
-          <label>Vai trò bối cảnh<select aria-label="Vai trò bối cảnh" value={query.contextRole || 'PRIMARY'} onChange={e=>changeFilter('contextRole',e.target.value)}><option value="PRIMARY">Chính</option><option value="SECONDARY">Phụ</option><option value="ANY">Bất kỳ</option></select></label>
-          <label>Kênh<select aria-label="Kênh sử dụng" value={query.channel || ''} onChange={e=>changeFilter('channel',e.target.value)}><option value="">Tất cả</option><option value="DEPARTMENT_LIBRARY">Kho tổ chuyên môn</option></select></label>
-          <label>Hồ sơ<select aria-label="Trạng thái hồ sơ" value={query.verificationStatus || ''} onChange={e=>changeFilter('verificationStatus',e.target.value)}><option value="">Tất cả</option><option value="LEGACY_UNMAPPED">Chưa đối chiếu</option><option value="UNVERIFIED">Chưa thẩm định</option></select></label>
           {hasActiveFilters && (
             <div className="sm:col-span-2 lg:col-span-4 flex justify-end pt-1">
               <button
@@ -263,7 +237,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
         </div>}
         </section>
         <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-slate-600">
-          <span>Hiển thị: <b>{total ?? filteredClips.length}</b> video · Trang {page + 1}</span>
+          <span><b>{total ?? filteredClips.length}</b> video{(pages ?? 1) > 1 ? ` · trang ${page + 1}/${pages}` : ''}</span>
           <nav aria-label="Phân trang thư viện" className="library-pagination flex items-center gap-1.5">
             <button type="button" aria-label="Trang trước" title="Trang trước" disabled={loading || page===0} onClick={()=>setPage(v=>v-1)}><ChevronLeft size={16} /></button>
             <button type="button" aria-label="Trang sau" title="Trang sau" disabled={loading || (pages!=null ? page+1>=pages : clips.length<20)} onClick={()=>setPage(v=>v+1)}><ChevronRight size={16} /></button>
@@ -281,30 +255,29 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
         {loading && clips.length === 0 ? (
           <div className="py-20 text-center space-y-3">
             <RefreshCw className="w-8 h-8 text-brand-500 animate-spin mx-auto" />
-            <p className="text-[13px] font-semibold text-slate-500">Đang tải kho học liệu số từ máy chủ...</p>
+            <p className="text-[13px] font-semibold text-slate-500">Đang tải thư viện…</p>
           </div>
         ) : filteredClips.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredClips.map((clip) => {
-              const bgGradient = getSubjectColor(clip.subject);
               return (
                 <div
                   key={clip.id}
                   className="bg-white border border-slate-200 rounded-xl overflow-hidden transition-shadow flex flex-col justify-between"
                 >
                   {/* Video Thumbnail Header */}
-                  <div className={`aspect-video ${bgGradient} p-4 text-white flex flex-col justify-between relative`}>
+                  <div className="aspect-video bg-brand-800 p-4 text-white flex flex-col justify-between relative">
                     <div className="flex justify-between items-start">
                       <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-black/30 border border-white/20">
                         {formatSubjectByGrade(clip.subject, clip.learningCard?.gradeKey || clip.gradeLevel)}
                       </span>
                       <span className="text-xs font-mono px-2 py-0.5 rounded bg-black/40 text-slate-200">
-                        {clip.totalDurationSeconds || 60}s ({clip.sceneCount || 0} cảnh)
+                        {clip.totalDurationSeconds}s · {clip.sceneCount} cảnh
                       </span>
                     </div>
 
                     <div>
-                      <h2 className="font-bold text-base leading-snug line-clamp-2 drop-">
+                      <h2 className="font-bold text-base leading-snug line-clamp-2">
                         {clip.title}
                       </h2>
                     </div>
@@ -324,14 +297,10 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                   {/* Body & Actions */}
                   <div className="p-4 space-y-3 flex-1 flex flex-col justify-between bg-white text-[13px]">
                     <div className="flex items-center justify-between text-[13px] text-slate-500">
-                      <span className="flex items-center gap-1 text-emerald-600 font-semibold">
-                        <Check className="w-4 h-4" />
-                        <span>Đã xuất bản thư viện</span>
-                      </span>
                       {clip.publishedAt && (
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5" />
-                          <span>{new Date(clip.publishedAt).toLocaleDateString('vi-VN')}</span>
+                          <span>Xuất bản {new Date(clip.publishedAt).toLocaleDateString('vi-VN')}</span>
                         </span>
                       )}
                     </div>
@@ -347,7 +316,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                           className="flex-1 py-2 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl text-center flex items-center justify-center gap-1 transition-colors"
                         >
                           <Download className="w-4 h-4" />
-                          <span>Mở / Tải MP4</span>
+                          <span>Tải MP4</span>
                         </a>
                       ) : (
                         <span className="flex-1 py-2 text-center text-slate-400 font-medium">Chưa có file</span>
@@ -360,10 +329,10 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                             ? 'bg-emerald-600 text-white'
                             : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
-                        title="Sao chép mã nhúng iframe cho LMS"
+                        title="Sao chép mã để dán video vào LMS (Moodle, Canvas…)"
                       >
                         {copiedId === clip.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                        <span>{copiedId === clip.id ? 'Đã chép' : 'Mã iFrame'}</span>
+                        <span>{copiedId === clip.id ? 'Đã chép' : 'Mã nhúng'}</span>
                       </button>
                     </div>
                   </div>
@@ -379,12 +348,12 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
             </div>
             <div className="max-w-md mx-auto space-y-1">
               <h2 className="text-base font-bold text-slate-800">
-                Chưa có video bài giảng nào trong Thư viện học liệu
+                Chưa có video nào
               </h2>
               <p className="text-[13px] text-slate-500">
                 {selectedSubject || searchQuery
                   ? 'Không tìm thấy video nào phù hợp với bộ lọc hiện tại. Thử xóa bộ lọc để xem tất cả.'
-                  : 'Các bài giảng sau khi được Reviewer phê duyệt và xuất bản từ Producer Studio sẽ xuất hiện ở đây.'}
+                  : 'Video hiện ở đây sau khi Reviewer duyệt và Producer xuất bản.'}
               </p>
             </div>
             {canPublish && script.id && (script.videoStatus === 'PUBLISHED' || script.videoStatus === 'APPROVED') ? (
@@ -392,7 +361,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                 onClick={onOpenPublishModal}
                 className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-[13px] font-bold rounded-xl cursor-pointer"
               >
-                Xuất Bản Bài Giảng Hiện Tại ({script.title})
+                Xuất bản video đang mở ({script.title})
               </button>
             ) : null}
           </div>
@@ -404,19 +373,16 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Hồ sơ kiểm định STEM — ${selectedStemClip.title}`}
+          aria-label={selectedStemClip.title}
           className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
           onClick={() => setSelectedStemClip(null)}
         >
           <div
-            className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-slate-50/70">
               <div className="min-w-0">
-                <p className="text-[13px] font-bold text-emerald-700">
-                  Hồ Sơ Học Liệu STEM
-                </p>
                 <h2 className="text-base font-extrabold text-slate-900 leading-snug mt-0.5 line-clamp-2">
                   {selectedStemClip.title}
                 </h2>
@@ -424,13 +390,16 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedStemClip(null)}
-                aria-label="Đóng hồ sơ STEM"
+                aria-label="Đóng video"
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-[18px] h-[18px]" />
               </button>
             </div>
-            <div className="p-5 overflow-y-auto">
+            <div className="p-5 overflow-y-auto space-y-5">
+              {selectedStemClip.videoUrl && (
+                <video controls preload="metadata" src={selectedStemClip.videoUrl} className="w-full aspect-video rounded-lg bg-slate-900" aria-label={`Video ${selectedStemClip.title}`} />
+              )}
               <StemLearningCard item={selectedStemClip} />
             </div>
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex justify-end">

@@ -130,12 +130,12 @@ export const ERROR_CODE_MESSAGES: Record<string, string> = {
   WORKSPACE_READ_ONLY:
     'Không gian làm việc này đang tạm ngưng hoặc đã lưu trữ: chỉ xem được, không thay đổi được. Liên hệ Admin để kích hoạt lại.',
   WORKSPACE_RENDER_RUNNING:
-    'Không gian làm việc đang có video được render. Hãy chờ render xong hoặc huỷ render trước khi tạm ngưng hay lưu trữ.',
+    'Không gian làm việc đang có video được kết xuất. Hãy chờ kết xuất xong hoặc huỷ kết xuất trước khi tạm ngưng hay lưu trữ.',
   WORKSPACE_STATUS_REASON_REQUIRED: 'Cần nhập lý do cho thay đổi trạng thái này.',
   WORKSPACE_TRANSITION_NOT_ALLOWED:
     'Không thể chuyển sang trạng thái này. Được phép: Hoạt động ⇄ Tạm ngưng, Hoạt động/Tạm ngưng → Lưu trữ, Lưu trữ → Hoạt động.',
   PROJECT_WITHDRAWN:
-    'Clip đã bị gỡ xuất bản: không render, duyệt hay xuất bản lại được. Muốn sửa, hãy lưu trữ dự án này và tạo dự án mới.',
+    'Clip đã bị gỡ xuất bản: không kết xuất, duyệt hay xuất bản lại được. Muốn sửa, hãy lưu trữ dự án này và tạo dự án mới.',
   PROJECT_NOT_PUBLISHED: 'Chỉ gỡ được clip đang ở trạng thái đã xuất bản.',
   PROJECT_NOT_WITHDRAWN: 'Chỉ áp dụng được cho clip đang ở trạng thái đã gỡ xuất bản.',
   WITHDRAW_REASON_REQUIRED: 'Cần nhập lý do gỡ xuất bản (tối đa 2000 ký tự).',
@@ -177,7 +177,7 @@ export const ERROR_CODE_MESSAGES: Record<string, string> = {
   // Publish & YouTube OAuth
   PUBLISH_TARGET_UNAVAILABLE: 'Chức năng đăng lên YouTube chưa được cấu hình trên hệ thống.',
   YOUTUBE_NOT_CONNECTED: 'Không gian làm việc chưa kết nối kênh YouTube. Hãy kết nối kênh trước khi đăng.',
-  RENDERED_VIDEO_UNAVAILABLE: 'Không đọc được video từ máy render (máy render có thể đang tắt), nên clip chưa đăng. Hãy bật máy render rồi bấm đăng lại.',
+  RENDERED_VIDEO_UNAVAILABLE: 'Không đọc được video từ máy kết xuất (máy kết xuất có thể đang tắt), nên clip chưa đăng. Hãy bật máy kết xuất rồi bấm đăng lại.',
   MISSING_CODE: 'Thiếu mã xác thực từ Google/YouTube. Vui lòng thử kết nối lại.',
   TOKEN_EXCHANGE_FAILED: 'Không thể hoàn tất xác thực kênh YouTube. Vui lòng thử kết nối lại.',
   MISSING_REFRESH_TOKEN:
@@ -199,7 +199,7 @@ export const ERROR_CODE_MESSAGES: Record<string, string> = {
 
   // STEM domain
   STEM_VALIDATION_FAILED: 'Hồ sơ STEM chưa đủ điều kiện để gửi duyệt.',
-  STEM_RUBRIC_REQUIRED: 'Chế độ Bắt buộc yêu cầu thẩm định Rubric STEM đầy đủ trước khi duyệt.',
+  STEM_RUBRIC_REQUIRED: 'Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.',
   STEM_IMMUTABLE: 'Hồ sơ STEM đã gửi duyệt nên không thể chỉnh sửa nữa.',
   STEM_IDEMPOTENCY_CONFLICT: 'Yêu cầu này đã được gửi trước đó với nội dung khác. Vui lòng tải lại trang.',
   STEM_RATE_LIMIT: 'Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.',
@@ -308,11 +308,11 @@ const EXACT_BE_MESSAGES: Record<string, string> = {
   'A workspace has exactly one Leader, given by leaderUserId; no other member may be marked as Leader':
     'Mỗi không gian làm việc chỉ có đúng 1 Trưởng nhóm (người được chọn ở ô Trưởng nhóm).',
   'Only an active member can be the Leader of the workspace':
-    'Chỉ thành viên đang hoạt động (ACTIVE) mới có thể làm Trưởng nhóm.',
+    'Chỉ thành viên đang hoạt động mới làm Trưởng nhóm được.',
   'The dashboard is for workspace Leaders': 'Bảng điều phối chỉ dành cho Trưởng nhóm không gian làm việc.',
   'Only an Admin manages AI settings': 'Chỉ Quản trị viên mới được thay đổi cài đặt AI.',
   'Allow at least one AI provider': 'Cần bật ít nhất một nhà cung cấp AI.',
-  'Only Admin assigns STEM framework': 'Chỉ Quản trị viên mới có quyền gán chính sách STEM cho không gian làm việc.',
+  'Only Admin assigns STEM framework': 'Chỉ Quản trị viên mới có quyền gán hướng dẫn STEM cho không gian làm việc.',
   'Admin framework view required': 'Chỉ Quản trị viên mới có quyền xem khung cấu hình STEM hệ thống.',
   'Only System Admin can import STEM catalog': 'Chỉ Quản trị viên hệ thống mới có quyền nhập danh mục STEM.',
 
@@ -459,7 +459,7 @@ const EXACT_BE_MESSAGES: Record<string, string> = {
 
   // STEM domain — exact messages (including user's screenshot!)
   'Policy is not assigned':
-    'Chính sách STEM đã chọn chưa được gán cho nhóm làm việc (Workspace) này. Vui lòng nhờ Quản trị viên gán chính sách ở mục Admin Portal → Chính sách STEM.',
+    'Hướng dẫn STEM đã chọn không dùng được cho tổ này. Hãy tải lại trang rồi thử lại.',
   'Outcome grade mismatch':
     'Yêu cầu cần đạt đã chọn không khớp với lớp học hiện tại của hồ sơ STEM.',
   'Outcome subject mismatch':
@@ -472,14 +472,14 @@ const EXACT_BE_MESSAGES: Record<string, string> = {
     'Minh chứng đang trỏ tới phân cảnh không thuộc phiên bản kịch bản hiện tại.',
   'Evidence outside brief': 'Minh chứng không thuộc hồ sơ STEM hiện tại.',
   'Rubric does not match pinned policy':
-    'Bộ Rubric thẩm định không khớp với Chính sách STEM đã gắn cho hồ sơ.',
-  'Rubric required in STRICT mode': 'Chế độ Bắt buộc yêu cầu chọn và chấm đầy đủ bộ Rubric STEM.',
-  'Rubric assessment required in STRICT mode': 'Chế độ Bắt buộc yêu cầu thẩm định Rubric STEM đầy đủ trước khi duyệt.',
-  'Rationale required': 'Vui lòng nhập nhận xét/giải trình cho tiêu chí Rubric.',
-  'Duplicate policy': 'Chính sách STEM bị chọn trùng lặp.',
-  'Default must be assigned': 'Chính sách mặc định phải nằm trong danh sách chính sách đã gán cho nhóm.',
-  'Duplicate criterion': 'Có tiêu chí Rubric bị đánh giá trùng lặp.',
-  'Unknown judgment': 'Mức đánh giá tiêu chí Rubric không hợp lệ.',
+    'Bảng chấm không khớp với hướng dẫn STEM đã gắn cho hồ sơ.',
+  'Rubric required in STRICT mode': 'Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.',
+  'Rubric assessment required in STRICT mode': 'Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.',
+  'Rationale required': 'Vui lòng nhập nhận xét/giải trình cho tiêu chí.',
+  'Duplicate policy': 'Hướng dẫn STEM bị chọn trùng lặp.',
+  'Default must be assigned': 'Hướng dẫn STEM mặc định phải nằm trong các hướng dẫn đã gán cho tổ.',
+  'Duplicate criterion': 'Có tiêu chí bị đánh giá trùng lặp.',
+  'Unknown judgment': 'Mức đánh giá tiêu chí không hợp lệ.',
   'Duplicate objective key': 'Có mã mục tiêu học tập bị trùng lặp.',
   'Duplicate task key': 'Có mã nhiệm vụ học sinh bị trùng lặp.',
   'Duplicate evidence': 'Có minh chứng STEM bị trùng lặp.',
@@ -792,10 +792,10 @@ export function translateKnownBackendMessage(
 
   // 9. STEM rubric / catalog parameterized errors
   if ((m = msg.match(/^Criterion (.+?) is not in the chosen rubric$/i))) {
-    return `Tiêu chí "${m[1].trim()}" không thuộc bộ Rubric đã chọn.`;
+    return `Tiêu chí "${m[1].trim()}" không thuộc bảng chấm đã chọn.`;
   }
   if ((m = msg.match(/^The chosen rubric's criterion (.+?) is not assessed$/i))) {
-    return `Vẫn còn tiêu chí "${m[1].trim()}" trong bộ Rubric chưa được chấm đánh giá.`;
+    return `Vẫn còn tiêu chí "${m[1].trim()}" trong bảng chấm chưa được chấm đánh giá.`;
   }
   if (/^Catalog item conflicts with existing record:/i.test(msg)) {
     return 'Mục danh mục STEM này đã tồn tại với cùng mã và số phiên bản.';
@@ -941,7 +941,7 @@ export function translateRenderJobError(errorMessage?: string | null): string {
     return 'Máy chủ kết xuất thiếu bộ nhớ khi xử lý video. Vui lòng thử lại sau ít phút.';
   }
   if (/ffmpeg|chromium|browser|remotion|bundle|render/i.test(trimmed)) {
-    return 'Quá trình kết xuất video gặp lỗi kỹ thuật trên máy chủ render. Vui lòng thử lại sau ít phút.';
+    return 'Quá trình kết xuất video gặp lỗi kỹ thuật trên máy chủ kết xuất. Vui lòng thử lại sau ít phút.';
   }
   return 'Kết xuất video thất bại. Vui lòng thử lại sau ít phút.';
 }

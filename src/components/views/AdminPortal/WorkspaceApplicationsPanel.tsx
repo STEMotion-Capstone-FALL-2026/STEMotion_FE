@@ -21,7 +21,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   PENDING: 'Chờ duyệt',
   APPROVED: 'Đã duyệt · chờ đăng nhập',
   REJECTED: 'Đã từ chối',
-  WORKSPACE_CREATED: 'Đã tạo workspace',
+  WORKSPACE_CREATED: 'Đã tạo không gian làm việc',
 };
 
 const STATUS_TONE: Record<ApplicationStatus, string> = {
@@ -37,7 +37,7 @@ const FILTERS: { id: ApplicationStatus | 'ALL'; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'PENDING', label: 'Chờ duyệt' },
   { id: 'APPROVED', label: 'Đã duyệt' },
-  { id: 'WORKSPACE_CREATED', label: 'Đã tạo workspace' },
+  { id: 'WORKSPACE_CREATED', label: 'Đã tạo không gian làm việc' },
   { id: 'REJECTED', label: 'Đã từ chối' },
 ];
 
@@ -57,8 +57,8 @@ const mailtoAddress = (email: string) => encodeURIComponent(email).replace(/%40/
 
 /** The email the administrator sends from their own mail client after refusing. */
 const refusalMail = (d: ApplicationDetail) => {
-  const subject = `Kết quả đơn đăng ký workspace STEMotion: ${d.organizationName} · ${d.teamName}`;
-  const body = `Chào ${d.contactName},\n\nĐơn đăng ký workspace của ${d.organizationName} · ${d.teamName} chưa được duyệt.\n`
+  const subject = `Kết quả đơn đăng ký không gian làm việc STEMotion: ${d.organizationName} · ${d.teamName}`;
+  const body = `Chào ${d.contactName},\n\nĐơn đăng ký không gian làm việc của ${d.organizationName} · ${d.teamName} chưa được duyệt.\n`
     + `Lý do: ${d.rejectReason ?? ''}\n\nBạn có thể gửi lại đơn sau khi bổ sung thông tin.\n\nQuản trị viên STEMotion`;
   return `mailto:${mailtoAddress(d.contactEmail)}?${new URLSearchParams({ subject, body }).toString().replace(/\+/g, '%20')}`;
 };
@@ -180,9 +180,9 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
             <ClipboardList className="w-[18px] h-[18px]" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-extrabold text-[15px] text-slate-900">Đơn đăng ký workspace</h2>
+            <h2 className="font-extrabold text-[15px] text-slate-900">Đơn đăng ký không gian làm việc</h2>
             <p className="text-[13px] text-slate-500 mt-0.5 max-w-2xl leading-relaxed">
-              Tổ chức gửi đơn từ trang đăng nhập. Duyệt đơn để các Gmail trong đơn được đăng nhập; khi mọi người đã đăng nhập, tạo workspace từ đơn.
+              Tổ chức gửi đơn từ trang đăng nhập. Duyệt đơn để các Gmail trong đơn đăng nhập được; khi mọi người đã đăng nhập, tạo không gian làm việc từ đơn.
             </p>
           </div>
         </div>
@@ -304,14 +304,13 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
                 )}
                 {blocked.length > 0 && (
                   <p className="text-[14px] text-rose-800">
-                    {blocked.length} người không thể vào workspace: {blocked.map((m) => m.fullName).join(', ')}.
-                    Mở khóa tài khoản ở tab Người dùng; tài khoản quản trị hệ thống không thể là thành viên workspace.
+                    {blocked.length} người không thể vào không gian làm việc: {blocked.map((m) => m.fullName).join(', ')}. Mở khóa tài khoản ở tab Người dùng; tài khoản quản trị hệ thống không thể là thành viên không gian làm việc.
                   </p>
                 )}
                 {!creating && (
                   <button type="button" disabled={notSignedIn.length > 0 || blocked.length > 0 || !initialTeam} onClick={() => setCreating(true)}
                     className="inline-flex h-10 items-center rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed">
-                    Tạo workspace
+                    Tạo không gian làm việc
                   </button>
                 )}
                 {creating && initialTeam && (
@@ -325,7 +324,7 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
             )}
 
             {selected.status === 'WORKSPACE_CREATED' && (
-              <p className="text-[14px] text-emerald-800">Đã tạo workspace từ đơn này.</p>
+              <p className="text-[14px] text-emerald-800">Đã tạo không gian làm việc từ đơn này.</p>
             )}
           </article>
         )}

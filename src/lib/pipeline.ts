@@ -38,6 +38,13 @@ export const pipelineStage = ({ scriptStatus, videoStatus }: StatusPair): Pipeli
   }
 };
 
+/** What the status is called on every screen. */
+export const pipelineLabel = (script: StatusPair): string => {
+  if (script.scriptStatus === 'CHANGE_REQUESTED') return 'Cần chỉnh sửa';
+  const stage = pipelineStage(script);
+  return PIPELINE_STAGES.find((s) => s.id === stage)?.label ?? 'Đã gỡ khỏi thư viện';
+};
+
 export const isChangeRequested = (script: StatusPair) => script.scriptStatus === 'CHANGE_REQUESTED';
 
 /**
@@ -74,7 +81,7 @@ export function canRoleOpenProject(role: AppView, script: StatusPair): { allowed
   if (role === 'producer' && (stage === 'DRAFT' || stage === 'SCRIPT_REVIEW')) {
     return {
       allowed: false,
-      message: 'Kịch bản chưa được phê duyệt. Producer chỉ sản xuất khi kịch bản ở trạng thái Approved.',
+      message: 'Kịch bản chưa được duyệt. Producer dựng video sau khi Reviewer duyệt kịch bản.',
     };
   }
   if (role === 'reviewer' && stage === 'DRAFT' && !isChangeRequested(script)) {

@@ -427,7 +427,8 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
     <aside
       onClick={(e) => e.stopPropagation()}
       className="w-full max-w-2xl max-h-[88vh] rounded-xl bg-slate-50 shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-[13px]"
-      aria-label="STEM Rubric QA Drawer"
+      aria-label="Bảng chấm STEM"
+      data-fingerprint={assessment?.expectedFingerprint ?? ''}
     >
       {/* Header */}
       <div className="px-5 py-3.5 bg-brand-50/90 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
@@ -437,13 +438,10 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-extrabold text-[15px] text-slate-900">Rubric Thẩm Định STEM</span>
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                Bản nháp
-              </span>
+              <span className="font-extrabold text-[15px] text-slate-900">Bảng chấm STEM</span>
             </div>
             <p className="text-[13px] text-slate-500 mt-0.5 leading-snug">
-              Đề xuất giao diện bản nháp; chưa phải rubric P2 đã khóa/chuyên môn đã thẩm định
+              Chọn mức cho từng tiêu chí và ghi lý do. Người viết và người dựng đọc được phần này.
             </p>
           </div>
         </div>
@@ -462,7 +460,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           <CheckCircle2 className="w-[18px] h-[18px] text-emerald-600 shrink-0" />
           <div>
             <span className="font-bold text-[13px]">
-              Đã hoàn tất thẩm định Rubric cho vòng {phase === 'VIDEO' ? 'Duyệt Video' : 'Duyệt Kịch Bản'}
+              Đã chấm xong vòng {phase === 'VIDEO' ? 'duyệt video' : 'duyệt kịch bản'}
             </span>
             <p className="text-[13px] text-emerald-800">
               {phase === 'VIDEO' ? 'Video này đã được phê duyệt' : 'Kịch bản này đã được phê duyệt'}. Bảng dưới đây chỉ hiển thị để đối chiếu, không cần chấm lại.
@@ -474,9 +472,9 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         <div className="bg-rose-50 border-b border-rose-200 px-4 py-2.5 text-rose-900 flex items-start gap-2 shrink-0">
           <ShieldAlert className="w-[18px] h-[18px] text-rose-600 shrink-0 mt-0.5" />
           <div>
-            <span className="font-bold block text-[13px]">Chặn Bypass Quản Trị Viên (Admin)</span>
+            <span className="font-bold block text-[13px]">Chỉ Reviewer của tổ mới chấm được</span>
             <p className="text-xs text-rose-700 leading-tight">
-              Tài khoản hiện tại ({userRole || 'Không xác định'}) chưa kích hoạt ghế <b>REVIEWER</b> hợp lệ trong workspace. Form chấm điểm bị khóa chỉ đọc nhằm đảm bảo tính trung thực chuyên môn.
+              Bạn không phải Reviewer của tổ này nên chỉ xem được bảng chấm.
             </p>
           </div>
         </div>
@@ -542,7 +540,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           </div>
           {preservedMatchedCount > 0 && (
             <p className="text-sky-800">
-              Đã giữ lại nhận xét bạn đã gõ cho <b>{preservedMatchedCount} tiêu chí</b> khớp mã để tham khảo.
+              Đã giữ lại nhận xét bạn đã gõ cho <b>{preservedMatchedCount} tiêu chí</b> để tham khảo.
             </p>
           )}
           {unmatchedPreservedRationales.length > 0 && (
@@ -552,7 +550,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               </p>
               {unmatchedPreservedRationales.map((item) => (
                 <p key={item.key}>
-                  <b>{item.key}:</b> {item.rationale}
+                  {item.rationale}
                 </p>
               ))}
             </div>
@@ -565,7 +563,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         <div className="px-5 py-2.5 bg-white border-b border-slate-200 flex items-center gap-2 text-[13px] shrink-0">
           <span className="font-semibold text-slate-600 shrink-0">Bộ tiêu chí:</span>
           <select
-            aria-label="Chọn Rubric"
+            aria-label="Bộ tiêu chí"
             value={assessment?.rubricVersionId ?? ''}
             disabled={!isReviewerActive}
             onChange={e => {
@@ -582,7 +580,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             }}
             className="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 font-semibold text-[13px] focus:outline-none focus:border-brand-500"
           >
-            <option value="">Chưa chọn rubric</option>
+            <option value="">Chưa chọn</option>
             {rubricCatalog.map(r => (
               <option key={r.id} value={r.id}>
                 {formatCatalogOptionLabel(r)}
@@ -591,12 +589,6 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           </select>
         </div>
       )}
-      <div className="px-5 py-1.5 bg-slate-100/80 text-xs text-slate-500 flex items-center justify-between border-b border-slate-200 shrink-0">
-        <span>{phase === 'VIDEO' ? 'Mã kiểm tra bản dựng:' : 'Mã kiểm tra kịch bản:'}</span>
-        <code className="font-mono text-xs bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700">
-          {assessment?.expectedFingerprint ? `${assessment.expectedFingerprint.slice(0, 12)}…` : 'Chờ máy chủ cấp'}
-        </code>
-      </div>
       {/* Navigation Tabs */}
       <div className="flex border-b border-slate-200 bg-white shrink-0 text-slate-600 font-semibold text-[13px]">
         <button
@@ -607,7 +599,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               : 'border-transparent hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
-          Tiêu Chí Rubric ({criteriaDefs.length})
+          Tiêu chí ({criteriaDefs.length})
         </button>
         <button
           onClick={() => setActiveTab('BRIEF_VIEW')}
@@ -617,7 +609,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               : 'border-transparent hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
-          Hồ Sơ Tác Giả Đã Khai
+          Hồ sơ STEM của người viết
         </button>
       </div>
 
@@ -679,7 +671,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="text-xs font-mono text-brand-600 font-bold">Tiêu chí #{idx + 1}</span>
+                        <span className="text-xs text-brand-600 font-bold">Tiêu chí {idx + 1}</span>
                         <h4 className="font-bold text-slate-900 text-[13px] leading-snug mt-0.5">{crit.label}</h4>
                       </div>
                       <span
@@ -775,7 +767,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
                     <div className="pt-0.5">
                       <input
                         type="text"
-                        maxLength={4000} aria-label={`Lý do ${crit.key}`} placeholder="Nhận xét / lý do đánh giá tiêu chí này..."
+                        maxLength={4000} name={`rationale_${crit.key}`} aria-label={`Lý do: ${crit.label}`} placeholder="Nhận xét / lý do đánh giá tiêu chí này..."
                         value={currentRationale}
                         disabled={isReadOnly || loadingStem || Boolean(apiError) || !stemData || decisionPending}
                         onChange={(e) => handleRationaleChange(crit.key, e.target.value)}
@@ -941,7 +933,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             </div>
 
             <p className="text-slate-600 leading-relaxed">
-              Ghi rõ các điểm chưa đạt theo tiêu chí Rubric để tác giả chỉnh sửa và nộp duyệt lại:
+              Ghi rõ các điểm chưa đạt theo tiêu chí để tác giả chỉnh sửa và nộp duyệt lại:
             </p>
 
             <div>

@@ -436,9 +436,8 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
       <div className="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
-            <span className="text-[11px] font-mono font-bold text-slate-300 uppercase tracking-tight">
-              REMOTION 4.0
+            <span className="text-xs font-semibold text-slate-300">
+              Xem trước
             </span>
           </div>
           <span
@@ -461,10 +460,10 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             }`}
             title={
               isMuted
-                ? 'Bật âm thanh thuyết minh'
+                ? 'Bật giọng đọc'
                 : audioReadyCount > 0
-                  ? 'Tắt âm thanh thuyết minh (đã có giọng TTS thật đồng bộ với bản render)'
-                  : 'Chưa tải audio TTS từ máy chủ. Bấm "Tải giọng đọc thật" trên thanh công cụ để phát giọng đọc.'
+                  ? 'Tắt giọng đọc'
+                  : 'Chưa có giọng đọc. Bấm "Tải giọng đọc" trên thanh công cụ.'
             }
           >
             {isMuted || audioReadyCount === 0 ? (
@@ -474,12 +473,12 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             )}
             <span>
               {isMuted
-                ? 'Voiceover: TẮT'
+                ? 'Giọng đọc: tắt'
                 : audioReadyCount > 0 && audioReadyCount >= narrationSceneCount
-                  ? 'Voiceover: TTS sẵn sàng'
+                  ? 'Giọng đọc: đủ'
                   : audioReadyCount > 0
-                    ? `Voiceover: ${audioReadyCount}/${narrationSceneCount} cảnh`
-                    : 'Voiceover: Chưa tải audio'}
+                    ? `Giọng đọc: ${audioReadyCount}/${narrationSceneCount} cảnh`
+                    : 'Giọng đọc: chưa tải'}
             </span>
           </button>
         </div>
@@ -496,10 +495,10 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
                   ? 'bg-brand-600/20 text-brand-400 border-brand-500/50'
                   : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
               }`}
-              title="Click trực tiếp lên video để sửa chữ, chỉnh cỡ như Canva"
+              title="Bấm thẳng vào hình để sửa chữ, đổi cỡ"
             >
               <Sparkles className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-              <span>Canva Mode: {isCanvaModeEnabled ? 'BẬT' : 'TẮT'}</span>
+              <span>Sửa trên hình: {isCanvaModeEnabled ? 'bật' : 'tắt'}</span>
             </button>
           )}
 
@@ -513,19 +512,19 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Full Series ({Math.round(totalFrames / fps)}s)
+              Cả video ({Math.round(totalFrames / fps)}s)
             </button>
             <button
               type="button"
               onClick={() => setViewMode('SINGLE')}
-              title={`Xem riêng cảnh hiện tại (${selectedScene?.type || 'Scene'})`}
+              title={`Xem riêng cảnh đang chọn (${getSceneTypeLabel(selectedScene?.type)})`}
               className={`px-2.5 py-1 rounded-md font-medium transition-all whitespace-nowrap cursor-pointer ${
                 viewMode === 'SINGLE'
                   ? 'bg-brand-600 text-white shadow'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Từng Scene
+              Từng cảnh
             </button>
           </div>
         </div>
@@ -639,7 +638,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
                   setIsPlaying(false);
                 }
               }}
-              title={`${idx + 1}. ${sc.title || getSceneTypeLabel(sc.type)} (${sc.type})`}
+              title={`${idx + 1}. ${sc.title || getSceneTypeLabel(sc.type)}`}
               className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-all flex items-center gap-1.5 ${
                 isActive
                   ? 'bg-brand-600/30 text-brand-300 border border-brand-500/50 font-bold'
@@ -661,7 +660,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             type="button"
             onClick={togglePlay}
             aria-label={isPlaying ? 'Tạm dừng' : 'Phát video'}
-            title={isPlaying ? 'Tạm dừng để bật Lego Mode chỉnh sửa' : 'Phát video'}
+            title={isPlaying ? 'Tạm dừng để sửa trên hình' : 'Phát video'}
             className="w-9 h-9 rounded-xl bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/30 transition-transform active:scale-95 shrink-0 cursor-pointer"
           >
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
@@ -678,7 +677,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             type="button"
             onClick={toggleMute}
             className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            title={isMuted ? 'Bật âm thanh thuyết minh (Unmute)' : 'Tắt âm thanh (Mute)'}
+            title={isMuted ? 'Bật giọng đọc' : 'Tắt giọng đọc'}
           >
             {isMuted ? (
               <VolumeX className="w-3.5 h-3.5 text-rose-400" />
@@ -693,9 +692,6 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             <span className="text-slate-600 mx-1">/</span>
             <span className="text-slate-400">
               {formatTime(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150)}
-            </span>
-            <span className="text-slate-600 ml-1.5 font-light text-[10px] hidden sm:inline">
-              (f: {currentFrame})
             </span>
           </div>
         </div>
@@ -735,7 +731,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
             title={isFullscreen ? 'Thu nhỏ màn hình (Esc)' : 'Phóng to toàn màn hình'}
           >
             {isFullscreen ? <Minimize className="w-3.5 h-3.5 text-brand-400 shrink-0" /> : <Maximize className="w-3.5 h-3.5 text-brand-400 shrink-0" />}
-            <span>{isFullscreen ? 'Thu Nhỏ' : 'Toàn Màn Hình'}</span>
+            <span>{isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
           </button>
         </div>
       </div>

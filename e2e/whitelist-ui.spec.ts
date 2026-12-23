@@ -17,7 +17,7 @@ test('admin opens the default whitelist, adds Gmail, searches, revokes and resto
   await provision.getByRole('button',{name:'Đóng',exact:true}).click();
   await expect(provision).toBeHidden();
   const listed=page.waitForResponse(r=>r.url().includes('/admin/google-whitelist?')&&r.request().method()==='GET');
-  await page.getByRole('button',{name:'Whitelist Google',exact:true}).click();
+  await page.getByRole('button',{name:'Gmail được phép',exact:true}).click();
   expect((await listed).status()).toBe(200);
   const gmail=`whitelist-ui-${runId()}@gmail.com`;
   await page.getByLabel('Gmail được phép').fill(gmail);

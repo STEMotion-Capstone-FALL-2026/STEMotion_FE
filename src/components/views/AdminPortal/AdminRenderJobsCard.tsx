@@ -30,7 +30,7 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
             <span>Giám Sát Hàng Đợi Kết Xuất Video</span>
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Danh sách các tiến trình kết xuất MP4 từ Remotion Worker Pool.
+            Các lượt kết xuất MP4 gần đây.
           </p>
         </div>
         <span className="text-[13px] font-mono text-slate-500 dark:text-slate-400 tabular-nums px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">
@@ -39,10 +39,10 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
       </div>
 
       {loadingOverview ? (
-        <p className="text-[13px] text-slate-400 py-4">Đang tải danh sách Render Jobs...</p>
+        <p className="text-[13px] text-slate-400 py-4">Đang tải…</p>
       ) : renderJobs.length === 0 ? (
         <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-[13px] text-slate-500 dark:text-slate-400">
-          Chưa có tiến trình Render MP4 nào được ghi nhận. Khi Producer bấm "Xuất Video MP4", tiến trình sẽ hiển thị trực tiếp tại đây.
+          Chưa có lượt kết xuất nào.
         </div>
       ) : (
         <>
@@ -134,7 +134,7 @@ export const AdminRenderJobsCard: React.FC<{ portal: AdminPortalState }> = ({ po
                       <td className="py-3 px-3">
                         <div className="font-bold text-slate-900 dark:text-white">{job.projectTitle}</div>
                         <div className="text-xs font-mono text-slate-400 dark:text-slate-500">
-                          Job ID: {job.externalJobId || job.id.slice(0, 8)}
+                          Mã lượt: {job.externalJobId || job.id.slice(0, 8)}
                         </div>
                       </td>
                       <td className="py-3 px-3">

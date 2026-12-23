@@ -129,16 +129,16 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
 
           {useAi && (
             <div>
-              <label className="font-bold text-slate-700 block mb-1">Độ sâu & Số lượng phân cảnh (AI Pacing):</label>
+              <label className="font-bold text-slate-700 block mb-1">Độ dài video:</label>
               <select
                 value={targetDurationSec}
                 onChange={(e) => setTargetDurationSec(Number(e.target.value))}
                 className="w-full p-2 border border-brand-200 rounded-lg bg-brand-50/40 font-semibold text-brand-950"
               >
-                <option value={0}>✨ Tự động co giãn theo độ sâu chủ đề (4 – 9 cảnh)</option>
-                <option value={60}>⚡ Ngắn gọn / Cô đọng (4 – 5 cảnh | ~60s)</option>
-                <option value={90}>📘 Tiêu chuẩn bài giảng (6 – 7 cảnh | ~90s)</option>
-                <option value={135}>🚀 Chuyên sâu nhiều tầng kiến thức (8 – 10 cảnh | ~135s)</option>
+                <option value={0}>Để AI chọn theo chủ đề (4 – 9 cảnh)</option>
+                <option value={60}>Ngắn: 4 – 5 cảnh, khoảng 60 giây</option>
+                <option value={90}>Vừa: 6 – 7 cảnh, khoảng 90 giây</option>
+                <option value={135}>Dài: 8 – 10 cảnh, khoảng 135 giây</option>
               </select>
             </div>
           )}
@@ -242,7 +242,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>{useAi ? 'Xem bản nháp AI' : 'Tạo & mở Writer Studio'}</span>
+                  <span>{useAi ? 'Xem bản nháp AI' : 'Tạo và soạn kịch bản'}</span>
                 </>
               )}
             </button>

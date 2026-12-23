@@ -47,7 +47,7 @@ export function checkStemPayload(request: StemSaveRequest): void {
  // Completeness is returned by BE as findings; null primary is valid for draft saving.
 }
 export function workspaceModeFromWire(wire: WorkspaceStemSettingsWire): WorkspaceStemSettings {
- if(!wire||!Number.isInteger(wire.revision)||!['OFF','ADVISORY','STRICT'].includes(wire.mode)||!Array.isArray(wire.policyIds))throw new ApiError('Settings workspace không đúng contract P3.','FE_STEM_RESPONSE',400);
+ if(!wire||!Number.isInteger(wire.revision)||!['OFF','ADVISORY','STRICT'].includes(wire.mode)||!Array.isArray(wire.policyIds))throw new ApiError('Settings không gian làm việc không đúng contract P3.','FE_STEM_RESPONSE',400);
  return {workspaceId:wire.workspaceId,modeRevision:wire.revision,mode:wire.mode,policyVersionIds:wire.policyIds,defaultPolicyVersionId:wire.defaultPolicyId??null};
 }
 export function stemError(error: unknown) {

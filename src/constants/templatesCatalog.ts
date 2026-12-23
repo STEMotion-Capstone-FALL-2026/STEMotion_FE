@@ -15,10 +15,10 @@ export interface STEMTemplateCatalogItem {
 export const STEM_TEMPLATES_CATALOG: STEMTemplateCatalogItem[] = [
   {
     type: 'TITLE_HERO',
-    title: 'Tiêu Đề & Mở Đầu Bài Giảng',
+    title: 'Mở đầu bài học',
     subject: 'Đa Môn STEM',
     category: 'ALL',
-    badge: 'Hook & Intro',
+    badge: 'Mở đầu',
     duration: '5 giây (150 frames)',
     description: 'Mở đầu bài giảng với hiệu ứng chữ xuất hiện sống động, cấp học, môn học và lời dẫn.',
     color: 'text-blue-600',
@@ -26,7 +26,7 @@ export const STEM_TEMPLATES_CATALOG: STEMTemplateCatalogItem[] = [
   },
   {
     type: 'ILLUSTRATED_EXPLAINER',
-    title: 'Minh Họa Flat Explainer',
+    title: 'Minh họa hiện tượng',
     subject: 'Đa Môn STEM',
     category: 'ALL',
     badge: 'Phong Cách Minh Họa',
@@ -37,7 +37,7 @@ export const STEM_TEMPLATES_CATALOG: STEMTemplateCatalogItem[] = [
   },
   {
     type: 'COMPOSED',
-    title: 'Cảnh Lắp Ghép Tự Do (Composed)',
+    title: 'Cảnh Lắp Ghép Tự Do',
     subject: 'Đa Môn STEM',
     category: 'ALL',
     badge: 'Lắp Ghép Tự Do',
@@ -139,7 +139,7 @@ export const STEM_TEMPLATES_CATALOG: STEMTemplateCatalogItem[] = [
     title: 'Câu Hỏi Trắc Nghiệm Kiểm Tra Nhanh',
     subject: 'Đa Môn STEM',
     category: 'ALL',
-    badge: 'Checkpoint Quiz',
+    badge: 'Câu hỏi kiểm tra',
     duration: '6 giây (180 frames)',
     description: 'Hiển thị câu hỏi trắc nghiệm nhiều lựa chọn, đếm ngược thời gian, bật sáng đáp án đúng kèm lời giải thích.',
     color: 'text-rose-600',

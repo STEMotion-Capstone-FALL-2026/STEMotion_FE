@@ -71,7 +71,7 @@ it('only pins to a loaded MP4 and uses the newly opened clip clock', async () =>
   fireEvent.timeUpdate(firstVideo);
   player.rerender(<ReviewerStudio key="second" {...second} newCommentInput="Xem lại" />);
   await waitFor(() => expect(player.container.querySelector('video')).toBeTruthy());
-  const pin = screen.getByRole('button', { name: 'Ghim Vào Clip' }) as HTMLButtonElement;
+  const pin = screen.getByRole('button', { name: 'Ghim nhận xét' }) as HTMLButtonElement;
   expect(pin.disabled).toBe(true);
   fireEvent.submit(pin.closest('form')!);
   expect(second.handleAddComment).not.toHaveBeenCalled();
@@ -87,9 +87,9 @@ describe('reviewing the producer composition', () => {
     const send = vi.spyOn(reviewService, 'sendBackVideo').mockImplementation(() => new Promise((_, reject) => { fail = reject; }));
     render(<ReviewerStudio {...props()} />);
     await screen.findByTestId('review-player');
-    fireEvent.click(screen.getByRole('button', { name: 'Yêu Cầu Producer Sửa Clip' }));
-    fireEvent.change(screen.getByPlaceholderText(/Phụ đề chạy/), { target: { value: 'Giữ lý do khi mất mạng' } });
-    const confirm = screen.getByRole('button', { name: 'Gửi Yêu Cầu Chỉnh Sửa' });
+    fireEvent.click(screen.getByRole('button', { name: 'Yêu cầu Producer sửa' }));
+    fireEvent.change(screen.getByPlaceholderText(/Phụ đề từ giây/), { target: { value: 'Giữ lý do khi mất mạng' } });
+    const confirm = screen.getByRole('button', { name: 'Gửi yêu cầu sửa' });
     act(() => { fireEvent.click(confirm); fireEvent.click(confirm); });
     expect(send).toHaveBeenCalledTimes(1);
     await act(async () => fail(new Error('Offline')));
@@ -116,7 +116,7 @@ describe('reviewing the producer composition', () => {
     vi.spyOn(compositionService, 'get').mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(composition());
     const approve = vi.spyOn(reviewService, 'approveVideo');
     render(<ReviewerStudio {...props()} />);
-    const button = screen.getByRole('button', { name: /Duyệt Video ➔/ }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: 'Duyệt video' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     await screen.findByRole('alert');
     expect(screen.queryByTestId('review-player')).toBeNull();
@@ -148,7 +148,7 @@ describe('reviewing the producer composition', () => {
     const input = props();
     render(<ReviewerStudio {...input} />);
     await screen.findByTestId('review-player');
-    const button = screen.getByRole('button', { name: /Duyệt Video ➔/ }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: 'Duyệt video' }) as HTMLButtonElement;
     act(() => { fireEvent.click(button); fireEvent.click(button); });
     expect(approve).toHaveBeenCalledTimes(1);
     expect(button.disabled).toBe(true);
@@ -188,8 +188,8 @@ describe('an approved clip that cannot be published', () => {
     const send = vi.spyOn(reviewService, 'sendBackVideo').mockResolvedValue({} as any);
     render(<ReviewerStudio {...approvedProps()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Trả về sản xuất' }));
-    const confirm = screen.getByRole('button', { name: 'Gửi Yêu Cầu Chỉnh Sửa' });
-    fireEvent.change(screen.getByPlaceholderText(/Phụ đề chạy/), { target: { value: 'Clip dài 184 giây, cần rút ngắn' } });
+    const confirm = screen.getByRole('button', { name: 'Gửi yêu cầu sửa' });
+    fireEvent.change(screen.getByPlaceholderText(/Phụ đề từ giây/), { target: { value: 'Clip dài 184 giây, cần rút ngắn' } });
     await act(async () => { fireEvent.click(confirm); });
     expect(send).toHaveBeenCalledWith('p', 'Clip dài 184 giây, cần rút ngắn');
   });
@@ -221,7 +221,7 @@ describe('an approved clip that cannot be published', () => {
     const input = props();
     render(<ReviewerStudio {...input} />);
     await screen.findByTestId('review-player');
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Duyệt Video ➔/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Duyệt video' })); });
     const alert = await screen.findByRole('alert', { name: 'Clip chưa qua kiểm tra tự động' });
     expect(alert.textContent).toContain('Clip chỉ dài 12s, ngắn hơn mức tối thiểu 20s.');
     expect(alert.textContent).toContain('Gợi ý: Kéo dài các phân cảnh.');
@@ -265,7 +265,7 @@ describe('script version diff action in script review mode', () => {
     render(<ReviewerStudio {...input} />);
     await screen.findByTestId('review-player');
     expect(screen.queryByRole('button', { name: 'Lịch sử phiên bản' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'So sánh bản render' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'So sánh hai bản video' })).toBeTruthy();
   });
 });
 
@@ -278,8 +278,8 @@ describe('decision buttons follow the state the server accepts', () => {
       input.script.videoStatus = 'NOT_RENDERED' as any;
       const view = render(<ReviewerStudio {...input} />);
       await waitFor(() => expect(scriptService.getStemTarget).toHaveBeenCalled());
-      expect(screen.queryByRole('button', { name: /Duyệt Kịch Bản ➔/ })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Yêu Cầu Writer Sửa Lại' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Duyệt kịch bản' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Yêu cầu Writer sửa' })).toBeNull();
       expect(screen.getByTestId('script-not-in-review').textContent).toContain(
         status === 'DRAFT' ? 'chưa gửi kịch bản' : 'chờ Writer gửi lại');
       view.unmount();
@@ -288,11 +288,10 @@ describe('decision buttons follow the state the server accepts', () => {
     inReview.reviewerMode = 'script';
     inReview.script.scriptStatus = 'IN_REVIEW' as any;
     const inReviewView = render(<ReviewerStudio {...inReview} />);
-    expect(await screen.findByRole('button', { name: /Duyệt Kịch Bản ➔/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Phê Duyệt Kịch Bản \(Chuyển Bước 3\)/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Duyệt kịch bản' })).toBeTruthy();
     inReviewView.unmount();
 
-    // Once script is APPROVED, bottom duplicate approve button, scene comment form, and comment mutation actions hide
+    // Once script is APPROVED, the approve button, scene comment form, and comment mutation actions hide
     const approvedScript = props();
     approvedScript.reviewerMode = 'script';
     approvedScript.script.scriptStatus = 'APPROVED' as any;
@@ -301,8 +300,8 @@ describe('decision buttons follow the state the server accepts', () => {
     ];
     render(<ReviewerStudio {...approvedScript} />);
     await waitFor(() => expect(scriptService.getStemTarget).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: /Phê Duyệt Kịch Bản \(Chuyển Bước 3\)/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Gửi Nhận Xét Cảnh' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Duyệt kịch bản' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Gửi nhận xét' })).toBeNull();
     expect(await screen.findByText('Old note')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Đánh dấu đã sửa/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Trả lời/ })).toBeNull();
@@ -315,8 +314,8 @@ describe('decision buttons follow the state the server accepts', () => {
     input.script.videoUrl = '/clip.mp4';
     render(<ReviewerStudio {...input} />);
     await waitFor(() => expect(reviewService.getQaReport).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: /Duyệt Video ➔/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Yêu Cầu Producer Sửa Clip' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Duyệt video' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Yêu cầu Producer sửa' })).toBeNull();
     expect(screen.getByTestId('video-no-decision').textContent).toContain('Clip đã gỡ xuất bản');
   });
 
@@ -342,7 +341,7 @@ describe('decision buttons follow the state the server accepts', () => {
     scriptReview.script.scriptStatus = 'IN_REVIEW' as any;
     scriptReview.script.videoUrl = undefined;
     const scriptView = render(<ReviewerStudio {...scriptReview} />);
-    expect(await screen.findByText('Đạt chuẩn xuất bản')).toBeTruthy();
+    expect(await screen.findByText('Không có lỗi')).toBeTruthy();
     expect(screen.queryByText('Dự án chưa có video đã kết xuất.')).toBeNull();
     scriptView.unmount();
 
@@ -351,7 +350,7 @@ describe('decision buttons follow the state the server accepts', () => {
     videoReview.script.videoStatus = 'IN_QA' as any;
     videoReview.script.videoUrl = undefined;
     const videoView = render(<ReviewerStudio {...videoReview} />);
-    expect(await screen.findByText('✓ Đạt kiểm định kỹ thuật')).toBeTruthy();
+    expect(await screen.findByText('✓ Không có lỗi')).toBeTruthy();
     expect(screen.queryByText('Dự án chưa có video đã kết xuất.')).toBeNull();
     videoView.unmount();
   });

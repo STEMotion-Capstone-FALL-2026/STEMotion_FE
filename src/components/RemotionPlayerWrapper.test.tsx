@@ -23,7 +23,7 @@ it('previews the saved theme in the full clip and single scene without changing 
     scenes: [{ id: 's', type: 'TITLE_HERO', durationInFrames: 90 }] } as STEMScript;
   const player = render(<RemotionPlayerWrapper script={script} />);
   expect(screen.getByTestId('seed').textContent).toBe('w::academic');
-  fireEvent.click(screen.getByRole('button', { name: /Từng Scene/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Từng cảnh/ }));
   expect(screen.getByTestId('seed').textContent).toBe('w::academic');
   player.rerender(<RemotionPlayerWrapper script={{ ...script, visualTheme: 'default' }} />);
   expect(screen.getByTestId('seed').textContent).toBe('w');
@@ -38,14 +38,14 @@ it('starts a read-only preview at the scene boundary and uses the script frame r
   render(<RemotionPlayerWrapper script={script} activeSceneId="b" />);
   expect(playback.seekTo).toHaveBeenLastCalledWith(96);
   expect(screen.getByTestId('seed').dataset.fps).toBe('24');
-  fireEvent.click(screen.getByRole('button', { name: /Từng Scene/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Từng cảnh/ }));
   expect(playback.seekTo).toHaveBeenLastCalledWith(0);
 });
 
 it('handles a project whose last scene disappears during single preview', () => {
   const script = { id: 'p', scenes: [{ id: 'a', type: 'TITLE_HERO', durationInFrames: 60 }] } as STEMScript;
   const player = render(<RemotionPlayerWrapper script={script} />);
-  fireEvent.click(screen.getByRole('button', { name: /Từng Scene/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Từng cảnh/ }));
   player.rerender(<RemotionPlayerWrapper script={{ ...script, scenes: [] }} />);
   expect(screen.getByText('Chưa có phân cảnh để xem trước.')).toBeDefined();
 });
@@ -59,7 +59,7 @@ it('keeps reviewer timestamps on the full timeline when navigating individual sc
   const handled = vi.fn();
   const props = { script, onFrameUpdate: report, onSeekHandled: handled };
   const player = render(<RemotionPlayerWrapper {...props} />);
-  fireEvent.click(screen.getByRole('button', { name: /Từng Scene/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Từng cảnh/ }));
   fireEvent.click(screen.getByRole('button', { name: /2.*Biểu đồ Số liệu/ }));
   expect(screen.getByTestId('seed').dataset.scene).toBe('b');
   const events = playback.addEventListener.mock.calls.filter(([event]) => event === 'frameupdate');
@@ -80,12 +80,12 @@ it('only exposes canvas editing handles while the selected scene is on screen', 
     { id: 'b', type: 'TITLE_HERO', title: 'Second', durationInFrames: 90 },
   ] } as STEMScript;
   render(<RemotionPlayerWrapper script={script} activeSceneId="a" updateSceneProperty={vi.fn()} />);
-  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+  expect(screen.getByText(/Sửa trực tiếp trên hình \(/)).toBeDefined();
   const timeline = screen.getByRole('slider');
   fireEvent.change(timeline, { target: { value: '90' } });
-  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  expect(screen.queryByText(/Sửa trực tiếp trên hình \(/)).toBeNull();
   fireEvent.change(timeline, { target: { value: '89' } });
-  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+  expect(screen.getByText(/Sửa trực tiếp trên hình \(/)).toBeDefined();
 });
 
 it('syncs the active scene and shows Lego Mode when pausing in a later scene during full playback', () => {
@@ -132,7 +132,7 @@ it('syncs the active scene and shows Lego Mode when pausing in a later scene dur
 
   // Play from scene 1 and advance into scene 2 (25s = frame 750)
   fireEvent.click(screen.getByRole('button', { name: 'Phát video' }));
-  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  expect(screen.queryByText(/Sửa trực tiếp trên hình \(/)).toBeNull();
   playback.seekTo.mockClear();
   playback.pause.mockClear();
 
@@ -144,14 +144,14 @@ it('syncs the active scene and shows Lego Mode when pausing in a later scene dur
   expect(screen.getByTestId('active-scene').textContent).toBe('scene-2');
   expect(playback.pause).not.toHaveBeenCalled();
   expect(playback.seekTo).not.toHaveBeenCalled();
-  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  expect(screen.queryByText(/Sửa trực tiếp trên hình \(/)).toBeNull();
 
   // Pause at 25s (inside scene 2) -> stays on scene-2 at frame 750, Lego Mode appears
   fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
 
   expect(screen.getByTestId('active-scene').textContent).toBe('scene-2');
   expect(playback.seekTo).not.toHaveBeenCalled();
-  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+  expect(screen.getByText(/Sửa trực tiếp trên hình \(/)).toBeDefined();
 });
 
 it('syncs the active scene and keeps Lego Mode when scrubbing into another scene with onSceneChange', () => {
@@ -187,7 +187,7 @@ it('syncs the active scene and keeps Lego Mode when scrubbing into another scene
 
   expect(screen.getByTestId('active-scene-scrub').textContent).toBe('scene-2');
   expect(playback.seekTo).toHaveBeenLastCalledWith(120);
-  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+  expect(screen.getByText(/Sửa trực tiếp trên hình \(/)).toBeDefined();
 });
 
 it('keeps a fixed-height empty Lego toolbar slot while playing or dragging the timeline to prevent layout shift', () => {
@@ -226,26 +226,26 @@ it('keeps a fixed-height empty Lego toolbar slot while playing or dragging the t
   const slot = screen.getByTestId('lego-toolbar-slot');
   expect(slot.className).toContain('h-10');
   expect(slot.className).not.toContain('empty:hidden');
-  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+  expect(screen.getByText(/Sửa trực tiếp trên hình \(/)).toBeDefined();
 
   // Playing hides Lego Mode controls while preserving the fixed-height empty slot
   fireEvent.click(screen.getByRole('button', { name: 'Phát video' }));
-  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  expect(screen.queryByText(/Sửa trực tiếp trên hình \(/)).toBeNull();
   expect(screen.getByTestId('lego-toolbar-slot').childElementCount).toBe(0);
 
   // Pausing restores Lego Mode inside the same fixed-height slot
   fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
-  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+  expect(screen.getByText(/Sửa trực tiếp trên hình \(/)).toBeDefined();
 
   // Dragging timeline hides Lego Mode smoothly during scrub, then restores on pointerup
   const timeline = screen.getByRole('slider');
   fireEvent.pointerDown(timeline);
-  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  expect(screen.queryByText(/Sửa trực tiếp trên hình \(/)).toBeNull();
   expect(screen.getByTestId('lego-toolbar-slot').childElementCount).toBe(0);
 
   fireEvent.change(timeline, { target: { value: '120' } });
-  expect(screen.queryByText(/Lego Mode \(/)).toBeNull();
+  expect(screen.queryByText(/Sửa trực tiếp trên hình \(/)).toBeNull();
 
   fireEvent.pointerUp(window);
-  expect(screen.getByText(/Lego Mode \(/)).toBeDefined();
+  expect(screen.getByText(/Sửa trực tiếp trên hình \(/)).toBeDefined();
 });

@@ -15,33 +15,8 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = (props) => {
     motionVersion,
     durationInFrames = 150,
     title,
-    processTitle = 'Chu Trình Nguyên Phân Tế Bào (Mitosis Lifecycle)',
-    stages = [
-      {
-        stageNumber: 1,
-        title: 'Kỳ Đầu (Prophase)',
-        description: 'Nhiễm sắc thể kép bắt đầu co xoắn, màng nhân và nhân con tiêu biến dần.',
-        badge: 'Giai Đoạn 1',
-      },
-      {
-        stageNumber: 2,
-        title: 'Kỳ Giữa (Metaphase)',
-        description: 'Các NST kép co xoắn cực đại và xếp thành 1 hàng trên mặt phẳng xích đạo.',
-        badge: 'Giai Đoạn 2',
-      },
-      {
-        stageNumber: 3,
-        title: 'Kỳ Sau (Anaphase)',
-        description: 'Mỗi NST kép tách nhau tại tâm động thành 2 NST đơn phân ly về 2 cực.',
-        badge: 'Giai Đoạn 3',
-      },
-      {
-        stageNumber: 4,
-        title: 'Kỳ Cuối (Telophase)',
-        description: 'NST dãn xoắn, màng nhân tái lập, tế bào chất phân chia tạo 2 tế bào con.',
-        badge: 'Giai Đoạn 4',
-      },
-    ],
+    processTitle,
+    stages,
     customFontSize,
     cardScale,
     cardTheme = 'dark',
@@ -49,12 +24,7 @@ export const ProcessTimeline: React.FC<ProcessTimelineProps> = (props) => {
   } = props;
   const variant = resolveLayoutVariant(props);
 
-  const safeStages = Array.isArray(stages) && stages.length > 0 ? stages : [
-    { stageNumber: 1, title: 'Giai Đoạn 1', description: 'Khởi đầu tiến trình khoa học', badge: 'Pha 1' },
-    { stageNumber: 2, title: 'Giai Đoạn 2', description: 'Chuyển hóa và phản ứng trọng tâm', badge: 'Pha 2' },
-    { stageNumber: 3, title: 'Giai Đoạn 3', description: 'Phân ly và giải phóng năng lượng', badge: 'Pha 3' },
-    { stageNumber: 4, title: 'Giai Đoạn 4', description: 'Hoàn tất và thiết lập trạng thái bền vững', badge: 'Pha 4' },
-  ];
+  const safeStages = Array.isArray(stages) && stages.length > 0 ? stages : [];
 
   const getThemeClass = () => {
     switch (cardTheme) {

@@ -55,7 +55,7 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
             <X className="w-[18px] h-[18px]" />
           </button>
         </div>
-        <p className="text-slate-600">Leader của workspace sẽ duyệt đề xuất. Khi được duyệt, dự án được tạo ở trạng thái bản nháp và bạn là Biên kịch của dự án.</p>
+        <p className="text-slate-600">Trưởng nhóm duyệt đề xuất. Khi được duyệt, dự án được tạo ở dạng bản nháp và bạn là Writer của dự án.</p>
         <fieldset disabled={busy} className="space-y-3">
           <CurriculumPicker value={outcome} onChange={setOutcome} query={query} onQueryChange={setQuery} />
           <label className="block space-y-1">

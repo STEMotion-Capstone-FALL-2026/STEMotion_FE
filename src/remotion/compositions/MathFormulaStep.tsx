@@ -11,26 +11,24 @@ import { HandDrawnHighlight } from '../flat/HandDrawnHighlight';
 import { getSceneDirector, resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 import { LiveFunctionPlot } from './LiveFunctionPlot';
+import { parseFunctionOfX } from '@/utils/functionOfX';
 
 export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
   const {
     motionVersion,
     durationInFrames = 150,
-    title = 'Công Thức Trọng Tâm',
-    latex = 'f(x) = ax^2 + bx + c',
+    title,
+    latex = '',
     steps,
     customFontSize,
     cardScale,
     cardTheme = 'dark',
     cardWidth = 'standard',
   } = props;
-  const variant = resolveLayoutVariant(props);
-
-  const safeSteps = Array.isArray(steps) && steps.length > 0 ? steps : [
-    { label: 'Bước 1', latexSnippet: 'a \\neq 0', explanation: 'Điều kiện xác định của phương trình' },
-    { label: 'Bước 2', latexSnippet: '\\Delta = b^2 - 4ac', explanation: 'Biệt thức quyết định số nghiệm' },
-    { label: 'Bước 3', latexSnippet: 'x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}', explanation: 'Nghiệm tổng quát của phương trình' },
-  ];
+  // Only what the lesson itself says: a scene without steps shows its formula alone.
+  const safeSteps = Array.isArray(steps) ? steps.filter((step) => step?.latexSnippet || step?.explanation) : [];
+  const variant = safeSteps.length > 0 ? resolveLayoutVariant(props) : undefined;
+  const plotted = parseFunctionOfX(latex);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -89,7 +87,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
   );
 
   const headerNode = (
-    <LegoBlock id="header" label="Thanh Tiêu đề (Header)" kind="title" className="relative z-10">
+    <LegoBlock id="header" label="Thanh Tiêu đề" kind="title" className="relative z-10">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div className="flex items-center gap-3">
           <span className="px-3 py-1 rounded bg-blue-600/20 text-blue-400 text-xs font-bold uppercase tracking-wider border border-blue-500/30">
@@ -111,7 +109,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
           className={`flex-1 my-5 mx-auto ${cardWidthClass('broad', cardWidth)} w-full grid grid-cols-12 gap-8 items-center relative z-10 min-h-0`}
         >
           {/* Left 5 cols: Pinned Core Formula */}
-          <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className="col-span-5 h-full">
+          <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi" kind="formula" className="col-span-5 h-full">
             <div
               style={{ transform: `scale(${mainFormulaScale})` }}
               className={`w-full h-full ${getThemeClass()} rounded-2xl p-8 flex flex-col items-center justify-center text-center`}
@@ -124,9 +122,11 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
                 className="text-blue-200 font-serif py-3 overflow-x-auto max-w-full"
                 dangerouslySetInnerHTML={renderLatex(latex)}
               />
-              <LegoBlock id="live-plot" label="Đồ thị Mô phỏng Động (Oxy)" kind="diagram" className="mt-4">
-                <LiveFunctionPlot latex={latex} frame={frame} durationInFrames={durationInFrames} compact />
-              </LegoBlock>
+              {plotted && (
+                <LegoBlock id="live-plot" label="Đồ thị hàm số" kind="diagram" className="mt-4">
+                  <LiveFunctionPlot plotted={plotted} frame={frame} durationInFrames={durationInFrames} compact />
+                </LegoBlock>
+              )}
             </div>
           </LegoBlock>
 
@@ -180,7 +180,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
           className={`flex-1 my-4 mx-auto ${cardWidthClass('broad', cardWidth)} w-full flex flex-col justify-between gap-5 relative z-10`}
         >
           {/* Compact Top Formula Pill */}
-          <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className="w-full">
+          <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi" kind="formula" className="w-full">
             <div className={`${getThemeClass()} rounded-2xl px-8 py-4 flex items-center justify-between gap-6`}>
               <span className="text-xs uppercase font-mono text-blue-300 font-bold tracking-widest shrink-0">
                 Công thức nền tảng
@@ -247,7 +247,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
           style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
           className={`my-auto mx-auto ${cardWidthClass('medium', cardWidth)} w-full ${getThemeClass()} rounded-3xl p-8 space-y-4 relative z-10`}
         >
-          <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className="w-full">
+          <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi" kind="formula" className="w-full">
             <div className="pb-4 border-b border-blue-400/25 flex items-center justify-between gap-6">
               <span className="px-3 py-1 rounded bg-blue-500/20 text-blue-300 font-mono text-xs font-bold uppercase">
                 Đề bài / Công thức
@@ -304,7 +304,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
         style={{ transform: `scale(${mainFormulaScale * (cardScale || 1.0)})`, transformOrigin: 'center center' }}
         className={`my-auto mx-auto ${cardWidthClass('broad', cardWidth)} w-full flex items-stretch justify-center gap-6 relative z-10`}
       >
-        <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi (KaTeX)" kind="formula" className="flex-1 min-w-0">
+        <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi" kind="formula" className="flex-1 min-w-0">
           <div className={`w-full h-full ${getThemeClass()} rounded-2xl p-7 flex flex-col items-center justify-center`}>
             <div className="text-xs uppercase text-blue-400 font-semibold mb-3 tracking-widest">
               Công thức cốt lõi
@@ -318,9 +318,11 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
           </div>
         </LegoBlock>
 
-        <LegoBlock id="live-plot" label="Đồ thị Mô phỏng Động (Oxy)" kind="diagram" className="shrink-0 flex">
-          <LiveFunctionPlot latex={latex} frame={frame} durationInFrames={durationInFrames} />
-        </LegoBlock>
+        {plotted && (
+          <LegoBlock id="live-plot" label="Đồ thị hàm số" kind="diagram" className="shrink-0 flex">
+            <LiveFunctionPlot plotted={plotted} frame={frame} durationInFrames={durationInFrames} />
+          </LegoBlock>
+        )}
       </div>
 
       {/* Progressive Step Breakdown */}

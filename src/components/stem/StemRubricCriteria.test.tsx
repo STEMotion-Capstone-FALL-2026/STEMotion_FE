@@ -79,12 +79,12 @@ describe('StemRubricPanel questions', () => {
     render(<Drawer />);
     expect(await screen.findByText('Tiến trình thiết kế kỹ thuật')).toBeTruthy();
     expect(screen.queryByText(DEFAULT_CRITERIA_KEYS[0].label)).toBeNull();
-    expect(screen.getByText('Tiêu Chí Rubric (3)')).toBeTruthy();
+    expect(screen.getByText('Tiêu chí (3)')).toBeTruthy();
     await waitFor(() => expect(sent().criteria.map((c) => c.key))
       .toEqual(['CRIT_OUTCOME_ALIGNMENT', 'CRIT_ENGINEERING_DESIGN', 'CRIT_SAFETY_PROTOCOL']));
 
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Bám sát YCCĐ lớp 8' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Chọn Rubric' }), { target: { value: 'rubric-primary' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Bộ tiêu chí' }), { target: { value: 'rubric-primary' } });
 
     expect(await screen.findByText('Chính xác khoa học')).toBeTruthy();
     expect(screen.queryByText('Tiến trình thiết kế kỹ thuật')).toBeNull();
@@ -93,6 +93,6 @@ describe('StemRubricPanel questions', () => {
       ['CRIT_OUTCOME_ALIGNMENT', 'Bám sát YCCĐ lớp 8'],
       ['CRIT_SCIENTIFIC_ACCURACY', ''],
     ]);
-    expect(screen.getByRole('option', { name: 'Tiêu chí đánh giá STEM cấp THCS (phiên bản 1)' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Tiêu chí đánh giá STEM cấp THCS' })).toBeTruthy();
   });
 });

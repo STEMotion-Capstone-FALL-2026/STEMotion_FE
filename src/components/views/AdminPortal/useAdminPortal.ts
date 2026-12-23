@@ -480,7 +480,7 @@ export function useAdminPortal() {
       notify(`Đã xóa tài khoản ${user.username || user.googleEmail || user.email || user.id}`);
     } catch (err: any) {
       if (err?.code === 'CONCURRENT_UPDATE') {
-        notify('Không thể xóa tài khoản đã tham gia nhóm hoặc có dữ liệu hoạt động. Hãy chuyển trạng thái sang INACTIVE để vô hiệu hóa.', 'error');
+        notify('Không thể xóa tài khoản đã tham gia nhóm hoặc có dữ liệu hoạt động. Hãy khóa tài khoản thay vì xóa.', 'error');
       } else {
         notifyError(err, 'Không thể xóa tài khoản đang có dữ liệu liên kết.');
       }
@@ -539,7 +539,7 @@ export function useAdminPortal() {
         defaultVisualTheme: '',
       });
       setShowNewTemplateForm(false);
-      notify(`Đã đăng ký mẫu Remotion "${created.name}" vào thư viện!`);
+      notify(`Đã thêm mẫu "${created.name}" vào kho mẫu.`);
     } catch (err: any) {
       notifyError(err, 'Không thể tạo mẫu hoạt họa mới.');
     }
@@ -573,7 +573,7 @@ export function useAdminPortal() {
       });
       setTemplates((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
       setEditingTemplate(null);
-      notify(`Đã cập nhật mẫu Remotion "${updated.name}"!`);
+      notify(`Đã cập nhật mẫu "${updated.name}"!`);
     } catch (err: any) {
       notifyError(err, 'Không thể cập nhật mẫu hoạt họa.');
     }

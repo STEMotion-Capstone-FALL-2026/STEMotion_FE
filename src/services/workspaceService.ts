@@ -236,7 +236,7 @@ export const workspaceService = {
       REVIEWER: 'reviewer',
       PRODUCER: 'producer',
     };
-    if (!roleMap[raw.role]) throw new Error('Vai trò workspace không hợp lệ.');
+    if (!roleMap[raw.role]) throw new Error('Vai trò không gian làm việc không hợp lệ.');
     return {
       id: raw.id,
       userId: raw.userId,
@@ -256,7 +256,7 @@ export const workspaceService = {
       REVIEWER: 'reviewer',
       PRODUCER: 'producer',
     };
-    if (raw.myRole != null && !roleMap[raw.myRole]) throw new Error('Vai trò workspace không hợp lệ.');
+    if (raw.myRole != null && !roleMap[raw.myRole]) throw new Error('Vai trò không gian làm việc không hợp lệ.');
     return {
       id: raw.id,
       name: raw.name,

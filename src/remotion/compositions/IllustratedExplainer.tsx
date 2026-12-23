@@ -567,7 +567,7 @@ const ZoomLayout: React.FC<{ icons: Icons; tone: string; accent: Accent; duratio
 };
 
 export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
-  headline = 'Bên trong một tế bào',
+  headline = '',
   caption,
   ambience = 'space',
   layout = 'focus',
@@ -628,7 +628,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
   // Each scene arrives by pulling back out of a slight zoom instead of a hard cut.
   const arrive = spring({ frame, fps, config: { damping: 200 }, durationInFrames: 22 });
   const safeIcons: Icons =
-    Array.isArray(icons) && icons.length > 0 ? icons.slice(0, MAX_ICONS) : [{ name: 'sparkle', label: 'Khái niệm' }];
+    Array.isArray(icons) && icons.length > 0 ? icons.slice(0, MAX_ICONS) : [];
   const base = customFontSize || 30;
   const headlineSize = Math.round(base * 2.2);
   // Only the focus layout is composed off centre; the headline sits over the open side.
@@ -683,7 +683,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
               transformOrigin: `50% ${(STAGE_Y / 1080) * 100}%`,
             }}
           >
-            {layout === 'row' ? (
+            {safeIcons.length === 0 ? null : layout === 'row' ? (
               <RowLayout iconDelay={iconDelay} icons={safeIcons} lineColor={palette.text} tone={tone} accent={accent} cardWidth={cardWidth} />
             ) : layout === 'cluster' ? (
               <ClusterLayout iconDelay={iconDelay} icons={safeIcons} tone={tone} accent={accent} cardWidth={cardWidth} />
@@ -703,7 +703,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
       <div style={{ position: 'absolute', top: 64, zIndex: 20, ...headlineBox, ...headerBannerStyle }}>
         <LegoBlock
           id="headline"
-          label="Tiêu đề Minh họa (Headline)"
+          label="Tiêu đề Minh họa"
           kind="title"
         >
           <PopIn delay={2} from={0.7}>
@@ -724,7 +724,7 @@ export const IllustratedExplainer: React.FC<IllustratedExplainerProps> = ({
         {caption ? (
           <LegoBlock
             id="caption"
-            label="Phụ đề Minh họa (Caption)"
+            label="Phụ đề Minh họa"
             kind="subtitle"
             style={{ marginTop: 12 }}
           >

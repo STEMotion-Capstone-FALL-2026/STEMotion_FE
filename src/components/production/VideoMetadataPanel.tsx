@@ -73,7 +73,7 @@ export function VideoMetadataPanel({ projectId }: { projectId: string }) {
                 <Row label="Độ phân giải">{`${meta.width}×${meta.height}${meta.fps ? ` · ${meta.fps} fps` : ''}`}</Row>
               )}
               <Row label="Dung lượng">
-                {meta.fileSizeBytes != null ? formatBytes(meta.fileSizeBytes) : <span className="text-amber-300">Chưa đọc được (máy render đang tắt?)</span>}
+                {meta.fileSizeBytes != null ? formatBytes(meta.fileSizeBytes) : <span className="text-amber-300">Chưa đọc được, máy kết xuất có thể đang tắt</span>}
               </Row>
               <Row label="Kết xuất">
                 {dateTime(meta.renderedAt)}
@@ -84,7 +84,7 @@ export function VideoMetadataPanel({ projectId }: { projectId: string }) {
                 </span>
               </Row>
               {meta.scriptVersionNo != null && (
-                <Row label="Phiên bản">{`Kịch bản v${meta.scriptVersionNo}${meta.compositionRevision != null ? ` · composition r${meta.compositionRevision}` : ''}`}</Row>
+                <Row label="Phiên bản">{`Kịch bản v${meta.scriptVersionNo}`}</Row>
               )}
             </>
           )}

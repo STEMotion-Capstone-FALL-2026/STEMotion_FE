@@ -34,8 +34,8 @@ test.describe.serial('WF-02 script authoring and approval', () => {
     await expect(page.getByText('1. Cường độ dòng điện')).toBeVisible();
     await page.getByRole('button', { name: 'Dùng bản nháp này' }).click();
 
-    await expect(page.getByPlaceholder('Nhập lời giảng sư phạm để AI đọc thuyết minh cho phân cảnh này...')).toBeVisible();
-    await page.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }).click();
+    await expect(page.getByPlaceholder('Nhập lời giảng cho cảnh này...')).toBeVisible();
+    await page.getByRole('button', { name: /Gửi duyệt/ }).click();
 
     // The project keeps the title the Writer typed; wait until the submit has gone through.
     await expect.poll(async () => {
@@ -49,9 +49,9 @@ test.describe.serial('WF-02 script authoring and approval', () => {
   test('DS-02b + DS-02a: a change request needs a reason; Reviewer returns the script', async ({ page, request }) => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: 'Yêu Cầu Writer Sửa Lại' }).click();
+    await page.getByRole('button', { name: 'Yêu cầu Writer sửa' }).click();
 
-    const send = page.getByRole('button', { name: 'Gửi Yêu Cầu Chỉnh Sửa' });
+    const send = page.getByRole('button', { name: 'Gửi yêu cầu sửa' });
     await expect(send).toBeDisabled(); // BR-07 in the UI
     await page.getByRole('dialog').getByRole('textbox').fill('Cảnh 2 cần ví dụ thực tế về bóng đèn.');
     await send.click();
@@ -73,18 +73,18 @@ test.describe.serial('WF-02 script authoring and approval', () => {
     await openProject(page, title);
     await expect(page.getByText('Cảnh 2 cần ví dụ thực tế về bóng đèn.').first()).toBeVisible();
 
-    const narration = page.getByPlaceholder('Nhập lời giảng sư phạm để AI đọc thuyết minh cho phân cảnh này...');
+    const narration = page.getByPlaceholder('Nhập lời giảng cho cảnh này...');
     await narration.fill('Khi hiệu điện thế tăng gấp đôi, bóng đèn sáng hơn vì dòng điện cũng tăng gấp đôi.');
     await expect.poll(async () => JSON.stringify((await getProject(request, ws.tokens.WRITER, projectId)).scenes))
       .toContain('bóng đèn sáng hơn');
-    await page.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }).click();
+    await page.getByRole('button', { name: /Gửi duyệt/ }).click();
     await expect.poll(async () => (await getProject(request, ws.tokens.WRITER, projectId)).scriptStatus).toBe('IN_REVIEW');
   });
 
   test('DS-02a: Reviewer approves the revised script', async ({ page, request }) => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: /Duyệt Kịch Bản ➔ Chuyển Producer/ }).click();
+    await page.getByRole('button', { name: 'Duyệt kịch bản', exact: true }).click();
     await expect.poll(async () => (await getProject(request, ws.tokens.WRITER, projectId)).scriptStatus).toBe('APPROVED');
 
     const history = await (await request.get(`${API_URL}/scripts/${projectId}/review-history`, {
@@ -104,7 +104,7 @@ test.describe.serial('WF-02 script authoring and approval', () => {
     await tabB.goto('/');
     await openProject(tabB, conflictTitle);
 
-    const placeholder = 'Nhập lời giảng sư phạm để AI đọc thuyết minh cho phân cảnh này...';
+    const placeholder = 'Nhập lời giảng cho cảnh này...';
     await tabA.getByPlaceholder(placeholder).fill('Bản sửa từ tab A.');
     await expect.poll(async () => JSON.stringify((await getProject(request, ws.tokens.WRITER, id)).scenes)).toContain('Bản sửa từ tab A.');
 

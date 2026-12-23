@@ -137,9 +137,9 @@ export const WorkspaceApplicationForm: React.FC = () => {
         ) : (
           <form onSubmit={handleSubmit} className="mt-12 space-y-10" noValidate>
             <div>
-              <h1 className="text-[40px] leading-tight tracking-tight font-semibold">Đăng ký workspace cho tổ chức</h1>
+              <h1 className="text-[40px] leading-tight tracking-tight font-semibold">Đăng ký không gian làm việc cho tổ chức</h1>
               <p className="mt-3 text-lg text-slate-700">
-                Trường hoặc tổ chuyên môn gửi đơn; quản trị viên duyệt rồi tạo workspace cho đội của bạn.
+                Trường hoặc tổ chuyên môn gửi đơn; quản trị viên duyệt rồi tạo không gian làm việc cho đội của bạn.
               </p>
             </div>
 
@@ -161,7 +161,7 @@ export const WorkspaceApplicationForm: React.FC = () => {
 
             <section aria-labelledby="contact-heading" className="space-y-4">
               <h2 id="contact-heading" className="text-xl font-semibold">Người đại diện</h2>
-              <p className="text-[15px] text-slate-600">Người đại diện sẽ là trưởng nhóm của workspace.</p>
+              <p className="text-[15px] text-slate-600">Người đại diện sẽ là trưởng nhóm.</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
                   <span className={label}>Họ tên người đại diện</span>

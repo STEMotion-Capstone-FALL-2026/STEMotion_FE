@@ -28,7 +28,7 @@ export const ChemicalReactionInspector: React.FC<{
         Phương Trình Hóa Học & Phản Ứng:
       </span>
       <div>
-        <span className="text-xs text-slate-500 font-bold block mb-0.5">Mã LaTeX Phương Trình:</span>
+        <span className="text-xs text-slate-500 font-bold block mb-0.5">Phương trình (LaTeX):</span>
         <input
           type="text"
           value={scene.equation || ''}
@@ -279,12 +279,12 @@ export const GeometrySpaceInspector: React.FC<{
 };
 
 const DIAGRAM_SVG_OPTIONS: { value: NonNullable<DiagramExplainerProps['svgType']>; label: string }[] = [
-  { value: 'pendulum', label: 'Con lắc đơn (Pendulum)' },
-  { value: 'circuit', label: 'Mạch điện kín (Circuit)' },
-  { value: 'atom', label: 'Mô hình nguyên tử (Atom)' },
-  { value: 'cell', label: 'Mô hình tế bào (Cell)' },
-  { value: 'optics', label: 'Thấu kính hội tụ & Tia Laser (Optics)' },
-  { value: 'wave', label: 'Giao thoa Sóng động (Wave)' },
+  { value: 'pendulum', label: 'Con lắc đơn' },
+  { value: 'circuit', label: 'Mạch điện kín' },
+  { value: 'atom', label: 'Mô hình nguyên tử' },
+  { value: 'cell', label: 'Mô hình tế bào' },
+  { value: 'optics', label: 'Thấu kính hội tụ & Tia Laser' },
+  { value: 'wave', label: 'Giao thoa Sóng động' },
 ];
 
 export const DiagramExplainerInspector: React.FC<{
@@ -394,7 +394,7 @@ export const DiagramExplainerInspector: React.FC<{
       </span>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Loại Mô Hình Sơ Đồ (SVG):</span>
+        <span className="text-xs text-slate-600 font-bold block mb-0.5">Loại mô hình:</span>
         <select
           value={activeSvgType}
           onChange={(e) => {
@@ -538,7 +538,7 @@ export const DiagramExplainerInspector: React.FC<{
 
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-700">Các Nhãn Chú Thích (Labels):</span>
+          <span className="text-xs font-bold text-slate-700">Các Nhãn Chú Thích:</span>
           <button
             type="button"
             onClick={() => {

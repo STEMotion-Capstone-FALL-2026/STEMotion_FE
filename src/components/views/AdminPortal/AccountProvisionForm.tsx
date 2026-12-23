@@ -89,8 +89,8 @@ export const AccountProvisionForm: React.FC<AccountProvisionFormProps> = ({
             onChange={e => setForm({ ...form, systemRole: e.target.value as ProvisionUserRequest['systemRole'] })}
             className="block w-full border border-slate-200 rounded-xl px-3 py-2 text-[13px] font-semibold bg-slate-50 focus:outline-none focus:border-brand-500"
           >
-            <option value="USER">Người dùng (USER)</option>
-            <option value="ADMIN">Quản trị viên hệ thống (ADMIN)</option>
+            <option value="USER">Người dùng</option>
+            <option value="ADMIN">Quản trị viên hệ thống</option>
           </select>
         </label>
       </div>
