@@ -22,7 +22,7 @@ import { libraryService, LibraryItem, type LibraryQuery, type LibraryFilters } f
 import { StemLearningCard, StemLearningSummaryBadge, formatGradeLabel } from '../../stem/StemLearningCard';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import { ClipFileInfo } from '../../files/ClipFileInfo';
-import { clipDownloadUrl } from '../../../utils/fileInfo';
+import { clipDownloadUrl, formatDuration } from '../../../utils/fileInfo';
 import './MediaLibraryView.css';
 
 interface MediaLibraryViewProps {
@@ -272,7 +272,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                         {formatSubjectByGrade(clip.subject, clip.learningCard?.gradeKey || clip.gradeLevel)}
                       </span>
                       <span className="text-xs font-mono px-2 py-0.5 rounded bg-black/40 text-slate-200">
-                        {clip.totalDurationSeconds}s · {clip.sceneCount} cảnh
+                        {formatDuration(clip.file?.durationSec ?? clip.totalDurationSeconds)} · {clip.sceneCount} cảnh
                       </span>
                     </div>
 

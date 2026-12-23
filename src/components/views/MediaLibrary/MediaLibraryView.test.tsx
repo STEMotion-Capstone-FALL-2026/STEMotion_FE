@@ -47,6 +47,18 @@ describe('library loading states', () => {
     expect(filters).not.toHaveBeenCalled();
   });
 
+  it('gives one length per card: the one measured from the file, else the composition', async () => {
+    const file = { name: 'Đo được.mp4', durationSec: 35, sizeBytes: 1024, width: 1920, height: 1080, fps: 30 };
+    vi.spyOn(libraryService, 'getPublishedClips').mockResolvedValue([
+      { ...clip('Đo được'), totalDurationSeconds: 36, file } as LibraryItem, clip('Chưa đo'),
+    ]);
+    render(<MediaLibraryView {...props} />);
+    await screen.findByText('Đo được');
+    expect(screen.getByText('0:35 · 1 cảnh')).toBeTruthy();
+    expect(screen.getByText('0:30 · 1 cảnh')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('36');
+  });
+
   it('shows one line on the card and opens the video with its STEM detail on click', async () => {
     const publishedWithObjectLocator: LibraryItem = {
       ...clip('Mạch nối tiếp và song song — KHTN Lớp 8', 'Physics'),
