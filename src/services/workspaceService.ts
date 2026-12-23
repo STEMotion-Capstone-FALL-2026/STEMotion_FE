@@ -44,14 +44,21 @@ export interface WorkspaceMemberDto {
   role: WorkspaceRole;
   status: 'ACTIVE' | 'INACTIVE';
   isLeader: boolean;
+  /** An administrator locked the account: the person cannot sign in. */
+  accountLocked?: boolean;
 }
 
-export interface CandidateUser {
+/** Someone added by Gmail who has not signed in yet: their first sign-in seats them. */
+export interface PendingMemberDto {
   id: string;
-  fullName: string;
-  email: string | null;
-  username?: string | null;
-  googleEmail?: string | null;
+  /** Known for people named in the organisation's application. */
+  fullName: string | null;
+  email: string;
+  role: string;
+  isLeader: boolean;
+  /** An administrator withdrew this Gmail's sign-in. */
+  revoked: boolean;
+  createdAt: string;
 }
 
 const ACTIVE_WORKSPACE_KEY = 'stemotion_active_workspace';
@@ -192,21 +199,26 @@ export const workspaceService = {
     return (rawList || []).map((m) => this._toMemberDto(m));
   },
 
-  async getCandidates(workspaceId: string): Promise<CandidateUser[]> {
-    return apiClient.get<CandidateUser[]>(`/workspaces/${workspaceId}/candidates`);
+  /** Leader (or an administrator, to read): who was added but has not signed in yet. */
+  getPendingMembers(workspaceId: string): Promise<PendingMemberDto[]> {
+    return apiClient.get<PendingMemberDto[]>(`/workspaces/${workspaceId}/members/pending`);
   },
 
+  /** Leader: seats an existing account at once, or keeps a seat for a Gmail without one. */
   async addMember(
     workspaceId: string,
-    data: { userId: string; role: string; isLeader?: boolean }
-  ): Promise<WorkspaceMemberDto> {
-    const member = await apiClient.post<any>(`/workspaces/${workspaceId}/members`, {
-      userId: data.userId,
+    data: { login: string; role: string }
+  ): Promise<{ member: WorkspaceMemberDto | null; pending: PendingMemberDto | null }> {
+    const added = await apiClient.post<any>(`/workspaces/${workspaceId}/members`, {
+      login: data.login,
       role: data.role.toUpperCase(),
-      isLeader: Boolean(data.isLeader),
     });
     cachedWorkspaces = null;
-    return this._toMemberDto(member);
+    return { member: added.member ? this._toMemberDto(added.member) : null, pending: added.pending ?? null };
+  },
+
+  async cancelPendingMember(workspaceId: string, pendingId: string): Promise<void> {
+    await apiClient.delete(`/workspaces/${workspaceId}/members/pending/${pendingId}`);
   },
 
   async updateMember(
@@ -247,6 +259,7 @@ export const workspaceService = {
       role: roleMap[raw.role],
       status: raw.status || 'ACTIVE',
       isLeader: Boolean(raw.isLeader),
+      accountLocked: Boolean(raw.accountLocked),
     };
   },
 

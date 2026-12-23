@@ -173,8 +173,8 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
           workspaces.find((w) => w.id === cachedWsId)?.name ||
           (activeGroup.name !== 'Chưa có nhóm' ? activeGroup.name : workspaces[0]?.name || 'Không gian làm việc')
         }
+        currentUserId={currentUser.id}
         isAdmin={currentUser.systemRole === 'ADMIN'}
-        isCurrentUserAdminOrLeader={currentUser.systemRole === 'ADMIN' || isLeader}
         workspaces={workspaces}
         onSelectWorkspace={(newWsId) => {
           workspaceService.setActiveWorkspaceId(newWsId);

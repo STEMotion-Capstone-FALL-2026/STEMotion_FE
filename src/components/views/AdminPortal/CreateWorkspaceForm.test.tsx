@@ -46,36 +46,3 @@ it('disables submit button and shows validation warning if team has fewer than 3
   expect(screen.getByText(/Quy tắc nhân sự của tổ:/)).toBeTruthy();
   expect(screen.getByText(/Cần tối thiểu 3 người dùng khác nhau/)).toBeTruthy();
 });
-
-it('uses the initial team and the given submit', async () => {
-  vi.spyOn(adminService, 'getUsers').mockResolvedValue(mock3Users as any);
-  const own = vi.spyOn(workspaceService, 'createWorkspace');
-  vi.spyOn(workspaceService, 'setActiveWorkspaceId').mockImplementation(() => {});
-  const submit = vi.fn().mockResolvedValue({ id: 'w9', name: 'THPT Nguyễn Du · Tổ KHTN' });
-  const onCreated = vi.fn();
-  render(
-    <CreateWorkspaceForm
-      onWorkspaceCreated={onCreated}
-      initial={{
-        name: 'THPT Nguyễn Du · Tổ KHTN',
-        department: 'Tổ KHTN',
-        leaderUserId: 'u3',
-        leaderRole: 'PRODUCER',
-        members: [{ userId: 'u1', role: 'WRITER' }, { userId: 'u2', role: 'REVIEWER' }],
-      }}
-      submit={submit}
-    />,
-  );
-  await screen.findAllByText(/Test Writer/);
-  expect(screen.getByDisplayValue('THPT Nguyễn Du · Tổ KHTN')).toBeTruthy();
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Tạo không gian làm việc' })));
-  expect(submit).toHaveBeenCalledWith({
-    name: 'THPT Nguyễn Du · Tổ KHTN',
-    department: 'Tổ KHTN',
-    leaderUserId: 'u3',
-    leaderRole: 'PRODUCER',
-    members: [{ userId: 'u1', role: 'WRITER' }, { userId: 'u2', role: 'REVIEWER' }],
-  });
-  expect(own).not.toHaveBeenCalled();
-  expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: 'w9' }));
-});

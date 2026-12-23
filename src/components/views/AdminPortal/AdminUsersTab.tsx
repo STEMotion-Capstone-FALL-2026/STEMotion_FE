@@ -8,7 +8,6 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  CheckCircle2,
   X,
 } from 'lucide-react';
 import { initialsOf } from '../../../utils/initials';
@@ -41,8 +40,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
     setUserSearch,
     roleFilter,
     setRoleFilter,
-    assignmentRoles,
-    setAssignmentRoles,
     userSortField,
     userSortOrder,
     userPage,
@@ -57,13 +54,11 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
     loadUsersAndMembers,
     handleSwitchWorkspace,
     handleRoleChange,
-    handleQuickAddToWorkspace,
     handleChangeWorkspaceStatus,
     statusChange,
     setStatusChange,
     showArchivedWorkspaces,
     setShowArchivedWorkspaces,
-    handleRemoveWorkspaceMember,
     handleStatusToggle,
     isSelf,
     handleDeleteUser,
@@ -82,7 +77,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
               <span>Quản lý Tài khoản &amp; Phân quyền Hệ thống</span>
             </h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
-              Quản lý loại tài khoản (Thành viên / Quản trị viên), gán vào Không gian làm việc, khóa hoặc xóa tài khoản. Vai trò Writer / Reviewer / Producer được gán riêng trong từng nhóm.
+              Đổi loại tài khoản (Thành viên / Quản trị viên), khóa hoặc xóa tài khoản. Vai trò trong từng tổ do trưởng nhóm của tổ giao.
             </p>
           </div>
 
@@ -160,7 +155,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                         )}
                       </button>
                     </th>
-                    <th className="py-2.5 px-3">Không gian làm việc hiện tại</th>
                     <th className="py-2.5 px-3">
                       <button
                         type="button"
@@ -185,7 +179,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                 <tbody className="divide-y divide-slate-100">
                   {paginatedUsers.map((u) => {
                     const roleInfo = ROLE_LABELS[u.systemRole] || ROLE_LABELS.USER;
-                    const isInWorkspace = members.some((m) => m.userId === u.id);
                     const accountIdentifier = u.username || u.googleEmail || u.email || u.id;
                     return (
                       <tr key={u.id} className="hover:bg-slate-50/80">
@@ -214,42 +207,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                             <option value="USER">Thành viên</option>
                             <option value="ADMIN">Quản trị viên</option>
                           </select>
-                        </td>
-                        <td className="py-3 px-3">
-                          {u.systemRole === 'ADMIN' ? (
-                            <span className="text-[13px] text-slate-400 font-medium">Toàn hệ thống</span>
-                          ) : isInWorkspace ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-brand-50 text-brand-700 border border-brand-200 whitespace-nowrap">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Đã trong Nhóm</span>
-                            </span>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <select
-                                aria-label={`Vai trò trong tổ của ${u.fullName}`}
-                                value={assignmentRoles[u.id] || ''}
-                                onChange={(e) =>
-                                  setAssignmentRoles((prev) => ({
-                                    ...prev,
-                                    [u.id]: e.target.value as 'writer' | 'reviewer' | 'producer',
-                                  }))
-                                }
-                                className="border border-slate-200 rounded-lg px-2 py-1 text-[13px] bg-white"
-                              >
-                                <option value="" disabled>Chọn vai trò trong tổ</option>
-                                <option value="writer">Writer</option>
-                                <option value="reviewer">Reviewer</option>
-                                <option value="producer">Producer</option>
-                              </select>
-                              <button
-                                disabled={!assignmentRoles[u.id] || u.status !== 'ACTIVE'}
-                                onClick={() => void handleQuickAddToWorkspace(u)}
-                                className="px-2.5 py-1 rounded-lg text-[13px] font-bold bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100 disabled:opacity-50 transition whitespace-nowrap cursor-pointer"
-                              >
-                                + Thêm vào Nhóm
-                              </button>
-                            </div>
-                          )}
                         </td>
                         <td className="py-3 px-3">
                           <button
@@ -314,14 +271,14 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                 Không gian làm việc &amp; Thành viên ({members.length})
               </h2>
               <p className="text-[13px] text-slate-500">
-                Danh sách thành viên và trạng thái của Không gian làm việc hiện tại
+                Trưởng nhóm của tổ quản lý danh sách này. Quản trị viên khóa tổ hoặc tài khoản khi có vi phạm.
               </p>
             </div>
             <button
               onClick={onOpenManageMembersModal}
-              className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[13px] font-bold text-rose-600 hover:bg-rose-100 transition cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 text-[13px] font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap"
             >
-              + Thêm vào Nhóm
+              Xem thành viên
             </button>
           </div>
 
@@ -452,13 +409,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                   <span className="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-bold text-xs border border-brand-200">
                     {m.role}
                   </span>
-                  <button
-                    onClick={() => void handleRemoveWorkspaceMember(m)}
-                    title="Xóa khỏi Nhóm này"
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
               </div>
             ))}

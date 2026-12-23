@@ -1,26 +1,10 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AlertCircle, Building, ChevronDown, Clock, Lock, RefreshCw, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { initialsOf } from '../../utils/initials';
-import { formatErrorForUser } from '../../lib/errorMessages';
 import { notifyError, notifySuccess } from '../../lib/toast';
 import { useActionGuard } from '../../hooks/useActionGuard';
 import { useDialog } from '../../hooks/useDialog';
-import React, { useEffect, useState, useCallback, useRef } from 'react';
-import {
-  Users,
-  X,
-  UserPlus,
-  ShieldCheck,
-  Trash2,
-  AlertCircle,
-  RefreshCw,
-  Building,
-  ChevronDown,
-  Lock,
-} from 'lucide-react';
-import {
-  workspaceService,
-  WorkspaceMemberDto,
-  CandidateUser,
-} from '../../services';
+import { workspaceService, type PendingMemberDto, type WorkspaceMemberDto } from '../../services/workspaceService';
 
 export interface WorkspaceItemSummary {
   id: string;
@@ -33,688 +17,367 @@ interface ManageMembersModalProps {
   onClose: () => void;
   workspaceId: string;
   workspaceName: string;
+  currentUserId: string;
   isAdmin?: boolean;
-  isCurrentUserAdminOrLeader: boolean;
   onMembersUpdated?: () => void;
   workspaces?: WorkspaceItemSummary[];
   onSelectWorkspace?: (workspaceId: string) => void;
 }
 
+type SeatRole = 'WRITER' | 'REVIEWER' | 'PRODUCER';
+
+const ROLE_NAMES: Record<string, string> = {
+  WRITER: 'Writer (Biên kịch)',
+  REVIEWER: 'Reviewer (Thẩm định)',
+  PRODUCER: 'Producer (Dựng video)',
+};
+const roleName = (role: string) => ROLE_NAMES[role.toUpperCase()] ?? role;
+
+const summary = (w: WorkspaceItemSummary): WorkspaceItemSummary => ({ id: w.id, name: w.name, department: w.department });
+
+/** A Leader who can act; a locked account cannot sign in, so the workspace needs another one. */
+const isWorkingLeader = (m: WorkspaceMemberDto) => m.isLeader && m.status === 'ACTIVE' && !m.accountLocked;
+
+/**
+ * The people of a workspace. Its Leader adds them by Gmail, switches them off, removes them and hands
+ * over the designation. An administrator only reads the list, and appoints a Leader when the
+ * workspace has none who can act.
+ */
 export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   isOpen,
   onClose,
   workspaceId,
   workspaceName,
+  currentUserId,
   isAdmin = false,
-  isCurrentUserAdminOrLeader,
   onMembersUpdated,
   workspaces,
   onSelectWorkspace,
 }) => {
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(workspaceId);
-  const [workspaceList, setWorkspaceList] = useState<WorkspaceItemSummary[]>(workspaces || []);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState(workspaceId);
+  const [workspaceList, setWorkspaceList] = useState<WorkspaceItemSummary[]>(workspaces ?? []);
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
-  const [candidates, setCandidates] = useState<CandidateUser[]>([]);
+  const [pending, setPending] = useState<PendingMemberDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [login, setLogin] = useState('');
+  const [newRole, setNewRole] = useState<SeatRole>('WRITER');
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const actions = useActionGuard();
-  const dialog = useDialog(isOpen, 'Thành viên không gian làm việc', onClose, actionBusy);
-  const setError = useCallback((msg: string | null) => {
-    if (msg) notifyError(msg);
-  }, []);
-  const setSuccessMsg = useCallback((msg: string | null) => {
-    if (msg) notifySuccess(msg);
-  }, []);
+  const dialog = useDialog(isOpen, 'Thành viên của tổ', onClose, actionBusy);
   const loadRequest = useRef(0);
 
-  const canAdmin = Boolean(isAdmin);
-  void isCurrentUserAdminOrLeader;
-
-  // Add Member Form state (Admin only)
-  const [selectedUserId, setSelectedUserId] = useState('');
-  const [newMemberRole, setNewMemberRole] = useState<'WRITER' | 'REVIEWER' | 'PRODUCER'>('WRITER');
-  const [newMemberIsLeader, setNewMemberIsLeader] = useState(false);
-
-  // Fetch / sync workspace list whenever modal opens
   useEffect(() => {
-    if (isOpen) {
-      void (async () => {
-        try {
-          if (workspaces && workspaces.length > 0) {
-            setWorkspaceList(workspaces.map((w) => ({ id: w.id, name: w.name, department: w.department })));
-          }
-
-          let list: WorkspaceItemSummary[] = [];
-          try {
-            const rawList = canAdmin
-              ? await workspaceService.getAllWorkspaces()
-              : await workspaceService.getMyWorkspaces(true);
-            list = (rawList || []).map((w) => ({ id: w.id, name: w.name, department: w.department }));
-          } catch {
-            const rawList = await workspaceService.getMyWorkspaces(true).catch(() => []);
-            list = (rawList || []).map((w) => ({ id: w.id, name: w.name, department: w.department }));
-          }
-
-          if (list && list.length > 0) {
-            setWorkspaceList(list);
-            if (!activeWorkspaceId || !list.some((w) => w.id === activeWorkspaceId)) {
-              const matched = workspaceId && list.some((w) => w.id === workspaceId) ? workspaceId : list[0].id;
-              setActiveWorkspaceId(matched);
-            }
-          } else if (workspaces && workspaces.length > 0) {
-            const mapped = workspaces.map((w) => ({ id: w.id, name: w.name, department: w.department }));
-            setWorkspaceList(mapped);
-            if (!activeWorkspaceId || !mapped.some((w) => w.id === activeWorkspaceId)) {
-              const matched = workspaceId && mapped.some((w) => w.id === workspaceId) ? workspaceId : mapped[0].id;
-              setActiveWorkspaceId(matched);
-            }
-          } else if (workspaceId) {
-            setActiveWorkspaceId(workspaceId);
-          }
-        } catch {
-          if (workspaces && workspaces.length > 0) {
-            setWorkspaceList(workspaces.map((w) => ({ id: w.id, name: w.name, department: w.department })));
-          }
-          if (workspaceId) setActiveWorkspaceId(workspaceId);
-        }
-      })();
-    }
-  }, [isOpen, canAdmin, workspaceId, workspaces]);
-
-  useEffect(() => {
-    if (workspaceId) {
-      setActiveWorkspaceId(workspaceId);
-    }
+    if (workspaceId) setActiveWorkspaceId(workspaceId);
   }, [workspaceId]);
 
+  // The list the app holds is shown at once, then refreshed.
   useEffect(() => {
-    if (workspaces && workspaces.length > 0) {
-      setWorkspaceList(workspaces);
-    }
-  }, [workspaces]);
+    if (!isOpen) return;
+    let cancelled = false;
+    if (workspaces?.length) setWorkspaceList(workspaces.map(summary));
+    void (async () => {
+      const fresh = await (isAdmin ? workspaceService.getAllWorkspaces() : workspaceService.getMyWorkspaces(true)).catch(() => []);
+      if (cancelled || !fresh?.length) return;
+      setWorkspaceList(fresh.map(summary));
+      setActiveWorkspaceId((current) => (fresh.some((w) => w.id === current) ? current : fresh[0].id));
+    })();
+    return () => { cancelled = true; };
+  }, [isOpen, isAdmin, workspaces]);
 
-  const loadData = useCallback(async (targetWsId: string) => {
-    if (!targetWsId) return;
+  const loadData = useCallback(async (target: string) => {
+    if (!target) return;
     const request = ++loadRequest.current;
+    const current = () => request === loadRequest.current;
     setIsLoading(true);
-    setError(null);
     try {
-      const memberList = await workspaceService.getMembers(targetWsId);
-      if (request !== loadRequest.current) return;
-      setMembers(memberList);
-
-      // Only an administrator can list candidates (BE returns 403 for Leaders)
-      if (canAdmin) {
-        const candidateList = await workspaceService.getCandidates(targetWsId);
-        if (request !== loadRequest.current) return;
-        setCandidates(candidateList);
-        if (candidateList.length > 0) {
-          setSelectedUserId((prev) => (candidateList.some((c) => c.id === prev) ? prev : candidateList[0].id));
-        } else {
-          setSelectedUserId('');
-        }
-      }
-    } catch (err: any) {
-      if (request === loadRequest.current) setError(formatErrorForUser(err, 'Không thể tải danh sách thành viên.'));
+      const list = await workspaceService.getMembers(target);
+      if (!current()) return;
+      setMembers(list);
+      const leads = list.some((m) => m.userId === currentUserId && isWorkingLeader(m));
+      const waiting = leads || isAdmin ? await workspaceService.getPendingMembers(target) : [];
+      if (current()) setPending(waiting);
+    } catch (err) {
+      if (current()) notifyError(err, 'Không thể tải danh sách thành viên.');
     } finally {
-      if (request === loadRequest.current) setIsLoading(false);
+      if (current()) setIsLoading(false);
     }
-  }, [canAdmin]);
+  }, [currentUserId, isAdmin]);
 
   useEffect(() => {
     if (isOpen && activeWorkspaceId) {
       setMembers([]);
-      setCandidates([]);
+      setPending([]);
+      setConfirmRemoveId(null);
       void loadData(activeWorkspaceId);
-      setError(null);
-      setSuccessMsg(null);
     }
     return () => { loadRequest.current++; };
   }, [isOpen, activeWorkspaceId, loadData]);
 
-  const currentLeaders = members.filter((m) => m.isLeader);
-  const activeLeaders = currentLeaders.filter((m) => m.status === 'ACTIVE');
-  const hasActiveLeader = activeLeaders.length > 0;
-  const soleActiveLeaderId = activeLeaders.length === 1 ? activeLeaders[0].id : null;
-  const primaryLeader = activeLeaders[0] || currentLeaders[0] || null;
-
-  /**
-   * The back end refuses any change that leaves WRITER, REVIEWER or PRODUCER without an active member,
-   * or the workspace without an active Leader. Those buttons are disabled up front with the reason.
-   */
-  const ROLE_VI: Record<string, string> = { WRITER: 'Biên kịch', REVIEWER: 'Người duyệt', PRODUCER: 'Người sản xuất' };
-  const blockReason = (member: WorkspaceMemberDto, action: 'deactivate' | 'remove'): string | null => {
-    if (member.status !== 'ACTIVE') return null;
-    const role = member.role.toUpperCase();
-    const activeWithRole = members.filter((m) => m.status === 'ACTIVE' && m.role.toUpperCase() === role).length;
-    if (activeWithRole <= 1) {
-      return `${member.name} là ${ROLE_VI[role] ?? role} duy nhất đang hoạt động. Hãy thêm một thành viên có vai trò này trước.`;
-    }
-    if (member.isLeader && soleActiveLeaderId === member.id) {
-      return `${member.name} là Trưởng nhóm duy nhất. Hãy bổ nhiệm Trưởng nhóm khác trước khi ${action === 'remove' ? 'xóa' : 'tắt'}.`;
-    }
-    return null;
-  };
-
-  useEffect(() => {
-    if (hasActiveLeader) {
-      setNewMemberIsLeader(false);
-    }
-  }, [hasActiveLeader]);
-
-  // Every hook runs before this return: a hook after it breaks the modal when it opens.
-  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
-
   if (!isOpen) return null;
 
-  const handleSwitchWorkspace = (newWsId: string) => {
-    if (newWsId === activeWorkspaceId || actionBusy) return;
-    setActiveWorkspaceId(newWsId);
-    workspaceService.setActiveWorkspaceId(newWsId);
-    setError(null);
-    setSuccessMsg(null);
-    onSelectWorkspace?.(newWsId);
+  const workingLeader = members.find(isWorkingLeader) ?? null;
+  const canManage = workingLeader !== null && workingLeader.userId === currentUserId;
+  const canAppoint = isAdmin && !isLoading && members.length > 0 && workingLeader === null;
+  const displayName = workspaceList.find((w) => w.id === activeWorkspaceId)?.name ?? workspaceName;
+
+  /** The back end refuses these changes; the button is off up front, with the reason. */
+  const blockReason = (member: WorkspaceMemberDto): string | null => {
+    if (member.status !== 'ACTIVE') return null;
+    if (member.isLeader) return 'Hãy chuyển quyền trưởng nhóm cho người khác trước.';
+    const sameRole = members.filter((m) => m.status === 'ACTIVE' && m.role === member.role).length;
+    return sameRole <= 1
+      ? `${member.name} là ${roleName(member.role)} duy nhất đang hoạt động. Hãy thêm một người có vai trò này trước.`
+      : null;
+  };
+
+  /** Runs one change, then shows the list as the server has it, whether the change went through or not. */
+  const change = async (action: () => Promise<string>, failure: string) => {
+    setActionBusy(true);
+    try {
+      notifySuccess(await action());
+    } catch (err) {
+      notifyError(err, failure);
+    } finally {
+      await loadData(activeWorkspaceId);
+      onMembersUpdated?.();
+      setActionBusy(false);
+    }
+  };
+
+  const handleSwitchWorkspace = (id: string) => {
+    if (id === activeWorkspaceId || actionBusy) return;
+    setActiveWorkspaceId(id);
+    workspaceService.setActiveWorkspaceId(id);
+    onSelectWorkspace?.(id);
     onMembersUpdated?.();
   };
 
-  const handleAddMember = actions.wrap(async (e: React.FormEvent) => {
+  const handleAdd = actions.wrap(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedUserId || !activeWorkspaceId || !canAdmin) return;
-    // Roles are fixed once a member joins (BR-NEW-A), so the choice is confirmed up front.
-    if (!window.confirm(`Thêm thành viên với vai trò ${newMemberRole}? Vai trò này không đổi được sau khi thêm.`)) {
-      return;
-    }
-    setActionBusy(true);
-    setError(null);
-    setSuccessMsg(null);
-    const assignAsLeader = hasActiveLeader ? false : newMemberIsLeader;
-    let added = false;
-    try {
-      await workspaceService.addMember(activeWorkspaceId, {
-        userId: selectedUserId,
-        role: newMemberRole,
-        isLeader: assignAsLeader,
-      });
-      added = true;
-      if (assignAsLeader && currentLeaders.length > 0) {
-        for (const prevLeader of currentLeaders) {
-          await workspaceService.updateMember(activeWorkspaceId, prevLeader.id, {
-            isLeader: false,
-          });
-        }
-      }
-      setSuccessMsg(
-        assignAsLeader
-          ? 'Đã thêm thành viên và bổ nhiệm làm Trưởng nhóm.'
-          : 'Đã thêm thành viên vào tổ thành công.'
-      );
-      setSelectedUserId('');
-      setNewMemberIsLeader(false);
-      await loadData(activeWorkspaceId);
-      onMembersUpdated?.();
-    } catch (err: any) {
-      if (added) {
-        await loadData(activeWorkspaceId).catch(() => {});
-        onMembersUpdated?.();
-      }
-      setError(formatErrorForUser(err, 'Không thể thêm thành viên vào tổ.'));
-    } finally {
-      setActionBusy(false);
-    }
+    const value = login.trim();
+    if (!value || !canManage) return;
+    await change(async () => {
+      const added = await workspaceService.addMember(activeWorkspaceId, { login: value, role: newRole });
+      setLogin('');
+      return added.member
+        ? `Đã thêm ${added.member.name} vào tổ.`
+        : `Đã gửi email mời ${added.pending?.email}. Người này vào tổ ngay khi đăng nhập bằng Gmail đó.`;
+    }, 'Không thể thêm người này vào tổ.');
   });
 
-  const handleToggleLeader = actions.wrap(async (member: WorkspaceMemberDto) => {
-    if (!activeWorkspaceId || !canAdmin) return;
-    if (member.isLeader) {
-      if (soleActiveLeaderId === member.id) {
-        setError('Mỗi nhóm phải có đúng 1 Trưởng nhóm. Hãy chọn thành viên khác và bấm "Chuyển làm Trưởng nhóm" để thay đổi.');
-        return;
-      }
-    } else if (member.status !== 'ACTIVE') {
-      setError('Chỉ thành viên đang hoạt động mới làm Trưởng nhóm được.');
-      return;
-    }
-
-    setActionBusy(true);
-    setError(null);
-    setSuccessMsg(null);
-    let promoted = false;
-    try {
-      if (!member.isLeader) {
-        // Promote target first so the workspace never hits 0 active leaders on BE,
-        // then demote every other existing leader so exactly 1 leader remains.
-        await workspaceService.updateMember(activeWorkspaceId, member.id, {
-          isLeader: true,
-        });
-        promoted = true;
-        const previousLeaders = members.filter((m) => m.isLeader && m.id !== member.id);
-        for (const prevLeader of previousLeaders) {
-          await workspaceService.updateMember(activeWorkspaceId, prevLeader.id, {
-            isLeader: false,
-          });
-        }
-        setSuccessMsg(
-          previousLeaders.length > 0
-            ? `Đã chuyển quyền Trưởng nhóm sang ${member.name} (đã gỡ quyền Trưởng nhóm của ${previousLeaders.map((l) => l.name).join(', ')}).`
-            : `Đã bổ nhiệm ${member.name} làm Trưởng nhóm.`
-        );
-      } else {
-        await workspaceService.updateMember(activeWorkspaceId, member.id, {
-          isLeader: false,
-        });
-        setSuccessMsg(`Đã hạ quyền Trưởng nhóm của ${member.name}.`);
-      }
-      await loadData(activeWorkspaceId);
-      onMembersUpdated?.();
-    } catch (err: any) {
-      if (promoted) {
-        await loadData(activeWorkspaceId).catch(() => {});
-        onMembersUpdated?.();
-      }
-      setError(formatErrorForUser(err, 'Không thể thay đổi quyền Trưởng nhóm.'));
-    } finally {
-      setActionBusy(false);
-    }
+  const handleAppoint = actions.wrap(async (member: WorkspaceMemberDto) => {
+    const question = canManage
+      ? `Chuyển quyền trưởng nhóm cho ${member.name}? Bạn sẽ không quản lý thành viên của tổ này nữa.`
+      : `Chỉ định ${member.name} làm trưởng nhóm của tổ này?`;
+    if (!window.confirm(question)) return;
+    await change(async () => {
+      await workspaceService.updateMember(activeWorkspaceId, member.id, { isLeader: true });
+      return `${member.name} là trưởng nhóm của tổ.`;
+    }, 'Không thể đổi trưởng nhóm.');
   });
 
   const handleToggleStatus = actions.wrap(async (member: WorkspaceMemberDto) => {
-    if (!activeWorkspaceId || !canAdmin) return;
-    const newStatus = member.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    if (
-      newStatus === 'INACTIVE' &&
-      !window.confirm(`Tắt ${member.name}? Họ vẫn ở trong nhóm nhưng không thao tác được cho đến khi được bật lại.`)
-    ) {
-      return;
-    }
-    setActionBusy(true);
-    setError(null);
-    setSuccessMsg(null);
-    try {
-      await workspaceService.updateMember(activeWorkspaceId, member.id, {
-        status: newStatus,
-      });
-      setSuccessMsg(`Đã ${newStatus === 'ACTIVE' ? 'bật' : 'tắt'} ${member.name}.`);
-      await loadData(activeWorkspaceId);
-      onMembersUpdated?.();
-    } catch (err: any) {
-      setError(formatErrorForUser(err, 'Không thể thay đổi trạng thái.'));
-    } finally {
-      setActionBusy(false);
-    }
+    const status = member.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    if (status === 'INACTIVE'
+      && !window.confirm(`Tạm ngưng ${member.name}? Người này vẫn thuộc tổ nhưng không thao tác được cho đến khi được bật lại.`)) return;
+    await change(async () => {
+      await workspaceService.updateMember(activeWorkspaceId, member.id, { status });
+      return status === 'ACTIVE' ? `${member.name} hoạt động trở lại.` : `Đã tạm ngưng ${member.name}.`;
+    }, 'Không thể đổi trạng thái.');
   });
 
-  const currentWsObj = workspaceList.find((w) => w.id === activeWorkspaceId);
-  const currentWsDisplayName =
-    currentWsObj?.name ||
-    (activeWorkspaceId === workspaceId && workspaceName !== 'Chưa có nhóm' ? workspaceName : 'Không gian làm việc');
-
-  const handleRemoveMember = actions.wrap(async (member: WorkspaceMemberDto) => {
-    if (!activeWorkspaceId || !canAdmin) return;
-    setActionBusy(true);
-    setError(null);
-    setSuccessMsg(null);
-    try {
+  const handleRemove = actions.wrap(async (member: WorkspaceMemberDto) => {
+    await change(async () => {
       await workspaceService.removeMember(activeWorkspaceId, member.id);
-      setConfirmRemoveId(null);
-      setSuccessMsg(`Đã xóa ${member.name} khỏi nhóm.`);
-      await loadData(activeWorkspaceId);
-      onMembersUpdated?.();
-    } catch (err: any) {
-      setError(formatErrorForUser(err, 'Không thể xóa thành viên khỏi nhóm.'));
-    } finally {
-      setActionBusy(false);
-    }
+      return `Đã đưa ${member.name} ra khỏi tổ.`;
+    }, 'Không thể đưa người này ra khỏi tổ.');
+    setConfirmRemoveId(null);
+  });
+
+  const handleCancelPending = actions.wrap(async (row: PendingMemberDto) => {
+    await change(async () => {
+      await workspaceService.cancelPendingMember(activeWorkspaceId, row.id);
+      return `Đã hủy lời mời ${row.email}.`;
+    }, 'Không thể hủy lời mời.');
   });
 
   return (
     <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-5 text-[13px] animate-fade-in max-h-[90vh] flex flex-col">
+      <div ref={dialog} className="bg-white rounded-xl max-w-3xl w-full p-6 shadow-2xl space-y-5 text-[14px] animate-fade-in max-h-[90vh] flex flex-col">
         {actionBusy && <p role="status">Đang cập nhật thành viên…</p>}
-        {/* Header */}
-        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center border border-brand-100 shrink-0">
-              <Users className="w-[18px] h-[18px]" />
+        <div className="flex justify-between items-start gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center flex-wrap gap-2">
+              <Users className="w-5 h-5 text-brand-600" aria-hidden="true" />
+              <h3 className="font-bold text-[17px] text-slate-900 shrink-0">{canManage ? 'Quản lý thành viên' : 'Thành viên của tổ'}</h3>
+              {workspaceList.length > 1 ? (
+                <div className="relative inline-flex items-center">
+                  <Building className="w-4 h-4 text-brand-600 absolute left-2.5 pointer-events-none" aria-hidden="true" />
+                  <select
+                    aria-label="Tổ đang xem"
+                    value={activeWorkspaceId}
+                    disabled={actionBusy}
+                    onChange={(e) => handleSwitchWorkspace(e.target.value)}
+                    title="Chọn tổ khác thì cả ứng dụng cũng chuyển sang tổ đó"
+                    className="font-semibold text-brand-800 bg-brand-50 hover:bg-brand-100 rounded-lg pl-8 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer appearance-none max-w-xs truncate"
+                  >
+                    {workspaceList.map((ws) => <option key={ws.id} value={ws.id}>{ws.name}</option>)}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-brand-600 absolute right-2 pointer-events-none" aria-hidden="true" />
+                </div>
+              ) : (
+                <span className="font-semibold text-brand-800 text-[17px] truncate">{displayName}</span>
+              )}
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center flex-wrap gap-2">
-                <h3 className="font-extrabold text-[15px] text-slate-900 shrink-0">
-                  {canAdmin ? 'Quản lý thành viên:' : 'Thành Viên Nhóm:'}
-                </h3>
-                {workspaceList.length > 0 ? (
-                  <div className="relative inline-flex items-center">
-                    <Building className="w-4 h-4 text-brand-600 absolute left-2.5 pointer-events-none" />
-                    <select
-                      value={activeWorkspaceId} disabled={actionBusy}
-                      onChange={(e) => handleSwitchWorkspace(e.target.value)}
-                      className="font-bold text-[13px] text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg pl-8 pr-7 py-1 focus:ring-2 focus:ring-brand-500 focus:outline-hidden cursor-pointer transition-colors shadow-2xs appearance-none max-w-xs truncate"
-                      title="Chuyển sang không gian làm việc khác: cả ứng dụng cũng chuyển theo không gian làm việc này"
-                    >
-                      {workspaceList.map((ws) => (
-                        <option key={ws.id} value={ws.id}>
-                          {ws.name} {ws.department ? `(${ws.department})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-brand-600 absolute right-2 pointer-events-none" />
-                  </div>
-                ) : (
-                  <div className="relative inline-flex items-center">
-                    <Building className="w-4 h-4 text-brand-600 absolute left-2.5 pointer-events-none" />
-                    <select
-                      value={activeWorkspaceId}
-                      disabled
-                      className="font-bold text-[13px] text-brand-800 bg-brand-50 border border-brand-200 rounded-lg pl-8 pr-7 py-1 appearance-none max-w-xs truncate cursor-default"
-                      title="Không gian làm việc hiện tại"
-                    >
-                      <option value={activeWorkspaceId} disabled={actionBusy}>
-                        {currentWsDisplayName}
-                      </option>
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-brand-400 absolute right-2 pointer-events-none" />
-                  </div>
-                )}
-              </div>
-              <p className="text-[13px] text-slate-500 mt-0.5">
-                {canAdmin
-                  ? 'Thêm/xóa thành viên, bổ nhiệm Trưởng nhóm và bật/tắt hoạt động. Vai trò chọn khi thêm và không đổi được sau đó.'
-                  : 'Danh sách thành viên của không gian làm việc này. Vai trò cố định từ lúc tham gia, không ai đổi được; chỉ Quản trị viên mới thêm/xóa thành viên hoặc bổ nhiệm Trưởng nhóm.'}
-              </p>
-            </div>
+            <p className="text-slate-600 mt-1">
+              {canManage
+                ? 'Bạn là trưởng nhóm: thêm người bằng Gmail, tạm ngưng hoặc đưa ra khỏi tổ.'
+                : 'Trưởng nhóm của tổ quản lý danh sách này.'}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose} disabled={actionBusy} aria-label="Đóng danh sách thành viên"
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors shrink-0"
-          >
+          <button type="button" onClick={onClose} disabled={actionBusy} aria-label="Đóng danh sách thành viên"
+            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors shrink-0">
             <X className="w-[18px] h-[18px]" />
           </button>
         </div>
 
-        {/* Add Member Form (Admin only per M15) */}
-        {canAdmin && (
-          <form
-            onSubmit={handleAddMember}
-            className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3 shrink-0"
-          >
-            <div className="flex items-center space-x-2 font-bold text-slate-800">
-              <UserPlus className="w-[18px] h-[18px] text-brand-600" />
-              <span>Gán thành viên mới vào nhóm</span>
+        {canManage && (
+          <form onSubmit={handleAdd} aria-label="Thêm thành viên" className="p-4 bg-slate-50 rounded-xl shrink-0 space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
+              <label className="block">
+                <span className="block font-semibold text-slate-700 mb-1">Gmail hoặc tên tài khoản</span>
+                <input value={login} onChange={(e) => setLogin(e.target.value)} disabled={actionBusy} required maxLength={254}
+                  autoComplete="off" placeholder="ten.nguoi@gmail.com"
+                  className="w-full h-10 border border-slate-300 bg-white rounded-lg px-3 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              </label>
+              <label className="block">
+                <span className="block font-semibold text-slate-700 mb-1">Vai trò</span>
+                <select value={newRole} onChange={(e) => setNewRole(e.target.value as SeatRole)} disabled={actionBusy}
+                  className="h-10 border border-slate-300 bg-white rounded-lg px-2">
+                  {(Object.keys(ROLE_NAMES) as SeatRole[]).map((r) => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}
+                </select>
+              </label>
+              <button type="submit" disabled={actionBusy || !login.trim()}
+                className="h-10 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-50 inline-flex items-center gap-1.5">
+                <UserPlus className="w-4 h-4" aria-hidden="true" />Thêm vào tổ
+              </button>
             </div>
-
-            {candidates.length === 0 ? (
-              <p className="text-slate-500 text-[13px]">
-                Tất cả người dùng hệ thống hiện tại đã là thành viên của nhóm này.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                <div className="md:col-span-5">
-                  <label className="block text-[13px] font-semibold text-slate-600 mb-1">
-                    Chọn người dùng
-                  </label>
-                  <select
-                    value={selectedUserId}
-                    onChange={(e) => setSelectedUserId(e.target.value)}
-                    required
-                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-[13px]"
-                  >
-                    <option value="">-- Chọn thành viên / người dùng --</option>
-                    {candidates.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.fullName} ({c.username || c.googleEmail || c.email || c.id})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="md:col-span-3">
-                  <label className="block text-[13px] font-semibold text-slate-600 mb-1">
-                    Vai trò trong nhóm
-                  </label>
-                  <select
-                    value={newMemberRole}
-                    onChange={(e) => setNewMemberRole(e.target.value as any)}
-                    className="w-full border border-slate-200 bg-white rounded-lg p-2 text-[13px]"
-                  >
-                    <option value="WRITER">Writer (Biên kịch)</option>
-                    <option value="REVIEWER">Reviewer (Thẩm định)</option>
-                    <option value="PRODUCER">Producer (Dựng video)</option>
-                  </select>
-                  <p className="mt-1 text-xs text-slate-500 flex items-center space-x-1">
-                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Không đổi được sau khi thêm</span>
-                  </p>
-                </div>
-
-                <div className="md:col-span-2 flex items-center h-9">
-                  <label
-                    className={`flex items-center space-x-1.5 select-none ${
-                      hasActiveLeader ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-                    }`}
-                    title={
-                      hasActiveLeader && primaryLeader
-                        ? `Mỗi nhóm chỉ có 1 Trưởng nhóm (hiện tại: ${primaryLeader.name}). Muốn đổi Trưởng nhóm, hãy bấm "Chuyển làm Trưởng nhóm" ở danh sách bên dưới.`
-                        : 'Bổ nhiệm thành viên này làm Trưởng nhóm duy nhất của tổ'
-                    }
-                  >
-                    <input
-                      type="checkbox"
-                      checked={hasActiveLeader ? false : newMemberIsLeader}
-                      disabled={actionBusy || hasActiveLeader}
-                      onChange={(e) => setNewMemberIsLeader(e.target.checked)}
-                      className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:cursor-not-allowed"
-                    />
-                    <span className="font-semibold text-slate-700 text-[13px]">Trưởng nhóm</span>
-                  </label>
-                </div>
-
-                <div className="md:col-span-2">
-                  <button
-                    type="submit"
-                    disabled={actionBusy || !selectedUserId}
-                    className="w-full py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold transition-all disabled:opacity-50 flex items-center justify-center space-x-1"
-                  >
-                    <span>+ Thêm</span>
-                  </button>
-                </div>
-              </div>
-            )}
-            {candidates.length > 0 && hasActiveLeader && primaryLeader && (
-              <p className="text-[13px] text-slate-500">
-                Mỗi không gian làm việc chỉ có <strong className="text-slate-700">1 Trưởng nhóm duy nhất</strong> (hiện tại:{' '}
-                <strong className="text-slate-700">{primaryLeader.name}</strong>). Để đổi Trưởng nhóm, hãy thêm thành viên rồi bấm{' '}
-                <em>Chuyển làm Trưởng nhóm</em> ở danh sách bên dưới.
-              </p>
-            )}
+            <p className="text-slate-600 text-[13px]">
+              Vai trò không đổi được sau khi vào tổ. Người chưa có tài khoản sẽ nhận email và vào tổ khi đăng nhập lần đầu.
+            </p>
           </form>
         )}
 
-        {/* Members List */}
-        <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-          <div className="flex items-center justify-between font-bold text-slate-700 pb-1">
-            <span>Danh sách thành viên ({members.length})</span>
-            {isLoading && (
-              <span className="flex items-center space-x-1 text-slate-400 font-normal">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                <span>Đang tải...</span>
-              </span>
+        {canAppoint && (
+          <p role="alert" className="p-3 rounded-lg bg-amber-50 text-amber-900 flex items-start gap-2 shrink-0">
+            <AlertCircle className="w-[18px] h-[18px] shrink-0 mt-0.5" aria-hidden="true" />
+            <span>Tổ này không còn trưởng nhóm hoạt động nên không ai quản lý được thành viên. Hãy chỉ định một người trong tổ.</span>
+          </p>
+        )}
+
+        <div className="flex-1 overflow-y-auto pr-1 space-y-4">
+          <section aria-label="Danh sách thành viên">
+            <h4 className="font-semibold text-slate-700 flex items-center gap-2">
+              Trong tổ ({members.length})
+              {isLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin text-slate-400" aria-label="Đang tải" />}
+            </h4>
+            {members.length === 0 && !isLoading && (
+              <p className="text-slate-500 py-4">{pending.length > 0 ? 'Chưa ai trong tổ đăng nhập.' : 'Tổ chưa có thành viên nào.'}</p>
             )}
-          </div>
-
-          {currentLeaders.length > 1 && (
-            <div role="alert" className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-start space-x-2 text-[13px]">
-              <AlertCircle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-amber-600" />
-              <span>
-                Nhóm hiện đang có <strong>{currentLeaders.length} Trưởng nhóm</strong>. Mỗi không gian làm việc chỉ được có{' '}
-                <strong>1 Trưởng nhóm duy nhất</strong> — hãy bấm <strong>Bỏ Trưởng nhóm</strong> để giữ lại 1 người hoặc{' '}
-                <strong>Chuyển làm Trưởng nhóm</strong> cho thành viên mong muốn.
-              </span>
-            </div>
-          )}
-
-          {members.length === 0 && !isLoading && (
-            <p className="text-slate-400 py-6 text-center">Nhóm chưa có thành viên nào.</p>
-          )}
-
-          <div className="divide-y divide-slate-100">
-            {members.map((m) => (
-              <div
-                key={m.id}
-                className="py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
-              >
-                <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[13px] font-bold shrink-0">
-                    {initialsOf(m.name)}
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-800">{m.name}</span>
-                      {m.isLeader && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200 flex items-center space-x-0.5">
-                          <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                          <span>Trưởng nhóm</span>
-                        </span>
-                      )}
-                      {m.status === 'INACTIVE' && (
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium text-xs">
-                          Vô hiệu hóa
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-slate-400 font-mono text-[13px]">{m.username || m.googleEmail || m.email || m.id}</div>
-                  </div>
-                </div>
-
-                {/* Member Controls */}
-                <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
-                  {/* The role is fixed from the moment the member joined (BR-NEW-A): shown, never edited */}
-                  <span
-                    aria-label={`Vai trò của ${m.name}`}
-                    title="Vai trò cố định từ lúc vào tổ"
-                    className="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-semibold border border-brand-200 flex items-center space-x-1"
-                  >
-                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>
-                      {m.role.toUpperCase() === 'WRITER'
-                        ? 'Writer'
-                        : m.role.toUpperCase() === 'REVIEWER'
-                        ? 'Reviewer'
-                        : m.role.toUpperCase() === 'PRODUCER'
-                        ? 'Producer'
-                        : m.role}
+            <ul className="divide-y divide-slate-100">
+              {members.map((m) => (
+                <li key={m.id} className="py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[13px] font-bold shrink-0" aria-hidden="true">
+                      {initialsOf(m.name)}
                     </span>
-                  </span>
-                  {canAdmin && (
-                    <>
-                      {/* Administrator-only controls: Single-leader transfer, Toggle Status, Remove Member */}
-                      <>
-                          {/* Single-leader control */}
-                          {(() => {
-                            const isSoleActiveLeader = m.isLeader && soleActiveLeaderId === m.id;
-                            const isInactiveNonLeader = !m.isLeader && m.status !== 'ACTIVE';
-                            const isDisabled = actionBusy || isSoleActiveLeader || isInactiveNonLeader;
-                            const buttonLabel = m.isLeader
-                              ? isSoleActiveLeader
-                                ? 'Trưởng nhóm duy nhất'
-                                : 'Bỏ Trưởng nhóm'
-                              : currentLeaders.length > 0
-                              ? 'Chuyển làm Trưởng nhóm'
-                              : '+ Làm Trưởng nhóm';
-                            const buttonTitle = m.isLeader
-                              ? isSoleActiveLeader
-                                ? 'Mỗi nhóm phải có đúng 1 Trưởng nhóm. Chọn thành viên khác và bấm "Chuyển làm Trưởng nhóm" để thay đổi.'
-                                : 'Hạ quyền Trưởng nhóm'
-                              : isInactiveNonLeader
-                              ? 'Chỉ thành viên đang hoạt động mới có thể làm Trưởng nhóm'
-                              : currentLeaders.length > 0
-                              ? `Chuyển quyền Trưởng nhóm từ ${currentLeaders.map((l) => l.name).join(', ')} sang ${m.name}`
-                              : 'Đặt làm Trưởng nhóm';
-                            return (
-                              <button
-                                type="button"
-                                disabled={isDisabled}
-                                onClick={() => handleToggleLeader(m)}
-                                title={buttonTitle}
-                                className={`px-2 py-1 rounded-lg border text-[13px] font-semibold transition-colors ${
-                                  m.isLeader
-                                    ? isSoleActiveLeader
-                                      ? 'bg-amber-50/70 border-amber-200 text-amber-700/80 cursor-not-allowed'
-                                      : 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100 cursor-pointer'
-                                    : isInactiveNonLeader
-                                    ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed'
-                                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer'
-                                }`}
-                              >
-                                {buttonLabel}
-                              </button>
-                            );
-                          })()}
+                    <div className="min-w-0">
+                      <div className="flex items-center flex-wrap gap-2">
+                        <span className="font-semibold text-slate-900 sm:whitespace-nowrap">{m.name}</span>
+                        {m.isLeader && (
+                          <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-medium text-[13px] inline-flex items-center gap-1">
+                            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />Trưởng nhóm
+                          </span>
+                        )}
+                        {m.status === 'INACTIVE' && <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[13px]">Tạm ngưng</span>}
+                        {m.accountLocked && (
+                          <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 text-[13px]" title="Quản trị viên đã khóa tài khoản này">Tài khoản bị khóa</span>
+                        )}
+                      </div>
+                      <div className="text-slate-500 text-[13px] truncate">{m.googleEmail || m.username || m.email}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center flex-wrap justify-end gap-x-1 gap-y-1.5 shrink-0 self-end sm:self-center">
+                    {/* The role is fixed from the moment the member joined (BR-NEW-A): shown, never edited. */}
+                    <span aria-label={`Vai trò của ${m.name}`} title="Vai trò cố định từ lúc vào tổ"
+                      className="px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-800 font-medium inline-flex items-center gap-1">
+                      <Lock className="w-3.5 h-3.5" aria-hidden="true" />{roleName(m.role)}
+                    </span>
+                    {(canManage || canAppoint) && !m.isLeader && m.status === 'ACTIVE' && !m.accountLocked && (
+                      <button type="button" disabled={actionBusy} onClick={() => void handleAppoint(m)} aria-label={`Đặt ${m.name} làm trưởng nhóm`}
+                        className="px-2 py-1 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+                        {canManage ? 'Chuyển quyền trưởng nhóm' : 'Chỉ định trưởng nhóm'}
+                      </button>
+                    )}
+                    {canManage && !m.isLeader && (
+                      <button type="button" disabled={actionBusy || Boolean(blockReason(m))} onClick={() => void handleToggleStatus(m)}
+                        aria-label={m.status === 'ACTIVE' ? `Tạm ngưng ${m.name}` : `Bật lại ${m.name}`} title={blockReason(m) ?? undefined}
+                        className="px-2 py-1 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed">
+                        {m.status === 'ACTIVE' ? 'Tạm ngưng' : 'Bật lại'}
+                      </button>
+                    )}
+                    {canManage && !m.isLeader && (confirmRemoveId === m.id ? (
+                      <span className="inline-flex items-center gap-1 bg-rose-50 rounded-lg px-1.5 py-0.5">
+                        <button type="button" disabled={actionBusy} onClick={() => void handleRemove(m)}
+                          className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold disabled:opacity-50">
+                          Đưa ra khỏi tổ
+                        </button>
+                        <button type="button" disabled={actionBusy} onClick={() => setConfirmRemoveId(null)}
+                          className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-white text-[13px]">
+                          Hủy
+                        </button>
+                      </span>
+                    ) : (
+                      <button type="button" disabled={actionBusy || Boolean(blockReason(m))} onClick={() => setConfirmRemoveId(m.id)}
+                        aria-label={`Xóa thành viên ${m.name}`} title={blockReason(m) ?? `Đưa ${m.name} ra khỏi tổ`}
+                        className="p-1.5 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-                          {/* Toggle Status */}
-                          <button
-                            type="button"
-                            disabled={actionBusy || Boolean(blockReason(m, 'deactivate'))}
-                            onClick={() => handleToggleStatus(m)}
-                            title={blockReason(m, 'deactivate') ?? (m.status === 'ACTIVE' ? 'Tắt (vô hiệu hóa) thành viên này' : 'Bật (kích hoạt lại) thành viên này')}
-                            className={`px-2 py-1 rounded-lg border text-[13px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                              m.status === 'ACTIVE'
-                                ? 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                                : 'border-green-300 bg-green-50 text-green-700 hover:bg-green-100'
-                            }`}
-                          >
-                            {m.status === 'ACTIVE' ? 'Tắt' : 'Bật'}
-                          </button>
-
-                          {/* Remove Member (inline confirmation — no native window.confirm) */}
-                          {confirmRemoveId === m.id ? (
-                            <div className="inline-flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-lg px-1.5 py-0.5">
-                              <button
-                                type="button"
-                                disabled={actionBusy}
-                                onClick={() => void handleRemoveMember(m)}
-                                className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold cursor-pointer disabled:opacity-50"
-                              >
-                                Xác nhận xóa
-                              </button>
-                              <button
-                                type="button"
-                                disabled={actionBusy}
-                                onClick={() => setConfirmRemoveId(null)}
-                                className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-white text-[13px] font-medium cursor-pointer"
-                              >
-                                Hủy
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={actionBusy || Boolean(blockReason(m, 'remove'))}
-                              onClick={() => setConfirmRemoveId(m.id)}
-                              title={blockReason(m, 'remove') ?? `Xóa ${m.name} khỏi ${currentWsDisplayName}`}
-                              aria-label={`Xóa thành viên ${m.name}`}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="pt-3 border-t border-slate-100 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose} disabled={actionBusy} aria-label="Đóng danh sách thành viên"
-            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
-          >
-            Đóng
-          </button>
+          {pending.length > 0 && (
+            <section aria-label="Chờ đăng nhập lần đầu">
+              <h4 className="font-semibold text-slate-700 inline-flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-slate-500" aria-hidden="true" />Chờ đăng nhập lần đầu ({pending.length})
+              </h4>
+              <ul className="divide-y divide-slate-100">
+                {pending.map((row) => (
+                  <li key={row.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-slate-900 break-all">{row.fullName ? `${row.fullName} · ${row.email}` : row.email}</span>
+                      <p className={`text-[13px] ${row.revoked ? 'text-rose-700' : 'text-slate-500'}`}>
+                        {row.revoked
+                          ? 'Quản trị viên đã thu hồi quyền đăng nhập của Gmail này.'
+                          : `${roleName(row.role)}${row.isLeader ? ', sẽ là trưởng nhóm' : ''} · mời ngày ${new Date(row.createdAt).toLocaleDateString('vi-VN')}`}
+                      </p>
+                    </div>
+                    {canManage && (
+                      <button type="button" disabled={actionBusy} onClick={() => void handleCancelPending(row)} aria-label={`Hủy lời mời ${row.email}`}
+                        className="px-2 py-1 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+                        Hủy lời mời
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
     </div>

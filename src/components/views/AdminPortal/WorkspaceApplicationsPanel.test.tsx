@@ -3,15 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceApplicationsPanel } from './WorkspaceApplicationsPanel';
 import { workspaceApplicationService, type ApplicationDetail } from '../../../services/workspaceApplicationService';
 
-const formProps: { current: any } = { current: null };
-vi.mock('./CreateWorkspaceForm', () => ({
-  CreateWorkspaceForm: (p: any) => {
-    formProps.current = p;
-    return <div>Form tạo không gian làm việc</div>;
-  },
-}));
-
-afterEach(() => { cleanup(); vi.restoreAllMocks(); formProps.current = null; });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const summary = (id: string, status: any, createdAt: string, org = 'THPT ' + id) => ({
   id, organizationName: org, teamName: 'Tổ KHTN', contactName: 'Nguyễn Thị Lan', contactEmail: `${id}@gmail.com`,
@@ -24,17 +16,17 @@ const detail = (patch: Partial<ApplicationDetail> = {}): ApplicationDetail => ({
   status: 'PENDING', rejectReason: null, reviewedBy: null, reviewedAt: null, workspaceId: null, version: 2,
   createdAt: '2026-12-15T10:00:00',
   members: [
-    { fullName: 'Nguyễn Thị Lan', email: 'lan.nguyen@gmail.com', role: 'WRITER', contact: true, whitelist: 'NONE', userId: null },
-    { fullName: 'Trần Văn Bình', email: 'binh.tran@gmail.com', role: 'REVIEWER', contact: false, whitelist: 'NONE', userId: null },
-    { fullName: 'Lê Minh Châu', email: 'chau.le@gmail.com', role: 'PRODUCER', contact: false, whitelist: 'NONE', userId: null },
+    { fullName: 'Nguyễn Thị Lan', email: 'lan.nguyen@gmail.com', role: 'WRITER', contact: true, whitelist: 'NONE', userId: null, account: 'NONE' },
+    { fullName: 'Trần Văn Bình', email: 'binh.tran@gmail.com', role: 'REVIEWER', contact: false, whitelist: 'NONE', userId: null, account: 'NONE' },
+    { fullName: 'Lê Minh Châu', email: 'chau.le@gmail.com', role: 'PRODUCER', contact: false, whitelist: 'NONE', userId: null, account: 'NONE' },
   ],
   ...patch,
 });
 
-async function open(d: ApplicationDetail) {
+async function open(d: ApplicationDetail, props: React.ComponentProps<typeof WorkspaceApplicationsPanel> = {}) {
   vi.spyOn(workspaceApplicationService, 'list').mockResolvedValue([summary('a1', d.status, '2026-12-15T10:00:00', d.organizationName)]);
   vi.spyOn(workspaceApplicationService, 'detail').mockResolvedValue(d);
-  render(<WorkspaceApplicationsPanel />);
+  render(<WorkspaceApplicationsPanel {...props} />);
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(d.organizationName) }));
   await screen.findByRole('heading', { name: `${d.organizationName} · ${d.teamName}` });
 }
@@ -54,12 +46,23 @@ describe('workspace applications panel', () => {
     expect(rows[0].textContent).toContain('Chờ duyệt');
   });
 
-  it('approves with the current version', async () => {
-    await open(detail());
-    const approve = vi.spyOn(workspaceApplicationService, 'approve').mockResolvedValue(detail({ status: 'APPROVED', version: 3 }));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt đơn' })));
+  it('approving opens the workspace, tells the app shell and leaves nothing more to do here', async () => {
+    const onWorkspaceCreated = vi.fn();
+    await open(detail(), { onWorkspaceCreated });
+    expect(screen.getByText(/3 người chưa có tài khoản nhận email mời và vào tổ ngay khi đăng nhập lần đầu/)).toBeTruthy();
+    const approve = vi.spyOn(workspaceApplicationService, 'approve')
+      .mockResolvedValue(detail({ status: 'WORKSPACE_CREATED', workspaceId: 'w1', version: 3 }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt và mở tổ' })));
     expect(approve).toHaveBeenCalledWith('a1', 2);
-    expect(await screen.findByText(/Còn 3 người chưa đăng nhập/)).toBeTruthy();
+    expect(await screen.findByText(/Nguyễn Thị Lan là trưởng nhóm và quản lý thành viên từ đây/)).toBeTruthy();
+    expect(onWorkspaceCreated).toHaveBeenCalledWith({ id: 'w1' });
+    expect(screen.queryByRole('button', { name: /Duyệt và mở tổ|Từ chối|Tạo/ })).toBeNull();
+  });
+
+  it('an application accepted before approving opened the workspace can still be opened', async () => {
+    await open(detail({ status: 'APPROVED' }));
+    expect(screen.getByRole('button', { name: 'Duyệt và mở tổ' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Từ chối' })).toBeNull();
   });
 
   it('refuses only with a reason', async () => {
@@ -83,58 +86,16 @@ describe('workspace applications panel', () => {
     expect(query.get('body')).toContain('Chưa xác minh được trường');
   });
 
-  it('shows who has not signed in and keeps Tạo không gian làm việc disabled until all have', async () => {
-    const d = detail({ status: 'APPROVED' });
-    d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: i === 2 ? null : `u${i}` }));
-    await open(d);
-    expect(screen.getByText(/Còn 1 người chưa đăng nhập: Lê Minh Châu/)).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Tạo không gian làm việc' }) as HTMLButtonElement).disabled).toBe(true);
-    const table = screen.getByRole('table');
-    expect(within(table).getAllByText('Đã đăng nhập')).toHaveLength(2);
-  });
-
-  it('creates the workspace with the contact as leader', async () => {
-    const d = detail({ status: 'APPROVED' });
-    d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: `u${i}` }));
-    await open(d);
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo không gian làm việc' }));
-    await waitFor(() => expect(formProps.current).not.toBeNull());
-    expect(formProps.current.initial).toEqual({
-      name: 'THPT Nguyễn Du · Tổ KHTN', department: 'Tổ KHTN', leaderUserId: 'u0', leaderRole: 'WRITER',
-      members: [{ userId: 'u1', role: 'REVIEWER' }, { userId: 'u2', role: 'PRODUCER' }],
-    });
-    const create = vi.spyOn(workspaceApplicationService, 'createWorkspace').mockResolvedValue({ id: 'w1', name: 'x' } as any);
-    const body = { ...formProps.current.initial };
-    await act(async () => { await formProps.current.submit(body); });
-    expect(create).toHaveBeenCalledWith('a1', body);
-  });
-
-  it('tells the app shell about the workspace created from an application', async () => {
-    const d = detail({ status: 'APPROVED' });
-    d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: `u${i}` }));
-    vi.spyOn(workspaceApplicationService, 'list').mockResolvedValue([summary('a1', 'APPROVED', '2026-12-15T10:00:00', d.organizationName)]);
-    vi.spyOn(workspaceApplicationService, 'detail').mockResolvedValue(d);
-    const onWorkspaceCreated = vi.fn();
-    render(<WorkspaceApplicationsPanel onWorkspaceCreated={onWorkspaceCreated} />);
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(d.organizationName) }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Tạo không gian làm việc' }));
-    await waitFor(() => expect(formProps.current).not.toBeNull());
-    const created = { id: 'w1', name: 'THPT Nguyễn Du · Tổ KHTN' };
-    await act(async () => { formProps.current.onWorkspaceCreated(created); });
-    expect(onWorkspaceCreated).toHaveBeenCalledWith(created);
-  });
-
-  it('names a locked account and an administrator, and keeps Tạo không gian làm việc disabled', async () => {
-    const d = detail({ status: 'APPROVED' });
-    d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: `u${i}`,
-      account: i === 1 ? 'INACTIVE' : i === 2 ? 'ADMIN' : 'READY' }));
+  it('names who cannot join and does not offer to approve until that is settled', async () => {
+    const d = detail();
+    d.members = d.members.map((m, i) => ({ ...m, whitelist: i === 0 ? 'REVOKED' as const : 'ACTIVE' as const, userId: `u${i}`,
+      account: i === 1 ? 'INACTIVE' as const : i === 2 ? 'ADMIN' as const : 'READY' as const }));
     await open(d);
     const table = screen.getByRole('table');
-    expect(within(table).getByText('Tài khoản bị khóa')).toBeTruthy();
-    expect(within(table).getByText('Là quản trị hệ thống')).toBeTruthy();
-    expect(within(table).getAllByText('Đã đăng nhập')).toHaveLength(1);
-    expect(screen.getByText(/2 người không thể vào không gian làm việc: Trần Văn Bình, Lê Minh Châu/)).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Tạo không gian làm việc' }) as HTMLButtonElement).disabled).toBe(true);
+    for (const state of ['Gmail bị thu hồi', 'Tài khoản bị khóa', 'Là quản trị hệ thống']) expect(within(table).getByText(state)).toBeTruthy();
+    expect(screen.getByText(/Chưa duyệt được vì Nguyễn Thị Lan, Trần Văn Bình, Lê Minh Châu không vào tổ được/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Duyệt và mở tổ' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Từ chối' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('reloads the application when another administrator handled it first', async () => {
@@ -144,10 +105,10 @@ describe('workspace applications panel', () => {
     const handled = detail({ status: 'REJECTED', rejectReason: 'Trùng đơn', version: 3 });
     const reload = vi.spyOn(workspaceApplicationService, 'detail').mockResolvedValue(handled);
     reload.mockClear();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt đơn' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt và mở tổ' })));
     await waitFor(() => expect(reload).toHaveBeenCalledWith('a1'));
     expect(await screen.findByText('Trùng đơn')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Duyệt đơn' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Duyệt và mở tổ' })).toBeNull();
   });
 
   it('keeps the address of the refusal email from adding recipients or fields', async () => {

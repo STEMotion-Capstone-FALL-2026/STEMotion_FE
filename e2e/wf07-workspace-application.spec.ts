@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, API_URL, getJson, googleSignIn, runId } from './support/api';
 import { signIn } from './support/ui';
 
-// An organisation applies from the login page; the administrator approves one application
-// (its Gmail addresses go on the whitelist) and refuses another with a reason. The listed people
-// then sign in with Google (the E2E verifier) and the administrator creates the workspace from
-// the application, with the contact as Leader.
+// An organisation applies from the login page; the administrator refuses one application with a
+// reason and approves another, which opens its workspace. That is the administrator's last step:
+// the listed people sign in with Google (the E2E verifier) and find themselves in the workspace,
+// where the contact, its Leader, adds one more person.
 test('an organisation applies, the administrator approves one application and refuses another', async ({ page, request }) => {
   const run = runId();
   const school = `THPT E2E ${run}`;
@@ -48,10 +48,9 @@ test('an organisation applies, the administrator approves one application and re
 
   await page.getByRole('button', { name: new RegExp(school) }).click();
   await expect(page.getByRole('heading', { name: `${school} · Tổ KHTN` })).toBeVisible();
-  await page.getByRole('button', { name: 'Duyệt đơn' }).click();
-  await expect(page.getByText(/Còn 3 người chưa đăng nhập/)).toBeVisible();
-  await expect(page.getByRole('table').getByText('Chưa đăng nhập')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Tạo không gian làm việc', exact: true })).toBeDisabled();
+  await expect(page.getByText(/3 người chưa có tài khoản nhận email mời/)).toBeVisible();
+  await page.getByRole('button', { name: 'Duyệt và mở tổ' }).click();
+  await expect(page.getByText('Tổ đã mở. Nguyễn Thị Lan là trưởng nhóm và quản lý thành viên từ đây.')).toBeVisible();
 
   await page.getByRole('button', { name: new RegExp(other) }).click();
   await expect(page.getByRole('heading', { name: `${other} · Tổ Toán` })).toBeVisible();
@@ -61,33 +60,34 @@ test('an organisation applies, the administrator approves one application and re
   await expect(page.getByRole('link', { name: 'Gửi email báo kết quả' })).toBeVisible();
   await expect(page.getByText('Chưa xác minh được trường')).toBeVisible();
 
-  // Everyone listed signs in with Google; then the workspace is created from the application.
+  // Nobody comes back to the application: each first sign-in finds the seat, whoever comes first.
   const tokens: Record<string, string> = {};
-  for (const name of ['lan', 'binh', 'chau']) tokens[name] = await googleSignIn(request, `${name}.${run}@gmail.com`);
-  await page.getByRole('button', { name: 'Làm mới danh sách' }).click();
-  await page.getByRole('button', { name: new RegExp(school) }).click();
-  await expect(page.getByRole('table').getByText('Đã đăng nhập')).toHaveCount(3);
-  await expect(page.getByText(/chưa đăng nhập/)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tạo không gian làm việc', exact: true }).click();
-  await expect(page.getByLabel('Tên Không gian làm việc *')).toHaveValue(`${school} · Tổ KHTN`);
-  await page.getByRole('button', { name: 'Tạo không gian làm việc', exact: true }).click();
-  await expect(page.getByText('Đã tạo không gian làm việc từ đơn này.')).toBeVisible();
-
-  const mine = await getJson(request, tokens.binh, '/workspaces/mine');
-  const created = mine.find((w: { name: string }) => w.name === `${school} · Tổ KHTN`);
-  expect(created, 'the reviewer sits in the new workspace').toBeTruthy();
+  for (const name of ['binh', 'lan', 'chau']) tokens[name] = await googleSignIn(request, `${name}.${run}@gmail.com`);
+  const [created] = await getJson(request, tokens.binh, '/workspaces/mine');
+  expect(created).toMatchObject({ name: `${school} · Tổ KHTN`, myRole: 'REVIEWER', isLeader: false });
+  const [leads] = await getJson(request, tokens.lan, '/workspaces/mine');
+  expect(leads, 'the contact leads the workspace').toMatchObject({ id: created.id, myRole: 'WRITER', isLeader: true });
   const members = await getJson(request, tokens.lan, `/workspaces/${created.id}/members`);
-  const lan = members.find((m: { email?: string; googleEmail?: string; fullName?: string }) =>
-    JSON.stringify(m).includes(`lan.${run}@gmail.com`) || m.fullName === 'Nguyễn Thị Lan');
-  expect(lan?.isLeader ?? lan?.leader, 'the contact leads the workspace').toBeTruthy();
+  expect(members.map((m: { role: string }) => m.role).sort()).toEqual(['PRODUCER', 'REVIEWER', 'WRITER']);
+  expect(await getJson(request, tokens.lan, `/workspaces/${created.id}/members/pending`)).toEqual([]);
 
-  // A second creation from the same application is refused.
+  // The Leader brings in one more person without an administrator; an ordinary member may not.
+  const extra = { login: `them.${run}@gmail.com`, role: 'PRODUCER' };
+  const refused = await request.post(`${API_URL}/workspaces/${created.id}/members`, { headers: { Authorization: `Bearer ${tokens.binh}` }, data: extra });
+  expect(refused.status()).toBe(403);
+  const added = await request.post(`${API_URL}/workspaces/${created.id}/members`, { headers: { Authorization: `Bearer ${tokens.lan}` }, data: extra });
+  expect(added.status()).toBe(201);
+  expect((await added.json()).pending.email).toBe(extra.login);
+  const newcomer = await googleSignIn(request, extra.login);
+  expect((await getJson(request, newcomer, '/workspaces/mine'))[0]).toMatchObject({ id: created.id, myRole: 'PRODUCER' });
+
+  // Approving the same application again is refused.
   const adminToken = await (await request.post(`${API_URL}/auth/login`, { data: ADMIN })).json();
   const apps = await getJson(request, adminToken.accessToken, '/admin/workspace-applications?status=WORKSPACE_CREATED');
   const app = apps.find((a: { organizationName: string }) => a.organizationName === school);
-  const again = await request.post(`${API_URL}/admin/workspace-applications/${app.id}/workspace`, {
-    headers: { Authorization: `Bearer ${adminToken.accessToken}` },
-    data: { name: 'x', leaderUserId: created.id, leaderRole: 'WRITER', members: [] },
+  const { version } = await getJson(request, adminToken.accessToken, `/admin/workspace-applications/${app.id}`);
+  const again = await request.post(`${API_URL}/admin/workspace-applications/${app.id}/approve`, {
+    headers: { Authorization: `Bearer ${adminToken.accessToken}` }, data: { version },
   });
   expect(again.status()).toBe(409);
 });

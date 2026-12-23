@@ -213,45 +213,31 @@ describe('workspaceService', () => {
     expect(members[1].status).toBe('INACTIVE');
   });
 
-  it('getCandidates fetches candidate users for workspace', async () => {
-    const rawCandidates = [
-      { id: 'u-3', fullName: 'Le Van C', email: 'c@example.com', systemRole: 'WRITER' },
-    ];
-    global.fetch = mockJson(200, rawCandidates) as typeof fetch;
-
-    const candidates = await workspaceService.getCandidates('ws-1');
-
-    expect(candidates).toHaveLength(1);
-    expect(candidates[0].fullName).toBe('Le Van C');
-  });
-
-  it('addMember sends direct assignment payload', async () => {
+  it('addMember sends a Gmail or account name and tells a seated member from a waiting one', async () => {
     const rawMember = {
-      id: 'm-3',
-      userId: 'u-3',
-      name: 'Le Van C',
-      email: 'c@example.com',
-      role: 'PRODUCER',
-      status: 'ACTIVE',
-      isLeader: false,
+      id: 'm-3', userId: 'u-3', name: 'Le Van C', email: 'c@example.com', role: 'PRODUCER', status: 'ACTIVE', isLeader: false, accountLocked: false,
     };
-    global.fetch = mockJson(201, rawMember) as typeof fetch;
-
-    const member = await workspaceService.addMember('ws-1', {
-      userId: 'u-3',
-      role: 'producer',
-      isLeader: false,
-    });
-
-    expect(member.id).toBe('m-3');
-    expect(member.role).toBe('producer');
+    global.fetch = mockJson(201, { member: rawMember, pending: null }) as typeof fetch;
+    const seated = await workspaceService.addMember('ws-1', { login: 'le.van.c', role: 'producer' });
+    expect(seated.member).toMatchObject({ id: 'm-3', role: 'producer', accountLocked: false });
+    expect(seated.pending).toBeNull();
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/workspaces/ws-1/members'),
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ userId: 'u-3', role: 'PRODUCER', isLeader: false }),
-      })
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ login: 'le.van.c', role: 'PRODUCER' }) })
     );
+
+    const waiting = { id: 'p-1', fullName: null, email: 'd@gmail.com', role: 'WRITER', isLeader: false, revoked: false, createdAt: '2026-12-23T08:00:00' };
+    global.fetch = mockJson(201, { member: null, pending: waiting }) as typeof fetch;
+    expect(await workspaceService.addMember('ws-1', { login: 'd@gmail.com', role: 'writer' })).toEqual({ member: null, pending: waiting });
+  });
+
+  it('reads and cancels the seats waiting for a first sign-in', async () => {
+    global.fetch = mockJson(200, []) as typeof fetch;
+    expect(await workspaceService.getPendingMembers('ws-1')).toEqual([]);
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/workspaces/ws-1/members/pending'), expect.anything());
+    global.fetch = mockJson(204, {}) as typeof fetch;
+    await workspaceService.cancelPendingMember('ws-1', 'p-1');
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/workspaces/ws-1/members/pending/p-1'), expect.objectContaining({ method: 'DELETE' }));
   });
 
   it('updateMember patches status and leader, never the role (BR-NEW-A)', async () => {

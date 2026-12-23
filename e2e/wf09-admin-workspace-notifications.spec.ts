@@ -30,12 +30,16 @@ test.describe.serial('Admin tools, workspace lifecycle and notifications', () =>
     expect(edited.status(), await edited.text()).toBe(200);
     expect((await edited.json()).name).toBe(edit.name);
 
-    // Who can still be seated: a fresh account, never a member.
+    // Whom to seat is the Leader's business: a fresh account joins, a member does not join twice.
     const stranger = await outsider(request, admin, run);
-    const candidates = JSON.stringify(await getJson(request, admin, `/workspaces/${ws.workspaceId}/candidates`));
-    expect(candidates).toContain(stranger.id);
-    expect(candidates).not.toContain(ws.reviewer.id);
-    expect((await request.get(`${API_URL}/workspaces/${ws.workspaceId}/candidates`, { headers: authHeader(ws.tokens.WRITER) })).status()).toBe(403);
+    const seat = (token: string, login: string) => request.post(`${API_URL}/workspaces/${ws.workspaceId}/members`, {
+      headers: authHeader(token), data: { login, role: 'PRODUCER' },
+    });
+    expect((await seat(admin, stranger.username)).status()).toBe(403);
+    const seated = await seat(ws.tokens.WRITER, stranger.username);
+    expect(seated.status(), await seated.text()).toBe(201);
+    expect((await seated.json()).member.userId).toBe(stranger.id);
+    expect((await seat(ws.tokens.WRITER, stranger.username)).status()).toBe(409);
 
     const status = (body: object) => request.patch(`${API_URL}/workspaces/${ws.workspaceId}/status`, { headers: authHeader(admin), data: body });
     const noReason = await status({ status: 'INACTIVE' });

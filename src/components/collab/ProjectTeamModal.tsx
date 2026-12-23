@@ -224,8 +224,8 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                   ? <p className="text-slate-700">Yêu cầu tham gia với vai trò {ROLE_LABELS[myPending.role]} đang chờ Trưởng nhóm duyệt.</p>
                   : (
                     <div className="flex items-center gap-2">
-                      <button disabled={busy} onClick={() => void act(() => collabService.requestJoin(projectId), 'Đã gửi yêu cầu tham gia.')}
-                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold shrink-0 whitespace-nowrap">Xin tham gia</button>
+                      <button disabled={busy} onClick={() => void act(() => collabService.requestJoin(projectId), canManage ? 'Bạn đã tham gia dự án.' : 'Đã gửi yêu cầu tham gia.')}
+                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold shrink-0 whitespace-nowrap">{canManage ? 'Tham gia dự án' : 'Xin tham gia'}</button>
                       <span className="text-slate-500">
                         Bạn tham gia với đúng vai trò của mình trong tổ.
                         {canManage ? ' Là Trưởng nhóm, bạn vẫn cần là thành viên dự án mới soạn, duyệt hay dựng được.' : ''}
@@ -270,8 +270,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                     <div key={r.id} className="flex items-center justify-between bg-slate-50 rounded p-2">
                       <span>{r.userName ?? r.userId}: {ROLE_LABELS[r.role]}</span>
                       <span className="flex gap-2">
-                        {/* D12: a Leader's own request is decided by an Admin (one Leader per workspace). */}
-                        <button disabled={busy || r.userId === currentUserId} title={r.userId === currentUserId ? 'Yêu cầu của chính bạn do Quản trị viên duyệt' : undefined} onClick={() => void act(() => collabService.approveJoin(r.id), 'Đã duyệt yêu cầu tham gia.')} className="text-emerald-700 underline disabled:opacity-40 disabled:no-underline">Duyệt</button>
+                        <button disabled={busy} onClick={() => void act(() => collabService.approveJoin(r.id), 'Đã duyệt yêu cầu tham gia.')} className="text-emerald-700 underline disabled:opacity-40 disabled:no-underline">Duyệt</button>
                         <button disabled={busy} onClick={() => void act(() => collabService.rejectJoin(r.id), 'Đã từ chối yêu cầu.')} className="text-rose-700 underline">Từ chối</button>
                       </span>
                     </div>
