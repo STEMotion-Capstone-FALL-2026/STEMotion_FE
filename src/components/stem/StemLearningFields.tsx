@@ -16,9 +16,11 @@ import {
   modeLabel,
 } from './stemLabels';
 import { StemErrorNotice } from './StemErrorNotice';
+import type { CurriculumOutcome } from '../../services/curriculumService';
+import { CurriculumCard } from '../curriculum/CurriculumCard';
 
 type Props = { brief: StemBrief; onChange: (brief: StemBrief) => void };
-type LearningFieldsProps = Props & { catalog?: CatalogVersionEntry[] };
+type LearningFieldsProps = Props & { catalog?: CatalogVersionEntry[]; hasCurriculum?: boolean };
 const ReqStar = () => <span aria-hidden="true" className="text-rose-600 font-bold ml-0.5">*</span>;
 
 function nextSequentialKey(existingKeys: string[], prefix: string): string {
@@ -63,7 +65,7 @@ const taskTextFields: Array<[Exclude<keyof Omit<StudentTask, 'key'>, 'executionC
 const INPUT_CLASS =
   'mt-1 block w-full px-3 py-2 text-[13px] border border-slate-300 rounded-lg bg-white font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-colors';
 
-export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }: LearningFieldsProps) {
+export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, hasCurriculum = false }: LearningFieldsProps) {
   const [fetchedOutcomes, setFetchedOutcomes] = useState<CatalogVersionEntry[]>([]);
   useEffect(() => {
     if (propCatalog && propCatalog.length > 0) return;
@@ -156,7 +158,8 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }:
                 />
               </label>
 
-              <label className="block text-[13px] font-semibold text-slate-700">
+              {/* With a chosen requirement every objective serves it; the backend links them. */}
+              {!hasCurriculum && <label className="block text-[13px] font-semibold text-slate-700">
                 Yêu cầu cần đạt (YCCĐ) liên kết<ReqStar />
                 <select
                   className={INPUT_CLASS}
@@ -183,7 +186,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog }:
                     </option>
                   ))}
                 </select>
-              </label>
+              </label>}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -487,14 +490,14 @@ export function StemCatalogFields({
   onChange,
   workspaceId,
   scriptGradeLevel,
+  curriculum,
   onCatalogLoaded,
 }: {
   workspaceId: string;
   scriptGradeLevel?: string;
-  onCatalogLoaded?: (
-    catalog: CatalogVersionEntry[],
-    settings: Awaited<ReturnType<typeof scriptService.getWorkspaceStemSettings>> | null
-  ) => void;
+  /** The requirement the project teaches: grade, main subject and outcome are then shown, not asked. */
+  curriculum?: CurriculumOutcome | null;
+  onCatalogLoaded?: (catalog: CatalogVersionEntry[]) => void;
 } & Props) {
   const [catalog, setCatalog] = useState<CatalogVersionEntry[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -519,7 +522,7 @@ export function StemCatalogFields({
         setCatalog(rows);
         setSettings(mode);
         setError(null);
-        onCatalogLoaded?.(rows, mode);
+        onCatalogLoaded?.(rows);
       }
     };
     void load().catch((err) => {
@@ -605,6 +608,12 @@ export function StemCatalogFields({
     return [...subjectOptions, ...preserved];
   })();
   const options = (kind: string) => catalog.filter((c) => c.kind === kind && c.status === 'DRAFT');
+  // Until the brief is saved once, the newest policy of the education level, which is what the backend will pin.
+  const policy =
+    catalog.find((c) => c.id === b.policyVersionId) ??
+    catalog
+      .filter((c) => c.kind === 'POLICY' && text(c, 'levelCode') === inferEducationLevelFromGrade(b.gradeKey || scriptGradeLevel))
+      .sort((x, y) => y.version - x.version || x.logicalKey.localeCompare(y.logicalKey))[0];
   const showTopicSelect = options('TOPIC_VERSION').length > 0 || Boolean(b.topicVersionId);
   const select = (
     label: string,
@@ -644,26 +653,22 @@ export function StemCatalogFields({
         <span>Danh mục STEM bản nháp — chưa thẩm định chuyên môn.</span>
         <span>
           Chế độ nhóm: <b>{modeLabel(settings?.mode)}</b>
-          {settings?.policyVersionIds.length
-            ? ` · Đã gắn ${settings.policyVersionIds.length} chính sách`
-            : ' · Chưa gắn chính sách'}
         </span>
       </div>
       <StemErrorNotice error={error} onReload={() => setReload((n) => n + 1)} />
 
+      <CurriculumCard outcome={curriculum} />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {select(
-          'Chính sách STEM cho hồ sơ',
-          'POLICY',
-          b.policyVersionId,
-          (value) => onChange({ ...b, policyVersionId: value }),
-          true,
-          showTopicSelect ? '' : 'md:col-span-2'
-        )}
+        <p className="text-[13px] text-slate-700 md:col-span-2">
+          Chính sách STEM (hệ thống chọn theo cấp học):{' '}
+          <b>{policy ? formatCatalogOptionLabel(policy) : 'chưa có chính sách cho cấp học này'}</b>
+        </p>
         {showTopicSelect &&
           select('Chủ đề STEM (tùy chọn)', 'TOPIC_VERSION', b.topicVersionId, (value) =>
             onChange({ ...b, topicVersionId: value })
           )}
+        {!curriculum && <>
         <label className="block text-[13px] font-semibold text-slate-700">
           Cấp học {lockedByScript ? '(theo kịch bản)' : '(lọc theo danh mục)'}
           <select
@@ -722,6 +727,7 @@ export function StemCatalogFields({
             ))}
           </select>
         </label>
+        </>}
         <fieldset className="bg-white border border-slate-200 rounded-lg p-2.5">
           <legend className="text-[13px] font-semibold text-slate-700 px-1">Môn phối hợp</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-0.5">
@@ -750,7 +756,7 @@ export function StemCatalogFields({
         </fieldset>
       </div>
 
-      <fieldset className="bg-white border border-slate-200 rounded-lg p-3 space-y-1.5">
+      {!curriculum && <fieldset className="bg-white border border-slate-200 rounded-lg p-3 space-y-1.5">
         <legend className="text-[13px] font-semibold text-slate-700 px-1">
           Yêu cầu cần đạt (YCCĐ)<ReqStar />
         </legend>
@@ -796,7 +802,7 @@ export function StemCatalogFields({
               Outcome đã pin, không khả dụng: {id}
             </p>
           ))}
-      </fieldset>
+      </fieldset>}
       {!catalog.length && !error && (
         <p className="text-[13px] text-slate-500">
           Catalog chưa có dữ liệu; giữ nháp, không tạo lựa chọn chính thức giả.

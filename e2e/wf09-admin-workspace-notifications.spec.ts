@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
-  ADMIN, API_URL, CHANGED_PASSWORD, approvedProject, authHeader, createProject, getJson, login, outsider, post, provision, runId, setupWorkspace,
+  ADMIN, API_URL, CURRICULUM_CODE, CHANGED_PASSWORD, approvedProject, authHeader, createProject, getJson, login, outsider, post, provision, runId, setupWorkspace,
 } from './support/api';
 import { signIn, signInReady } from './support/ui';
 
@@ -43,7 +43,7 @@ test.describe.serial('Admin tools, workspace lifecycle and notifications', () =>
     expect((await noReason.json()).code).toBe('WORKSPACE_STATUS_REASON_REQUIRED');
     expect((await status({ status: 'INACTIVE', reason: 'Tạm dừng hết học kỳ' })).status()).toBe(200);
     const blocked = await request.post(`${API_URL}/workspaces/${ws.workspaceId}/scripts`, {
-      headers: authHeader(ws.tokens.WRITER), data: { title: `Khi tạm dừng ${run}`, subject: 'Physics', gradeLevel: 'Cơ bản', scenes: [] },
+      headers: authHeader(ws.tokens.WRITER), data: { title: `Khi tạm dừng ${run}`, curriculumCode: CURRICULUM_CODE, scenes: [] },
     });
     expect([403, 409], 'a paused workspace takes no new project').toContain(blocked.status());
     expect((await status({ status: 'ACTIVE' })).status()).toBe(200);

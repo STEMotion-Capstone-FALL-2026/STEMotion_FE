@@ -376,6 +376,10 @@ export interface STEMScript {
   title: string;
   subject: STEMSubject;
   gradeLevel: string;
+  /** The curriculum requirement the project teaches (full script only); it fixes subject and grade. */
+  curriculum?: import('../services/curriculumService').CurriculumOutcome | null;
+  /** Its code, in project lists; null for projects made before requirements were asked for. */
+  curriculumCode?: string | null;
   totalDurationSeconds?: number;
   scriptStatus: 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'CHANGE_REQUESTED';
   /** WITHDRAWN (BR-NEW-E): a published clip taken back; final. Mirrors StemEnums.VideoStatus. */

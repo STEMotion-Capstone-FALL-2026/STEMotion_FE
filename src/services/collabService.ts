@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import type { CurriculumOutcome } from './curriculumService';
 
 /**
  * Collaboration API (UC-29 to UC-34): project proposals, project roles and join requests,
@@ -15,6 +16,8 @@ export interface Proposal {
   title: string;
   subject: string;
   gradeLevel?: string | null;
+  /** The requirement the project will teach; null for a proposal made before requirements were asked for. */
+  curriculum?: CurriculumOutcome | null;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   decisionReason?: string | null;
   decidedBy?: string | null;
@@ -110,7 +113,7 @@ export interface AiSettings {
 const enc = encodeURIComponent;
 
 export const collabService = {
-  propose(workspaceId: string, body: { title: string; subject: string; gradeLevel?: string | null }): Promise<Proposal> {
+  propose(workspaceId: string, body: { title: string; curriculumCode: string }): Promise<Proposal> {
     return apiClient.post<Proposal>(`/workspaces/${enc(workspaceId)}/proposals`, body);
   },
   proposals(workspaceId: string): Promise<Proposal[]> {

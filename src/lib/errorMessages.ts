@@ -140,6 +140,12 @@ export const ERROR_CODE_MESSAGES: Record<string, string> = {
   PROJECT_NOT_WITHDRAWN: 'Chỉ áp dụng được cho clip đang ở trạng thái đã gỡ xuất bản.',
   WITHDRAW_REASON_REQUIRED: 'Cần nhập lý do gỡ xuất bản (tối đa 2000 ký tự).',
 
+  // Curriculum requirement of a project
+  CURRICULUM_REQUIRED:
+    'Cần chọn một yêu cầu cần đạt trong chương trình 2018. Nếu đây là đề xuất cũ chưa có, hãy từ chối và nhờ người viết đề xuất lại.',
+  CURRICULUM_UNKNOWN: 'Yêu cầu cần đạt này không có trong chương trình 2018. Hãy tìm và chọn lại.',
+  CURRICULUM_LOCKED: 'Lớp và môn theo yêu cầu cần đạt của dự án nên không đổi được.',
+
   // Auth & Access
   PASSWORD_CHANGE_REQUIRED: 'Bạn cần đổi mật khẩu trước khi tiếp tục sử dụng hệ thống.',
   ACCESS_DENIED: 'Bạn không có quyền thực hiện thao tác này.',
@@ -207,6 +213,9 @@ export const ERROR_CODE_MESSAGES: Record<string, string> = {
  * (nhưng vẫn chừa ngoại lệ cho EDIT_LEASE_HELD để giữ tên người đang sửa, và các mã chung).
  */
 const CODE_OVERRIDES_MESSAGE = new Set<string>([
+  'CURRICULUM_REQUIRED',
+  'CURRICULUM_UNKNOWN',
+  'CURRICULUM_LOCKED',
   'ROLE_LOCKED',
   'ROLE_HISTORY_CONFLICT',
   'SELF_REVIEW_FORBIDDEN',

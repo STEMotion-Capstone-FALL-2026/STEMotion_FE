@@ -7,9 +7,10 @@ import { useCompositionEditor } from './hooks/useCompositionEditor';
 import { useRenderJobController } from './hooks/useRenderJobController';
 import { useAiScriptAssistant } from './hooks/useAiScriptAssistant';
 import { sceneSaveQueue } from './services/sceneSaveQueue';
-import { STEMScript, FeedbackComment, STEMSubject } from './types/stem';
+import { STEMScript, FeedbackComment } from './types/stem';
 import { LoginScreen } from './components/LoginScreen';
 import { WorkspaceApplicationForm } from './components/WorkspaceApplicationForm';
+import { CurriculumOutcome, gradeLabel, lessonTopic } from './services/curriculumService';
 import type { WorkspaceSummary } from './services/workspaceService';
 import { WORKSPACE_STATUS_LABELS } from './services/workspaceService';
 import {
@@ -196,7 +197,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const [reviewerMode, setReviewerMode] = useState<'script' | 'video'>('script');
   const [dashboardScope, setDashboardScope] = useState<'WORKSPACE' | 'MINE'>('WORKSPACE');
   const [pendingDraft, setPendingDraft] = useState<
-    (PendingDraft & { subject: STEMSubject; grade: string; requestId?: string }) | null
+    (PendingDraft & { outcome: CurriculumOutcome; requestId?: string }) | null
   >(null);
 
   const { showToast } = useToasts();
@@ -651,8 +652,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     if (!pendingDraft) return;
     const newScript = await projectService.createProject({
       title: pendingDraft.title,
-      subject: pendingDraft.subject,
-      gradeLevel: pendingDraft.grade,
+      curriculumCode: pendingDraft.outcome.code,
       scenes: pendingDraft.scenes,
     });
     await recordDraftDecision(pendingDraft.requestId, 'ACCEPTED');
@@ -669,8 +669,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     try {
       const newScript = await projectService.createProject({
         title: pendingDraft.title,
-        subject: pendingDraft.subject,
-        gradeLevel: pendingDraft.grade,
+        curriculumCode: pendingDraft.outcome.code,
       });
       await recordDraftDecision(pendingDraft.requestId, 'IGNORED');
       setPendingDraft(null);
@@ -683,8 +682,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   const handleCreateNewProject = async (
     title: string,
-    subject: STEMSubject,
-    grade: string,
+    outcome: CurriculumOutcome,
     useAi: boolean = true,
     targetDurationSec: number = 0,
     approach?: string
@@ -695,22 +693,20 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       }
       if (useAi) {
         showToast(`AI đang soạn bản nháp gợi ý cho "${title}"...`, 'info');
-        const aiDraft = await scriptService.generateScriptWithAI(title, subject, grade, targetDurationSec, approach);
+        const aiDraft = await scriptService.generateScriptWithAI(lessonTopic(title, outcome), outcome.subject, gradeLabel(outcome), targetDurationSec, approach);
         setPendingDraft({
-          title: aiDraft.title,
+          title,
           scenes: aiDraft.scenes,
           approachName: aiDraft.approachName,
           flow: aiDraft.flow,
-          subject,
-          grade,
+          outcome,
           requestId: aiDraft.aiRequestId,
         });
         return;
       }
       const newScript = await projectService.createProject({
         title,
-        subject,
-        gradeLevel: grade,
+        curriculumCode: outcome.code,
       });
       setScript(newScript);
       setActiveSceneId(newScript.scenes[0]?.id || '');

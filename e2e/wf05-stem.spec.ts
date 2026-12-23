@@ -35,7 +35,7 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
 
   test.beforeAll(async ({ request }) => {
     ws = await setupWorkspace(request, run);
-    await setWorkspaceStemMode(request, ws.adminToken, ws.workspaceId, 'STRICT', STEM_PRIMARY_POLICY_ID);
+    await setWorkspaceStemMode(request, ws.tokens.WRITER, ws.workspaceId, 'STRICT');
     projectId = await createProject(request, ws.tokens.WRITER, ws.workspaceId, projectTitle, syncedFormulaScenes());
     await seedStemBrief(request, ws.tokens.WRITER, projectId, STEM_PRIMARY_POLICY_ID);
   });
@@ -268,7 +268,7 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     });
     expect(advisoryApproveRes.status()).toBe(200);
 
-    await setWorkspaceStemMode(request, ws.adminToken, ws.workspaceId, 'STRICT', STEM_PRIMARY_POLICY_ID);
+    await setWorkspaceStemMode(request, ws.tokens.WRITER, ws.workspaceId, 'STRICT');
     const renderRes = await request.post(`${API_URL}/render/projects/${staleProjectId}/start`, {
       headers: { Authorization: `Bearer ${ws.tokens.PRODUCER}` },
       data: { fps: 30 },

@@ -28,11 +28,11 @@ const PIPELINE = [
 
 /** Lesson videos of the kind STEMotion makes, one per subject, drawn as title cards. */
 const SAMPLE_CARDS = [
-  { subject: 'Physics', label: 'Vật lí 9', title: 'Định luật Ôm cho đoạn mạch', scenes: 5 },
-  { subject: 'Biology', label: 'Sinh học 10', title: 'Quang hợp ở thực vật', scenes: 6 },
-  { subject: 'Chemistry', label: 'Hóa học 10', title: 'Phản ứng oxi hóa – khử', scenes: 4 },
+  { subject: 'Physics', label: 'KHTN 9', title: 'Định luật Ohm cho đoạn mạch', scenes: 5 },
+  { subject: 'Biology', label: 'Sinh học 11', title: 'Quang hợp ở thực vật', scenes: 6 },
+  { subject: 'Chemistry', label: 'Hoá học 10', title: 'Phản ứng oxi hoá – khử', scenes: 4 },
   { subject: 'Math', label: 'Toán 8', title: 'Định lí Pythagore', scenes: 5 },
-  { subject: 'ComputerScience', label: 'Tin học 11', title: 'Thuật toán sắp xếp nổi bọt', scenes: 7 },
+  { subject: 'ComputerScience', label: 'Tin học 11', title: 'Thuật toán sắp xếp', scenes: 7 },
   { subject: 'Physics', label: 'KHTN 7', title: 'Tốc độ chuyển động', scenes: 4 },
 ];
 

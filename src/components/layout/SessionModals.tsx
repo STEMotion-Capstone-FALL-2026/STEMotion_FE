@@ -15,7 +15,8 @@ import { CreateWorkspaceModal } from '../modals/CreateWorkspaceModal';
 import { YouTubeChannelModal } from '../youtube/YouTubeChannelModal';
 import { authService, workspaceService, projectService, type AppView } from '../../services';
 import type { WorkspaceSummary } from '../../services/workspaceService';
-import type { STEMScript, SceneData, STEMSubject } from '../../types/stem';
+import type { CurriculumOutcome } from '../../services/curriculumService';
+import type { STEMScript, SceneData } from '../../types/stem';
 
 interface SessionModalsProps {
   script: STEMScript;
@@ -45,7 +46,7 @@ interface SessionModalsProps {
   setYoutubeModal: (m: { workspaceId: string; announce: boolean } | null) => void;
   isCreateWorkspaceModalOpen: boolean;
   setIsCreateWorkspaceModalOpen: (open: boolean) => void;
-  pendingDraft: (PendingDraft & { subject: STEMSubject; grade: string; requestId?: string }) | null;
+  pendingDraft: (PendingDraft & { outcome: CurriculumOutcome; requestId?: string }) | null;
   acceptDraft: () => Promise<void>;
   ignoreDraft: () => Promise<void>;
   isChangePasswordModalOpen: boolean;
@@ -61,8 +62,7 @@ interface SessionModalsProps {
   workspaceReadOnly?: boolean;
   onCreateProject: (
     title: string,
-    subject: STEMSubject,
-    grade: string,
+    outcome: CurriculumOutcome,
     useAi?: boolean,
     targetDurationSec?: number,
     approach?: string

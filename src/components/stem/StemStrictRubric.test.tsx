@@ -102,18 +102,17 @@ describe('Task 3: 3 Workspace Modes (OFF, ADVISORY, STRICT)', () => {
     const saveSpy = vi.spyOn(scriptService, 'saveWorkspaceStemSettings').mockResolvedValue({
       workspaceId: 'ws_test_1',
       modeRevision: 1,
-      mode: 'STRICT',
+      mode: 'OFF',
       policyVersionIds: [],
       defaultPolicyVersionId: null,
     });
 
-    render(<StemWorkspaceSettings workspaceId="ws_test_1" />);
-    fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
+    render(<StemWorkspaceSettings workspaceId="ws_test_1" canChange />);
 
-    const modeSelect = await screen.findByRole('combobox', { name: 'Mode' });
-    fireEvent.change(modeSelect, { target: { value: 'STRICT' } });
+    const modeSelect = await screen.findByRole('combobox', { name: 'Mức kiểm tra hồ sơ STEM' });
+    fireEvent.change(modeSelect, { target: { value: 'OFF' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình nhóm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledWith(
@@ -121,7 +120,7 @@ describe('Task 3: 3 Workspace Modes (OFF, ADVISORY, STRICT)', () => {
         expect.objectContaining({
           modeRevision: 0,
           baseRevision: 0,
-          mode: 'STRICT',
+          mode: 'OFF',
           idempotencyKey: expect.any(String),
         })
       );

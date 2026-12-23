@@ -32,7 +32,7 @@ const READINESS: Record<string, string> = {
   NEEDS_REVIEW: 'Hồ sơ STEM cần duyệt lại',
   LEGACY_UNMAPPED: 'Dự án cũ, chưa gắn hồ sơ STEM',
 };
-const MODE: Record<string, string> = { OFF: 'Tắt', ADVISORY: 'Gợi ý', STRICT: 'Bắt buộc' };
+const MODE: Record<string, string> = { OFF: 'Tắt', ADVISORY: 'Khuyến nghị', STRICT: 'Bắt buộc' };
 const SEVERITY: Record<string, string> = { ERROR: 'Lỗi', WARN: 'Cảnh báo', INFO: 'Thông tin' };
 const CONTEXT: Record<string, string> = {
   IN_CLASS_SCREEN: 'Chiếu chung trong lớp',

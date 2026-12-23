@@ -7,6 +7,7 @@ import { ApiError } from '../../services/apiClient';
 import { emptyStemBrief } from '../../services/stemClient';
 import { StemBriefPanel,type StemBriefHandle } from './StemBriefPanel';
 import { StemRubricPanel } from './StemRubricPanel';
+import { HEAT_OUTCOME } from '../curriculum/curriculumTestKit';
 import { StemWorkspaceSettings } from './StemWorkspaceSettings';
 import { StemCatalogFields } from './StemLearningFields';
 import { authService } from '../../services/authService';
@@ -134,7 +135,7 @@ describe('P4 Writer panel',()=>{
      'real-version',
      expect.objectContaining({
        brief:expect.objectContaining({
-         policyVersionId:'pol-1',
+         policyVersionId:null, // the backend pins it by grade
          gradeKey:'GRADE_8',
          subjectKeys:['Physics'],
          outcomeIds:['out-8'],
@@ -220,32 +221,45 @@ describe('P4 conflict/settings UX',()=>{
    expect(screen.getByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();expect(reload).not.toHaveBeenCalled();
    fireEvent.click(screen.getByRole('button',{name:'Tải lại dữ liệu mới nhất'}));expect(reload).toHaveBeenCalledOnce();
  });
- it('Admin can enable STRICT mode with baseRevision and idempotencyKey',async()=>{
-   vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_admin',systemRole:'ADMIN'} as any);
+ it('a Leader sets the mode with baseRevision and idempotencyKey, and is asked nothing about policies',async()=>{
    const save=vi.spyOn(scriptService,'saveWorkspaceStemSettings').mockResolvedValue({workspaceId:'w',modeRevision:1,mode:'STRICT',policyVersionIds:[],defaultPolicyVersionId:null});
-   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
-   const mode=await screen.findByRole('combobox',{name:'Mode'});
-   expect(screen.getByRole('option',{name:'Bắt buộc (STRICT)'})).toBeTruthy();
+   render(<StemWorkspaceSettings workspaceId="w" canChange/>);
+   const mode=await screen.findByRole('combobox',{name:'Mức kiểm tra hồ sơ STEM'});
+   expect(screen.queryByRole('checkbox')).toBeNull();
+   expect(screen.queryByRole('button',{name:'Lưu'})).toBeNull();
    fireEvent.change(mode,{target:{value:'STRICT'}});
-   fireEvent.click(screen.getByRole('button',{name:'Lưu cấu hình nhóm'}));
+   expect(screen.getByText('Hồ sơ STEM phải đủ thì kịch bản mới gửi duyệt được.')).toBeTruthy();
+   fireEvent.click(screen.getByRole('button',{name:'Lưu'}));
    await waitFor(()=>expect(save).toHaveBeenCalledWith('w',expect.objectContaining({modeRevision:0,baseRevision:0,mode:'STRICT',idempotencyKey:expect.any(String)})));
  });
- it('Non-admin users cannot edit workspace stem settings and see warning',async()=>{
-   vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_writer',systemRole:'USER'} as any);
-   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
-   await screen.findByText(/Chế độ kiểm định hiện tại:/);
-   expect(screen.getByText(/Chỉ Quản trị viên hệ thống được thay đổi cấu hình này/)).toBeTruthy();
-   expect(screen.queryByRole('combobox',{name:'Mode'})).toBeNull();
-   expect(screen.queryByRole('button',{name:'Lưu cấu hình nhóm'})).toBeNull();
+ it('other members only see the mode',async()=>{
+   render(<StemWorkspaceSettings workspaceId="w"/>);
+   expect((await screen.findByRole('combobox',{name:'Mức kiểm tra hồ sơ STEM'})).hasAttribute('disabled')).toBe(true);
  });
  it('Admin handling 409 stale revision during workspace mode update',async()=>{
-   vi.spyOn(authService,'getCurrentUser').mockReturnValue({id:'TEST_ONLY_admin',systemRole:'ADMIN'} as any);
    vi.spyOn(scriptService,'saveWorkspaceStemSettings').mockRejectedValue(new ApiError('stale','STEM_STALE_REVISION',409));
-   render(<StemWorkspaceSettings workspaceId="w"/>);fireEvent.click(screen.getByText('Cấu hình chính sách STEM của nhóm'));
-   const mode=await screen.findByRole('combobox',{name:'Mode'});
+   render(<StemWorkspaceSettings workspaceId="w" canChange/>);
+   const mode=await screen.findByRole('combobox',{name:'Mức kiểm tra hồ sơ STEM'});
    fireEvent.change(mode,{target:{value:'STRICT'}});
-   fireEvent.click(screen.getByRole('button',{name:'Lưu cấu hình nhóm'}));
+   fireEvent.click(screen.getByRole('button',{name:'Lưu'}));
    expect(await screen.findByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();
+ });
+ it('a project with a requirement shows it and asks for no policy, grade, main subject or outcome',async()=>{
+   vi.mocked(scriptService.getCatalog).mockResolvedValue([
+     {id:'pol-8',kind:'POLICY',logicalKey:'stem-policy-lower-secondary',version:1,revision:0,status:'DRAFT',verificationStatus:'UNVERIFIED',data:{levelCode:'LOWER_SECONDARY'}},
+     {id:'out-8',kind:'OUTCOME',logicalKey:'gdpt2018-khtn8.49.8',version:1,revision:0,status:'DRAFT',verificationStatus:'UNVERIFIED',data:{gradeKey:'GRADE_8',subjectKey:'Physics',text:HEAT_OUTCOME.text}},
+   ]);
+   vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({effectiveMode:'STRICT',brief:{...emptyStemBrief(),policyVersionId:'pol-8',gradeKey:'GRADE_8',subjectKeys:['Physics'],outcomeIds:['out-8']}}));
+   render(<StemBriefPanel {...props()} scriptGradeLevel="Lớp 8" scriptSubject="Physics" curriculum={HEAT_OUTCOME}/>);
+   expect(await screen.findByText(/Chính sách STEM THCS/)).toBeTruthy();
+   expect(screen.getByRole('region',{name:'Yêu cầu cần đạt'}).textContent).toContain('trang 49');
+   for(const name of [/Chính sách STEM/,/Khối lớp/,/Cấp học/,/Môn chính/])expect(screen.queryByRole('combobox',{name})).toBeNull();
+   expect(screen.queryByRole('checkbox',{name:/gdpt2018/})).toBeNull();
+   // Only the scope and safety notes are left to write on this tab.
+   expect(screen.getByRole('button',{name:'Tổng quan'}).getAttribute('data-missing-count')).toBe('1');
+   fireEvent.click(screen.getAllByRole('button',{name:/Mục tiêu & Nhiệm vụ/}).pop()!);
+   fireEvent.click(await screen.findByRole('button',{name:'Thêm mục tiêu'}));
+   expect(screen.queryByRole('combobox',{name:/YCCĐ/})).toBeNull();
  });
  it('StemCatalogFields reads levelCode for education levels and data.text for outcome descriptions',async()=>{
    vi.mocked(scriptService.getCatalog).mockResolvedValue([

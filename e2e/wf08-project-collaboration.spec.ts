@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import {
+import { CURRICULUM_CODE,
   API_URL, CHANGED_PASSWORD, INITIAL_PASSWORD, authHeader, changePassword, getJson, login, post, provisionTeam, runId,
 } from './support/api';
 import { signInReady } from './support/ui';
@@ -38,14 +38,16 @@ test('a proposal becomes a project; members join, are revoked and refused; the L
   await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
   await page.getByRole('button', { name: 'Đề xuất dự án' }).click();
   const form = page.getByRole('dialog', { name: 'Đề xuất dự án' });
-  await form.getByPlaceholder('Ví dụ: Đòn bẩy trong đời sống').fill(approved);
+  await form.getByLabel('Kiến thức cần dạy').fill('đòn bẩy');
+  await form.getByRole('group', { name: 'Yêu cầu cần đạt tìm được' }).getByRole('button').first().click();
+  await form.getByLabel('Tên dự án').fill(approved);
   await form.getByRole('button', { name: 'Gửi đề xuất' }).click();
   await expect(page.getByText('Đã gửi đề xuất dự án; Trưởng nhóm sẽ duyệt trong Bảng điều phối.')).toBeVisible();
-  await post(request, ws.tokens.WRITER, `/workspaces/${ws.workspaceId}/proposals`, { title: refused, subject: 'Physics' });
+  await post(request, ws.tokens.WRITER, `/workspaces/${ws.workspaceId}/proposals`, { title: refused, curriculumCode: CURRICULUM_CODE });
 
   // Only a writer proposes, and only the Leader decides.
   const byProducer = await request.post(`${API_URL}/workspaces/${ws.workspaceId}/proposals`, {
-    headers: authHeader(ws.tokens.PRODUCER), data: { title: `Không được ${run}`, subject: 'Physics' },
+    headers: authHeader(ws.tokens.PRODUCER), data: { title: `Không được ${run}`, curriculumCode: CURRICULUM_CODE },
   });
   expect(byProducer.status()).toBe(403);
   const proposals = await getJson(request, ws.tokens.WRITER, `/workspaces/${ws.workspaceId}/proposals`);

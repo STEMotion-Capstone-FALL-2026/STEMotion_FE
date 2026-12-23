@@ -1,80 +1,99 @@
 import { useEffect, useState, useRef } from 'react';
-import { authService } from '../../services/authService';
 import { scriptService } from '../../services/scriptService';
 import { stemMutationKey } from '../../services/stemClient';
 import { StemErrorNotice } from './StemErrorNotice';
-import { formatCatalogKeyVi, formatCatalogOptionLabel } from './stemLabels';
 import { notifySuccess } from '../../lib/toast';
-import type { WorkspaceStemSettings, CatalogVersionEntry } from '../../types/stem';
+import type { WorkspaceStemSettings } from '../../types/stem';
 
-/** Read/Assign MVP only. Backend remains authoritative for Admin access and CAS. */
+const MODES: { value: WorkspaceStemSettings['mode']; label: string; effect: string }[] = [
+  { value: 'ADVISORY', label: 'Khuyến nghị', effect: 'Hồ sơ STEM còn thiếu thì hiện nhắc nhở, kịch bản vẫn gửi duyệt được.' },
+  { value: 'STRICT', label: 'Bắt buộc', effect: 'Hồ sơ STEM phải đủ thì kịch bản mới gửi duyệt được.' },
+  { value: 'OFF', label: 'Tắt', effect: 'Không kiểm tra hồ sơ STEM.' },
+];
+
+/**
+ * How strictly the workspace checks STEM briefs. Its Leader (or an Admin) decides; the backend checks who asks.
+ * The policy itself is not chosen here: each brief takes the one for the education level of its grade.
+ */
 export function StemWorkspaceSettings({
   workspaceId,
-  defaultOpen = false,
-  refreshKey = 0,
+  canChange = false,
 }: {
   workspaceId: string;
-  defaultOpen?: boolean;
-  refreshKey?: number;
+  canChange?: boolean;
 }) {
-  const [settings,setSettings]=useState<WorkspaceStemSettings|null>(null);
-  const [policies,setPolicies]=useState<CatalogVersionEntry[]>([]);
-  const [error,setError]=useState<unknown>(null);
-  const [busy,setBusy]=useState(false);
-  const [reload,setReload]=useState(0);
-  const retry=useRef<{payload:string;key:string}|null>(null);
-  const detailsRef=useRef<HTMLDetailsElement>(null);
-  const admin=authService.getCurrentUser()?.systemRole==='ADMIN';
-  useEffect(()=>{
-    if(defaultOpen&&detailsRef.current)detailsRef.current.open=true;
-  },[defaultOpen]);
-  useEffect(()=>{
-    let current=true;setSettings(null);setError(null);
-    const load=async()=>{
-      const mode=await scriptService.getWorkspaceStemSettings(workspaceId);
-      const rows:CatalogVersionEntry[]=[];
-      for(let page=0;;page++){const batch=await scriptService.getCatalog('POLICY',page,100);rows.push(...batch);if(batch.length<100)break;if(page>=99)throw new Error('Danh sách policy chưa đầy đủ.');}
-      if(current){setSettings(mode);setPolicies(rows);}
+  const [settings, setSettings] = useState<WorkspaceStemSettings | null>(null);
+  const [mode, setMode] = useState<WorkspaceStemSettings['mode']>('ADVISORY');
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+  const retry = useRef<{ payload: string; key: string } | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    setSettings(null);
+    setError(null);
+    scriptService
+      .getWorkspaceStemSettings(workspaceId)
+      .then((loaded) => {
+        if (!current) return;
+        setSettings(loaded);
+        setMode(loaded.mode);
+      })
+      .catch((err) => current && setError(err));
+    return () => {
+      current = false;
     };
-    void load().catch(err=>{if(current)setError(err);});return()=>{current=false;};
-  },[workspaceId,reload,refreshKey]);
-  const save=async()=>{
-    if(!settings||!admin||busy||error)return;
-    const payload=JSON.stringify(settings);
-    if(retry.current?.payload!==payload)retry.current={payload,key:stemMutationKey()};
+  }, [workspaceId, reload]);
+
+  const save = async () => {
+    if (!settings || busy || error || mode === settings.mode) return;
+    const payload = JSON.stringify([settings.modeRevision, mode]);
+    if (retry.current?.payload !== payload) retry.current = { payload, key: stemMutationKey() };
     setBusy(true);
-    try{
-      const updated=await scriptService.saveWorkspaceStemSettings(workspaceId,{...settings,baseRevision:settings.modeRevision,idempotencyKey:retry.current.key});
+    try {
+      const updated = await scriptService.saveWorkspaceStemSettings(workspaceId, {
+        ...settings,
+        mode,
+        baseRevision: settings.modeRevision,
+        idempotencyKey: retry.current.key,
+      });
       setSettings(updated);
-      retry.current=null;
-      notifySuccess(`Đã lưu cấu hình STEM của nhóm (phiên bản ${updated.modeRevision}).`);
+      setMode(updated.mode);
+      retry.current = null;
+      notifySuccess(`Đã đổi mức kiểm tra hồ sơ STEM thành "${MODES.find((m) => m.value === updated.mode)?.label}".`);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
     }
-    catch(err){setError(err);}finally{setBusy(false);}
   };
-  const MODE_LABELS: Record<'OFF' | 'ADVISORY' | 'STRICT', string> = {
-    OFF: 'Tắt (OFF)',
-    ADVISORY: 'Khuyến nghị (ADVISORY)',
-    STRICT: 'Bắt buộc (STRICT)',
-  };
-  return <details ref={detailsRef} className="border-b border-slate-200 px-4 py-2.5 bg-slate-50/40 text-[13px]"><summary className="cursor-pointer font-semibold text-slate-700 select-none">Cấu hình chính sách STEM của nhóm</summary>
-    <StemErrorNotice error={error} onReload={()=>setReload(n=>n+1)} onRetryReady={()=>setError(null)}/>
-    <p className="text-[13px] text-slate-500 mt-2">Phiên bản cấu hình: {settings?.modeRevision??'—'}</p>
-    {!admin && (
-      <div className="mt-1.5 space-y-1">
-        {settings && (
-          <p className="text-[13px] text-slate-700">
-            Chế độ kiểm định hiện tại: <strong className="text-slate-900">{MODE_LABELS[settings.mode] ?? settings.mode}</strong>
-          </p>
-        )}
-        <p role="note" className="text-amber-800 text-[13px]">Chỉ Quản trị viên hệ thống được thay đổi cấu hình này.</p>
-      </div>
-    )}
-    {admin && settings && <fieldset disabled={busy||Boolean(error)} className="mt-2 space-y-2">
-      <label className="inline-flex items-center gap-2 font-semibold text-slate-700">Chế độ kiểm định<select aria-label="Mode" className="px-2 py-1 border border-slate-300 rounded bg-white font-normal" value={settings.mode} onChange={e=>{setSettings({...settings,mode:e.target.value as 'OFF'|'ADVISORY'|'STRICT'});}}><option value="OFF">Tắt (OFF)</option><option value="ADVISORY">Khuyến nghị (ADVISORY)</option><option value="STRICT">Bắt buộc (STRICT)</option></select></label>
-      <div className="space-y-1">{policies.map(p=><label className="flex items-center gap-1.5" key={p.id}><input type="checkbox" checked={settings.policyVersionIds.includes(p.id)} onChange={e=>{setSettings({...settings,policyVersionIds:e.target.checked?[...settings.policyVersionIds,p.id]:settings.policyVersionIds.filter(id=>id!==p.id),defaultPolicyVersionId:!e.target.checked&&settings.defaultPolicyVersionId===p.id?null:settings.defaultPolicyVersionId});}}/><span>{formatCatalogOptionLabel(p)}</span></label>)}</div>
-      {settings.policyVersionIds.filter(id=>!policies.some(p=>p.id===id)).map(id=><p key={id} className="text-rose-700">Chính sách đã gắn không khả dụng: {id}.</p>)}
-      <label className="inline-flex items-center gap-2 font-semibold text-slate-700">Chính sách mặc định<select className="px-2 py-1 border border-slate-300 rounded bg-white font-normal" value={settings.defaultPolicyVersionId??''} onChange={e=>{setSettings({...settings,defaultPolicyVersionId:e.target.value||null});}}><option value="">Không chọn</option>{settings.policyVersionIds.map(id=>{const found=policies.find(p=>p.id===id);return <option key={id} value={id}>{found?formatCatalogKeyVi(found.logicalKey,found.data):id}</option>;})}</select></label>
-      <div><button type="button" onClick={()=>void save()} className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[13px] disabled:opacity-50 cursor-pointer">Lưu cấu hình nhóm</button></div>
-    </fieldset>}
-  </details>;
+
+  const shown = MODES.find((m) => m.value === mode);
+  return (
+    <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-[13px]">
+      <StemErrorNotice error={error} onReload={() => setReload((n) => n + 1)} onRetryReady={() => setError(null)} />
+      {settings && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <label className="flex items-center gap-2 font-bold text-slate-800">
+            Mức kiểm tra hồ sơ STEM
+            <select
+              value={mode}
+              disabled={!canChange || busy || Boolean(error)}
+              onChange={(e) => setMode(e.target.value as WorkspaceStemSettings['mode'])}
+              className="rounded-lg border border-slate-300 bg-white px-2 py-1 font-normal disabled:bg-slate-100"
+            >
+              {MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </label>
+          {canChange && mode !== settings.mode && (
+            <button type="button" onClick={() => void save()} disabled={busy || Boolean(error)} className="rounded-lg bg-slate-900 px-3 py-1 font-bold text-white disabled:opacity-50">
+              {busy ? 'Đang lưu…' : 'Lưu'}
+            </button>
+          )}
+          <span className="text-slate-600">{shown?.effect}</span>
+        </div>
+      )}
+    </section>
+  );
 }

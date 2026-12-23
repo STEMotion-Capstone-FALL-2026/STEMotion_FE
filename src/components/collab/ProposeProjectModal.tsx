@@ -2,28 +2,8 @@ import React, { useState } from 'react';
 import { Lightbulb, X } from 'lucide-react';
 import { collabService, Proposal } from '../../services/collabService';
 import { notifyError } from '../../lib/toast';
-import {
-  EDUCATION_LEVELS,
-  getSubjectsForLevelAndGrade,
-  inferEducationLevelFromGrade,
-  type CurriculumSubjectOption,
-} from '../../lib/stemCurriculum';
-
-const UNSPECIFIED_GRADE_SUBJECTS: CurriculumSubjectOption[] = [
-  { key: 'GENERAL_SCIENCE', value: 'Physics', label: 'Khoa học Tự nhiên / Khoa học / Vật lí' },
-  { key: 'GENERAL_MATH', value: 'Math', label: 'Toán học' },
-  { key: 'GENERAL_IT_TECH', value: 'ComputerScience', label: 'Tin học & Công nghệ' },
-  { key: 'THPT_CHEM', value: 'Chemistry', label: 'Hóa học (cấp THPT)' },
-  { key: 'THPT_BIO', value: 'Biology', label: 'Sinh học (cấp THPT)' },
-];
-
-const GRADE_GROUPS = EDUCATION_LEVELS.map((level) => ({
-  label: `${level.label} — ${level.referenceNote.split('·')[1]?.trim() || level.referenceNote}`,
-  options: level.grades.map((gradeLabel) => {
-    const num = gradeLabel.replace(/\D+/g, '');
-    return { value: `GRADE_${num}`, label: `${gradeLabel} (GRADE_${num})` };
-  }),
-}));
+import type { CurriculumOutcome } from '../../services/curriculumService';
+import { CurriculumPicker } from '../curriculum/CurriculumPicker';
 
 interface Props {
   isOpen: boolean;
@@ -35,45 +15,25 @@ interface Props {
 /** UC-29: a Writer proposes a project; a Leader of the workspace approves it in the dashboard. */
 export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onClose, onProposed }) => {
   const [title, setTitle] = useState('');
-  const [gradeLevel, setGradeLevel] = useState('');
-  const [subjectKey, setSubjectKey] = useState('GENERAL_SCIENCE');
+  const [query, setQuery] = useState('');
+  const [outcome, setOutcome] = useState<CurriculumOutcome | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (!isOpen) return null;
 
-  const inferredLevel = inferEducationLevelFromGrade(gradeLevel);
-  const subjectOptions = inferredLevel
-    ? getSubjectsForLevelAndGrade(inferredLevel, gradeLevel)
-    : UNSPECIFIED_GRADE_SUBJECTS;
-  const activeSubject = subjectOptions.find((s) => s.key === subjectKey) ?? subjectOptions[0];
-
-  const handleGradeChange = (nextGrade: string) => {
-    const prevValue = activeSubject.value;
-    setGradeLevel(nextGrade);
-    const nextLevel = inferEducationLevelFromGrade(nextGrade);
-    const nextOptions = nextLevel
-      ? getSubjectsForLevelAndGrade(nextLevel, nextGrade)
-      : UNSPECIFIED_GRADE_SUBJECTS;
-    if (!nextOptions.some((o) => o.key === subjectKey)) {
-      const sameBackend = nextOptions.find((o) => o.value === prevValue);
-      setSubjectKey((sameBackend ?? nextOptions[0]).key);
-    }
-  };
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || !title.trim()) return;
+    if (busy || !title.trim() || !outcome) return;
     setBusy(true);
     try {
       const proposal = await collabService.propose(workspaceId, {
         title: title.trim(),
-        subject: activeSubject.value,
-        gradeLevel: gradeLevel.trim() || null,
+        curriculumCode: outcome.code,
       });
       onProposed?.(proposal);
       setTitle('');
-      setGradeLevel('');
-      setSubjectKey('GENERAL_SCIENCE');
+      setQuery('');
+      setOutcome(null);
       onClose();
     } catch (err) {
       notifyError(err, 'Không gửi được đề xuất');
@@ -85,7 +45,7 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
   return (
     <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
       <form onSubmit={submit} role="dialog" aria-label="Đề xuất dự án"
-        className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4 text-[13px]">
+        className="bg-white rounded-xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl space-y-4 text-[13px]">
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <Lightbulb className="w-[18px] h-[18px] text-amber-500" />
@@ -97,46 +57,16 @@ export const ProposeProjectModal: React.FC<Props> = ({ isOpen, workspaceId, onCl
         </div>
         <p className="text-slate-600">Leader của workspace sẽ duyệt đề xuất. Khi được duyệt, dự án được tạo ở trạng thái bản nháp và bạn là Biên kịch của dự án.</p>
         <fieldset disabled={busy} className="space-y-3">
+          <CurriculumPicker value={outcome} onChange={setOutcome} query={query} onQueryChange={setQuery} />
           <label className="block space-y-1">
-            <span className="font-bold text-slate-700">Chủ đề bài học</span>
+            <span className="font-bold text-slate-700">Tên dự án</span>
             <input value={title} onChange={e => setTitle(e.target.value)} maxLength={255} required
-              className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="Ví dụ: Đòn bẩy trong đời sống" />
-          </label>
-          <label className="block space-y-1">
-            <span className="font-bold text-slate-700">Khối lớp CT GDPT 2018 (không bắt buộc)</span>
-            <select
-              aria-label="Khối lớp"
-              value={gradeLevel}
-              onChange={(e) => handleGradeChange(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
-            >
-              <option value="">-- Chưa chọn khối lớp --</option>
-              {GRADE_GROUPS.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="font-bold text-slate-700">Môn học</span>
-            <select
-              aria-label="Môn học"
-              value={activeSubject.key}
-              onChange={e => setSubjectKey(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
-            >
-              {subjectOptions.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-            </select>
+              className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="Ví dụ: Bình giữ nhiệt mini" />
           </label>
         </fieldset>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} disabled={busy} className="px-3 py-2 rounded-lg border border-slate-300">Huỷ</button>
-          <button type="submit" disabled={busy || !title.trim()} className="px-3 py-2 rounded-lg bg-slate-900 text-white font-bold disabled:opacity-50">
+          <button type="submit" disabled={busy || !title.trim() || !outcome} className="px-3 py-2 rounded-lg bg-slate-900 text-white font-bold disabled:opacity-50">
             {busy ? 'Đang gửi…' : 'Gửi đề xuất'}
           </button>
         </div>

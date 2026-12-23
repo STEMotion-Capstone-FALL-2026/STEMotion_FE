@@ -23,7 +23,9 @@ test.describe.serial('WF-02 script authoring and approval', () => {
   test('DS-02a: Writer drafts the script with AI and submits it for review', async ({ page, request }) => {
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
     await page.getByRole('button', { name: 'Tạo Kịch Bản Mới' }).click();
-    await page.getByLabel('Chủ đề bài học STEM:').fill(title);
+    await page.getByRole('dialog').getByLabel('Kiến thức cần dạy').fill('định luật Ôm');
+    await page.getByRole('button', { name: /Phát biểu được định luật Ohm cho vật dẫn kim loại/ }).click();
+    await page.getByLabel('Tên dự án').fill(title);
     await page.getByLabel(/Nhờ AI gợi ý bản nháp kịch bản/).check();
     await page.getByRole('button', { name: 'Xem bản nháp AI' }).click();
 
@@ -35,7 +37,7 @@ test.describe.serial('WF-02 script authoring and approval', () => {
     await expect(page.getByPlaceholder('Nhập lời giảng sư phạm để AI đọc thuyết minh cho phân cảnh này...')).toBeVisible();
     await page.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }).click();
 
-    // The draft is titled after the topic; wait until the submit has gone through.
+    // The project keeps the title the Writer typed; wait until the submit has gone through.
     await expect.poll(async () => {
       const mine = await (await request.get(`${API_URL}/scripts/mine`, { headers: { Authorization: `Bearer ${ws.tokens.WRITER}` } })).json();
       const project = (Array.isArray(mine) ? mine : mine.content).find((p: { title: string }) => p.title === title);

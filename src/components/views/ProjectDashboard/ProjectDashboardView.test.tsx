@@ -15,7 +15,7 @@ describe('dashboard topic box', () => {
   it('hands the typed topic to the create dialog', () => {
     const open = vi.fn();
     render(<ProjectDashboardView {...base} currentRole="writer" onOpenCreateProjectModal={open} />);
-    fireEvent.change(screen.getByLabelText('Chủ đề bài học cho video mới'), { target: { value: 'Định luật Ôm ' } });
+    fireEvent.change(screen.getByLabelText('Kiến thức cần dạy trong video mới'), { target: { value: 'Định luật Ôm ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu soạn với chủ đề này' }));
     expect(open).toHaveBeenCalledWith('Định luật Ôm');
   });
@@ -23,14 +23,14 @@ describe('dashboard topic box', () => {
   it('fills the box from a shortcut card', () => {
     const open = vi.fn();
     render(<ProjectDashboardView {...base} currentRole="writer" onOpenCreateProjectModal={open} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dùng chủ đề Quang hợp ở thực vật' }));
-    expect((screen.getByLabelText('Chủ đề bài học cho video mới') as HTMLTextAreaElement).value).toBe('Quang hợp ở thực vật');
+    fireEvent.click(screen.getByRole('button', { name: 'Dùng chủ đề Quang hợp' }));
+    expect((screen.getByLabelText('Kiến thức cần dạy trong video mới') as HTMLTextAreaElement).value).toBe('Quang hợp');
     expect(open).not.toHaveBeenCalled();
   });
 
   it('shows reviewers what waits for them instead of the box', () => {
     render(<ProjectDashboardView {...base} currentRole="reviewer" onOpenCreateProjectModal={vi.fn()} />);
-    expect(screen.queryByLabelText('Chủ đề bài học cho video mới')).toBeNull();
+    expect(screen.queryByLabelText('Kiến thức cần dạy trong video mới')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Lối tắt' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Chưa có kịch bản hay video nào chờ bạn duyệt' })).toBeTruthy();
   });
@@ -48,10 +48,17 @@ describe('dashboard topic box', () => {
         onArchiveProject={vi.fn()}
       />
     );
-    expect(screen.queryByLabelText('Chủ đề bài học cho video mới')).toBeNull();
+    expect(screen.queryByLabelText('Kiến thức cần dạy trong video mới')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Đề xuất dự án' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Lưu trữ dự án/ })).toBeNull();
   });
+});
+
+it('marks projects that have no curriculum requirement', () => {
+  const row = (id: string, curriculumCode: string | null) =>
+    ({ id, title: id, subject: 'Physics', gradeLevel: 'Lớp 8', curriculumCode, scriptStatus: 'DRAFT', scenes: [] }) as any;
+  render(<ProjectDashboardView {...base} scripts={[row('cũ', null), row('mới', 'KHTN8.49.8')]} currentRole="writer" onOpenCreateProjectModal={vi.fn()} />);
+  expect(screen.getAllByText('Chưa đối chiếu chương trình')).toHaveLength(1);
 });
 
 describe('stage filter', () => {

@@ -107,7 +107,7 @@ describe('StemPolicyPanel', () => {
     expect((await screen.findByRole('status')).textContent).toContain('Đã nhập từ file custom-pack.json: 2 mục mới, 0 mục đã có.');
   });
 
-  it('lets an Admin pick a workspace and assign STEM policy + mode directly in StemPolicyPanel', async () => {
+  it('lets an Admin pick a workspace and set its mode; policies follow the grade, so none is assigned', async () => {
     vi.spyOn(authService, 'getCurrentUser').mockReturnValue({
       id: 'admin-1',
       name: 'Admin 1',
@@ -144,8 +144,8 @@ describe('StemPolicyPanel', () => {
       workspaceId: 'ws-aaa',
       mode: 'STRICT',
       modeRevision: 2,
-      policyVersionIds: ['pol-thcs'],
-      defaultPolicyVersionId: 'pol-thcs',
+      policyVersionIds: [],
+      defaultPolicyVersionId: null,
     });
 
     render(
@@ -158,13 +158,10 @@ describe('StemPolicyPanel', () => {
     const wsSelect = (await screen.findByLabelText('Chọn nhóm làm việc cấu hình STEM')) as HTMLSelectElement;
     expect(wsSelect.value).toBe('ws-aaa');
 
-    const modeSelect = await screen.findByLabelText('Mode');
+    const modeSelect = await screen.findByLabelText('Mức kiểm tra hồ sơ STEM');
     fireEvent.change(modeSelect, { target: { value: 'STRICT' } });
 
-    const policyCheckbox = await screen.findByRole('checkbox', { name: /Chính sách STEM THCS/i });
-    fireEvent.click(policyCheckbox);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình nhóm' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
     expect(saveSettings).toHaveBeenCalledWith(
@@ -172,9 +169,9 @@ describe('StemPolicyPanel', () => {
       expect.objectContaining({
         mode: 'STRICT',
         baseRevision: 1,
-        policyVersionIds: ['pol-thcs'],
+        policyVersionIds: [],
       })
     );
-    expect(await screen.findByText(/Đã lưu cấu hình STEM của nhóm \(phiên bản 2\)/)).toBeTruthy();
+    expect(await screen.findByText(/Đã đổi mức kiểm tra hồ sơ STEM thành "Bắt buộc"/)).toBeTruthy();
   });
 });

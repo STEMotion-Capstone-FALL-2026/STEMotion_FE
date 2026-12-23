@@ -2,6 +2,7 @@ import { CommentCard } from './CommentCard';
 import { VideoMetadataPanel } from '../../production/VideoMetadataPanel';
 import { StemProfilePanel } from '../../stem/StemProfilePanel';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import { CurriculumCard } from '../../curriculum/CurriculumCard';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import React from 'react';
 import {
@@ -967,6 +968,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                 </div>
               </div>
 
+              <CurriculumCard outcome={script.curriculum} hint="Kịch bản có dạy đúng yêu cầu này không? Hệ thống chỉ bảo đảm đúng lớp và môn." />
+
               {/* Báo Cáo Kiểm Định Pre-publish QA (Live API) */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 text-[13px]">
                 <div className="flex items-center justify-between">
@@ -1201,6 +1204,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
           {/* Cột Phải: Kiểm định kỹ thuật tự động & Ghi chú phản biện theo mốc thời gian */}
           <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
             <div className="space-y-4">
+              <CurriculumCard outcome={script.curriculum} />
               {/* Pre-publish QA Report visible right inside Tab 2 so Reviewer catches FAILs before approving */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-[13px]">
                 <div className="flex items-center justify-between gap-2">

@@ -13,9 +13,8 @@ import { STEMScript, STEMSubject, SceneData } from '../types/stem';
 
 export interface CreateProjectPayload {
   title: string;
-  subject: STEMSubject;
-  gradeLevel: string;
-  topicPrompt?: string;
+  /** The curriculum requirement the project teaches; the backend takes subject and grade from it. */
+  curriculumCode: string;
   /** Frames per second for the clip; the backend defaults to 30. */
   fps?: number;
   /** Optional starting scenes, e.g. a draft accepted from the AI assistant. */
@@ -91,8 +90,7 @@ export const projectService = {
     if (!workspaceId) throw new Error('Chưa có workspace để tạo dự án.');
     return apiClient.post<STEMScript>(`/workspaces/${workspaceId}/scripts`, {
       title: payload.title,
-      subject: payload.subject,
-      gradeLevel: payload.gradeLevel,
+      curriculumCode: payload.curriculumCode,
       fps: payload.fps ?? 30,
       scenes: (payload.scenes ?? []).map(scene => ({ ...scene, motionVersion: 1 })),
     });

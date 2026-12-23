@@ -4,6 +4,7 @@ import App from './App';
 import { apiClient, authService, workspaceService, projectService, reviewService, compositionService } from './services';
 
 // Keep App's real state, services, saver and modal; substitute only heavy view presentation.
+import { pickHeatOutcome } from './components/curriculum/curriculumTestKit';
 vi.mock('./components/layout/HeaderNav', () => ({ HeaderNav: (p: any) => <><button onClick={p.onOpenCreateProjectModal}>Create project</button><button onClick={p.onNavigateToDashboard}>Dashboard</button></> }));
 vi.mock('./components/LoginScreen', () => ({ LoginScreen: (p: any) => <button onClick={p.onAuthenticated}>Login</button> }));
 vi.mock('./components/views/ProjectDashboard/ProjectDashboardView', () => ({ ProjectDashboardView: (p: any) => <>
@@ -83,7 +84,8 @@ describe('App UX workflow integration', () => {
     await openProducer();
     fireEvent.click(screen.getByRole('button', { name: 'Edit scene' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
-    fireEvent.change(screen.getByLabelText('Chủ đề bài học STEM:'), { target: { value: 'New project draft' } });
+    await pickHeatOutcome();
+    fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: 'New project draft' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
     await screen.findByText('Chưa lưu được dự án đang mở. Hãy lưu lại trước khi tạo dự án khác.');
     expect(create).not.toHaveBeenCalled();
@@ -122,11 +124,12 @@ describe('App UX workflow integration', () => {
     render(<App />);
     await screen.findByRole('button', { name: 'Open project' });
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
-    fireEvent.change(screen.getByLabelText('Chủ đề bài học STEM:'), { target: { value: 'Keep this title' } });
+    await pickHeatOutcome();
+    fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: 'Keep this title' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
     await screen.findByText('Create failed');
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect((screen.getByLabelText('Chủ đề bài học STEM:') as HTMLInputElement).value).toBe('Keep this title');
+    expect((screen.getByLabelText('Tên dự án') as HTMLInputElement).value).toBe('Keep this title');
   });
 
   it('blocks sync after autosave fails and keeps the edited composition visible', async () => {

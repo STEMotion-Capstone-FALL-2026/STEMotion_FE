@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { LayoutDashboard, X } from 'lucide-react';
 import { blockerLabel, collabService, LeaderDashboard, ROLE_LABELS } from '../../services/collabService';
+import { CurriculumCard } from '../curriculum/CurriculumCard';
+import { StemWorkspaceSettings } from '../stem/StemWorkspaceSettings';
+import { workspaceService } from '../../services/workspaceService';
 import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 import { notifyError, notifySuccess } from '../../lib/toast';
 
@@ -57,6 +60,7 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, o
         {!data && !loadFailed && <p role="status">Đang tải…</p>}
         {data && (
           <div className="overflow-y-auto space-y-5">
+            {workspaceService.getCachedWorkspaceId() && <StemWorkspaceSettings workspaceId={workspaceService.getCachedWorkspaceId()!} canChange />}
             <section className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <h4 className="font-bold text-slate-800">Đề xuất dự án chờ duyệt ({data.pendingProposals.length})</h4>
@@ -64,7 +68,8 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, o
                 {data.pendingProposals.map(p => (
                   <div key={p.id} className="bg-slate-50 rounded p-2 space-y-1">
                     <p className="font-bold text-slate-900">{p.title}</p>
-                    <p className="text-slate-600">{p.proposerName ?? p.proposerId} · {formatSubjectByGrade(p.subject, p.gradeLevel)}{p.gradeLevel ? ` · ${p.gradeLevel}` : ''}</p>
+                    <p className="text-slate-600">{p.proposerName ?? p.proposerId}{p.curriculum ? '' : ` · ${formatSubjectByGrade(p.subject, p.gradeLevel)}${p.gradeLevel ? ` · ${p.gradeLevel}` : ''}`}</p>
+                    <CurriculumCard outcome={p.curriculum} />
                     {rejecting?.id === p.id ? (
                       <div className="flex gap-2">
                         <input aria-label="Lý do từ chối" value={rejecting.reason} onChange={e => setRejecting({ id: p.id, reason: e.target.value })}
