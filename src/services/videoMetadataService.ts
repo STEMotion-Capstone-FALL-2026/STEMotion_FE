@@ -2,8 +2,8 @@ import { apiClient } from './apiClient';
 
 /**
  * What a clip is: the lesson, the render behind the video the project shows now, and where it was
- * published. Render fields are null before the first completed render; fileSizeBytes is null when
- * the render worker could not be asked.
+ * published. Render fields are null before the first completed render; fileSizeBytes is null for an
+ * older clip whose size the render worker has not told us yet.
  */
 export interface VideoMetadata {
   projectId: string;
@@ -11,6 +11,8 @@ export interface VideoMetadata {
   subject: string | null;
   gradeLevel: string | null;
   videoStatus: string | null;
+  /** Name the clip is downloaded under, with the extension of the real file. */
+  fileName?: string | null;
   durationSec: number | null;
   width: number | null;
   height: number | null;

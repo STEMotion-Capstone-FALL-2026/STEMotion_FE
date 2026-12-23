@@ -21,6 +21,8 @@ import { notifyError } from '../../../lib/toast';
 import { libraryService, LibraryItem, type LibraryQuery, type LibraryFilters } from '../../../services/libraryService';
 import { StemLearningCard, StemLearningSummaryBadge } from '../../stem/StemLearningCard';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import { ClipFileInfo } from '../../files/ClipFileInfo';
+import { clipDownloadUrl } from '../../../utils/fileInfo';
 import './MediaLibraryView.css';
 
 interface MediaLibraryViewProps {
@@ -335,10 +337,11 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                     </div>
 
                     <StemLearningSummaryBadge item={clip} onOpenDetail={setSelectedStemClip} />
+                    {clip.videoUrl && clip.file && <ClipFileInfo file={clip.file} />}
                     <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
                       {clip.videoUrl ? (
                         <a
-                          href={clip.videoUrl}
+                          href={clipDownloadUrl(clip.videoUrl, clip.file?.name)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex-1 py-2 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl text-center flex items-center justify-center gap-1 transition-colors"

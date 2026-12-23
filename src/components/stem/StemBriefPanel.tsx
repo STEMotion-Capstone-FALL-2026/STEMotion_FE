@@ -78,6 +78,8 @@ const PRIMARY_CONTEXT_OPTIONS: { key: 'IN_CLASS_SCREEN' | 'GROUP_PRACTICE'; labe
 export interface StemBriefHandle {
   assertSubmitReady: () => void;
   saveForSubmit: () => Promise<StemViewResponse>;
+  /** Saves edits not saved yet; an untouched panel is left as it is. */
+  saveChanges: () => Promise<void>;
   focusFinding: (finding: Pick<StemValidationFinding, 'ruleId' | 'field'>) => void;
 }
 
@@ -683,6 +685,10 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       if(generation.current===sent)return saved;
     }
     throw new Error('Còn thay đổi đang lưu; hãy kiểm tra và gửi lại.');
+  },saveChanges:async()=>{
+    if(!loaded.current&&loadingPromise.current)await loadingPromise.current;
+    if(saving.current)await saving.current;
+    if(dirty&&!unavailable.current){assertSubmitReady();await persist();}
   }}));
   const handleSaveBrief=()=>{setLegacyPending(false);setPrefillPending(false);void persist().then(()=>showToast('Đã lưu dự thảo STEM.','success')).catch(()=>{});};
   const handleSaveAndReturn=()=>{

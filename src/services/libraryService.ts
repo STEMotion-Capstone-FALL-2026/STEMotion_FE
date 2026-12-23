@@ -1,3 +1,4 @@
+import type { ClipFile } from '../utils/fileInfo';
 /**
  * STEMotion Front-End - Media Library Service
  * Connects to Backend LibraryController (/api/v1/library)
@@ -49,6 +50,7 @@ export interface LibraryItem {
   verificationStatus?: 'UNVERIFIED'|'LEGACY_UNMAPPED';
   snapshotId?: string|null;
   learningCard?: LearningCard | null;
+  file?: ClipFile | null;
 }
 
 export interface LibraryFilters {

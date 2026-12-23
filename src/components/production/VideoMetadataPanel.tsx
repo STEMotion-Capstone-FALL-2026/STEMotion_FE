@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { formatSubjectByGrade, parseGradeNumber } from '../../lib/stemCurriculum';
+import { formatBytes, formatDuration } from '../../utils/fileInfo';
 import { videoMetadataService, type VideoMetadata } from '../../services/videoMetadataService';
 
 const YOUTUBE_STATUS: Record<string, string> = {
@@ -10,19 +11,6 @@ const YOUTUBE_STATUS: Record<string, string> = {
   WITHDRAW_MANUAL_REQUIRED: 'Đã gỡ, video trên kênh vẫn công khai',
   WITHDRAWN: 'Đã gỡ',
 };
-
-export function formatDuration(totalSec: number): string {
-  const s = Math.max(0, Math.round(totalSec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, '0');
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
-}
-
-export function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-  return `${Math.round(bytes / 1024)} KB`;
-}
 
 const dateTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -79,6 +67,7 @@ export function VideoMetadataPanel({ projectId }: { projectId: string }) {
             <Row label="Video">Chưa có video đã kết xuất.</Row>
           ) : (
             <>
+              {meta.fileName && <Row label="Tên tệp"><span className="break-words">{meta.fileName}</span></Row>}
               {meta.durationSec != null && <Row label="Thời lượng">{formatDuration(meta.durationSec)}</Row>}
               {meta.width != null && meta.height != null && (
                 <Row label="Độ phân giải">{`${meta.width}×${meta.height}${meta.fps ? ` · ${meta.fps} fps` : ''}`}</Row>

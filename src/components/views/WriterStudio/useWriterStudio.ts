@@ -76,6 +76,8 @@ export function useWriterStudio({
   const [comments, setComments] = useState<FeedbackComment[]>([]);
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyInput, setReplyInput] = useState('');
+  const [replyFile, setReplyFile] = useState<File | null>(null);
+  useEffect(() => { setReplyFile(null); }, [replyingToId]);
   const [submittingReply, setSubmittingReply] = useState(false);
   const [commentsError, setCommentsError] = useState('');
 
@@ -123,7 +125,7 @@ export function useWriterStudio({
     if (!replyInput.trim()) return;
     setSubmittingReply(true);
     try {
-      const replied = await reviewService.replyComment(commentId, replyInput.trim());
+      const replied = await reviewService.replyComment(commentId, replyInput.trim(), replyFile);
       if (activeProject.current !== projectId) return;
       setComments((prev) => [...prev, replied]);
       setReplyInput('');
@@ -334,6 +336,8 @@ export function useWriterStudio({
     setReplyingToId,
     replyInput,
     setReplyInput,
+    replyFile,
+    setReplyFile,
     submittingReply,
     resolveNote,
     handleSendReply,

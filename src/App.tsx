@@ -428,8 +428,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const commentPending = useRef(false);
   const [isAddingComment, setIsAddingComment] = useState(false);
 
-  const handleAddComment = async (currentSec: number) => {
-    if (!newCommentInput.trim() || commentPending.current) return;
+  const handleAddComment = async (currentSec: number, file?: File | null): Promise<boolean> => {
+    if (!newCommentInput.trim() || commentPending.current) return false;
     commentPending.current = true;
     setIsAddingComment(true);
     const projectId = script.id;
@@ -443,13 +443,15 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         content: newCommentInput.trim(),
         status: 'OPEN',
         createdAt: 'Vừa xong',
-      });
-      if (activeProjectId.current !== projectId) return;
+      }, file);
+      if (activeProjectId.current !== projectId) return true;
       setComments((prev) => [...prev, newC]);
       setNewCommentInput('');
       showToast('Máy chủ đã lưu nhận xét.', 'info');
+      return true;
     } catch (error: any) {
       showToast(error.message || 'Chưa lưu được nhận xét. Nội dung vẫn được giữ để thử lại.', 'error');
+      return false;
     } finally {
       commentPending.current = false;
       setIsAddingComment(false);

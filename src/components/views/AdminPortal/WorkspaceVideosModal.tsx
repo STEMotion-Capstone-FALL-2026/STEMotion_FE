@@ -14,6 +14,7 @@ import {
   X,
   Youtube,
 } from 'lucide-react';
+import { clipDownloadUrl } from '../../../utils/fileInfo';
 import type { STEMScript } from '../../../types/stem';
 import { formatSubjectByGrade, parseGradeNumber } from '../../../lib/stemCurriculum';
 import { SUBJECT_LABELS } from './adminConstants';
@@ -102,8 +103,8 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
               <div className="flex items-center gap-2 shrink-0">
                 {previewVideo.videoUrl && (
                   <a
-                    href={previewVideo.videoUrl}
-                    download={previewVideo.title + '.mp4'}
+                    href={clipDownloadUrl(previewVideo.videoUrl, `${previewVideo.title}.mp4`)}
+                    download={`${previewVideo.title}.mp4`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[13px] font-semibold bg-white/10 hover:bg-white/20 text-white transition"
@@ -286,8 +287,8 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                             <span>Phát video</span>
                           </button>
                           <a
-                            href={script.videoUrl}
-                            download={script.title + '.mp4'}
+                            href={clipDownloadUrl(script.videoUrl, `${script.title}.mp4`)}
+                            download={`${script.title}.mp4`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-brand-600 hover:bg-slate-50 transition"

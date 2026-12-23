@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, MessageSquare } from 'lucide-react';
 import type { FeedbackComment } from '../../../types/stem';
 import { reviewService } from '../../../services';
+import { CommentAttachment } from '../../files/CommentAttachment';
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -83,7 +84,10 @@ export function ClipNotesBar({ projectId, videoStatus, canResolve, onSeek, showT
             >
               {clock(note.timestampSec)}
             </button>
-            <span className="flex-1">{note.content}</span>
+            <div className="flex-1 space-y-1">
+              <p>{note.content}</p>
+              <CommentAttachment comment={note} />
+            </div>
             {canResolve && (
               <button
                 type="button"

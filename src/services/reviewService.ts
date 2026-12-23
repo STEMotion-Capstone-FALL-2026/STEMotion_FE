@@ -20,7 +20,17 @@ function toComment(c: any): FeedbackComment {
     parentId: c.parentId ?? undefined,
     resolvedByName: c.resolvedByName ?? undefined,
     resolvedAt: c.resolvedAt ?? undefined,
+    attachment: c.attachment ?? null,
   };
+}
+
+/** The comment as JSON, plus its file as a second part when there is one. */
+function sendComment(endpoint: string, body: object, file?: File | null): Promise<any> {
+  if (!file) return apiClient.post<any>(endpoint, body);
+  const form = new FormData();
+  form.append('comment', new Blob([JSON.stringify(body)], { type: 'application/json' }));
+  form.append('file', file, file.name);
+  return apiClient.postForm<any>(endpoint, form);
 }
 
 export function groupCommentsWithReplies(comments: FeedbackComment[]): FeedbackComment[] {
@@ -162,17 +172,20 @@ export const reviewService = {
     return project;
   },
 
-  async addComment(projectId: string, comment: Omit<FeedbackComment, 'id'>): Promise<FeedbackComment> {
-    const saved = await apiClient.post<any>(`/scripts/${projectId}/qa-comments`, {
+  async addComment(projectId: string, comment: Omit<FeedbackComment, 'id' | 'attachment'>, file?: File | null): Promise<FeedbackComment> {
+    const saved = await sendComment(`/scripts/${projectId}/qa-comments`, {
       timestampSec: comment.sceneId ? null : comment.timestampSec,
       sceneId: comment.sceneId, content: comment.content,
-    });
+    }, file);
     return toComment(saved);
   },
 
-  async replyComment(commentId: string, content: string): Promise<FeedbackComment> {
-    const saved = await apiClient.post<any>(`/qa-comments/${commentId}/replies`, { content });
-    return toComment(saved);
+  async replyComment(commentId: string, content: string, file?: File | null): Promise<FeedbackComment> {
+    return toComment(await sendComment(`/qa-comments/${commentId}/replies`, { content }, file));
+  },
+
+  getAttachment(commentId: string): Promise<Blob> {
+    return apiClient.getFile(`/qa-comments/${commentId}/attachment`);
   },
 
   async resolveComment(_projectId: string, commentId: string): Promise<FeedbackComment> {

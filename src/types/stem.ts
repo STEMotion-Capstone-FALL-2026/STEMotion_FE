@@ -442,6 +442,8 @@ export interface FeedbackComment {
   parentId?: string | null;
   resolvedByName?: string | null;
   resolvedAt?: string | null;
+  /** The file sent with the comment; its content is read through reviewService.getAttachment. */
+  attachment?: { name: string; type: string; size: number } | null;
   replies?: FeedbackComment[];
 }
 
