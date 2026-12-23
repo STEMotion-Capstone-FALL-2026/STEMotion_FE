@@ -11,33 +11,28 @@ import { dismissAppToast } from '../../lib/toast';
 
 afterEach(() => { dismissAppToast(); cleanup(); vi.restoreAllMocks(); });
 
+import { pickHeatOutcome } from '../curriculum/curriculumTestKit';
+
 describe('proposing a project (UC-29)', () => {
   it('sends the proposal to the workspace and closes', async () => {
     const propose = vi.spyOn(collabService, 'propose').mockResolvedValue({ id: 'p1', status: 'PENDING' } as any);
     const close = vi.fn();
     render(<ProposeProjectModal isOpen workspaceId="ws1" onClose={close} />);
-    fireEvent.change(screen.getByPlaceholderText('Ví dụ: Đòn bẩy trong đời sống'), { target: { value: 'Đòn bẩy' } });
+    fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: 'Bình giữ nhiệt mini' } });
+    expect(screen.getByRole('button', { name: 'Gửi đề xuất' }).hasAttribute('disabled')).toBe(true);
+    await pickHeatOutcome();
     fireEvent.click(screen.getByRole('button', { name: 'Gửi đề xuất' }));
     await waitFor(() => expect(close).toHaveBeenCalled());
-    expect(propose).toHaveBeenCalledWith('ws1', { title: 'Đòn bẩy', subject: 'Physics', gradeLevel: null });
-  });
-
-  it('sends the selected GDPT 2018 grade level from the dropdown', async () => {
-    const propose = vi.spyOn(collabService, 'propose').mockResolvedValue({ id: 'p2', status: 'PENDING' } as any);
-    const close = vi.fn();
-    render(<ProposeProjectModal isOpen workspaceId="ws1" onClose={close} />);
-    fireEvent.change(screen.getByPlaceholderText('Ví dụ: Đòn bẩy trong đời sống'), { target: { value: 'Định luật Ôm' } });
-    fireEvent.change(screen.getByLabelText('Khối lớp'), { target: { value: 'GRADE_8' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Gửi đề xuất' }));
-    await waitFor(() => expect(close).toHaveBeenCalled());
-    expect(propose).toHaveBeenCalledWith('ws1', { title: 'Định luật Ôm', subject: 'Physics', gradeLevel: 'GRADE_8' });
+    expect(propose).toHaveBeenCalledWith('ws1', { title: 'Bình giữ nhiệt mini', curriculumCode: 'KHTN8.49.8' });
   });
 
   it('keeps the form and shows the error when sending fails', async () => {
     vi.spyOn(collabService, 'propose').mockRejectedValue(new Error('Offline'));
     const close = vi.fn();
     render(<><AppToaster /><ProposeProjectModal isOpen workspaceId="ws1" onClose={close} /></>);
-    fireEvent.change(screen.getByPlaceholderText('Ví dụ: Đòn bẩy trong đời sống'), { target: { value: 'Đòn bẩy' } });
+    fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: 'Bình giữ nhiệt mini' } });
+    expect(screen.getByRole('button', { name: 'Gửi đề xuất' }).hasAttribute('disabled')).toBe(true);
+    await pickHeatOutcome();
     fireEvent.click(screen.getByRole('button', { name: 'Gửi đề xuất' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Offline');
     expect(close).not.toHaveBeenCalled();
@@ -56,6 +51,7 @@ describe('Leader dashboard (UC-33)', () => {
     const changed = vi.fn();
     render(<LeaderDashboardModal isOpen onClose={() => undefined} onChanged={changed} />);
     expect(await screen.findByText('Đòn bẩy')).toBeTruthy();
+    expect(screen.getByText('Chưa đối chiếu chương trình')).toBeTruthy();
     expect(screen.getByText('Thiếu Thẩm định')).toBeTruthy();
     expect(screen.getByText('2 ghi chú chưa xử lý')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt' }));

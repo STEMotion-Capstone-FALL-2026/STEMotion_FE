@@ -156,13 +156,16 @@ const ProjectThumb: React.FC<{ project: STEMScript; sceneCount: number; seconds:
   );
 };
 
-/** Topics a writer can start from with one click; they only fill the box. */
+/**
+ * Knowledge a writer can start from with one click; it only fills the box. CurriculumCatalogTest in the
+ * backend checks that the programme teaches each of them in the grade its label names.
+ */
 const TOPIC_EXAMPLES = [
-  { topic: 'Định luật Ôm cho đoạn mạch', subject: 'Physics', label: 'Vật lí 9' },
-  { topic: 'Quang hợp ở thực vật', subject: 'Biology', label: 'Sinh học 10' },
-  { topic: 'Phản ứng oxi hóa – khử', subject: 'Chemistry', label: 'Hóa học 10' },
+  { topic: 'Định luật Ohm', subject: 'Physics', label: 'Khoa học tự nhiên 9' },
+  { topic: 'Quang hợp', subject: 'Biology', label: 'Sinh học 11' },
+  { topic: 'Phản ứng oxi hoá – khử', subject: 'Chemistry', label: 'Hoá học 10' },
   { topic: 'Định lí Pythagore', subject: 'Math', label: 'Toán 8' },
-  { topic: 'Thuật toán sắp xếp nổi bọt', subject: 'ComputerScience', label: 'Tin học 11' },
+  { topic: 'Thuật toán sắp xếp', subject: 'ComputerScience', label: 'Tin học 11' },
 ];
 
 /** The selected stage filter takes its stage's own colour. */
@@ -329,7 +332,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
   const changeRequested = roleAccessibleScripts.filter((s) => s.scriptStatus === 'CHANGE_REQUESTED').length;
   const heroTitle =
     currentRole === 'writer'
-      ? 'Hôm nay bạn muốn làm video về chủ đề gì?'
+      ? 'Hôm nay bạn muốn dạy kiến thức nào?'
       : currentRole === 'reviewer'
       ? pendingReviewCount > 0
         ? `${pendingReviewCount} kịch bản và video đang chờ bạn duyệt`
@@ -369,7 +372,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
             <>
               <form onSubmit={startFromTopic} className="mt-6 w-full max-w-2xl text-left">
                 <div className="rounded-2xl border border-brand-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100 dark:focus-within:ring-brand-950 transition-colors">
-                  <label htmlFor="dashboard-topic" className="sr-only">Chủ đề bài học cho video mới</label>
+                  <label htmlFor="dashboard-topic" className="sr-only">Kiến thức cần dạy trong video mới</label>
                   <textarea
                     id="dashboard-topic"
                     ref={topicInput}
@@ -382,11 +385,11 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                         onOpenCreateProjectModal(topic.trim() || undefined);
                       }
                     }}
-                    placeholder="Định luật Ôm cho đoạn mạch nối tiếp, Vật lí lớp 9"
+                    placeholder="Gõ kiến thức cần dạy, ví dụ: dẫn nhiệt"
                     className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                   />
                   <div className="flex items-center justify-between gap-3 px-3 pb-3">
-                    <span className="text-[13px] text-slate-600 dark:text-slate-400 pl-1">Chọn lớp, môn và cách dẫn dắt ở bước tiếp theo</span>
+                    <span className="text-[13px] text-slate-600 dark:text-slate-400 pl-1">Bước tiếp theo: chọn yêu cầu cần đạt trong chương trình 2018</span>
                     <button
                       type="submit"
                       aria-label="Bắt đầu soạn với chủ đề này"
@@ -636,6 +639,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                       </h3>
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-slate-600 dark:text-slate-400 tabular-nums">
                         <span>{formatSubjectByGrade(sc.subject, sc.gradeLevel)}</span>
+                        {!sc.curriculumCode && <span className="font-medium text-amber-700 dark:text-amber-400">Chưa đối chiếu chương trình</span>}
                         <span className="flex items-center gap-1">
                           <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                           {sceneCount} Phân cảnh

@@ -80,6 +80,8 @@ test.describe('WF-10 recovery in the main flow', () => {
 
     // The new file belongs to the approval that was already given, so it can be published.
     await publish.click();
+    // A new workspace starts in ADVISORY mode, where publishing an unverified STEM brief is confirmed.
+    await page.getByRole('checkbox', { name: /Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM/ }).check();
     await page.getByRole('button', { name: 'Xuất bản vào thư viện & lấy mã nhúng LMS' }).click();
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus).toBe('PUBLISHED');
   });

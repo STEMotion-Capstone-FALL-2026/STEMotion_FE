@@ -94,6 +94,8 @@ test.describe.serial('WF-04 clip review and publishing', () => {
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, title);
     await page.getByRole('button', { name: /Xuất bản \(đã duyệt\)/ }).click();
+    // A new workspace starts in ADVISORY mode, where publishing an unverified STEM brief is confirmed.
+    await page.getByRole('checkbox', { name: /Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM/ }).check();
     await page.getByRole('button', { name: 'Xuất bản vào thư viện & lấy mã nhúng LMS' }).click();
     await expect(page.getByLabel('Mã nhúng LMS')).toHaveValue(/<iframe|embed/i);
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, projectId)).videoStatus).toBe('PUBLISHED');

@@ -124,6 +124,9 @@ export function syncedFormulaScenes(prefix = 'Cảnh') {
   }));
 }
 
+/** Khoa học 4, page 11: primary school, like the seeded STEM brief below. */
+export const CURRICULUM_CODE = 'KH4.11.1';
+
 export async function createProject(
   request: APIRequestContext,
   writerToken: string,
@@ -133,7 +136,7 @@ export async function createProject(
 ) {
   const res = await request.post(`${API_URL}/workspaces/${workspaceId}/scripts`, {
     headers: bearer(writerToken),
-    data: { title, subject: 'Physics', gradeLevel: 'Cơ bản', scenes },
+    data: { title, curriculumCode: CURRICULUM_CODE, scenes },
   });
   expect(res.status(), `create project ${title}`).toBe(201);
   return (await res.json()).id as string;
@@ -185,28 +188,25 @@ export async function rubricCriterionKeys(
   return keys;
 }
 
-/** Admin switches a workspace to STRICT (or ADVISORY/OFF) and pins the primary STEM policy. */
+/** The workspace's Leader (or an Admin) switches it to STRICT, ADVISORY or OFF; policies follow the grade. */
 export async function setWorkspaceStemMode(
   request: APIRequestContext,
-  adminToken: string,
+  leaderToken: string,
   workspaceId: string,
   mode: 'OFF' | 'ADVISORY' | 'STRICT',
-  policyId: string = STEM_PRIMARY_POLICY_ID,
 ) {
   const currentRes = await request.get(`${API_URL}/workspaces/${workspaceId}/stem-settings`, {
-    headers: bearer(adminToken),
+    headers: bearer(leaderToken),
   });
   expect(currentRes.ok(), `GET stem-settings for ${workspaceId}`).toBeTruthy();
   const current = await currentRes.json();
   const baseRevision = current.revision ?? current.modeRevision ?? 0;
 
   const updateRes = await request.put(`${API_URL}/workspaces/${workspaceId}/stem-settings`, {
-    headers: bearer(adminToken),
+    headers: bearer(leaderToken),
     data: {
       baseRevision,
       mode,
-      policyVersionIds: [policyId],
-      defaultPolicyVersionId: policyId,
       idempotencyKey: `e2e-mode-${mode.toLowerCase()}-${workspaceId}-${baseRevision}-${Date.now()}`,
     },
   });

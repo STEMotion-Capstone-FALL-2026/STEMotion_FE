@@ -67,7 +67,6 @@ export const StemPolicyPanel: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>('');
-  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
 
   // Direct Outcome creation form state
   const [showAddOutcome, setShowAddOutcome] = useState(false);
@@ -144,7 +143,6 @@ export const StemPolicyPanel: React.FC = () => {
         idempotencyKey: key,
       });
       notifySuccess(`Đã nhập gói: ${result.created} mục mới, ${result.skipped} mục đã có.`);
-      setCatalogRefreshKey((k) => k + 1);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (e) {
       notifyError(e, 'Không nhập được gói danh mục');
@@ -171,7 +169,6 @@ export const StemPolicyPanel: React.FC = () => {
         items,
       });
       notifySuccess(`Đã nhập từ file ${file.name}: ${result.created} mục mới, ${result.skipped} mục đã có.`);
-      setCatalogRefreshKey((k) => k + 1);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (err) {
       notifyError(err, 'Không đọc hoặc nhập được file JSON.');
@@ -305,8 +302,7 @@ export const StemPolicyPanel: React.FC = () => {
                 <StemWorkspaceSettings
                   key={selectedWorkspaceId}
                   workspaceId={selectedWorkspaceId}
-                  defaultOpen
-                  refreshKey={catalogRefreshKey}
+                  canChange
                 />
               </div>
             )}

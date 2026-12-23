@@ -27,14 +27,13 @@ import {
   LegacySuggestion,
   ContextEntry,
   CatalogVersionEntry,
-  WorkspaceStemSettings,
 } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
 import { sceneSaveQueue } from '../../services/sceneSaveQueue';
 import { emptyStemBrief, stemMutationKey, stemError } from '../../services/stemClient';
 import { parseGradeNumber } from '../../lib/stemCurriculum';
-import { StemWorkspaceSettings } from './StemWorkspaceSettings';
 import { StemErrorNotice } from './StemErrorNotice';
+import type { CurriculumOutcome } from '../../services/curriculumService';
 import {
   UNKNOWN_LABEL,
   fieldLabel,
@@ -62,6 +61,8 @@ export interface StemBriefPanelProps {
   effectiveMode?: string;
   scriptGradeLevel?: string;
   scriptSubject?: string;
+  /** The requirement the project teaches; the backend then fills policy, grade, main subject and outcome. */
+  curriculum?: CurriculumOutcome | null;
   onEvidenceChange?: (evidence: StemEvidence[]) => void;
   onBriefSaved?: (brief: StemBrief) => void;
   onProgressChange?: (summary: StemProgressSummary) => void;
@@ -119,6 +120,13 @@ function buildStarterEvidenceFromScenes(scenes: SceneData[]): StemEvidence[] {
   });
 }
 
+/** Before the first save the form already shows what the requirement decides; the backend stores the same. */
+function startingBrief(curriculum?: CurriculumOutcome | null): StemBrief {
+  if (!curriculum) return emptyStemBrief();
+  const subject = curriculum.grade <= 5 && curriculum.subject === 'Physics' ? 'Science' : curriculum.subject;
+  return { ...emptyStemBrief(), gradeKey: `GRADE_${curriculum.grade}`, subjectKeys: [subject] };
+}
+
 const ReqStar = () => <span aria-hidden="true" className="text-rose-600 font-bold ml-0.5">*</span>;
 
 /** Compute live per-tab blocking missing counts mirroring StemValidator.java rules. */
@@ -126,15 +134,15 @@ function computeTabMissingCounts(
   brief: StemBrief,
   evidence: StemEvidence[],
   scenes: SceneData[],
-  findings: StemValidationFinding[]
+  hasCurriculum: boolean
 ): Record<StemBriefTab, number> {
   const blank = (s?: string | null) => !s || !s.trim();
   const stdKeys: string[] = STANDARD_STEM_STEPS.map((s) => s.key);
 
   let overview = 0;
-  if (!brief.gradeKey || !brief.policyVersionId || brief.outcomeIds.length === 0) overview++;
+  // The policy follows the grade, and a chosen requirement gives grade and outcome: the backend fills them on save.
+  if (!hasCurriculum && (!brief.gradeKey || brief.outcomeIds.length === 0)) overview++;
   if (blank(brief.scopeOfClip) || blank(brief.safetyNotes)) overview++;
-  if (findings.some((f) => f.ruleId === 'TECH-POLICY' && f.severity === 'ERROR')) overview++;
 
   let context = 0;
   if (!brief.context.primary) context++;
@@ -152,7 +160,7 @@ function computeTabMissingCounts(
   let objectives = 0;
   const objectivesIncomplete =
     brief.objectives.length === 0 ||
-    brief.objectives.some((o) => blank(o.learnerAction) || blank(o.observableEvidence) || !o.outcomeId);
+    brief.objectives.some((o) => blank(o.learnerAction) || blank(o.observableEvidence) || (!hasCurriculum && !o.outcomeId));
   if (objectivesIncomplete) objectives++;
   const declaredContexts = new Set<string>([
     ...(brief.context.primary ? [brief.context.primary.key] : []),
@@ -223,7 +231,7 @@ export const STANDARD_STEM_STEPS = [
   { key: 'CLOSING_SHARE_REFLECT', label: '6. Chia sẻ / Thảo luận / Vận dụng', description: 'Báo cáo, thảo luận và mở rộng vận dụng thực tế (Bắt buộc)' },
 ] as const;
 
-export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>(({projectId,versionId,scriptRevision,scenes,isWriter,workspaceId,effectiveMode='ADVISORY',scriptGradeLevel,scriptSubject,onBriefSaved,onEvidenceChange,onProgressChange,onSaveAndReturnToSubmit,showToast},ref) => {
+export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>(({projectId,versionId,scriptRevision,scenes,isWriter,workspaceId,effectiveMode='ADVISORY',scriptGradeLevel,scriptSubject,curriculum=null,onBriefSaved,onEvidenceChange,onProgressChange,onSaveAndReturnToSubmit,showToast},ref) => {
   const [activeTab,setActiveTab]=useState<StemBriefTab>('OVERVIEW');
   const [brief,setBrief]=useState<StemBrief>(emptyStemBrief);
   const [evidence,setEvidence]=useState<StemEvidence[]>([]);
@@ -244,7 +252,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const [prefillPending,setPrefillPending]=useState(false);
   const [focusRequest,setFocusRequest]=useState<{tab:StemBriefTab;fieldName?:string;testId?:string;nonce:number}|null>(null);
   const [catalogEntries,setCatalogEntries]=useState<CatalogVersionEntry[]>([]);
-  const catalogCache=useRef<{catalog:CatalogVersionEntry[];settings:WorkspaceStemSettings|null}|null>(null);
+  const catalogCache=useRef<CatalogVersionEntry[]|null>(null);
   const autoFilledGradeKey=useRef<string|null>(null);
   const highlightCleanup=useRef<(() => void) | null>(null);
   const root=useRef<HTMLDivElement>(null);
@@ -273,7 +281,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       try {
         const view=await scriptService.getStemBrief(projectId,versionId);
         if(!alive.current||request!==epoch.current)return;
-        const next=view.brief??emptyStemBrief();exists.current=Boolean(view.briefId);
+        const next=view.brief??startingBrief(curriculum);exists.current=Boolean(view.briefId);
         snapshot.current=JSON.stringify([next,view.evidence]);
         setBrief(next);setEvidence(view.evidence);setRevision(view.revision);setReadiness(view.readiness);
         setFindings(view.findings);setCurrentMode(view.effectiveMode);setLegacySuggestion(view.legacySuggestion??null);
@@ -293,7 +301,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
     })();
     loadingPromise.current=task;
     return task;
-  },[projectId,versionId]);
+  },[projectId,versionId,curriculum?.code]);
   useEffect(()=>{void loadBrief();},[loadBrief]);
   useEffect(()=>{onEvidenceChange?.(evidence);},[evidence,onEvidenceChange]);
   const isBlockingError = Boolean(error && stemError(error).status !== 400);
@@ -401,8 +409,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   useEffect(() => () => { highlightCleanup.current?.(); }, []);
 
   const tabMissing = useMemo(
-    () => computeTabMissingCounts(brief, evidence, scenes, findings),
-    [brief, evidence, scenes, findings]
+    () => computeTabMissingCounts(brief, evidence, scenes, Boolean(curriculum)),
+    [brief, evidence, scenes, curriculum]
   );
   const totalMissingCount =
     tabMissing.OVERVIEW + tabMissing.CONTEXT + tabMissing.OBJECTIVES + tabMissing.STEPS + tabMissing.EVIDENCE;
@@ -417,8 +425,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   }, [currentMode, totalMissingCount, isLoading, readiness, onProgressChange]);
 
   const handleCatalogLoaded = useCallback(
-    (catalog: CatalogVersionEntry[], settings: WorkspaceStemSettings | null) => {
-      catalogCache.current = { catalog, settings };
+    (catalog: CatalogVersionEntry[]) => {
+      catalogCache.current = catalog;
       setCatalogEntries(catalog);
     },
     []
@@ -475,34 +483,24 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
     if (!isWriter || isPrefilling || !loaded.current) return;
     setIsPrefilling(true);
     try {
-      let cached = catalogCache.current;
-      if (!cached) {
+      let catalog = catalogCache.current;
+      if (!catalog) {
         const rows: CatalogVersionEntry[] = [];
         for (let page = 0; page < 5; page++) {
           const batch = await scriptService.getCatalog(undefined, page, 100);
           rows.push(...batch);
           if (batch.length < 100) break;
         }
-        const settings = await scriptService.getWorkspaceStemSettings(workspaceId).catch(() => null);
-        cached = { catalog: rows, settings };
-        catalogCache.current = cached;
+        catalog = rows;
+        catalogCache.current = catalog;
         setCatalogEntries(rows);
       }
 
-      const { catalog, settings } = cached;
       const textOf = (entry: CatalogVersionEntry, key: string) =>
         typeof entry.data[key] === 'string' ? String(entry.data[key]) : null;
-      const draftPolicies = catalog.filter((c) => c.kind === 'POLICY' && c.status === 'DRAFT');
       const draftOutcomes = catalog.filter((c) => c.kind === 'OUTCOME' && c.status === 'DRAFT');
 
-      // 1. Policy from workspace defaultPolicyVersionId (or first assigned / catalog policy)
-      const resolvedPolicyId =
-        brief.policyVersionId ||
-        settings?.defaultPolicyVersionId ||
-        settings?.policyVersionIds?.[0] ||
-        draftPolicies[0]?.id ||
-        null;
-
+      // 1. The policy is not guessed here: the backend pins the one for the grade's education level.
       // 2. GradeKey from script.gradeLevel matched against catalog gradeKeys
       const catalogGrades = Array.from(
         new Set(catalog.map((c) => textOf(c, 'gradeKey')).filter((s): s is string => Boolean(s)))
@@ -543,7 +541,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
       // 4. First matching OUTCOME for gradeKey + subjectKeys
       let resolvedOutcomeIds = brief.outcomeIds;
-      if (resolvedOutcomeIds.length === 0 && draftOutcomes.length > 0) {
+      if (!curriculum && resolvedOutcomeIds.length === 0 && draftOutcomes.length > 0) {
         const matchingOutcome = draftOutcomes.find(
           (c) =>
             (!textOf(c, 'gradeKey') || textOf(c, 'gradeKey') === resolvedGradeKey) &&
@@ -644,7 +642,6 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
       setPrefillPending(true);
       setBrief({
         ...brief,
-        policyVersionId: resolvedPolicyId,
         gradeKey: resolvedGradeKey,
         subjectKeys: resolvedSubjects,
         outcomeIds: resolvedOutcomeIds,
@@ -952,7 +949,6 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           </p>
         );
       })}
-      <StemWorkspaceSettings workspaceId={workspaceId}/>
       {/* Navigation Tabs with live progress badges */}
       <div className="flex flex-wrap border-b border-slate-200 bg-slate-100/60 px-2 pt-2 gap-1">
         {([
@@ -1011,6 +1007,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
               onChange={setBrief}
               workspaceId={workspaceId}
               scriptGradeLevel={scriptGradeLevel}
+              curriculum={curriculum}
               onCatalogLoaded={handleCatalogLoaded}
             />
             <div>
@@ -1230,7 +1227,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             <div className="p-3 bg-amber-50 rounded border border-amber-200 text-amber-800 text-[13px]">
               Mục tiêu học tập và nhiệm vụ của học sinh cần liên kết trực tiếp với yêu cầu cần đạt của bài học.
             </div>
-            <StemLearningFields brief={brief} onChange={setBrief} catalog={catalogEntries} />
+            <StemLearningFields brief={brief} onChange={setBrief} catalog={catalogEntries} hasCurriculum={Boolean(curriculum)} />
             <p>Biến thể, nhiệm vụ hoặc yêu cầu an toàn mâu thuẫn: đề nghị tách brief/version để người có chuyên môn quyết định.</p>
           </div>
         )}

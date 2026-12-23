@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, API_URL, login, runId, setupWorkspace, formulaScenes } from './support/api';
+import { ADMIN, API_URL, login, runId, setupWorkspace, formulaScenes,CURRICULUM_CODE} from './support/api';
 
 const headers = (token:string) => ({Authorization:`Bearer ${token}`});
 
@@ -18,7 +18,7 @@ test('system USER has independent production roles in different workspaces',asyn
   const mine=await(await request.get(`${API_URL}/workspaces/mine`,{headers:headers(team.tokens.WRITER)})).json();
   expect(mine.find((w:any)=>w.id===team.workspaceId).myRole).toBe('WRITER');
   expect(mine.find((w:any)=>w.id===secondId).myRole).toBe('REVIEWER');
-  const data={title:'Scope boundary',subject:'Physics',gradeLevel:'10',scenes:formulaScenes()};
+  const data={title:'Scope boundary',curriculumCode:CURRICULUM_CODE,scenes:formulaScenes()};
   expect((await request.post(`${API_URL}/workspaces/${team.workspaceId}/scripts`,{headers:headers(team.tokens.WRITER),data})).status()).toBe(201);
   expect((await request.post(`${API_URL}/workspaces/${secondId}/scripts`,{headers:headers(team.tokens.WRITER),data})).status()).toBe(403);
   for(const role of ['ADMIN','USER'])expect((await request.post(`${API_URL}/workspaces/${secondId}/members`,{

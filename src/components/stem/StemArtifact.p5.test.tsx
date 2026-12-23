@@ -50,7 +50,7 @@ it('summary separates artifact origin, mode rollback and media QA from scientifi
  vi.spyOn(scriptService,'getStemTarget').mockResolvedValue({versionId:'version',versionNo:1,scriptRevision:0,workspaceId:'workspace'});
  vi.spyOn(scriptService,'getStemBrief').mockResolvedValue({schemaVersion:'stem.v1',scriptVersionId:'version',brief:null,revision:0,verificationStatus:'UNVERIFIED',readiness:'LEGACY_UNMAPPED',effectiveMode:'OFF',modeRevision:2,evidence:[],findings:[]});
  vi.spyOn(reviewService,'getQaReport').mockResolvedValue({projectId:script.id,passed:false,failCount:1,warnCount:2,findings:[]});
- render(<StemReadOnlySummary script={script}/>);expect(await screen.findByText(/Mã snapshot: snapshot/)).toBeTruthy();expect(await screen.findByText(/Kiểm tra kỹ thuật video: Chưa đạt/)).toBeTruthy();expect(screen.getByText(/Chế độ STEM đã đổi từ Gợi ý \(lúc tạo video\) sang Tắt/)).toBeTruthy();
+ render(<StemReadOnlySummary script={script}/>);expect(await screen.findByText(/Mã snapshot: snapshot/)).toBeTruthy();expect(await screen.findByText(/Kiểm tra kỹ thuật video: Chưa đạt/)).toBeTruthy();expect(screen.getByText(/Chế độ STEM đã đổi từ Khuyến nghị \(lúc tạo video\) sang Tắt/)).toBeTruthy();
 });
 it('switching project ignores the prior asynchronous artifact status',async()=>{
  let resolve!:(value:StemArtifactStatus)=>void;

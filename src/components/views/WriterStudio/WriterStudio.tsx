@@ -173,8 +173,9 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
           <span className="text-slate-300">/</span>
           <h1 className="text-[15px] font-bold text-slate-900">{script.title}</h1>
           <span className="text-xs px-2 py-0.5 rounded bg-brand-100 text-brand-700 font-bold whitespace-nowrap">
-            {script.gradeLevel}
+            {script.curriculum ? `${script.curriculum.programme} ${script.curriculum.grade}` : script.gradeLevel || 'Chưa có lớp'}
           </span>
+          {script.id && !script.curriculum && <span className="text-xs font-semibold text-amber-700">Chưa đối chiếu chương trình</span>}
           <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono whitespace-nowrap">
             Trạng thái: <b>{script.scriptStatus}</b>
           </span>
@@ -1397,6 +1398,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
               scenes={script.scenes}
               scriptGradeLevel={script.gradeLevel}
               scriptSubject={script.subject}
+              curriculum={script.curriculum}
               isWriter={canEdit}
               workspaceId={stemTarget.workspaceId}
               showToast={showToast}
