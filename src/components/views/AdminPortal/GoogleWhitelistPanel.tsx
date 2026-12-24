@@ -86,7 +86,7 @@ export const GoogleWhitelistPanel: React.FC = () => {
           <div>
             <h2 className="font-extrabold text-[15px] text-slate-900">Gmail được phép</h2>
             <p className="text-[13px] text-slate-500 mt-0.5 max-w-2xl leading-relaxed">
-              Chỉ Gmail trong danh sách mới được đăng nhập bằng Google. Quản trị viên đưa tài khoản mới vào tổ sau lần đăng nhập đầu tiên.
+              Chỉ Gmail trong danh sách mới được đăng nhập bằng Google. Trưởng nhóm thêm thành viên vào tổ của mình.
             </p>
           </div>
         </div>
