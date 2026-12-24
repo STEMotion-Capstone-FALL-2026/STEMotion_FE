@@ -7,21 +7,19 @@ import {
   type ApplicationSummary,
   type MemberState,
 } from '../../../services/workspaceApplicationService';
-import { CreateWorkspaceForm } from './CreateWorkspaceForm';
 import { notifyError, notifySuccess } from '../../../lib/toast';
 import { ApiError } from '../../../services/apiClient';
-import type { WorkspaceSummary } from '../../../services/workspaceService';
 
 /**
- * Workspace applications sent from the public form. Approving puts the team's Gmail addresses on
- * the Google whitelist; once everyone has signed in, the workspace is created from the application.
+ * Workspace applications sent from the public form. Approving opens the workspace, led by the
+ * contact, who manages it from then on; people without an account join at their first sign-in.
  */
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   PENDING: 'Chờ duyệt',
-  APPROVED: 'Đã duyệt · chờ đăng nhập',
+  APPROVED: 'Đã duyệt, chưa mở tổ',
   REJECTED: 'Đã từ chối',
-  WORKSPACE_CREATED: 'Đã tạo không gian làm việc',
+  WORKSPACE_CREATED: 'Đã duyệt',
 };
 
 const STATUS_TONE: Record<ApplicationStatus, string> = {
@@ -36,21 +34,20 @@ const ROLE_LABELS: Record<string, string> = { WRITER: 'Biên kịch', REVIEWER: 
 const FILTERS: { id: ApplicationStatus | 'ALL'; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'PENDING', label: 'Chờ duyệt' },
-  { id: 'APPROVED', label: 'Đã duyệt' },
-  { id: 'WORKSPACE_CREATED', label: 'Đã tạo không gian làm việc' },
+  { id: 'WORKSPACE_CREATED', label: 'Đã duyệt' },
   { id: 'REJECTED', label: 'Đã từ chối' },
 ];
 
 const formatTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN') : '');
 
-/** Signed in, but the create form refuses the account: locked, or a system administrator. */
-const isBlocked = (m: MemberState) => Boolean(m.userId) && (m.account === 'INACTIVE' || m.account === 'ADMIN');
+/** This account cannot join a workspace: locked, or a system administrator. */
+const isBlocked = (m: MemberState) => m.whitelist === 'REVOKED' || m.account === 'INACTIVE' || m.account === 'ADMIN';
 
-const signInState = (m: MemberState) =>
+const accountState = (m: MemberState) =>
   m.whitelist === 'REVOKED' ? 'Gmail bị thu hồi'
-    : m.userId && m.account === 'INACTIVE' ? 'Tài khoản bị khóa'
-    : m.userId && m.account === 'ADMIN' ? 'Là quản trị hệ thống'
-    : m.userId ? 'Đã đăng nhập' : m.whitelist === 'ACTIVE' ? 'Chưa đăng nhập' : 'Chưa có trong whitelist';
+    : m.account === 'INACTIVE' ? 'Tài khoản bị khóa'
+    : m.account === 'ADMIN' ? 'Là quản trị hệ thống'
+    : m.userId ? 'Đã có tài khoản' : 'Chưa đăng nhập lần nào';
 
 /** The address goes before "?", so a "?", "&" or "#" in it must not start the query. */
 const mailtoAddress = (email: string) => encodeURIComponent(email).replace(/%40/g, '@');
@@ -66,8 +63,8 @@ const refusalMail = (d: ApplicationDetail) => {
 interface Props {
   /** Called after a change, so the tab can refresh its pending count. */
   onChanged?: () => void;
-  /** Called with the workspace created from an application, so the app shell can load it. */
-  onWorkspaceCreated?: (workspace: WorkspaceSummary) => void;
+  /** Called with the workspace an approval opened, so the app shell can load it. */
+  onWorkspaceCreated?: (workspace: { id: string }) => void;
 }
 
 export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorkspaceCreated }) => {
@@ -78,7 +75,6 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
   const [busy, setBusy] = useState(false);
   const [refusing, setRefusing] = useState(false);
   const [reason, setReason] = useState('');
-  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,7 +98,6 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
   const openApplication = async (id: string) => {
     setRefusing(false);
     setReason('');
-    setCreating(false);
     try {
       setSelected(await workspaceApplicationService.detail(id));
     } catch (err) {
@@ -135,8 +130,9 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
     if (!selected || busy) return;
     setBusy(true);
     try {
-      await changed(await workspaceApplicationService.approve(selected.id, selected.version),
-        'Đã duyệt đơn. Các Gmail trong đơn đã được thêm vào whitelist.');
+      const approved = await workspaceApplicationService.approve(selected.id, selected.version);
+      await changed(approved, `Đã duyệt. Từ đây ${approved.contactName} quản lý tổ.`);
+      if (approved.workspaceId) onWorkspaceCreated?.({ id: approved.workspaceId });
     } catch (err) {
       notifyError(err, 'Không duyệt được đơn.');
       await reloadAfterConflict(err, selected.id);
@@ -159,18 +155,9 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
     }
   };
 
-  const notSignedIn = selected ? selected.members.filter((m) => !m.userId || m.whitelist !== 'ACTIVE') : [];
-  const blocked = selected ? selected.members.filter((m) => m.whitelist === 'ACTIVE' && isBlocked(m)) : [];
-  const contact = selected?.members.find((m) => m.contact);
-  const initialTeam = selected && contact?.userId
-    ? {
-        name: `${selected.organizationName} · ${selected.teamName}`,
-        department: selected.teamName,
-        leaderUserId: contact.userId,
-        leaderRole: contact.role,
-        members: selected.members.filter((m) => !m.contact && m.userId).map((m) => ({ userId: m.userId as string, role: m.role })),
-      }
-    : undefined;
+  const blocked = selected ? selected.members.filter(isBlocked) : [];
+  const newcomers = selected ? selected.members.filter((m) => !m.userId).length : 0;
+  const awaitsApproval = selected?.status === 'PENDING' || selected?.status === 'APPROVED';
 
   return (
     <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 text-[13px]">
@@ -182,7 +169,7 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
           <div>
             <h2 className="font-extrabold text-[15px] text-slate-900">Đơn đăng ký không gian làm việc</h2>
             <p className="text-[13px] text-slate-500 mt-0.5 max-w-2xl leading-relaxed">
-              Tổ chức gửi đơn từ trang đăng nhập. Duyệt đơn để các Gmail trong đơn đăng nhập được; khi mọi người đã đăng nhập, tạo không gian làm việc từ đơn.
+              Tổ chức gửi đơn từ trang đăng nhập. Duyệt đơn là mở tổ ngay; người đại diện làm trưởng nhóm và tự quản lý thành viên.
             </p>
           </div>
         </div>
@@ -237,7 +224,7 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
 
             <table className="w-full text-left text-[14px]">
               <thead className="text-slate-500">
-                <tr><th className="py-1.5 font-medium">Họ tên</th><th className="py-1.5 font-medium">Gmail</th><th className="py-1.5 font-medium">Vai</th><th className="py-1.5 font-medium">Đăng nhập</th></tr>
+                <tr><th className="py-1.5 font-medium">Họ tên</th><th className="py-1.5 font-medium">Gmail</th><th className="py-1.5 font-medium">Vai</th><th className="py-1.5 font-medium">Tài khoản</th></tr>
               </thead>
               <tbody>
                 {selected.members.map((m) => (
@@ -245,22 +232,35 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
                     <td className="py-1.5 pr-2">{m.fullName}{m.contact && <span className="ml-1.5 text-slate-500">(trưởng nhóm)</span>}</td>
                     <td className="py-1.5 pr-2 break-all">{m.email}</td>
                     <td className="py-1.5 pr-2">{ROLE_LABELS[m.role]}</td>
-                    <td className={`py-1.5 ${m.whitelist === 'REVOKED' || isBlocked(m) ? 'text-rose-700' : m.userId && m.whitelist === 'ACTIVE' ? 'text-emerald-700' : 'text-slate-600'}`}>{signInState(m)}</td>
+                    <td className={`py-1.5 ${isBlocked(m) ? 'text-rose-700' : m.userId ? 'text-emerald-700' : 'text-slate-600'}`}>{accountState(m)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
 
-            {selected.status === 'PENDING' && !refusing && (
-              <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => void approve()}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
-                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />Duyệt đơn
-                </button>
-                <button type="button" disabled={busy} onClick={() => setRefusing(true)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-white px-4 font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60">
-                  <XCircle className="w-4 h-4" aria-hidden="true" />Từ chối
-                </button>
+            {awaitsApproval && !refusing && (
+              <div className="space-y-3">
+                {blocked.length > 0 ? (
+                  <p className="text-[14px] text-rose-800">
+                    Chưa duyệt được vì {blocked.map((m) => m.fullName).join(', ')} không vào tổ được. Khôi phục Gmail hoặc mở khóa tài khoản trước, hoặc từ chối đơn và nêu lý do.
+                  </p>
+                ) : newcomers > 0 && (
+                  <p className="text-[14px] text-slate-700">
+                    Khi duyệt, {newcomers} người chưa có tài khoản nhận email mời và vào tổ ngay khi đăng nhập lần đầu.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy || blocked.length > 0} onClick={() => void approve()}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />Duyệt và mở tổ
+                  </button>
+                  {selected.status === 'PENDING' && (
+                    <button type="button" disabled={busy} onClick={() => setRefusing(true)}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-white px-4 font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60">
+                      <XCircle className="w-4 h-4" aria-hidden="true" />Từ chối
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -294,37 +294,10 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
               </div>
             )}
 
-            {selected.status === 'APPROVED' && (
-              <div className="space-y-3">
-                {notSignedIn.length > 0 && (
-                  <p className="text-[14px] text-amber-800">
-                    Còn {notSignedIn.length} người chưa đăng nhập: {notSignedIn.map((m) => m.fullName).join(', ')}.
-                    Họ đã nhận email mời đăng nhập bằng Gmail.
-                  </p>
-                )}
-                {blocked.length > 0 && (
-                  <p className="text-[14px] text-rose-800">
-                    {blocked.length} người không thể vào không gian làm việc: {blocked.map((m) => m.fullName).join(', ')}. Mở khóa tài khoản ở tab Người dùng; tài khoản quản trị hệ thống không thể là thành viên không gian làm việc.
-                  </p>
-                )}
-                {!creating && (
-                  <button type="button" disabled={notSignedIn.length > 0 || blocked.length > 0 || !initialTeam} onClick={() => setCreating(true)}
-                    className="inline-flex h-10 items-center rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed">
-                    Tạo không gian làm việc
-                  </button>
-                )}
-                {creating && initialTeam && (
-                  <CreateWorkspaceForm
-                    initial={initialTeam}
-                    submit={(body) => workspaceApplicationService.createWorkspace(selected.id, body)}
-                    onWorkspaceCreated={(created) => { setCreating(false); onChanged?.(); onWorkspaceCreated?.(created); void openApplication(selected.id); void load(); }}
-                  />
-                )}
-              </div>
-            )}
-
             {selected.status === 'WORKSPACE_CREATED' && (
-              <p className="text-[14px] text-emerald-800">Đã tạo không gian làm việc từ đơn này.</p>
+              <p className="text-[14px] text-emerald-800">
+                Tổ đã mở. {selected.contactName} là trưởng nhóm và quản lý thành viên từ đây.
+              </p>
             )}
           </article>
         )}

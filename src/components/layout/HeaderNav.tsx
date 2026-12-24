@@ -90,7 +90,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   const visibleGroups = groups.filter((g) => showArchived || g.status !== 'ARCHIVED' || isActiveGroup(g.id));
   const hasArchived = groups.some((g) => g.status === 'ARCHIVED');
 
-  const canManageMembers = accountRole === 'ADMIN';
+  /** The workspace's Leader manages its members (the member window checks it again). */
+  const canManageMembers = isLeader;
   const onBoard = !isInStudio && !isLibraryView && currentRole !== 'admin';
   const onAdmin = currentRole === 'admin' && !isLibraryView;
 
@@ -275,7 +276,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                     className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800 cursor-pointer"
                   >
                     <Users className="w-[18px] h-[18px] text-slate-600" />
-                    <span>{canManageMembers ? 'Quản lý thành viên nhóm...' : 'Xem thành viên nhóm...'}</span>
+                    <span>{canManageMembers ? 'Quản lý thành viên…' : 'Xem thành viên…'}</span>
                   </button>
                 )}
                 {onOpenYouTubeChannel && (
@@ -322,7 +323,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             {onOpenManageMembersModal && (
               <button
                 onClick={go(onOpenManageMembersModal)}
-                title={canManageMembers ? 'Quản lý thành viên trong nhóm này' : 'Xem danh sách thành viên trong nhóm này'}
+                title={canManageMembers ? 'Thêm, tạm ngưng hoặc đưa thành viên ra khỏi tổ' : 'Xem thành viên của tổ'}
                 className={navItem(false)}
               >
                 <Users className="w-[18px] h-[18px] text-slate-600" />

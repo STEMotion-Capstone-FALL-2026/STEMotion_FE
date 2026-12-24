@@ -92,6 +92,16 @@ describe('App UX workflow integration', () => {
     expect(screen.getByText('Unsaved edit')).toBeTruthy();
     expect(screen.getByDisplayValue('New project draft')).toBeTruthy();
   });
+  it('opens the project again when the browser goes back to it', async () => {
+    await openProducer();
+    await waitFor(() => expect(window.location.pathname).toBe('/producer/p'));
+    act(() => { window.history.pushState(null, '', '/producer'); window.dispatchEvent(new PopStateEvent('popstate')); });
+    await screen.findByRole('button', { name: 'Open project' });
+    act(() => { window.history.pushState(null, '', '/producer/p'); window.dispatchEvent(new PopStateEvent('popstate')); });
+    await screen.findByText('Saved draft');
+    expect(screen.queryByRole('button', { name: 'Open project' })).toBeNull();
+  });
+
   it('waits for the saved revision before sync and unlocks after a 503 response', async () => {
     let finish!: (value: any) => void;
     const put = vi.spyOn(apiClient, 'put').mockImplementationOnce(() => new Promise(done => { finish = done; }));

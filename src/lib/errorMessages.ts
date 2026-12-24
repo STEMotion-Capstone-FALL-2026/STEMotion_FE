@@ -301,10 +301,6 @@ const EXACT_BE_MESSAGES: Record<string, string> = {
   'Active user required for STEM': 'Tài khoản của bạn cần ở trạng thái đang hoạt động để thao tác với hồ sơ STEM.',
   'An Admin approves only as a Reviewer of this project (D-ADM)':
     'Quản trị viên chỉ được phê duyệt khi có vai trò Người duyệt (Reviewer) trong dự án này.',
-  'Only a system administrator can change a member\'s status or leader designation':
-    'Chỉ Quản trị viên hệ thống mới được thay đổi trạng thái hoặc quyền Trưởng nhóm.',
-  'Your own request to join is decided by an Admin, not by yourself':
-    'Yêu cầu tham gia của chính bạn do Quản trị viên duyệt, bạn không tự duyệt được.',
   'A workspace has exactly one Leader, given by leaderUserId; no other member may be marked as Leader':
     'Mỗi không gian làm việc chỉ có đúng 1 Trưởng nhóm (người được chọn ở ô Trưởng nhóm).',
   'Only an active member can be the Leader of the workspace':
@@ -317,12 +313,12 @@ const EXACT_BE_MESSAGES: Record<string, string> = {
   'Only System Admin can import STEM catalog': 'Chỉ Quản trị viên hệ thống mới có quyền nhập danh mục STEM.',
 
   // Workspace & Members
-  'This user is already a member of this workspace': 'Người dùng này đã là thành viên của không gian làm việc.',
+  'This user is already a member of this workspace': 'Người này đã ở trong tổ.',
   'Every member needs a role': 'Mỗi thành viên cần được chọn một vai trò.',
   'Cannot remove or deactivate the last active leader of the workspace':
-    'Không thể xóa hoặc vô hiệu hóa Trưởng nhóm đang hoạt động cuối cùng của không gian làm việc.',
+    'Tổ luôn cần một Trưởng nhóm. Hãy chuyển quyền Trưởng nhóm cho người khác trước.',
   'Cannot delete the last active leader of the workspace':
-    'Không thể xóa Trưởng nhóm đang hoạt động cuối cùng của không gian làm việc.',
+    'Tổ luôn cần một Trưởng nhóm. Hãy chuyển quyền Trưởng nhóm cho người khác trước.',
   'You are not a member of this workspace': 'Bạn không phải là thành viên của không gian làm việc này.',
   'Joining a project needs an active seat in its workspace; the project role is the workspace role':
     'Để tham gia dự án, bạn cần đang hoạt động trong không gian làm việc chứa dự án này.',

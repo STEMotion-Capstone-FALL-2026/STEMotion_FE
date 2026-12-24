@@ -47,7 +47,6 @@ export function useAdminPortal() {
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
-  const [assignmentRoles, setAssignmentRoles] = useState<Record<string, 'writer' | 'reviewer' | 'producer'>>({});
   const [userSortField, setUserSortField] = useState<'name' | 'email' | 'role' | 'status'>('name');
   const [userSortOrder, setUserSortOrder] = useState<'asc' | 'desc'>('asc');
   const [userPage, setUserPage] = useState(1);
@@ -400,22 +399,6 @@ export function useAdminPortal() {
     }
   });
 
-  const handleQuickAddToWorkspace = actions.wrap(async (user: AdminUserDto) => {
-    try {
-      const workspaceId = currentWorkspaceId || (await workspaceService.resolveActiveWorkspaceId('all'));
-      if (!workspaceId) return;
-      const role = assignmentRoles[user.id];
-      if (!role) return;
-      // Roles are fixed once a member joins (BR-NEW-A), so the choice is confirmed up front.
-      if (!window.confirm(`Thêm ${user.fullName} với vai trò ${role}? Vai trò này không đổi được sau khi thêm.`)) return;
-      await workspaceService.addMember(workspaceId, { userId: user.id, role });
-      await loadUsersAndMembers();
-      notify(`Đã thêm ${user.fullName} (${user.username || user.googleEmail || user.email || user.id}) vào Không gian làm việc hiện tại!`);
-    } catch (err: any) {
-      notifyError(err, 'Không thể thêm thành viên vào Không gian làm việc.');
-    }
-  });
-
   /**
    * BR-NEW-D: a workspace is never deleted. The administrator pauses it, archives it or brings it
    * back; every change but INACTIVE -> ACTIVE needs a reason.
@@ -430,19 +413,6 @@ export function useAdminPortal() {
       await loadUsersAndMembers();
     } catch (err: any) {
       notifyError(err, 'Không thể đổi trạng thái Không gian làm việc.');
-    }
-  });
-
-  const handleRemoveWorkspaceMember = actions.wrap(async (member: WorkspaceMemberDto) => {
-    if (!window.confirm(`Xóa ${member.name} (${member.username || member.googleEmail || member.email || member.id}) khỏi Không gian làm việc hiện tại?`)) return;
-    try {
-      const workspaceId = currentWorkspaceId || (await workspaceService.resolveActiveWorkspaceId('all'));
-      if (!workspaceId) return;
-      await workspaceService.removeMember(workspaceId, member.id);
-      setMembers((prev) => prev.filter((m) => m.id !== member.id));
-      notify(`Đã xóa ${member.username || member.googleEmail || member.email || member.id} khỏi Không gian làm việc.`);
-    } catch (err: any) {
-      notifyError(err, 'Không thể xóa thành viên khỏi Không gian làm việc.');
     }
   });
 
@@ -772,8 +742,6 @@ export function useAdminPortal() {
     setUserSearch,
     roleFilter,
     setRoleFilter,
-    assignmentRoles,
-    setAssignmentRoles,
     userSortField,
     userSortOrder,
     userPage,
@@ -861,13 +829,11 @@ export function useAdminPortal() {
     handlePreviewVideo,
     handleSwitchWorkspace,
     handleRoleChange,
-    handleQuickAddToWorkspace,
     handleChangeWorkspaceStatus,
     statusChange,
     setStatusChange,
     showArchivedWorkspaces,
     setShowArchivedWorkspaces,
-    handleRemoveWorkspaceMember,
     handleStatusToggle,
     handleDeleteUser,
     handleToggleTemplateActive,

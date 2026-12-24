@@ -45,22 +45,21 @@ describe('workspaceApplicationService', () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ version: 4, reason: 'Thiếu thông tin' });
   });
 
-  /** Same as the plain create path: the list is fetched again, but a lookup already running is not cancelled. */
-  it('creating from an application refreshes the workspace list without cancelling a running lookup', async () => {
+  /** Approving opens a workspace: the list is fetched again, but a lookup already running is not cancelled. */
+  it('approving refreshes the workspace list without cancelling a running lookup', async () => {
     let answerMine: (r: Response) => void = () => {};
-    const created = { id: 'w2', name: 'THPT Nguyễn Du · Tổ KHTN' };
+    const forget = vi.spyOn(workspaceService, 'forgetWorkspaceList');
     const ok = (payload: unknown) => ({
       ok: true, status: 200, statusText: '200', headers: new Headers(),
       text: () => Promise.resolve(JSON.stringify(payload)),
     } as unknown as Response);
     global.fetch = vi.fn((url: RequestInfo | URL) => String(url).endsWith('/workspaces/mine')
       ? new Promise<Response>((resolve) => { answerMine = resolve; })
-      : Promise.resolve(ok(created))) as unknown as typeof fetch;
+      : Promise.resolve(ok({ id: 'a1', workspaceId: 'w2' }))) as unknown as typeof fetch;
 
     const lookup = workspaceService.resolveActiveWorkspaceId();
-    await workspaceApplicationService.createWorkspace('a1', {
-      name: created.name, leaderUserId: 'u0', leaderRole: 'WRITER', members: [],
-    });
+    await workspaceApplicationService.approve('a1', 3);
+    expect(forget).toHaveBeenCalled();
     answerMine(ok([{ id: 'w1', name: 'Tổ cũ' }]));
     await expect(lookup).resolves.toBe('w1');
   });

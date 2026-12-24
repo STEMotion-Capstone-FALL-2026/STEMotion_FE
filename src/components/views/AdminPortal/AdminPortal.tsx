@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { WorkspaceSummary } from '../../../services/workspaceService';
 import { dismissAppToast, showAppToast } from '../../../lib/toast';
 import { GoogleWhitelistPanel } from './GoogleWhitelistPanel';
 import { WorkspaceApplicationsPanel } from './WorkspaceApplicationsPanel';
@@ -12,12 +11,12 @@ import { AdminUsersTab } from './AdminUsersTab';
 import { AdminTemplatesTab } from './AdminTemplatesTab';
 import { useAdminPortal } from './useAdminPortal';
 import { PublishModal } from '../../modals/PublishModal';
-import { UserPlus, Activity, Users, Layers, RefreshCw, Mail, Cpu, BookOpen, ClipboardList } from 'lucide-react';
+import { Activity, Users, Layers, RefreshCw, Mail, Cpu, BookOpen, ClipboardList } from 'lucide-react';
 
 interface AdminPortalProps {
   /** Members are added from existing accounts; there are no email invitations. */
   onOpenManageMembersModal: () => void;
-  onWorkspaceCreated?: (workspace: WorkspaceSummary) => void;
+  onWorkspaceCreated?: (workspace: { id: string }) => void;
 }
 
 export type { WorkspaceVideoStat } from './workspaceVideoStats';
@@ -139,14 +138,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
                 <span>
                   {isAnyLoading ? 'Đang tải số liệu…' : 'Làm mới số liệu'}
                 </span>
-              </button>
-
-              <button
-                onClick={onOpenManageMembersModal}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>Quản lý thành viên nhóm</span>
               </button>
             </div>
           </div>

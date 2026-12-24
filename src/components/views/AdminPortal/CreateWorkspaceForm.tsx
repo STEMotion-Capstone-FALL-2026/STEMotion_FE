@@ -21,15 +21,11 @@ export interface CreateWorkspaceBody {
 interface CreateWorkspaceFormProps {
   onWorkspaceCreated?: (workspace: WorkspaceSummary) => void;
   onBusyChange?: (busy: boolean) => void;
-  /** A team to start from (a workspace application) instead of the first active users. */
-  initial?: Omit<CreateWorkspaceBody, 'department'> & { department?: string };
-  /** Creates the workspace another way (from an application) instead of POST /workspaces. */
-  submit?: (body: CreateWorkspaceBody) => Promise<WorkspaceSummary>;
 }
 
-export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWorkspaceCreated, onBusyChange, initial, submit }) => {
-  const [name, setName] = useState(initial?.name ?? '');
-  const [department, setDepartment] = useState(initial?.department ?? '');
+export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWorkspaceCreated, onBusyChange }) => {
+  const [name, setName] = useState('');
+  const [department, setDepartment] = useState('');
   const [leaderUserId, setLeaderUserId] = useState('');
   const [leaderRole, setLeaderRole] = useState<'WRITER' | 'REVIEWER' | 'PRODUCER'>('WRITER');
   const [members, setMembers] = useState<InitialWorkspaceMember[]>([]);
@@ -49,17 +45,11 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
         if (!cancelled) {
           const eligibleLeaders = list.filter((u) => u.systemRole !== 'ADMIN' && u.status === 'ACTIVE');
           setUsers(eligibleLeaders);
-          if (initial) {
-            setLeaderUserId(initial.leaderUserId);
-            setLeaderRole(initial.leaderRole);
-            setMembers(initial.members);
-          } else if (eligibleLeaders.length > 0) {
+          if (eligibleLeaders.length > 0) {
             setLeaderUserId(eligibleLeaders[0].id);
             setLeaderRole('WRITER');
           }
-          if (initial) {
-            // The application's team is already set.
-          } else if (eligibleLeaders.length >= 3) {
+          if (eligibleLeaders.length >= 3) {
             setMembers([
               { userId: eligibleLeaders[1].id, role: 'REVIEWER' },
               { userId: eligibleLeaders[2].id, role: 'PRODUCER' },
@@ -121,7 +111,7 @@ export const CreateWorkspaceForm: React.FC<CreateWorkspaceFormProps> = ({ onWork
         leaderRole,
         members,
       };
-      const created = submit ? await submit(body) : await workspaceService.createWorkspace(body);
+      const created = await workspaceService.createWorkspace(body);
       workspaceService.setActiveWorkspaceId(created.id);
       notifySuccess(`Đã tạo thành công không gian làm việc "${created.name}" với đầy đủ đội ngũ.`);
       setName('');

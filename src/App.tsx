@@ -32,6 +32,7 @@ import { SessionModals } from './components/layout/SessionModals';
 
 // Studio Views
 import { ProducerStudio } from './components/views/ProducerStudio/ProducerStudio';
+import { EmptyScriptView } from './components/views/WriterStudio/EmptyScriptView';
 import { WriterStudio } from './components/views/WriterStudio/WriterStudio';
 import { ReviewerStudio } from './components/views/ReviewerStudio/ReviewerStudio';
 import { AdminPortal } from './components/views/AdminPortal/AdminPortal';
@@ -131,6 +132,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   locationPathRef.current = location.pathname;
   const hasBootstrappedWorkspace = useRef(false);
   const lastAutoLoadedProjectRef = useRef<string | null>(null);
+  const openingPathRef = useRef<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(false);
 
   const [currentRole, setCurrentRole] = useState<AppView>(() =>
@@ -158,6 +160,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   const [projectsList, setProjectsList] = useState<STEMScript[]>([]);
   const [isInStudio, setIsInStudio] = useState<boolean>(false);
+  const isInStudioRef = useRef(isInStudio);
+  isInStudioRef.current = isInStudio;
   const [isLibraryView, setIsLibraryView] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
   /** A studio with its script open gets the full width; the sidebar becomes a drawer. */
@@ -556,6 +560,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           : 'writer';
       const targetUrl = buildAppRoute(studioView, full.id);
       if (locationPathRef.current !== targetUrl) {
+        openingPathRef.current = targetUrl;
         navigate(targetUrl);
       }
     } catch (err: any) {
@@ -569,6 +574,9 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   // Synchronize React Router URL (including Back/Forward & F5 deep-links) with SessionWorkspace state
   useEffect(() => {
     if (isBootstrapping || !hasBootstrappedWorkspace.current) return;
+    // A project was just opened and its URL is still on its way: acting on the older path would close it again.
+    if (openingPathRef.current && lastAutoLoadedProjectRef.current && location.pathname !== openingPathRef.current) return;
+    openingPathRef.current = null;
     const parsed = parseAppRoute(location.pathname);
 
     if (!parsed) {
@@ -624,7 +632,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     setIsLibraryView(false);
     setCurrentRole(parsed.view);
     if (parsed.projectId) {
-      if (activeProjectId.current !== parsed.projectId && lastAutoLoadedProjectRef.current !== parsed.projectId) {
+      const alreadyOpen = isInStudioRef.current && activeProjectId.current === parsed.projectId;
+      if (!alreadyOpen && lastAutoLoadedProjectRef.current !== parsed.projectId) {
         lastAutoLoadedProjectRef.current = parsed.projectId;
         void openProjectRef.current?.(parsed.projectId, parsed.view);
       }
@@ -960,40 +969,23 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       )}
 
       {!hasNoWorkspace && isInStudio && script.scenes.length === 0 && currentRole !== 'admin' && !isLibraryView && (
-        <main className="flex-1 bg-slate-50 flex items-center justify-center p-6">
-          <div className="max-w-md text-center space-y-3">
-            <div className="text-4xl">📄</div>
-            <h2 className="text-lg font-bold text-slate-800">
-              {isBootstrapping ? 'Đang tải kịch bản...' : 'Kịch bản chưa có phân cảnh'}
-            </h2>
-            <p className="text-xs text-slate-500">
-              {isBootstrapping
-                ? 'Đang lấy dữ liệu từ máy chủ.'
-                : 'Kịch bản này chưa có nội dung. Thêm phân cảnh hoặc quay lại danh sách.'}
-            </p>
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <button
-                onClick={async () => {
-                  if (await editor.saveBeforeLeave()) {
-                    leaveLibraryAndAdmin();
-                    setIsInStudio(false);
-                  }
-                }}
-                className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold cursor-pointer"
-              >
-                ← Về kho kịch bản
-              </button>
-              {!isBootstrapping && currentRole === 'writer' && !isWorkspaceReadOnly && (
-                <button
-                  onClick={() => editor.handleAddNewScene('MATH_FORMULA')}
-                  className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold cursor-pointer"
-                >
-                  + Thêm phân cảnh
-                </button>
-              )}
-            </div>
-          </div>
-        </main>
+        <EmptyScriptView
+          script={script}
+          loading={isBootstrapping}
+          canWrite={currentRole === 'writer' && !isWorkspaceReadOnly}
+          onBack={async () => {
+            if (await editor.saveBeforeLeave()) {
+              leaveLibraryAndAdmin();
+              setIsInStudio(false);
+            }
+          }}
+          onAddScene={() => editor.handleAddNewScene('MATH_FORMULA')}
+          onImported={(fresh) => {
+            setScript(fresh);
+            setActiveSceneId(fresh.scenes[0]?.id || '');
+          }}
+          showToast={showToast}
+        />
       )}
 
       {isInStudio && !isLibraryView && script.scenes.length > 0 && currentRole === 'producer' && (

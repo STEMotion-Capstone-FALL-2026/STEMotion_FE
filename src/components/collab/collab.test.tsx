@@ -133,7 +133,7 @@ describe('project team (UC-30, UC-32)', () => {
     await waitFor(() => expect(revoke).toHaveBeenCalledWith('c1', 'u2'));
   });
 
-  it('lets a Leader who is not a project member ask to join, and release an edit lease held by someone else', async () => {
+  it('lets a Leader who is not a project member join, and release an edit lease held by someone else', async () => {
     vi.spyOn(collabService, 'team').mockResolvedValue({
       projectId: 'c1', usesProjectRoles: true, missingRoles: [],
       members: [{ userId: 'u1', name: 'Lan', role: 'WRITER', status: 'ACTIVE' }],
@@ -151,7 +151,7 @@ describe('project team (UC-30, UC-32)', () => {
     expect(await screen.findByText(/Lan đang giữ quyền chỉnh sửa bản nháp kịch bản/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Gỡ khoá' }));
     await waitFor(() => expect(release).toHaveBeenCalledWith('c1', 'script-draft', true));
-    fireEvent.click(screen.getByRole('button', { name: 'Xin tham gia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tham gia dự án' }));
     await waitFor(() => expect(join).toHaveBeenCalledWith('c1'));
   });
 

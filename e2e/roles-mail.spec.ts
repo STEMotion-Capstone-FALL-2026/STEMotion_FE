@@ -22,7 +22,7 @@ test('system USER has independent production roles in different workspaces',asyn
   expect((await request.post(`${API_URL}/workspaces/${team.workspaceId}/scripts`,{headers:headers(team.tokens.WRITER),data})).status()).toBe(201);
   expect((await request.post(`${API_URL}/workspaces/${secondId}/scripts`,{headers:headers(team.tokens.WRITER),data})).status()).toBe(403);
   for(const role of ['ADMIN','USER'])expect((await request.post(`${API_URL}/workspaces/${secondId}/members`,{
-    headers:headers(team.adminToken),data:{userId:team.writer.id,role},
+    headers:headers(team.tokens.WRITER),data:{login:team.writer.username,role},
   })).status()).toBe(400);
 });
 
