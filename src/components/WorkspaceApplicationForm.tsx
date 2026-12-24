@@ -139,7 +139,7 @@ export const WorkspaceApplicationForm: React.FC = () => {
             <div>
               <h1 className="text-[40px] leading-tight tracking-tight font-semibold">Đăng ký không gian làm việc cho tổ chức</h1>
               <p className="mt-3 text-lg text-slate-700">
-                Trường hoặc tổ chuyên môn gửi đơn; quản trị viên duyệt rồi tạo không gian làm việc cho đội của bạn.
+                Trường hoặc tổ chuyên môn gửi đơn. Khi quản trị viên duyệt, không gian làm việc của đội bạn được mở ngay.
               </p>
             </div>
 

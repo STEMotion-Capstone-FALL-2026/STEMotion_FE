@@ -136,7 +136,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
               catch (err: any) { notifyError(err, 'Không thể đăng nhập bằng Google.'); throw err; }
               finally { busy.current = false; setIsSubmitting(false); }
             }} />
-            <p className="text-[13px] text-slate-600">Chỉ Gmail trong whitelist được đăng nhập. Nếu đã có tài khoản thường, hãy đăng nhập bằng mật khẩu và liên kết Google trong Cài đặt hồ sơ trước.</p>
+            <p className="text-[13px] text-slate-600">Chỉ Gmail đã được thêm vào hệ thống mới đăng nhập được bằng Google. Nếu đã có tài khoản thường, hãy đăng nhập bằng mật khẩu và liên kết Google trong Cài đặt hồ sơ trước.</p>
           </div>
         </div>
         </div>
