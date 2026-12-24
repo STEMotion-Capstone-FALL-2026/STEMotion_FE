@@ -99,10 +99,10 @@ export function buildStemProfile(view: StemViewResponse, scenes: SceneData[]): S
     label: 'Được kiểm chứng',
     met: !off && errors === 0,
     detail: off
-      ? 'Workspace đang tắt kiểm tra STEM'
-      : [`Chế độ ${modeLabel(view.effectiveMode)}`,
+      ? 'Tổ đang tắt kiểm tra STEM'
+      : [`Mức kiểm tra: ${modeLabel(view.effectiveMode).toLowerCase()}`,
         `kiểm tra tự động: ${errors} lỗi, ${warnings} cảnh báo`,
-        view.effectiveMode === 'STRICT' ? 'người duyệt chấm rubric STEM' : null].filter(Boolean).join(' · '),
+        view.effectiveMode === 'STRICT' ? 'Reviewer chấm theo tiêu chí STEM' : null].filter(Boolean).join(' · '),
   };
 
   return [curriculum, integration, objectivesTrait, tasksTrait, visuals, checked];
@@ -138,12 +138,17 @@ export function StemProfilePanel({ script }: { script: STEMScript }) {
   return (
     <section aria-labelledby={headingId} className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-[13px]">
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 id={headingId} className="text-[15px] font-semibold text-slate-100">Đặc trưng STEM của video</h3>
-        {traits && <span className="text-slate-400">{traits.filter((t) => t.met).length}/{traits.length} đặc trưng</span>}
+        <h3 id={headingId} className="text-[15px] font-semibold text-slate-100">Video này khác video thường ở đâu</h3>
       </div>
       {failed && <p role="status" className="text-amber-300">Chưa tải được hồ sơ STEM.</p>}
       {!failed && !view && <p role="status" className="text-slate-400">Đang tải hồ sơ STEM…</p>}
-      {view && !view.brief && <p className="text-slate-300">Clip này chưa có hồ sơ STEM, nên chưa khác một video thông thường.</p>}
+      {view && !view.brief && (
+        <p className="text-slate-300">
+          {script.curriculum || script.curriculumCode
+            ? 'Clip đã gắn yêu cầu cần đạt của chương trình nhưng chưa có hồ sơ STEM: chưa ghi học sinh phải làm gì.'
+            : 'Clip này chưa gắn chương trình và chưa có hồ sơ STEM, nên chưa khác một video thông thường.'}
+        </p>
+      )}
       {traits && (
         <>
           <ul aria-label="Đặc trưng STEM" className="space-y-1.5">
@@ -157,9 +162,6 @@ export function StemProfilePanel({ script }: { script: STEMScript }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 border-t border-slate-700 pt-2 text-slate-400">
-            Video thông thường chỉ có tiêu đề và mô tả: không gắn chương trình, không chia cảnh theo S-T-E-M, không có mục tiêu đo được hay nhiệm vụ cho học sinh, và không qua kiểm tra STEM.
-          </p>
         </>
       )}
     </section>

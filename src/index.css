@@ -27,6 +27,21 @@
   }
 }
 
+/* A control that cannot be used must look like it, also inside a locked form (fieldset disabled). */
+button:disabled,
+[role='button'][aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #64748b !important;
+  cursor: not-allowed;
+}
+
 .bento-enter {
   animation: bentoFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

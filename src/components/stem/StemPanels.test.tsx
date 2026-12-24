@@ -33,7 +33,7 @@ describe('P4 Writer panel',()=>{
    fireEvent.click(screen.getByRole('button',{name:'Bối cảnh'}));
    const primary=screen.getByRole('combobox',{name:'Bối cảnh học tập chính'}) as HTMLSelectElement;
    expect(Array.from(primary.options).map(o=>o.value)).toEqual(['','IN_CLASS_SCREEN','GROUP_PRACTICE']);
-   fireEvent.click(screen.getByLabelText('Kho học liệu tổ chuyên môn (DEPARTMENT_LIBRARY)'));
+   fireEvent.click(screen.getByLabelText(/Kho học liệu tổ chuyên môn/));
    await act(async()=>{await ref.current!.saveForSubmit();});
    expect(create).toHaveBeenCalledWith('TEST_ONLY_project','real-version',expect.objectContaining({expectedScriptRevision:0}));
    expect(scriptService.saveStemBrief).toHaveBeenCalledWith('TEST_ONLY_project','real-version',expect.objectContaining({brief:expect.objectContaining({context:{primary:null,secondary:[]},distributionChannels:['DEPARTMENT_LIBRARY']})}));
@@ -57,7 +57,7 @@ describe('P4 Writer panel',()=>{
    const b={...emptyStemBrief(),rawLegacy:'TEST_ONLY opaque legacy'};
    vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({brief:b,legacySuggestion:{channelKeys:['DEPARTMENT_LIBRARY'],primaryKey:null,reason:'TEST_ONLY',requiresConfirmation:true}}));
    render(<StemBriefPanel {...props()}/>);
-   fireEvent.click(await screen.findByRole('button',{name:/Áp dụng gợi ý vào form/}));
+   fireEvent.click(await screen.findByRole('button',{name:/Điền gợi ý vào form/}));
    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1100));});
    expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
    fireEvent.click(screen.getByRole('button',{name:/Lưu hồ sơ/}));
@@ -67,7 +67,7 @@ describe('P4 Writer panel',()=>{
    vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({evidence:[{id:'e1',sceneId:'deleted',component:'E',explanation:'TEST_ONLY'}]}));
    render(<StemBriefPanel {...props()}/>);await screen.findByLabelText('Phạm vi clip');
    fireEvent.click(screen.getByRole('button',{name:'Minh chứng STEM'}));
-   expect(await screen.findByText(/Minh chứng orphan/)).toBeTruthy();
+   expect(await screen.findByText(/Cảnh đã xóa/)).toBeTruthy();
    expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
  });
  it('Smart Prefill populates defaults from project & catalog without auto-saving or submitting, and Click-to-Fix jumps to exact tab',async()=>{
@@ -102,8 +102,8 @@ describe('P4 Writer panel',()=>{
    expect(gradeSelect.disabled).toBe(true);
    await waitFor(()=>expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({effectiveMode:'STRICT',missingCount:7,isLoaded:true})));
 
-   fireEvent.click(screen.getByRole('button',{name:/Gợi ý điền nhanh từ kịch bản/}));
-   await screen.findByText(/Đã điền sẵn khung Hồ sơ STEM \(chưa lưu\)/);
+   fireEvent.click(screen.getByRole('button',{name:/Điền nhanh từ kịch bản/}));
+   await screen.findByText(/Đã điền sẵn khung hồ sơ nhưng chưa lưu/);
    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1000));});
    expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
 
@@ -112,16 +112,16 @@ describe('P4 Writer panel',()=>{
 
    act(()=>{ref.current!.focusFinding({ruleId:'TECH-OBJECTIVE',field:'brief.objectives'});});
    expect(await screen.findByTestId('stem-objectives-section')).toBeTruthy();
-   expect((screen.getByLabelText('Mục tiêu 1 key') as HTMLInputElement).value).toBe('OBJ1');
-   const outcomeSelect = screen.getByRole('combobox', { name: /Yêu cầu cần đạt \(YCCĐ\) liên kết/ }) as HTMLSelectElement;
+   expect(screen.getByLabelText('Mục tiêu 1: Học sinh làm được gì')).toBeTruthy();
+   const outcomeSelect = screen.getByRole('combobox', { name: /Yêu cầu cần đạt/ }) as HTMLSelectElement;
    expect(outcomeSelect.value).toBe('out-8');
-   expect(Array.from(outcomeSelect.options).some((opt) => opt.value === 'out-8' && opt.textContent?.includes('OUT-8 — Giải thích định luật Ôm'))).toBe(true);
-   expect((screen.getByLabelText('Task 1 key') as HTMLInputElement).value).toBe('Task 1');
+   expect(Array.from(outcomeSelect.options).some((opt) => opt.value === 'out-8' && opt.textContent?.includes('Giải thích định luật Ôm'))).toBe(true);
+   expect(screen.getByLabelText('Nhiệm vụ 1: Học sinh làm gì')).toBeTruthy();
 
    fireEvent.click(screen.getByRole('button', { name: 'Thêm mục tiêu' }));
-   expect((screen.getByLabelText('Mục tiêu 2 key') as HTMLInputElement).value).toBe('OBJ2');
+   expect(screen.getByLabelText('Mục tiêu 2: Học sinh làm được gì')).toBeTruthy();
    fireEvent.click(screen.getByRole('button', { name: 'Thêm nhiệm vụ' }));
-   expect((screen.getByLabelText('Task 2 key') as HTMLInputElement).value).toBe('Task 2');
+   expect(screen.getByLabelText('Nhiệm vụ 2: Học sinh làm gì')).toBeTruthy();
    fireEvent.click(screen.getByRole('button', { name: 'Xóa mục tiêu 2' }));
    fireEvent.click(screen.getByRole('button', { name: 'Xóa nhiệm vụ 2' }));
 
@@ -129,7 +129,7 @@ describe('P4 Writer panel',()=>{
    expect(await screen.findByTestId('lesson-step-CLOSING_SHARE_REFLECT')).toBeTruthy();
 
    fireEvent.click(screen.getByRole('button',{name:'Tiếp theo →'}));
-   fireEvent.click(screen.getByRole('button',{name:'Lưu & Quay lại gửi duyệt'}));
+   fireEvent.click(screen.getByRole('button',{name:'Lưu và quay lại gửi duyệt'}));
    await waitFor(()=>expect(scriptService.saveStemBrief).toHaveBeenCalledWith(
      'TEST_ONLY_project',
      'real-version',
@@ -160,7 +160,7 @@ describe('P4 Reviewer Drawer',()=>{
    const key=assessment.idempotencyKey;
    fireEvent.change(screen.getAllByPlaceholderText(/Nhận xét/)[0],{target:{value:'TEST_ONLY rationale'}});
    expect(JSON.parse(screen.getByTestId('assessment').textContent!).idempotencyKey).not.toBe(key);
-   expect(screen.getByText(/chưa phải rubric P2 đã khóa/)).toBeTruthy();
+   expect(screen.queryByText(/rubric P2|DRAFT|UUID/)).toBeNull();
  });
  it('does not initialize or allow assessment without an active Reviewer seat',async()=>{
    render(<Drawer active={false}/>);await waitFor(()=>expect(scriptService.getStemBrief).toHaveBeenCalled());
@@ -179,12 +179,11 @@ describe('P4 conflict/settings UX',()=>{
    function Catalog(){const [brief,setBrief]=useState(emptyStemBrief());return <StemCatalogFields brief={brief} onChange={setBrief} workspaceId="w"/>;}
    render(<Catalog/>);
    await screen.findByRole('option',{name:'Tiểu học (Lớp 1–5)'});
-   fireEvent.change(screen.getByRole('combobox',{name:/Cấp học \(lọc/}),{target:{value:'PRIMARY'}});
+   fireEvent.change(screen.getByRole('combobox',{name:/Cấp học/}),{target:{value:'PRIMARY'}});
    fireEvent.change(screen.getByRole('combobox',{name:/Khối lớp/}),{target:{value:'4'}});
    fireEvent.change(screen.getByRole('combobox',{name:/Môn chính/}),{target:{value:'TEST_ONLY_SCIENCE'}});
-   expect(screen.getByText(/TEST_ONLY_OUTCOME_NOT_CURRICULUM v1 · nguồn: TEST_ONLY_SOURCE_NOT_OFFICIAL/)).toBeTruthy();
+   expect(screen.getByRole('checkbox',{name:/TEST_ONLY_OUTCOME_NOT_CURRICULUM.*Nguồn: TEST_ONLY_SOURCE_NOT_OFFICIAL/})).toBeTruthy();
    expect(screen.queryByRole('combobox',{name:/Chủ đề STEM/})).toBeNull();
-   expect(screen.getByText('Danh mục STEM bản nháp — chưa thẩm định chuyên môn.')).toBeTruthy();
  });
  it('matches CreateProjectModal subject options across all 3 CT GDPT 2018 education levels without duplicates',async()=>{
    const rows=[
@@ -251,9 +250,9 @@ describe('P4 conflict/settings UX',()=>{
    ]);
    vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({effectiveMode:'STRICT',brief:{...emptyStemBrief(),policyVersionId:'pol-8',gradeKey:'GRADE_8',subjectKeys:['Physics'],outcomeIds:['out-8']}}));
    render(<StemBriefPanel {...props()} scriptGradeLevel="Lớp 8" scriptSubject="Physics" curriculum={HEAT_OUTCOME}/>);
-   expect(await screen.findByText(/Chính sách STEM THCS/)).toBeTruthy();
+   expect(await screen.findByText(/Hướng dẫn STEM THCS/)).toBeTruthy();
    expect(screen.getByRole('region',{name:'Yêu cầu cần đạt'}).textContent).toContain('trang 49');
-   for(const name of [/Chính sách STEM/,/Khối lớp/,/Cấp học/,/Môn chính/])expect(screen.queryByRole('combobox',{name})).toBeNull();
+   for(const name of [/Hướng dẫn STEM/,/Khối lớp/,/Cấp học/,/Môn chính/])expect(screen.queryByRole('combobox',{name})).toBeNull();
    expect(screen.queryByRole('checkbox',{name:/gdpt2018/})).toBeNull();
    // Only the scope and safety notes are left to write on this tab.
    expect(screen.getByRole('button',{name:'Tổng quan'}).getAttribute('data-missing-count')).toBe('1');
@@ -270,7 +269,7 @@ describe('P4 conflict/settings UX',()=>{
    ]);
    render(<StemCatalogFields workspaceId="w" brief={{...emptyStemBrief(),gradeKey:'GRADE_8',subjectKeys:['Physics']}} onChange={vi.fn()}/>);
    expect(await screen.findByText('Lấy được ví dụ về hiện tượng dẫn nhiệt, đối lưu, bức xạ nhiệt.')).toBeTruthy();
-   const levelSelect=screen.getByLabelText('Cấp học (lọc theo danh mục)') as HTMLSelectElement;
+   const levelSelect=screen.getByLabelText(/Cấp học/) as HTMLSelectElement;
    expect(Array.from(levelSelect.options).map(o=>o.value)).toEqual(['','PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY']);
    fireEvent.change(levelSelect,{target:{value:'LOWER_SECONDARY'}});
    const gradeSelect=screen.getByLabelText(/Khối lớp/) as HTMLSelectElement;

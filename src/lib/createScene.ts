@@ -8,7 +8,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'MATH_FORMULA',
-      title: `Scene ${sceneNum}: Công thức mở rộng`,
+      title: `Cảnh ${sceneNum}: Công thức mở rộng`,
       latex: 'y = a x^2 + b x + c',
       narration: 'Chúng ta khảo sát tọa độ đỉnh và trục đối xứng của hàm số bậc hai.',
       durationInFrames: 150,
@@ -22,7 +22,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'CHEMICAL_REACTION',
-      title: `Scene ${sceneNum}: Phản ứng hóa học thực nghiệm`,
+      title: `Cảnh ${sceneNum}: Phản ứng hóa học thực nghiệm`,
       equation: 'Fe + 2HCl \\rightarrow FeCl_2 + H_2\\uparrow',
       reactants: 'Sắt kim loại (Fe) + Axit Clohidric (HCl)',
       products: 'Sắt(II) Clorua (FeCl2) + Khí Hydro (H2)',
@@ -38,7 +38,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'COMPARISON_SPLIT',
-      title: `Scene ${sceneNum}: So sánh đối chiếu hai khái niệm`,
+      title: `Cảnh ${sceneNum}: So sánh đối chiếu hai khái niệm`,
       topicA: {
         title: 'Khái Niệm A (DC)',
         badge: 'Mô Hình 1',
@@ -61,7 +61,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'PROCESS_TIMELINE',
-      title: `Scene ${sceneNum}: Tiến trình chu trình khoa học`,
+      title: `Cảnh ${sceneNum}: Tiến trình chu trình khoa học`,
       processTitle: 'Chu Trình Tiến Trình Các Giai Đoạn (4 Pha)',
       stages: [
         { stageNumber: 1, title: 'Khởi đầu (Pha 1)', description: 'Tích lũy năng lượng và chuẩn bị vật chất', badge: 'Giai Đoạn 1' },
@@ -78,7 +78,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'GEOMETRY_SPACE',
-      title: `Scene ${sceneNum}: Hình học trực quan & định lý`,
+      title: `Cảnh ${sceneNum}: Hình học trực quan & định lý`,
       shapeType: 'pythagoras_triangle',
       theoremName: 'Định Lý Pytago Trong Tam Giác Vuông',
       formulaLatex: 'a^2 + b^2 = c^2',
@@ -94,7 +94,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'COMPOSED',
-      title: `Scene ${sceneNum}: Cảnh tự do`,
+      title: `Cảnh ${sceneNum}: Cảnh tự do`,
       frame: 'split',
       ambience: 'space',
       blocks: [
@@ -111,7 +111,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'ILLUSTRATED_EXPLAINER',
-      title: `Scene ${sceneNum}: Minh họa phong cách flat explainer`,
+      title: `Cảnh ${sceneNum}: Minh họa hiện tượng`,
       headline: 'Bên trong một nguyên tử',
       caption: 'Hạt nhân ở giữa, electron chuyển động xung quanh',
       ambience: 'space',
@@ -130,7 +130,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'DIAGRAM_EXPLAINER',
-      title: `Scene ${sceneNum}: Sơ đồ giải thích cơ chế`,
+      title: `Cảnh ${sceneNum}: Sơ đồ giải thích cơ chế`,
       diagramTitle: 'Cấu Trúc Mô Hình Vật Lý',
       svgType: 'circuit',
       labels: [
@@ -146,7 +146,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'ALGORITHM_WALKTHROUGH',
-      title: `Scene ${sceneNum}: Mô phỏng thuật toán lập trình`,
+      title: `Cảnh ${sceneNum}: Mô phỏng thuật toán lập trình`,
       language: 'python',
       codeSnippet: 'def binary_search(arr, target):\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if arr[mid] == target: return mid\n        elif arr[mid] < target: low = mid + 1\n        else: high = mid - 1\n    return -1',
       steps: [
@@ -162,7 +162,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'DATA_CHART',
-      title: `Scene ${sceneNum}: Biểu đồ thống kê số liệu`,
+      title: `Cảnh ${sceneNum}: Biểu đồ thống kê số liệu`,
       xAxisLabel: 'Thời gian t (s)',
       yAxisLabel: 'Vận tốc v (m/s)',
       durationInFrames: 150,
@@ -181,7 +181,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'STEM_QUIZ',
-      title: `Scene ${sceneNum}: Câu hỏi trắc nghiệm kiểm tra nhanh`,
+      title: `Cảnh ${sceneNum}: Câu hỏi trắc nghiệm kiểm tra nhanh`,
       question: 'Biệt thức Delta của phương trình bậc 2 có công thức là gì?',
       options: ['Δ = b² - 4ac', 'Δ = b² + 4ac', 'Δ = 2b - 4ac', 'Δ = b - 4ac'],
       correctIndex: 0,
@@ -196,7 +196,7 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'OUTRO',
-      title: `Scene ${sceneNum}: Tổng kết bài học & Bài tập LMS`,
+      title: `Cảnh ${sceneNum}: Tổng kết bài học & Bài tập LMS`,
       summaryPoints: [
         'Nắm vững bản chất quy luật và phương trình',
         'Biết vận dụng công thức vào bài toán thực tiễn',
@@ -211,11 +211,11 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'TITLE_HERO',
-      title: `Scene ${sceneNum}: Phân cảnh kiến thức`,
+      title: `Cảnh ${sceneNum}: Phân cảnh kiến thức`,
       subtitle: 'Khái niệm STEM trọng tâm',
       subject: currentScript.subject,
       gradeLevel: currentScript.gradeLevel,
-      badgeText: 'STEMotion 4.0',
+      badgeText: 'STEMotion',
       narration: 'Chào mừng các bạn đến với phần tiếp theo của bài học.',
       durationInFrames: 150,
     };

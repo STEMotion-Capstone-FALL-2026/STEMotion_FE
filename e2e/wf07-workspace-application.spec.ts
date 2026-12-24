@@ -13,7 +13,7 @@ test('an organisation applies, the administrator approves one application and re
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Đăng ký cho tổ chức' }).click();
-  await expect(page.getByRole('heading', { name: 'Đăng ký workspace cho tổ chức' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đăng ký không gian làm việc cho tổ chức' })).toBeVisible();
   await page.getByLabel('Tên trường hoặc tổ chức').fill(school);
   await page.getByLabel('Tên tổ').fill('Tổ KHTN');
   await page.getByLabel('Họ tên người đại diện').fill('Nguyễn Thị Lan');
@@ -51,7 +51,7 @@ test('an organisation applies, the administrator approves one application and re
   await page.getByRole('button', { name: 'Duyệt đơn' }).click();
   await expect(page.getByText(/Còn 3 người chưa đăng nhập/)).toBeVisible();
   await expect(page.getByRole('table').getByText('Chưa đăng nhập')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Tạo workspace', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Tạo không gian làm việc', exact: true })).toBeDisabled();
 
   await page.getByRole('button', { name: new RegExp(other) }).click();
   await expect(page.getByRole('heading', { name: `${other} · Tổ Toán` })).toBeVisible();
@@ -68,10 +68,10 @@ test('an organisation applies, the administrator approves one application and re
   await page.getByRole('button', { name: new RegExp(school) }).click();
   await expect(page.getByRole('table').getByText('Đã đăng nhập')).toHaveCount(3);
   await expect(page.getByText(/chưa đăng nhập/)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tạo workspace', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo không gian làm việc', exact: true }).click();
   await expect(page.getByLabel('Tên Không gian làm việc *')).toHaveValue(`${school} · Tổ KHTN`);
-  await page.getByRole('button', { name: 'Tạo không gian làm việc' }).click();
-  await expect(page.getByText('Đã tạo workspace từ đơn này.')).toBeVisible();
+  await page.getByRole('button', { name: 'Tạo không gian làm việc', exact: true }).click();
+  await expect(page.getByText('Đã tạo không gian làm việc từ đơn này.')).toBeVisible();
 
   const mine = await getJson(request, tokens.binh, '/workspaces/mine');
   const created = mine.find((w: { name: string }) => w.name === `${school} · Tổ KHTN`);

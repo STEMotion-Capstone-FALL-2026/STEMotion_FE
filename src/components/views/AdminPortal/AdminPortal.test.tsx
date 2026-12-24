@@ -158,7 +158,7 @@ it('asks before deactivating an account and never lets an admin lock out or dele
   expect(ownStatus.disabled).toBe(true);
   expect((screen.getByTitle('Không thể xóa tài khoản bạn đang đăng nhập') as HTMLButtonElement).disabled).toBe(true);
 
-  const otherStatus = screen.getAllByTitle('Bấm để chuyển đổi ACTIVE / INACTIVE')[0];
+  const otherStatus = screen.getAllByTitle('Bấm để khóa hoặc mở khóa tài khoản')[0];
   await act(async () => { fireEvent.click(otherStatus); });
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Vô hiệu hóa tài khoản other'));
   expect(update).not.toHaveBeenCalled();
@@ -235,5 +235,5 @@ it('shows the pending application count on its tab and opens the applications', 
   render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
   const tab = await screen.findByRole('button', { name: 'Đơn đăng ký (2)' });
   fireEvent.click(tab);
-  expect(await screen.findByRole('heading', { name: 'Đơn đăng ký workspace' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Đơn đăng ký không gian làm việc' })).toBeTruthy();
 });

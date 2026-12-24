@@ -48,7 +48,7 @@ const FIELD: [string, string][] = [
   ['brief.steps.CLOSING_SHARE_REFLECT', 'Bước kết thúc (chia sẻ, điều chỉnh)'],
   ['brief.context.primary', 'Bối cảnh sử dụng chính'],
   ['brief.context.secondary', 'Bối cảnh sử dụng phụ'],
-  ['brief.policyVersionId', 'Chính sách STEM'],
+  ['brief.policyVersionId', 'Hướng dẫn STEM'],
   ['brief.contributions', 'Đóng góp S/T/E/M'],
   ['brief.objectives', 'Mục tiêu học tập'],
   ['brief.studentTasks', 'Nhiệm vụ của học sinh'],
@@ -58,8 +58,8 @@ const FIELD: [string, string][] = [
   ['brief.gradeKey', 'Lớp'],
   ['brief', 'Hồ sơ STEM'],
   ['evidence', 'Minh chứng'],
-  ['criteria', 'Tiêu chí Rubric'],
-  ['rubricVersionId', 'Rubric'],
+  ['criteria', 'Tiêu chí'],
+  ['rubricVersionId', 'Bảng chấm STEM'],
 ];
 const RULE: Record<string, string> = {
   'TECH-BRIEF': 'Chế độ Bắt buộc cần có hồ sơ STEM.',
@@ -69,11 +69,11 @@ const RULE: Record<string, string> = {
   'TECH-CONTEXT': 'Bối cảnh sử dụng chưa đủ hoặc bị trùng.',
   'TECH-CONTRIBUTION': 'Đóng góp S/T/E/M cần người duyệt xem xét.',
   'TECH-OBJECTIVE': 'Mục tiêu học tập chưa đủ (hành động của học sinh và minh chứng).',
-  'TECH-POLICY': 'Chính sách STEM đã chọn không còn dùng được.',
+  'TECH-POLICY': 'Hướng dẫn STEM đã chọn không còn dùng được.',
   'TECH-LESSON-ORDER': 'Các bước bài học bị trùng, sai tên hoặc sai thứ tự.',
   'TECH-LESSON-STEPS': 'Các bước giữa của bài học (bước 2–5) chưa đủ.',
-  'TECH-LESSON-CLOSING': 'Thiếu bước kết thúc hoặc chưa gắn với phân cảnh/hoạt động.',
-  'TECH-LESSON-OPENING': 'Thiếu bước mở đầu hoặc chưa gắn với phân cảnh/hoạt động.',
+  'TECH-LESSON-CLOSING': 'Bước 6 (chia sẻ, điều chỉnh) chưa gắn với cảnh hoặc nhiệm vụ nào.',
+  'TECH-LESSON-OPENING': 'Bước 1 (mở đầu) chưa gắn với cảnh hoặc nhiệm vụ nào.',
   'TECH-TASK': 'Nhiệm vụ của học sinh chưa đủ.',
   'TECH-EVIDENCE': 'Minh chứng trỏ tới phân cảnh không còn trong kịch bản.',
 };
@@ -162,7 +162,7 @@ export const isVietnameseText = (text?: string | null) => Boolean(text && /[À-�
 
 const ERROR_TITLE: Record<string, string> = {
   STEM_VALIDATION_FAILED: 'Hồ sơ STEM chưa đủ điều kiện để gửi duyệt.',
-  STEM_RUBRIC_REQUIRED: 'Chế độ Bắt buộc yêu cầu thẩm định Rubric STEM đầy đủ trước khi duyệt.',
+  STEM_RUBRIC_REQUIRED: 'Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.',
   STEM_INVALID_FIELD: 'Dữ liệu STEM chưa hợp lệ.',
   STEM_STALE_TARGET: 'Dữ liệu STEM vừa được cập nhật ở nơi khác.',
   STALE_REVISION: 'Dữ liệu vừa được cập nhật ở nơi khác.',
@@ -181,7 +181,7 @@ export function stemErrorTitle(e: { status: number; code: string; message: strin
   if (translated) return translated;
   if (e.status === 0) return ERROR_TITLE.NETWORK_ERROR;
   if (e.status === 401) return 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.';
-  if (e.status === 403) return 'Bạn không có quyền thực hiện thao tác này (thiếu quyền hoặc ghế workspace).';
+  if (e.status === 403) return 'Bạn không có quyền thực hiện thao tác này (bạn chưa có vai trò phù hợp trong không gian làm việc này).';
   if (e.status === 404) return 'Không tìm thấy dữ liệu (có thể đã bị xóa).';
   if (e.status === 409) return 'Dữ liệu vừa được cập nhật ở nơi khác.';
   if (e.status === 429) return ERROR_TITLE.STEM_RATE_LIMIT;
@@ -211,12 +211,12 @@ const EDUCATION_LEVEL_VI: Record<string, string> = {
 };
 
 const CATALOG_KEY_VI: Record<string, string> = {
-  'stem-policy-primary': 'Chính sách STEM Tiểu học (CV 909)',
-  'stem-policy-lower-secondary': 'Chính sách STEM THCS (CV 3089)',
-  'stem-policy-upper-secondary': 'Chính sách STEM THPT (CV 3089)',
-  'stem-rubric-primary': 'Rubric STEM Tiểu học (CV 909)',
-  'stem-rubric-lower-secondary': 'Rubric STEM THCS (CV 3089)',
-  'stem-rubric-upper-secondary': 'Rubric STEM THPT (CV 3089)',
+  'stem-policy-primary': 'Hướng dẫn STEM Tiểu học (CV 909)',
+  'stem-policy-lower-secondary': 'Hướng dẫn STEM THCS (CV 3089)',
+  'stem-policy-upper-secondary': 'Hướng dẫn STEM THPT (CV 3089)',
+  'stem-rubric-primary': 'Bảng chấm STEM Tiểu học (CV 909)',
+  'stem-rubric-lower-secondary': 'Bảng chấm STEM THCS (CV 3089)',
+  'stem-rubric-upper-secondary': 'Bảng chấm STEM THPT (CV 3089)',
   'stem-source-gdpt2018': 'CT GDPT 2018',
   'stem-source-cv909': 'Công văn 909/BGDĐT-GDTH',
   'stem-source-cv3089': 'Công văn 3089/BGDĐT-GDTrH',
@@ -243,13 +243,13 @@ export function formatCatalogKeyVi(logicalKey?: string | null, data?: Record<str
     (typeof data?.title === 'string' && data.title.trim()) ||
     null;
   if (explicitName) return explicitName;
-  if (/^stem-policy-/i.test(logicalKey)) return `Chính sách STEM (${logicalKey})`;
-  if (/^stem-rubric-/i.test(logicalKey)) return `Rubric STEM (${logicalKey})`;
+  if (/^stem-policy-/i.test(logicalKey)) return 'Hướng dẫn STEM';
+  if (/^stem-rubric-/i.test(logicalKey)) return 'Bảng chấm STEM';
   return logicalKey;
 }
 
 export function formatCatalogOptionLabel(
   entry: { logicalKey: string; version: number; data?: Record<string, unknown> | null }
 ): string {
-  return `${formatCatalogKeyVi(entry.logicalKey, entry.data)} (phiên bản ${entry.version})`;
+  return formatCatalogKeyVi(entry.logicalKey, entry.data) + (entry.version > 1 ? ` (phiên bản ${entry.version})` : '');
 }

@@ -32,22 +32,18 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it('labels every code in Vietnamese and keeps raw ids inside the closed technical details', async () => {
+it('labels every code in Vietnamese and shows no raw id', async () => {
   vi.spyOn(client, 'getArtifactStatus').mockResolvedValue(artifact());
   vi.spyOn(scriptService, 'getStemBrief').mockResolvedValue(view());
   const { container } = render(<StemReadOnlySummary script={script} />);
   expect(await screen.findByText(/Xuất bản được · Khớp nội dung đã duyệt/)).toBeTruthy();
   expect(await screen.findByText(/Bối cảnh chính: Chiếu chung trong lớp — Máy chiếu/)).toBeTruthy();
-  expect(screen.getByText(/Thiếu bước mở đầu hoặc chưa gắn với phân cảnh/)).toBeTruthy();
+  expect(screen.getByText(/Bước 1 \(mở đầu\) chưa gắn với cảnh/)).toBeTruthy();
   expect(screen.getByText(/Bước mở đầu \(nêu vấn đề\)/)).toBeTruthy();
   expect(screen.getByText(/Kênh sử dụng: Kho học liệu tổ chuyên môn/)).toBeTruthy();
 
-  const technical = container.querySelector('details[aria-label="Chi tiết kỹ thuật"]') as HTMLDetailsElement;
-  expect(technical).toBeTruthy();
-  expect(technical.open).toBe(false);
-  expect(technical.textContent).toContain(UUID);
-  // Outside the technical details no UUID, revision or rule id reaches the reader.
-  const readable = [...container.querySelectorAll('section')].map(section => section.textContent).join(' ');
+  // No id, revision or rule code reaches the reader.
+  const readable = container.textContent;
   expect(readable).not.toContain(UUID);
   expect(readable).not.toMatch(/TECH-|IN_CLASS_SCREEN|READY_FOR_REVIEW|revision/);
 });

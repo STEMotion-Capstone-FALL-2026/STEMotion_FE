@@ -7,7 +7,7 @@ const formProps: { current: any } = { current: null };
 vi.mock('./CreateWorkspaceForm', () => ({
   CreateWorkspaceForm: (p: any) => {
     formProps.current = p;
-    return <div>Form tạo workspace</div>;
+    return <div>Form tạo không gian làm việc</div>;
   },
 }));
 
@@ -83,12 +83,12 @@ describe('workspace applications panel', () => {
     expect(query.get('body')).toContain('Chưa xác minh được trường');
   });
 
-  it('shows who has not signed in and keeps Tạo workspace disabled until all have', async () => {
+  it('shows who has not signed in and keeps Tạo không gian làm việc disabled until all have', async () => {
     const d = detail({ status: 'APPROVED' });
     d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: i === 2 ? null : `u${i}` }));
     await open(d);
     expect(screen.getByText(/Còn 1 người chưa đăng nhập: Lê Minh Châu/)).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Tạo workspace' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Tạo không gian làm việc' }) as HTMLButtonElement).disabled).toBe(true);
     const table = screen.getByRole('table');
     expect(within(table).getAllByText('Đã đăng nhập')).toHaveLength(2);
   });
@@ -97,7 +97,7 @@ describe('workspace applications panel', () => {
     const d = detail({ status: 'APPROVED' });
     d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: `u${i}` }));
     await open(d);
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo workspace' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo không gian làm việc' }));
     await waitFor(() => expect(formProps.current).not.toBeNull());
     expect(formProps.current.initial).toEqual({
       name: 'THPT Nguyễn Du · Tổ KHTN', department: 'Tổ KHTN', leaderUserId: 'u0', leaderRole: 'WRITER',
@@ -117,14 +117,14 @@ describe('workspace applications panel', () => {
     const onWorkspaceCreated = vi.fn();
     render(<WorkspaceApplicationsPanel onWorkspaceCreated={onWorkspaceCreated} />);
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(d.organizationName) }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Tạo workspace' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo không gian làm việc' }));
     await waitFor(() => expect(formProps.current).not.toBeNull());
     const created = { id: 'w1', name: 'THPT Nguyễn Du · Tổ KHTN' };
     await act(async () => { formProps.current.onWorkspaceCreated(created); });
     expect(onWorkspaceCreated).toHaveBeenCalledWith(created);
   });
 
-  it('names a locked account and an administrator, and keeps Tạo workspace disabled', async () => {
+  it('names a locked account and an administrator, and keeps Tạo không gian làm việc disabled', async () => {
     const d = detail({ status: 'APPROVED' });
     d.members = d.members.map((m, i) => ({ ...m, whitelist: 'ACTIVE', userId: `u${i}`,
       account: i === 1 ? 'INACTIVE' : i === 2 ? 'ADMIN' : 'READY' }));
@@ -133,8 +133,8 @@ describe('workspace applications panel', () => {
     expect(within(table).getByText('Tài khoản bị khóa')).toBeTruthy();
     expect(within(table).getByText('Là quản trị hệ thống')).toBeTruthy();
     expect(within(table).getAllByText('Đã đăng nhập')).toHaveLength(1);
-    expect(screen.getByText(/2 người không thể vào workspace: Trần Văn Bình, Lê Minh Châu/)).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Tạo workspace' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/2 người không thể vào không gian làm việc: Trần Văn Bình, Lê Minh Châu/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Tạo không gian làm việc' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('reloads the application when another administrator handled it first', async () => {

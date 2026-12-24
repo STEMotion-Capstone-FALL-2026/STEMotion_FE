@@ -12,7 +12,7 @@ describe('Vietnamese error message localization', () => {
     const msg = formatApiErrorMessage('Policy is not assigned', 'STEM_INVALID_FIELD', 400, {
       field: 'brief.policyVersionId',
     });
-    expect(msg).toContain('Chính sách STEM đã chọn chưa được gán cho nhóm làm việc');
+    expect(msg).toContain('Hướng dẫn STEM đã chọn không dùng được cho tổ này');
     expect(msg).not.toMatch(/Policy is not assigned/i);
   });
 
@@ -82,14 +82,14 @@ describe('Vietnamese error message localization', () => {
       translateYouTubeUploadError('RECONNECT_REQUIRED: the channel authorization was revoked or expired')
     ).toContain('kết nối lại kênh YouTube');
     expect(translateKnownBackendMessage('Outcome grade mismatch')).toContain('không khớp với lớp học');
-    expect(formatErrorForUser(new Error('Policy is not assigned'))).toContain('chưa được gán cho nhóm làm việc');
+    expect(formatErrorForUser(new Error('Policy is not assigned'))).toContain('không dùng được cho tổ này');
   });
 
   it('tells the publisher the render worker is off when the video cannot be read', () => {
     const msg = formatApiErrorMessage(
       'The rendered video cannot be read right now (HTTP 502); the render worker may be offline. Nothing was published.',
       'RENDERED_VIDEO_UNAVAILABLE', 503);
-    expect(msg).toContain('máy render');
+    expect(msg).toContain('máy kết xuất');
     expect(msg).toContain('chưa đăng');
   });
 });

@@ -86,8 +86,7 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
     return (
       <div role="status" className="px-4 py-2 bg-rose-50 border-b border-rose-200 text-[13px] text-rose-900 space-y-1">
         <p>
-          <span className="font-bold">Đã gỡ xuất bản.</span> Clip không còn trong thư viện và không được render,
-          duyệt hay xuất bản lại. Muốn sửa: lưu trữ dự án này và tạo dự án mới.
+          <span className="font-bold">Đã gỡ xuất bản.</span> Clip không còn trong thư viện và không được kết xuất, duyệt hay xuất bản lại. Muốn sửa: lưu trữ dự án này và tạo dự án mới.
         </p>
         {withdrawal && (
           <p>
@@ -155,9 +154,9 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
         <div role="dialog" aria-label="Gỡ xuất bản" className="space-y-2">
           <p className="font-bold text-rose-800">Gỡ xuất bản là thao tác cuối, không hoàn tác được.</p>
           <ul className="list-disc pl-5 space-y-0.5">
-            <li>Clip rời thư viện nội bộ ngay; không render, duyệt hay xuất bản lại được.</li>
+            <li>Clip rời thư viện nội bộ ngay; không kết xuất, duyệt hay xuất bản lại được.</li>
             <li>Video đã đăng YouTube được tự chuyển sang <strong>riêng tư</strong> (không xoá). Nếu kênh chưa cấp quyền đổi chế độ hiển thị, bạn sẽ được nhắc kết nối lại kênh hoặc gỡ thủ công.</li>
-            <li>File video trên máy render bị chặn: mã nhúng LMS đã dán ở nơi khác <strong>ngừng phát</strong>. Nên gỡ cả khung nhúng khỏi LMS.</li>
+            <li>Tệp video trên máy kết xuất bị chặn: mã nhúng LMS đã dán ở nơi khác <strong>ngừng phát</strong>. Nên gỡ cả khung nhúng khỏi LMS.</li>
           </ul>
           <textarea aria-label="Lý do gỡ xuất bản" value={reason} onChange={(e) => setReason(e.target.value)}
             maxLength={2000} rows={2} placeholder="Lý do (bắt buộc), ví dụ: sai công thức ở cảnh 3"

@@ -15,8 +15,8 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
     durationInFrames = 150,
     title = 'Tổng Kết Bài Học',
     summaryPoints,
-    nextLessonSuggestion = 'Bài học chuyên đề tiếp theo',
-    instructorName = 'STEMotion Academy',
+    nextLessonSuggestion,
+    instructorName,
     customFontSize,
     cardScale,
     cardTheme = 'dark',
@@ -24,11 +24,7 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
   } = props;
   const variant = resolveLayoutVariant(props);
 
-  const safeSummaryPoints = Array.isArray(summaryPoints) && summaryPoints.length > 0 ? summaryPoints : [
-    'Nắm vững bản chất và công thức trọng tâm',
-    'Hoàn thành bài tập thực hành trên hệ thống LMS',
-    'Đón chờ chuyên đề ứng dụng trong bài học kế tiếp',
-  ];
+  const safeSummaryPoints = Array.isArray(summaryPoints) && summaryPoints.length > 0 ? summaryPoints : [];
 
   const getThemeClass = () => {
     switch (cardTheme) {
@@ -83,9 +79,11 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
                   <span className="w-3 h-3 rounded-full bg-emerald-400" />
                   Điểm Ghi Nhớ Trọng Tâm
                 </h3>
-                <span className="text-xs font-mono text-slate-400">
-                  Giảng viên: <b className="text-slate-200">{instructorName || 'STEMotion Academy'}</b>
-                </span>
+                {instructorName && (
+                  <span className="text-xs font-mono text-slate-400">
+                    Giảng viên: <b className="text-slate-200">{instructorName}</b>
+                  </span>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-3">
@@ -109,7 +107,7 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
             </div>
           </LegoBlock>
 
-          <LegoBlock id="cta-banner" label="Khung Bài học Tiếp theo (Next Lesson)" kind="card">
+          {nextLessonSuggestion && <LegoBlock id="cta-banner" label="Khung Bài học Tiếp theo" kind="card">
             <div className="bg-gradient-to-r from-indigo-950/70 via-slate-900/80 to-purple-950/70 border border-indigo-400/40 rounded-2xl px-7 py-5 flex items-center justify-between gap-6 shadow-xl">
               <div>
                 <span className="text-xs uppercase font-mono text-indigo-300 font-bold tracking-wider block mb-1">
@@ -119,11 +117,8 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
                   {nextLessonSuggestion}
                 </h4>
               </div>
-              <span className="text-xs px-4 py-2.5 rounded-xl bg-indigo-600 font-bold text-white shadow-md shrink-0">
-                HỌC TIẾP →
-              </span>
             </div>
-          </LegoBlock>
+          </LegoBlock>}
         </div>
       </FlatStage>
     );
@@ -143,7 +138,7 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
           transform: `scale(${cardScale || 1.0})`,
           transformOrigin: 'center center',
         }}
-        className={`my-auto ${cardWidthClass('medium', cardWidth)} w-full mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-stretch relative z-10`}
+        className={`my-auto ${cardWidthClass('medium', cardWidth)} w-full mx-auto grid grid-cols-1 ${nextLessonSuggestion ? 'md:grid-cols-2' : ''} gap-10 items-stretch relative z-10`}
       >
         <LegoBlock id="takeaways-list" label="Khung Điểm cốt lõi cần ghi nhớ" kind="card">
           <div
@@ -178,13 +173,15 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-slate-800 text-xs text-slate-400">
-              Giảng viên: <span className="text-slate-200 font-medium">{instructorName || 'STEMotion Academy'}</span>
-            </div>
+            {instructorName && (
+              <div className="mt-6 pt-4 border-t border-slate-800 text-xs text-slate-400">
+                Giảng viên: <span className="text-slate-200 font-medium">{instructorName}</span>
+              </div>
+            )}
           </div>
         </LegoBlock>
 
-        <LegoBlock id="cta-banner" label="Khung Bài học Tiếp theo (Next Lesson)" kind="card">
+        {nextLessonSuggestion && <LegoBlock id="cta-banner" label="Khung Bài học Tiếp theo" kind="card">
           <div className="bg-gradient-to-br from-indigo-950/40 via-slate-900/60 to-purple-950/40 border border-indigo-500/40 rounded-2xl p-6 shadow-2xl flex flex-col justify-between h-full">
             <div>
               <span className="text-xs uppercase font-mono text-indigo-400 font-bold tracking-wider mb-2 block">
@@ -193,19 +190,9 @@ export const OutroCard: React.FC<OutroProps> = (props) => {
               <h4 className="text-2xl font-bold text-slate-100 mb-3" style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 0.85)}px)` }}>
                 {nextLessonSuggestion}
               </h4>
-              <p className="text-sm text-slate-400 leading-relaxed">
-                Hãy thực hành bài tập và mở rộng kiến thức với bài học kế tiếp trong lộ trình học tập STEMotion.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-between">
-              <span className="text-xs font-mono text-indigo-300">Nhấn nút bên phải để bắt đầu</span>
-              <span className="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 font-bold text-white shadow-md">
-                HỌC TIẾP →
-              </span>
             </div>
           </div>
-        </LegoBlock>
+        </LegoBlock>}
       </div>
     </FlatStage>
   );

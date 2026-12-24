@@ -133,7 +133,7 @@ describe('YouTubeUploadStatus', () => {
       .mockResolvedValueOnce([publication({ uploadStatus: 'UPLOADED', youtubeUrl: 'https://youtu.be/TEST_ONLY' })]);
     render(<YouTubeUploadStatus projectId="TEST_ONLY_project" initial={publication()} />);
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText('Đang lấy video từ máy render 3.0/12.0 MB')).toBeTruthy();
+    expect(screen.getByText('Đang lấy video từ máy kết xuất 3.0/12.0 MB')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('13');
 
     await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
@@ -153,7 +153,7 @@ describe('YouTubeUploadStatus', () => {
       .mockResolvedValue([publication({ uploadStatus: 'UPLOADING', uploadProgress: { phase: 'FETCHING_VIDEO', bytesDone: 5 * 1024 * 1024, bytesTotal: null, percent: null } })]);
     render(<YouTubeUploadStatus projectId="TEST_ONLY_project" initial={publication()} />);
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText('Đang lấy video từ máy render 5.0 MB')).toBeTruthy();
+    expect(screen.getByText('Đang lấy video từ máy kết xuất 5.0 MB')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBeNull();
   });
 
@@ -260,7 +260,7 @@ describe('PublishModal with YouTube', () => {
 
   it.each([
     ['PUBLISH_TARGET_UNAVAILABLE', 503, 'YouTube đang tắt trên máy chủ.'],
-    ['YOUTUBE_NOT_CONNECTED', 409, 'Workspace chưa kết nối kênh YouTube.'],
+    ['YOUTUBE_NOT_CONNECTED', 409, 'Tổ chưa kết nối kênh YouTube.'],
     ['CONFLICT', 409, 'Video này đã được gửi lên YouTube.'],
     ['FORBIDDEN', 403, 'Bạn không có quyền thực hiện thao tác này.'],
   ])('%s is explained and the library path stays open', async (code, status, message) => {

@@ -1,36 +1,36 @@
 import { SystemUserRole } from '../../../services';
 
 export const SUBJECT_LABELS: Record<string, { label: string; pillar: string; badgeClass: string }> = {
-  Physics: { label: 'Vật Lý', pillar: 'S — Science', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
-  Chemistry: { label: 'Hóa Học', pillar: 'S — Science', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  Biology: { label: 'Sinh Học', pillar: 'S — Science', badgeClass: 'bg-teal-50 text-teal-700 border-teal-200' },
-  ComputerScience: { label: 'Tin Học', pillar: 'T — Technology', badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
-  Math: { label: 'Toán Học', pillar: 'M — Mathematics', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
+  Physics: { label: 'Vật Lý', pillar: 'Khoa học (S)', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
+  Chemistry: { label: 'Hóa Học', pillar: 'Khoa học (S)', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  Biology: { label: 'Sinh Học', pillar: 'Khoa học (S)', badgeClass: 'bg-teal-50 text-teal-700 border-teal-200' },
+  ComputerScience: { label: 'Tin Học', pillar: 'Công nghệ (T)', badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
+  Math: { label: 'Toán Học', pillar: 'Toán học (M)', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
 };
 
 export const ROLE_LABELS: Record<SystemUserRole, { label: string; badge: string }> = {
-  ADMIN: { label: 'ADMIN (Quản trị)', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
-  USER: { label: 'USER (Người dùng)', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  ADMIN: { label: 'Quản trị viên', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+  USER: { label: 'Người dùng', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
 };
 
 export const ADMIN_VISUAL_THEME_OPTIONS = [
-  { value: '', label: '(Theo theme mặc định của Workspace)' },
-  { value: 'default', label: '✨ Hiện đại (Indigo)' },
+  { value: '', label: 'Theo phong cách của dự án' },
+  { value: 'default', label: '✨ Hiện đại' },
   { value: 'notebook', label: '📒 Sổ tay STEM (Nền giấy, viền mực)' },
-  { value: 'blueprint', label: '📐 Kỹ thuật & Robotics (Blueprint)' },
-  { value: 'cyber', label: '⚡ Dark Cyber (Tin / Lý)' },
-  { value: 'emerald', label: '🌿 Nature Lab (Sinh / Hóa)' },
+  { value: 'blueprint', label: '📐 Kỹ thuật & Robotics' },
+  { value: 'cyber', label: '⚡ Nền tối (Tin, Vật lí)' },
+  { value: 'emerald', label: '🌿 Thiên nhiên (Sinh, Hóa)' },
   { value: 'sunset', label: '🌅 Sáng tạo (Đại chúng)' },
-  { value: 'daylight', label: '☀️ Canva Pastel Sáng (Bài giảng)' },
-  { value: 'chalkboard', label: '🖍️ Bảng Phấn Lớp Học (Toán / Lý)' },
-  { value: 'solar', label: '🧪 Quang học & Thực nghiệm (Vids Lab)' },
+  { value: 'daylight', label: '☀️ Sáng nhẹ (bài giảng)' },
+  { value: 'chalkboard', label: '🖍️ Bảng phấn (Toán, Vật lí)' },
+  { value: 'solar', label: '🧪 Quang học & Thực nghiệm' },
   { value: 'academic', label: '📘 Học thuật (Toán học)' },
 ];
 
 export const SCENE_TYPE_OPTIONS = [
   {
     value: 'COMPOSED',
-    label: '🎨 Lắp ghép Khối Tự Do kiểu Canva (COMPOSED — Đa dạng nhất)',
+    label: 'Cảnh lắp ghép tự do',
     category: 'Physics',
     theme: 'default',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],
@@ -38,7 +38,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'ILLUSTRATED_EXPLAINER',
-    label: 'Minh họa Khái niệm & Trực quan (ILLUSTRATED_EXPLAINER)',
+    label: 'Minh họa Khái niệm & Trực quan',
     category: 'Physics',
     theme: 'default',
     recommended: ['Physics', 'Biology'],
@@ -46,7 +46,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'MATH_FORMULA',
-    label: 'Công thức & Đồ thị Toán học Động (MATH_FORMULA)',
+    label: 'Công thức & Đồ thị Toán học Động',
     category: 'Math',
     theme: 'blueprint',
     recommended: ['Math', 'Physics'],
@@ -54,7 +54,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'CHEMICAL_REACTION',
-    label: 'Phương trình & Thí nghiệm Hóa học Động (CHEMICAL_REACTION)',
+    label: 'Phương trình & Thí nghiệm Hóa học Động',
     category: 'Chemistry',
     theme: 'emerald',
     recommended: ['Chemistry', 'Biology'],
@@ -62,7 +62,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'DIAGRAM_EXPLAINER',
-    label: 'Mô phỏng Vật lý / Sinh học SVG (DIAGRAM_EXPLAINER)',
+    label: 'Mô phỏng Vật lí, Sinh học',
     category: 'Physics',
     theme: 'emerald',
     recommended: ['Physics', 'Biology', 'Chemistry'],
@@ -70,7 +70,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'STEM_QUIZ',
-    label: 'Câu hỏi Trắc nghiệm Tương tác & Kahoot (STEM_QUIZ)',
+    label: 'Câu hỏi trắc nghiệm',
     category: 'Physics',
     theme: 'sunset',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],
@@ -78,7 +78,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'PROCESS_TIMELINE',
-    label: 'Tiến trình & Chu trình Thiết kế Kỹ thuật (PROCESS_TIMELINE)',
+    label: 'Tiến trình & Chu trình Thiết kế Kỹ thuật',
     category: 'Biology',
     theme: 'emerald',
     recommended: ['Biology', 'Chemistry', 'Physics', 'ComputerScience'],
@@ -86,7 +86,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'COMPARISON_SPLIT',
-    label: 'So sánh Đối chiếu 2 Mô hình / Trước-Sau (COMPARISON_SPLIT)',
+    label: 'So sánh Đối chiếu 2 Mô hình / Trước-Sau',
     category: 'Physics',
     theme: 'default',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],
@@ -94,7 +94,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'DATA_CHART',
-    label: 'Biểu đồ & Đồ thị Số liệu Thực nghiệm (DATA_CHART)',
+    label: 'Biểu đồ & Đồ thị Số liệu Thực nghiệm',
     category: 'Math',
     theme: 'default',
     recommended: ['Math', 'Physics'],
@@ -102,7 +102,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'GEOMETRY_SPACE',
-    label: 'Hình học Phẳng & Không gian 3D (GEOMETRY_SPACE)',
+    label: 'Hình học Phẳng & Không gian 3D',
     category: 'Math',
     theme: 'blueprint',
     recommended: ['Math'],
@@ -110,7 +110,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'ALGORITHM_WALKTHROUGH',
-    label: 'Thuật toán & Mô phỏng Bộ nhớ Tin học (ALGORITHM_WALKTHROUGH)',
+    label: 'Thuật toán & Mô phỏng Bộ nhớ Tin học',
     category: 'ComputerScience',
     theme: 'cyber',
     recommended: ['ComputerScience', 'Math'],
@@ -118,7 +118,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'TITLE_HERO',
-    label: 'Phân cảnh Mở màn 2.5D Parallax (TITLE_HERO)',
+    label: 'Cảnh mở đầu bài học',
     category: 'Physics',
     theme: 'default',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],
@@ -126,7 +126,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'OUTRO',
-    label: 'Phân cảnh Tổng kết & Gợi ý Bài mới (OUTRO)',
+    label: 'Phân cảnh Tổng kết & Gợi ý Bài mới',
     category: 'Physics',
     theme: 'default',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],

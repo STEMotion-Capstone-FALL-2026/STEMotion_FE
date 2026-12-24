@@ -137,7 +137,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
           isDark ? 'bg-slate-900 border border-slate-800' : 'bg-slate-200/80'
         }`}
         role="tablist"
-        aria-label="Loại màu khối Lego"
+        aria-label="Chọn phần cần đổi màu"
       >
         <button
           type="button"
@@ -308,7 +308,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
           aria-label="Mở bảng màu chữ và khung"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          title="Đổi màu chữ hoặc màu khung khối Lego (16,7 triệu màu)"
+          title="Đổi màu chữ hoặc màu khung"
           className={`px-2 py-1 rounded-lg border text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
             open || hasCustom
               ? 'bg-slate-800 border-brand-400 text-white'
@@ -335,7 +335,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
         {open && (
           <div
             role="dialog"
-            aria-label="Bảng chọn màu khối Lego"
+            aria-label="Bảng chọn màu"
             style={{ backgroundColor: '#0f172a' }}
             className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-[264px] max-h-[min(24rem,70vh)] overflow-y-auto custom-scrollbar-dark bg-slate-950 border border-slate-600 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.75)] p-2.5 z-50"
           >

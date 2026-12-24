@@ -24,7 +24,7 @@ export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ p
             <span>Nhật Ký Sử Dụng AI &amp; Chi Phí Chi Tiết</span>
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Thống kê chi tiết số lượt request, token tiêu thụ và chi phí ước tính theo ngày, mô hình AI và người dùng.
+            Số lượt gọi AI và chi phí ước tính theo ngày, mô hình và người dùng.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -60,7 +60,7 @@ export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ p
           />
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Model:</span>
+          <span className="text-slate-500 dark:text-slate-400 font-medium">Mô hình:</span>
           <input
             type="text"
             placeholder="Tất cả model..."
@@ -70,7 +70,7 @@ export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ p
           />
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">User ID:</span>
+          <span className="text-slate-500 dark:text-slate-400 font-medium">Mã người dùng:</span>
           <input
             type="text"
             placeholder="Lọc theo User..."
@@ -107,11 +107,11 @@ export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ p
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold bg-slate-50/70 dark:bg-slate-800/50">
                 <th className="py-2.5 px-3">Ngày</th>
-                <th className="py-2.5 px-3">Mô hình (Model)</th>
-                <th className="py-2.5 px-3">Người dùng (User ID)</th>
+                <th className="py-2.5 px-3">Mô hình</th>
+                <th className="py-2.5 px-3">Người dùng</th>
                 <th className="py-2.5 px-3 text-right">Lượt gọi</th>
-                <th className="py-2.5 px-3 text-right">Tokens In</th>
-                <th className="py-2.5 px-3 text-right">Tokens Out</th>
+                <th className="py-2.5 px-3 text-right">Token gửi đi</th>
+                <th className="py-2.5 px-3 text-right">Token nhận về</th>
                 <th className="py-2.5 px-3 text-right">Chi phí ước tính</th>
                 <th className="py-2.5 px-3 text-center">Thất bại</th>
               </tr>

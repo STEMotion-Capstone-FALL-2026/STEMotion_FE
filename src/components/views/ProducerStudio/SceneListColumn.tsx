@@ -320,12 +320,12 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
 
               {/* Loại template và chỉ dẫn */}
               <div className="flex items-center justify-between gap-2 mt-1.5 pt-1 border-t border-slate-100/80 min-w-0">
-                <span className="text-xs text-brand-600 font-bold truncate min-w-0" title={sc.type}>
+                <span className="text-xs text-brand-600 font-bold truncate min-w-0">
                   {getSceneTypeLabel(sc.type)}
                 </span>
                 {isActive && (
                   <span className="text-[11px] text-brand-600 bg-brand-100/80 px-1.5 py-0.5 rounded font-semibold shrink-0 whitespace-nowrap">
-                    Đang sửa ➔
+                    Đang chọn
                   </span>
                 )}
               </div>
@@ -342,7 +342,7 @@ export const SceneListColumn: React.FC<SceneListColumnProps> = ({
             className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[13px] cursor-pointer"
           >
             <Library className="w-4 h-4 text-brand-600" />
-            <span>+ Kho Template STEM</span>
+            <span>+ Thêm cảnh từ mẫu</span>
           </button>
         </div>
       )}

@@ -1,4 +1,5 @@
 import type { ClipFile } from '../utils/fileInfo';
+import type { CurriculumOutcome } from './curriculumService';
 /**
  * STEMotion Front-End - Media Library Service
  * Connects to Backend LibraryController (/api/v1/library)
@@ -27,10 +28,12 @@ export interface LearningCard {
   studentTasks?: Array<{ key: string; learnerAction?: string; teacherSupport?: string; materials?: string; safety?: string; assessmentEvidence?: string; executionContextKey?: string }>;
   scopeOfClip?: string; safetyNotes?: string; sources?: Array<{id?: string; kind?: string; version?: number; title?: string; citation?: string; locator?: LearningCardSourceLocator}>;
   capturedMode?: string; expertVerified?: false;
+  /** Title of the scene that opens the lesson with a real-life problem. */
+  openingProblem?: string;
 }
 export interface LibraryQuery {
   page?: number; size?: number; q?: string; educationLevel?: string; grade?: string; subjectId?: string; outcomeId?: string;
-  usageContext?: string; contextRole?: string; channel?: string; verificationStatus?: string;
+  usageContext?: string; contextRole?: string; channel?: string; verificationStatus?: string; curriculumCode?: string;
 }
 export type LibraryRows = LibraryItem[] & { pagination?: {total: number | null; page: number; size: number; pages: number | null} };
 
@@ -50,6 +53,10 @@ export interface LibraryItem {
   verificationStatus?: 'UNVERIFIED'|'LEGACY_UNMAPPED';
   snapshotId?: string|null;
   learningCard?: LearningCard | null;
+  /** The requirement the clip teaches, quoted with its page; null when the project was not matched to the programme. */
+  curriculum?: CurriculumOutcome | null;
+  /** Who approved the video, when, and by which rubric criteria (empty when no rubric was filled in). */
+  approval?: { reviewerName: string; approvedAt: string; criteria: string[] } | null;
   file?: ClipFile | null;
 }
 
@@ -57,6 +64,8 @@ export interface LibraryFilters {
   subjects: STEMSubject[];
   gradeLevels: string[];
   educationLevels?: string[]; subjectIds?: string[]; outcomeIds?: string[]; usageContexts?: string[]; channels?: string[]; verificationStatuses?: string[];
+  /** `curriculumTexts[i]` is what to show for `curriculumCodes[i]`. */
+  curriculumCodes?: string[]; curriculumTexts?: string[];
 }
 
 export const libraryService = {

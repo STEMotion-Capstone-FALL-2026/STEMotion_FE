@@ -89,11 +89,11 @@ describe('LegoColorPicker (16.7M text colors + 16.7M frame colors across all 13 
     render(<LegoColorPicker variant="popover-up" onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở bảng màu chữ và khung' }));
-    const dialog = screen.getByRole('dialog', { name: 'Bảng chọn màu khối Lego' }) as HTMLElement;
+    const dialog = screen.getByRole('dialog', { name: 'Bảng chọn màu' }) as HTMLElement;
     expect(dialog.style.backgroundColor).toBe('rgb(15, 23, 42)');
 
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'Bảng chọn màu khối Lego' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Bảng chọn màu' })).toBeNull();
   });
 
   it('persists and clears BOTH textColor and frameColor across COMPOSED blocks and extraBlocks', () => {
@@ -176,7 +176,7 @@ describe('LegoColorPicker (16.7M text colors + 16.7M frame colors across all 13 
     };
     render(
       <LegoSceneProvider scene={scene}>
-        <LegoBlock id="icon-0" label="Khối Lego Icon #1" kind="diagram">
+        <LegoBlock id="icon-0" label="Khối Icon #1" kind="diagram">
           <LabelTag text="tam giác vuông" color="#f59e0b" />
         </LegoBlock>
       </LegoSceneProvider>

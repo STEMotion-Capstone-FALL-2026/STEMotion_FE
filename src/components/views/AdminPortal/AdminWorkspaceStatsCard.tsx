@@ -206,7 +206,6 @@ export const AdminWorkspaceStatsCard: React.FC<{ portal: AdminPortalState }> = (
                         <Building2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
                         <span>{w.workspaceName}</span>
                       </div>
-                      <div className="text-xs font-mono text-slate-400 dark:text-slate-500">ID: {w.workspaceId.slice(0, 8)}</div>
                     </td>
                     <td className="py-3 px-3 text-slate-700 dark:text-slate-300 font-medium">
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[13px] font-semibold border border-slate-200/80 dark:border-slate-700">

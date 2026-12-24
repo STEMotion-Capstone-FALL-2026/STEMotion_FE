@@ -62,7 +62,7 @@ export const getContextualTemplateSuggestion = (
         };
     return {
       type: 'MATH_FORMULA' as const,
-      title: 'Công Thức Toán Học (KaTeX)',
+      title: 'Công thức từng bước',
       keyword: 'công thức / phương trình',
       defaultProps,
     };

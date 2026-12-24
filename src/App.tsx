@@ -329,7 +329,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         if (returned) {
           clearYouTubeReturn();
           if (active.id === returned) setYoutubeModal({ workspaceId: returned, announce: true });
-          else showToast('Bạn không thuộc workspace vừa kết nối kênh YouTube.', 'warn');
+          else showToast('Bạn không thuộc tổ vừa kết nối kênh YouTube.', 'warn');
         }
 
         if (profile.systemRole !== 'ADMIN' && myWorkspaces.length > 1 && !remembered) {
@@ -383,7 +383,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       if (error?.status === 401) {
         showToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'info');
       } else {
-        showToast('Không tải được dữ liệu từ máy chủ. Kiểm tra backend đã chạy chưa.', 'error');
+        showToast('Không tải được dữ liệu. Hãy kiểm tra mạng rồi tải lại trang.', 'error');
       }
     } finally {
       if (request === bootstrapRequest.current) setIsBootstrapping(false);
@@ -717,7 +717,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       lastAutoLoadedProjectRef.current = newScript.id;
       navigate(buildAppRoute('writer', newScript.id));
       void refreshProjectsList();
-      showToast(`Đã tạo dự án mới: "${title}"! Đang mở Writer Studio.`);
+      showToast(`Đã tạo dự án mới: "${title}".`);
     } catch (err: any) {
       console.error('Error creating project:', err);
       throw err;
@@ -863,11 +863,11 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       <AppTopBar
         workspaceName={activeGroup.name}
         section={
-          isLibraryView ? 'Thư Viện Media'
-            : currentRole === 'admin' ? 'Admin Portal'
-            : isInStudio && currentRole === 'writer' ? 'Writer Studio'
-            : isInStudio && currentRole === 'reviewer' ? 'Reviewer Studio'
-            : isInStudio && currentRole === 'producer' ? 'Producer Studio'
+          isLibraryView ? 'Thư viện video'
+            : currentRole === 'admin' ? 'Quản trị hệ thống'
+            : isInStudio && currentRole === 'writer' ? 'Soạn kịch bản'
+            : isInStudio && currentRole === 'reviewer' ? 'Thẩm định'
+            : isInStudio && currentRole === 'producer' ? 'Dựng video'
             : 'Kho kịch bản'
         }
         projectTitle={isInStudio && !isLibraryView && currentRole !== 'admin' ? script.title || undefined : undefined}
@@ -896,8 +896,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         if (!ws || !ws.status || ws.status === 'ACTIVE') return null;
         return (
           <div role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-900">
-            Không gian làm việc "{ws.name}" {ws.status === 'ARCHIVED' ? 'đã lưu trữ' : 'đang tạm ngưng'}: chỉ xem được,
-            không tạo, sửa, duyệt, render hay xuất bản.{ws.statusReason ? ` Lý do: ${ws.statusReason}.` : ''}
+            Không gian làm việc "{ws.name}" {ws.status === 'ARCHIVED' ? 'đã lưu trữ' : 'đang tạm ngưng'}: chỉ xem được, không tạo, sửa, duyệt, kết xuất hay xuất bản.{ws.statusReason ? ` Lý do: ${ws.statusReason}.` : ''}
             {' '}({WORKSPACE_STATUS_LABELS[ws.status as keyof typeof WORKSPACE_STATUS_LABELS]})
           </div>
         );
@@ -1078,7 +1077,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           handleDeleteScene={editor.handleDeleteScene}
           handleMoveScene={editor.handleMoveScene}
           handleReorderScenes={editor.handleReorderScenes}
-          onOpenCreateProjectModal={() => openCreateProject()}
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenTemplateCatalog={() => setIsSwapAssetModalOpen(true)}
           onSetReviewerMode={setReviewerMode}

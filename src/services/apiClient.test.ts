@@ -52,7 +52,7 @@ describe('apiClient', () => {
     [403, 'SELF_REVIEW_FORBIDDEN', 'không thể tự duyệt'],
     [409, 'PROJECT_BUSY', 'đang được xử lý'],
     [409, 'WORKSPACE_READ_ONLY', 'chỉ xem được'],
-    [409, 'WORKSPACE_RENDER_RUNNING', 'đang có video được render'],
+    [409, 'WORKSPACE_RENDER_RUNNING', 'đang có video được kết xuất'],
     [409, 'PROJECT_WITHDRAWN', 'đã bị gỡ xuất bản'],
     [400, 'WITHDRAW_REASON_REQUIRED', 'lý do gỡ xuất bản'],
   ])('explains the business-rule refusal %s %s in Vietnamese and keeps the code', async (status, code, text) => {

@@ -43,7 +43,7 @@ it('disables submit button and shows validation warning if team has fewer than 3
   fireEvent.change(screen.getByLabelText('Tên Không gian làm việc *'), { target: { value: 'Incomplete Team' } });
   const button = screen.getByRole('button', { name: 'Tạo không gian làm việc' }) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
-  expect(screen.getByText(/Quy tắc nhân sự tổ \(M11\):/)).toBeTruthy();
+  expect(screen.getByText(/Quy tắc nhân sự của tổ:/)).toBeTruthy();
   expect(screen.getByText(/Cần tối thiểu 3 người dùng khác nhau/)).toBeTruthy();
 });
 

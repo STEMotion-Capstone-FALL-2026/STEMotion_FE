@@ -139,7 +139,7 @@ describe('ProducerStudio Phong cách scrollable dropdown', () => {
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(THEME_OPTIONS.length);
 
-    fireEvent.click(screen.getByRole('option', { name: /Dark Cyber/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Nền tối/ }));
     expect(onUpdateTheme).toHaveBeenCalledWith('cyber');
     expect(screen.queryByRole('listbox')).toBeNull();
   });
@@ -228,8 +228,8 @@ describe('ProducerStudio Phong cách scrollable dropdown', () => {
         />
       );
 
-      expect(await screen.findByText('Đạt QA kỹ thuật')).toBeTruthy();
-      expect(screen.queryByText(/QA kỹ thuật:.*lỗi cần sửa/)).toBeNull();
+      expect(await screen.findByText('Không có lỗi kỹ thuật')).toBeTruthy();
+      expect(screen.queryByText(/Kiểm tra kỹ thuật:.*lỗi cần sửa/)).toBeNull();
       expect(screen.queryByText('Dự án chưa có video đã kết xuất.')).toBeNull();
       view.unmount();
     }

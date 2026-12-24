@@ -44,16 +44,16 @@ export function getSceneLegoPieces(
       pieces.push(
         {
           id: 'badge',
-          label: 'Nhãn mở đầu (Badge)',
+          label: 'Nhãn mở đầu',
           kind: 'badge',
           defaultRect: { x: 680, y: 240, w: 560, h: 68 },
-          textValue: scene.badgeText || 'STEMotion Studio',
+          textValue: scene.badgeText || '',
           subTextValue: `${formatSubjectByGrade(scene.subject || 'Math', scene.gradeLevel)} • ${scene.gradeLevel || 'THPT'}`,
           buildTextPatch: (badgeText) => ({ badgeText }),
         },
         {
           id: 'title',
-          label: 'Tiêu đề chính (Title)',
+          label: 'Tiêu đề chính',
           kind: 'title',
           defaultRect: { x: 200, y: 340, w: 1520, h: 240 },
           textValue: scene.title,
@@ -61,7 +61,7 @@ export function getSceneLegoPieces(
         },
         {
           id: 'subtitle',
-          label: 'Phụ đề (Subtitle)',
+          label: 'Phụ đề',
           kind: 'subtitle',
           defaultRect: { x: 320, y: 610, w: 1280, h: 160 },
           textValue: scene.subtitle || '',
@@ -75,7 +75,7 @@ export function getSceneLegoPieces(
       pieces.push(
         {
           id: 'header',
-          label: 'Thanh Tiêu đề (Header)',
+          label: 'Thanh Tiêu đề',
           kind: 'title',
           defaultRect: { x: 64, y: 60, w: 1792, h: 90 },
           textValue: scene.title,
@@ -83,7 +83,7 @@ export function getSceneLegoPieces(
         },
         {
           id: 'formula-card',
-          label: 'Khung Công thức Cốt lõi (KaTeX)',
+          label: 'Khung Công thức Cốt lõi',
           kind: 'formula',
           defaultRect: { x: 320, y: 260, w: 1280, h: 280 },
           textValue: scene.latex,
@@ -93,11 +93,7 @@ export function getSceneLegoPieces(
 
       const safeSteps = Array.isArray(scene.steps) && scene.steps.length > 0
         ? scene.steps
-        : [
-            { label: 'Bước 1', latexSnippet: 'a \\neq 0', explanation: 'Điều kiện xác định của phương trình' },
-            { label: 'Bước 2', latexSnippet: '\\Delta = b^2 - 4ac', explanation: 'Biệt thức quyết định số nghiệm' },
-            { label: 'Bước 3', latexSnippet: 'x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}', explanation: 'Nghiệm tổng quát của phương trình' },
-          ];
+        : [];
       const count = Math.max(1, safeSteps.length);
       const colW = Math.floor((1792 - (count - 1) * 24) / count);
       safeSteps.forEach((st, idx) => {
@@ -144,7 +140,7 @@ export function getSceneLegoPieces(
           label: 'Mô phỏng Bình phản ứng & Điều kiện',
           kind: 'diagram',
           defaultRect: { x: 180, y: 180, w: 620, h: 780 },
-          textValue: scene.condition || 'Đốt nóng (t° > 500°C)',
+          textValue: scene.condition || '',
           buildTextPatch: (condition) => ({ condition }),
         },
         {
@@ -157,7 +153,7 @@ export function getSceneLegoPieces(
         },
         {
           id: 'reactants-box',
-          label: 'Thẻ Chất tham gia (Reactants)',
+          label: 'Thẻ Chất tham gia',
           kind: 'card',
           defaultRect: { x: 840, y: 440, w: 438, h: 230 },
           textValue: scene.reactants,
@@ -165,7 +161,7 @@ export function getSceneLegoPieces(
         },
         {
           id: 'products-box',
-          label: 'Thẻ Sản phẩm (Products)',
+          label: 'Thẻ Sản phẩm',
           kind: 'card',
           defaultRect: { x: 1302, y: 440, w: 438, h: 230 },
           textValue: scene.products,
@@ -191,33 +187,25 @@ export function getSceneLegoPieces(
         rightPoints?: string[];
       };
       const topA = {
-        title: scene.topicA?.title || legacy.leftTitle || 'Khái Niệm A',
-        badge: scene.topicA?.badge || 'Đặc tính A',
+        title: scene.topicA?.title || legacy.leftTitle || '',
+        badge: scene.topicA?.badge || '',
         points:
           Array.isArray(scene.topicA?.points) && scene.topicA.points.length > 0
             ? scene.topicA.points
             : Array.isArray(legacy.leftPoints) && legacy.leftPoints.length > 0
               ? legacy.leftPoints
-              : [
-                  'Đặc trưng cốt lõi của hiện tượng A',
-                  'Mô hình định lượng và điều kiện áp dụng',
-                  'Ý nghĩa ứng dụng trong thực tế',
-                ],
+              : [],
         ...(scene.topicA?.color ? { color: scene.topicA.color } : {}),
       };
       const topB = {
-        title: scene.topicB?.title || legacy.rightTitle || 'Khái Niệm B',
-        badge: scene.topicB?.badge || 'Đặc tính B',
+        title: scene.topicB?.title || legacy.rightTitle || '',
+        badge: scene.topicB?.badge || '',
         points:
           Array.isArray(scene.topicB?.points) && scene.topicB.points.length > 0
             ? scene.topicB.points
             : Array.isArray(legacy.rightPoints) && legacy.rightPoints.length > 0
               ? legacy.rightPoints
-              : [
-                  'Đặc trưng tương phản của hiện tượng B',
-                  'Mô hình biến thiên theo chu kỳ',
-                  'Ứng dụng tối ưu trong kỹ thuật',
-                ],
+              : [],
         ...(scene.topicB?.color ? { color: scene.topicB.color } : {}),
       };
       const safePointsA = topA.points;
@@ -371,12 +359,7 @@ export function getSceneLegoPieces(
       );
       const safeStages = Array.isArray(scene.stages) && scene.stages.length > 0
         ? scene.stages
-        : [
-            { stageNumber: 1, title: 'Giai Đoạn 1', description: 'Khởi đầu tiến trình khoa học', badge: 'Pha 1' },
-            { stageNumber: 2, title: 'Giai Đoạn 2', description: 'Chuyển hóa và phản ứng trọng tâm', badge: 'Pha 2' },
-            { stageNumber: 3, title: 'Giai Đoạn 3', description: 'Phân ly và giải phóng năng lượng', badge: 'Pha 3' },
-            { stageNumber: 4, title: 'Giai Đoạn 4', description: 'Hoàn tất và thiết lập trạng thái bền vững', badge: 'Pha 4' },
-          ];
+        : [];
       const count = Math.max(1, safeStages.length);
       const cardW = Math.floor((1680 - (count - 1) * 20) / count);
       safeStages.forEach((st, idx) => {
@@ -494,7 +477,7 @@ export function getSceneLegoPieces(
         },
         {
           id: 'shape-stage',
-          label: 'Mô hình Hình học trực quan (SVG)',
+          label: 'Mô hình Hình học trực quan',
           kind: 'diagram',
           defaultRect: { x: 140, y: 180, w: 660, h: 780 },
           textValue: scene.theoremName,
@@ -506,7 +489,7 @@ export function getSceneLegoPieces(
         },
         {
           id: 'formulas-panel',
-          label: 'Khung Định lý & Công thức (KaTeX)',
+          label: 'Khung Định lý & Công thức',
           kind: 'formula',
           defaultRect: { x: 840, y: 180, w: 940, h: 250 },
           textValue: scene.theoremName,
@@ -621,11 +604,7 @@ export function getSceneLegoPieces(
       );
       const safeData = Array.isArray(scene.dataPoints) && scene.dataPoints.length > 0
         ? scene.dataPoints
-        : [
-            { label: 'Mẫu A', value: 12 },
-            { label: 'Mẫu B', value: 24 },
-            { label: 'Mẫu C', value: 38 },
-          ];
+        : [];
       const count = Math.max(1, safeData.length);
       const itemW = Math.min(240, Math.floor(1240 / count));
       safeData.forEach((d, idx) => {
@@ -688,10 +667,7 @@ export function getSceneLegoPieces(
       );
       const safeLabels = Array.isArray(scene.labels) && scene.labels.length > 0
         ? scene.labels
-        : [
-            { name: 'Cấu trúc trọng tâm', description: 'Phần tử tương tác chính của hệ thống', xPercent: 50, yPercent: 40 },
-            { name: 'Trường lực / Môi trường', description: 'Tác nhân kích hoạt phản ứng hoặc chuyển động', xPercent: 50, yPercent: 70 },
-          ];
+        : [];
       safeLabels.forEach((lbl, idx) => {
         pieces.push({
           id: `label-${idx}`,
@@ -729,10 +705,7 @@ export function getSceneLegoPieces(
     case 'ALGORITHM_WALKTHROUGH': {
       const safeSteps = Array.isArray(scene.steps) && scene.steps.length > 0
         ? scene.steps
-        : [
-            { lineHighlight: 1, variableState: 'n = 5', note: 'Khởi tạo tham số thuật toán' },
-            { lineHighlight: 3, variableState: 'result = 10', note: 'Tính toán giá trị trả về' },
-          ];
+        : [{ lineHighlight: 1, variableState: '', note: '' }];
       const fps = options?.fps && options.fps > 0 ? options.fps : 30;
       const stepDuration = Math.max(
         1,
@@ -831,11 +804,7 @@ export function getSceneLegoPieces(
     case 'OUTRO': {
       const safePoints = Array.isArray(scene.summaryPoints) && scene.summaryPoints.length > 0
         ? scene.summaryPoints
-        : [
-            'Nắm vững bản chất và công thức trọng tâm',
-            'Hoàn thành bài tập thực hành trên hệ thống LMS',
-            'Đón chờ chuyên đề ứng dụng trong bài học kế tiếp',
-          ];
+        : [];
       pieces.push(
         {
           id: 'header',
@@ -851,7 +820,7 @@ export function getSceneLegoPieces(
           kind: 'card',
           defaultRect: { x: 240, y: 250, w: 700, h: 620 },
           textValue: safePoints.join('\n'),
-          subTextValue: scene.instructorName || 'STEMotion Academy',
+          subTextValue: scene.instructorName || '',
           buildTextPatch: (val, instructorName) => ({
             summaryPoints: val.split('\n').map((s) => s.trim()).filter(Boolean),
             ...(instructorName !== undefined ? { instructorName } : {}),
@@ -883,10 +852,10 @@ export function getSceneLegoPieces(
 
       pieces.push({
         id: 'cta-banner',
-        label: 'Khung Bài học Tiếp theo (Next Lesson)',
+        label: 'Khung Bài học Tiếp theo',
         kind: 'card',
         defaultRect: { x: 980, y: 250, w: 700, h: 620 },
-        textValue: scene.nextLessonSuggestion || 'Bài học chuyên đề tiếp theo',
+        textValue: scene.nextLessonSuggestion || '',
         buildTextPatch: (nextLessonSuggestion) => ({ nextLessonSuggestion }),
       });
       break;
@@ -899,7 +868,7 @@ export function getSceneLegoPieces(
 
       pieces.push({
         id: 'headline',
-        label: 'Tiêu đề Minh họa (Headline)',
+        label: 'Tiêu đề Minh họa',
         kind: 'title',
         defaultRect: { x: 180, y: 56, w: 1560, h: 92 },
         textValue: scene.headline,
@@ -913,7 +882,7 @@ export function getSceneLegoPieces(
       if (scene.caption) {
         pieces.push({
           id: 'caption',
-          label: 'Phụ đề Minh họa (Caption)',
+          label: 'Phụ đề Minh họa',
           kind: 'subtitle',
           defaultRect: { x: 320, y: 152, w: 1280, h: 64 },
           textValue: scene.caption,
@@ -1462,7 +1431,7 @@ export const LEGO_BLOCK_PRESET_CATALOG: readonly { id: LegoBlockPresetId; label:
   { id: 'choice', label: '❓ Câu hỏi Tương tác Nhanh' },
   { id: 'icon', label: '⚛️ Biểu tượng STEM Tự do' },
   { id: 'list', label: '📋 Danh sách Ý chính' },
-  { id: 'guide', label: '🦉 Trợ giảng Cú Mèo (Guide)' },
+  { id: 'guide', label: '🦉 Trợ giảng Cú Mèo' },
 ] as const;
 
 /**

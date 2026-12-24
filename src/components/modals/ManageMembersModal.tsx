@@ -271,7 +271,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         return;
       }
     } else if (member.status !== 'ACTIVE') {
-      setError('Chỉ thành viên đang hoạt động (ACTIVE) mới có thể làm Trưởng nhóm.');
+      setError('Chỉ thành viên đang hoạt động mới làm Trưởng nhóm được.');
       return;
     }
 
@@ -379,7 +379,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-2">
                 <h3 className="font-extrabold text-[15px] text-slate-900 shrink-0">
-                  {canAdmin ? 'Quản Lý Thành Viên (Admin):' : 'Thành Viên Nhóm:'}
+                  {canAdmin ? 'Quản lý thành viên:' : 'Thành Viên Nhóm:'}
                 </h3>
                 {workspaceList.length > 0 ? (
                   <div className="relative inline-flex items-center">
@@ -418,7 +418,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               <p className="text-[13px] text-slate-500 mt-0.5">
                 {canAdmin
                   ? 'Thêm/xóa thành viên, bổ nhiệm Trưởng nhóm và bật/tắt hoạt động. Vai trò chọn khi thêm và không đổi được sau đó.'
-                  : 'Danh sách thành viên của không gian làm việc này. Vai trò cố định từ lúc tham gia, không ai đổi được; chỉ Quản trị viên (Admin) mới thêm/xóa thành viên hoặc bổ nhiệm Trưởng nhóm.'}
+                  : 'Danh sách thành viên của không gian làm việc này. Vai trò cố định từ lúc tham gia, không ai đổi được; chỉ Quản trị viên mới thêm/xóa thành viên hoặc bổ nhiệm Trưởng nhóm.'}
               </p>
             </div>
           </div>
@@ -590,7 +590,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                   {/* The role is fixed from the moment the member joined (BR-NEW-A): shown, never edited */}
                   <span
                     aria-label={`Vai trò của ${m.name}`}
-                    title="Vai trò cố định từ lúc vào workspace"
+                    title="Vai trò cố định từ lúc vào tổ"
                     className="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-semibold border border-brand-200 flex items-center space-x-1"
                   >
                     <Lock className="w-3.5 h-3.5" aria-hidden="true" />

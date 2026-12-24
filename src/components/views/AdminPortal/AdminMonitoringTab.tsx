@@ -32,7 +32,7 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
           <div>
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-bold text-slate-500 dark:text-slate-400">
-                Chi Phí &amp; Hạn Mức AI (Monthly Cap)
+                Chi phí và hạn mức AI theo tháng
               </span>
               <span className="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-950/70 text-brand-600 dark:text-brand-400">
                 <DollarSign className="w-[18px] h-[18px]" />
@@ -74,7 +74,7 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 hover:-translate-y-0.5 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-all duration-200 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[13px] font-bold text-slate-500 dark:text-slate-400">
-                Tải CPU &amp; Bộ nhớ JVM
+                Tải máy chủ
               </span>
               <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-brand-400">
                 <Cpu className="w-4 h-4" />
@@ -85,7 +85,7 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
                 {metrics && metrics.cpuUsage >= 0 ? `${metrics.cpuUsage}%` : 'Chưa có số liệu'}
               </div>
               <div className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                CPU • RAM {metrics?.memoryUsage != null && metrics.memoryUsage >= 0 ? `${metrics.memoryUsage}%` : '—'}
+                Bộ nhớ {metrics?.memoryUsage != null && metrics.memoryUsage >= 0 ? `${metrics.memoryUsage}%` : '—'}
               </div>
             </div>
             <div className="mt-3 w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
@@ -100,7 +100,7 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 hover:-translate-y-0.5 hover:border-brand-300/70 dark:hover:border-brand-700/70 transition-all duration-200 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[13px] font-bold text-slate-500 dark:text-slate-400">
-                Hàng Đợi Render
+                Hàng đợi kết xuất
               </span>
               <span className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400">
                 <Video className="w-4 h-4" />
@@ -194,16 +194,16 @@ export const AdminMonitoringTab: React.FC<{ portal: AdminPortalState }> = ({ por
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 dark:text-slate-400">
             <div className="tabular-nums">
               Lượt gọi AI tháng này:{' '}
-              <b className="text-slate-900 dark:text-white">{aiUsage?.estimatedAiCalls ?? 0} requests</b>
+              <b className="text-slate-900 dark:text-white">{aiUsage?.estimatedAiCalls ?? 0} lượt</b>
               {aiUsage?.failedAiCalls ? <span className="text-rose-600 dark:text-rose-400"> ({aiUsage.failedAiCalls} lỗi)</span> : null} •{' '}
               <b className="text-slate-900 dark:text-white">
-                {(aiUsage?.estimatedTokensUsed ?? 0).toLocaleString()} tokens
+                {(aiUsage?.estimatedTokensUsed ?? 0).toLocaleString()} token
               </b>
             </div>
             <div className="flex items-center gap-1.5">
-              <span>Voice Engine:</span>
+              <span>Giọng đọc:</span>
               <span className="font-mono text-[13px] px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 font-bold">
-                {aiUsage?.ttsProvider || 'Google Vietnamese TTS (unified_vi_v3)'}
+                {aiUsage?.ttsProvider || 'Giọng đọc tiếng Việt của Google'}
               </span>
             </div>
           </div>

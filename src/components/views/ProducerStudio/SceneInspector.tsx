@@ -79,11 +79,10 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
     <aside className="w-[22rem] bg-white border-l border-slate-200 p-4 overflow-y-auto overflow-x-hidden custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4">
         <span className="font-bold text-slate-800 text-[13px] whitespace-nowrap shrink-0">
-          Props Inspector
+          Chỉnh cảnh
         </span>
         <span
           className="px-2 py-0.5 rounded bg-brand-100 text-brand-700 text-xs font-bold truncate min-w-0"
-          title={selectedScene.type}
         >
           {getSceneTypeLabel(selectedScene.type)}
         </span>

@@ -82,7 +82,7 @@ test.describe.serial('WF-01 team setup and onboarding', () => {
     // BR-NEW-A: the role is shown with a lock, never as a choice.
     const producerRole = page.getByLabel(`Vai trò của ${team.producer.fullName}`);
     await expect(producerRole).toBeVisible();
-    await expect(producerRole).toHaveAttribute('title', 'Vai trò cố định từ lúc vào workspace');
+    await expect(producerRole).toHaveAttribute('title', 'Vai trò cố định từ lúc vào tổ');
     await expect(page.getByRole('combobox', { name: `Vai trò của ${team.producer.fullName}` })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Xóa thành viên/ })).toHaveCount(0);
 

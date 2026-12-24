@@ -118,7 +118,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                   onClick={() => setPreviewVideo(null)}
                   className="px-2.5 py-1 rounded-lg text-[13px] font-semibold bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition cursor-pointer"
                 >
-                  Đóng Player
+                  Đóng video
                 </button>
               </div>
             </div>
@@ -224,7 +224,7 @@ export const WorkspaceVideosModal: React.FC<WorkspaceVideosModalProps> = ({
                         ) : isQa ? (
                           <span className="px-2 py-0.5 rounded text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200 flex items-center gap-1">
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            Đang kiểm định QA
+                            Đang chờ duyệt video
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">

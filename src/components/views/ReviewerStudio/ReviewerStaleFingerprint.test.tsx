@@ -134,10 +134,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const rationale = (key: string) => {
+  const field = document.querySelector<HTMLInputElement>(`[name="rationale_${key}"]`);
+  if (!field) throw new Error(`no rationale field for ${key}`);
+  return field;
+};
+
 async function fillAllSixCriteria(rationalePrefix: string) {
-  await screen.findByLabelText(`Lý do ${DEFAULT_CRITERIA_KEYS[0].key}`);
+  await waitFor(() => rationale(DEFAULT_CRITERIA_KEYS[0].key));
   for (const crit of DEFAULT_CRITERIA_KEYS) {
-    const input = screen.getByLabelText(`Lý do ${crit.key}`);
+    const input = rationale(crit.key);
     fireEvent.change(input, { target: { value: `${rationalePrefix} ${crit.key}` } });
     const radios = document.querySelectorAll<HTMLInputElement>(`input[name="judgment_${crit.key}"][value="ADEQUATE"]`);
     if (radios[0]) fireEvent.click(radios[0]);
@@ -161,10 +167,10 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
     render(<ReviewerHarness initialScript={makeScript('proj-s')} initialMode="script" showToast={showToast} />);
 
     // Open rubric, fill all 6 criteria, then attempt approval
-    fireEvent.click(await screen.findByRole('button', { name: 'Mở Rubric' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở bảng chấm' }));
     await fillAllSixCriteria('Nhận xét của tôi cho');
 
-    fireEvent.click(screen.getByRole('button', { name: /Phê Duyệt Kịch Bản/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Duyệt kịch bản' }));
 
     // Single primary Vietnamese notice near rubric; NO duplicate toast for STEM_FINGERPRINT_STALE
     expect(await screen.findByText('Kịch bản đã thay đổi trong lúc bạn chấm')).toBeTruthy();
@@ -180,11 +186,11 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
     // Click "Mở bản mới nhất" -> reloads project + rubric brief, preserves rationales, does NOT call approve
     fireEvent.click(screen.getByRole('button', { name: 'Mở bản mới nhất' }));
     await waitFor(() => expect(getProjectSpy).toHaveBeenCalledWith('proj-s'));
-    expect(await screen.findByText(/fp-script-ne/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('complementary', { name: 'Bảng chấm STEM' }).dataset.fingerprint).toBe('fp-script-new'));
 
     expect(submitSpy).toHaveBeenCalledTimes(1); // NEVER re-submitted automatically!
     expect(await screen.findByText(/Đã mở bản mới nhất/)).toBeTruthy();
-    expect((screen.getByLabelText(`Lý do ${DEFAULT_CRITERIA_KEYS[0].key}`) as HTMLInputElement).value).toBe(
+    expect(rationale(DEFAULT_CRITERIA_KEYS[0].key).value).toBe(
       `Nhận xét của tôi cho ${DEFAULT_CRITERIA_KEYS[0].key}`
     );
   });
@@ -231,7 +237,7 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
     render(<ReviewerHarness initialScript={initialVideoScript} initialMode="video" showToast={showToast} />);
     await waitFor(() => expect(getCompSpy).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Mở Rubric' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở bảng chấm' }));
     await fillAllSixCriteria('Ghi chú video');
 
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt video và gửi phiếu chấm' }));
@@ -241,7 +247,7 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
     // Attempt 1: network error on composition fetch -> keeps current content & typed rationale, allows retry
     fireEvent.click(screen.getByRole('button', { name: 'Mở bản mới nhất' }));
     expect(await screen.findByText(/Không tải được bản mới nhất/)).toBeTruthy();
-    expect((screen.getByLabelText(`Lý do ${DEFAULT_CRITERIA_KEYS[0].key}`) as HTMLInputElement).value).toBe(
+    expect(rationale(DEFAULT_CRITERIA_KEYS[0].key).value).toBe(
       `Ghi chú video ${DEFAULT_CRITERIA_KEYS[0].key}`
     );
 
@@ -294,9 +300,9 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
       />
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Mở Rubric' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở bảng chấm' }));
     await fillAllSixCriteria('Note A');
-    fireEvent.click(screen.getByRole('button', { name: /Phê Duyệt Kịch Bản/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Duyệt kịch bản' }));
     await screen.findByText('Kịch bản đã thay đổi trong lúc bạn chấm');
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở bản mới nhất' }));

@@ -22,7 +22,7 @@ describe('creating a project', () => {
     render(<CreateProjectModal isOpen onClose={vi.fn()} onCreate={create} />);
     const title = screen.getByLabelText('Tên dự án');
     fireEvent.change(title, { target: { value: 'Bình giữ nhiệt mini' } });
-    const submit = screen.getByRole('button', { name: 'Tạo & mở Writer Studio' });
+    const submit = screen.getByRole('button', { name: 'Tạo và soạn kịch bản' });
     expect(submit.hasAttribute('disabled')).toBe(true);
     fireEvent.submit(title.closest('form')!);
     expect(create).not.toHaveBeenCalled();
@@ -39,11 +39,11 @@ describe('creating a project', () => {
     await pickHeatOutcome();
     const title = screen.getByLabelText('Tên dự án');
     fireEvent.change(title, { target: { value: 'Bình giữ nhiệt mini' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo và soạn kịch bản' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Offline');
     expect((title as HTMLInputElement).value).toBe('Bình giữ nhiệt mini');
     expect(close).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo và soạn kịch bản' }));
     await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
     expect(create).toHaveBeenLastCalledWith('Bình giữ nhiệt mini', HEAT_OUTCOME, false, 0, undefined);
   });

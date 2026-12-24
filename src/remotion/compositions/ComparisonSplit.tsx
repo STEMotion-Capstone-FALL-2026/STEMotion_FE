@@ -14,10 +14,10 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   const {
     motionVersion,
     durationInFrames = 150,
-    title = 'So Sánh & Phân Biệt Đối Chiếu',
+    title,
     topicA,
     topicB,
-    conclusion = 'Cả hai mô hình bổ trợ cho nhau tùy thuộc vào bài toán và điều kiện thực tế.',
+    conclusion,
     fontSizeScale = 'large',
     customFontSize,
     cardScale,
@@ -27,32 +27,24 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
   const variant = resolveLayoutVariant(props);
 
   const safeTopicA: { title: string; badge: string; points: string[]; color: string } = {
-    title: topicA?.title || (props as any).leftTitle || 'Khái Niệm A (Mô Hình 1)',
-    badge: topicA?.badge || 'Đặc tính A',
+    title: topicA?.title || (props as any).leftTitle || '',
+    badge: topicA?.badge || '',
     points: Array.isArray(topicA?.points) && topicA.points.length > 0
       ? topicA.points
       : (Array.isArray((props as any).leftPoints) && (props as any).leftPoints.length > 0
           ? (props as any).leftPoints
-          : [
-              'Đặc trưng cốt lõi của hiện tượng A',
-              'Mô hình định lượng và điều kiện áp dụng',
-              'Ý nghĩa ứng dụng trong thực tế',
-            ]),
+          : []),
     color: topicA?.color || '#3b82f6',
   };
 
   const safeTopicB: { title: string; badge: string; points: string[]; color: string } = {
-    title: topicB?.title || (props as any).rightTitle || 'Khái Niệm B (Mô Hình 2)',
-    badge: topicB?.badge || 'Đặc tính B',
+    title: topicB?.title || (props as any).rightTitle || '',
+    badge: topicB?.badge || '',
     points: Array.isArray(topicB?.points) && topicB.points.length > 0
       ? topicB.points
       : (Array.isArray((props as any).rightPoints) && (props as any).rightPoints.length > 0
           ? (props as any).rightPoints
-          : [
-              'Đặc trưng tương phản của hiện tượng B',
-              'Mô hình biến thiên theo chu kỳ',
-              'Ứng dụng tối ưu trong kỹ thuật',
-            ]),
+          : []),
     color: topicB?.color || '#f59e0b',
   };
 
@@ -129,7 +121,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
     </LegoBlock>
   );
 
-  const conclusionNode = (
+  const conclusionNode = !conclusion ? null : (
     <LegoBlock id="conclusion-banner" label="Thanh Kết luận Sư phạm" kind="subtitle" className="relative z-10">
       <div className={`${getConclusionThemeClass()} rounded-xl p-3.5 flex items-center gap-3`}>
         <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold shrink-0 border border-emerald-500/30">

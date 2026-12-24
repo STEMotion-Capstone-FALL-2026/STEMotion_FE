@@ -24,7 +24,7 @@ test.describe.serial('WF-11 curriculum requirement', () => {
 
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(/Chương trình không có cụm từ “Bình giữ nhiệt mini”/)).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Tạo & mở Writer Studio' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Tạo và soạn kịch bản' })).toBeDisabled();
     await dialog.getByRole('button', { name: 'Nhờ AI gợi ý kiến thức' }).click();
     // The third thing the AI names is not in the programme, so it is not offered.
     await expect(dialog.getByText('chân không lượng tử')).toHaveCount(0);
@@ -37,7 +37,7 @@ test.describe.serial('WF-11 curriculum requirement', () => {
     await expect(chosen).toContainText('Khoa học tự nhiên lớp 8');
     await expect(chosen).toContainText('trang 49');
     await dialog.getByLabel('Tên dự án').fill(title);
-    await dialog.getByRole('button', { name: 'Tạo & mở Writer Studio' }).click();
+    await dialog.getByRole('button', { name: 'Tạo và soạn kịch bản' }).click();
     await expect(page.getByRole('heading', { name: 'Kịch bản chưa có phân cảnh' })).toBeVisible();
 
     const mine = await getJson(request, ws.tokens.WRITER, '/scripts/mine');
@@ -66,7 +66,7 @@ test.describe.serial('WF-11 curriculum requirement', () => {
     await page.getByRole('button', { name: /Hồ Sơ STEM/ }).click();
     await expect(page.getByRole('region', { name: 'Yêu cầu cần đạt' })).toContainText(requirement);
     await page.getByLabel('Phạm vi clip').fill('Ba cách truyền nhiệt trong bình giữ nhiệt mini (TEST_ONLY)');
-    await expect(page.getByText(/Chính sách STEM THCS/)).toBeVisible();
+    await expect(page.getByText(/Hướng dẫn STEM THCS/)).toBeVisible();
 
     const versions = await getJson(request, ws.tokens.WRITER, `/scripts/${projectId}/versions`);
     // The form saves itself shortly after typing stops.

@@ -87,29 +87,29 @@ const AdminPreviewScene: React.FC<{ scene: SceneData; themeKey: string }> = ({ s
 
 const CARD_THEME_OPTIONS = [
   { id: 'dark', label: '🌑 Dark Slate (Mặc định)' },
-  { id: 'glass', label: '💎 Kính mờ trong suốt (Glass)' },
+  { id: 'glass', label: '💎 Kính mờ trong suốt' },
   { id: 'contrast', label: '⚡ Viền Neon Tương phản cao' },
-  { id: 'emerald', label: '🌿 Xanh Ngọc (Emerald)' },
-  { id: 'cyan', label: '💠 Xanh Băng (Cyan)' },
-  { id: 'amber', label: '🍯 Vàng Hổ Phách (Amber)' },
-  { id: 'purple', label: '🔮 Tím Không Gian (Purple)' },
-  { id: 'light', label: '☁️ Thẻ Sáng Dịu (Light)' },
+  { id: 'emerald', label: '🌿 Xanh Ngọc' },
+  { id: 'cyan', label: '💠 Xanh Băng' },
+  { id: 'amber', label: '🍯 Vàng Hổ Phách' },
+  { id: 'purple', label: '🔮 Tím Không Gian' },
+  { id: 'light', label: '☁️ Thẻ Sáng Dịu' },
 ] as const;
 
 const CARD_WIDTH_OPTIONS = [
-  { id: 'standard', label: 'Chuẩn cân đối (Standard)' },
-  { id: 'wide', label: 'Mở rộng (Wide)' },
-  { id: 'full', label: 'Tràn viền tối đa (Full)' },
-  { id: 'compact', label: 'Thu gọn tập trung (Compact)' },
+  { id: 'standard', label: 'Chuẩn cân đối' },
+  { id: 'wide', label: 'Mở rộng' },
+  { id: 'full', label: 'Tràn viền tối đa' },
+  { id: 'compact', label: 'Thu gọn tập trung' },
 ] as const;
 
 const BLOCK_MOTION_OPTIONS: { id: ComposedMotion; label: string }[] = [
-  { id: 'pop', label: 'Bật nảy (pop)' },
-  { id: 'rise', label: 'Trồi lên (rise)' },
-  { id: 'slide', label: 'Trượt ngang (slide)' },
-  { id: 'draw', label: 'Tự vẽ nét (draw)' },
-  { id: 'type', label: 'Gõ chữ (type)' },
-  { id: 'count', label: 'Nhảy số đếm (count)' },
+  { id: 'pop', label: 'Bật nảy' },
+  { id: 'rise', label: 'Trồi lên' },
+  { id: 'slide', label: 'Trượt ngang' },
+  { id: 'draw', label: 'Tự vẽ nét' },
+  { id: 'type', label: 'Gõ chữ' },
+  { id: 'count', label: 'Nhảy số đếm' },
 ];
 
 export interface TemplateConfigEditorProps {
@@ -387,9 +387,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
       <div className="p-2.5 rounded-xl bg-brand-50 border border-brand-200 text-[13px] text-brand-950 flex items-start gap-2">
         <Sparkles className="w-[18px] h-[18px] text-brand-600 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          <b>Studio Thiết Kế Mẫu Admin (2 chế độ kết hợp):</b> Bạn vừa có thể chọn{' '}
-          <b>Biến thể Bố cục & Đạo diễn Cảnh</b> chuẩn, vừa có thể bật{' '}
-          <b>Visual Canvas Kéo-Thả (Canva Mode)</b> ngay trên khung Preview 1080p bên dưới để lắp thêm khối công thức, số liệu nhảy đếm, biểu đồ, mũi tên hoặc tự kéo-thả phá cách bố cục rồi lưu thành Template riêng biệt!
+          Chọn một bố cục có sẵn, hoặc bật <b>Kéo thả trên hình</b> để tự thêm khối công thức, số liệu, biểu đồ, mũi tên rồi lưu thành mẫu mới.
         </p>
       </div>
 
@@ -471,7 +469,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             <div className="flex items-center gap-2">
               <Eye className="w-4 h-4 text-cyan-400" />
               <span className="font-bold">
-                Visual Canvas Preview ({getSceneTypeLabel(previewScene.type)} · Theme: {activeThemeLabel})
+                Xem trước ({getSceneTypeLabel(previewScene.type)} · Theme: {activeThemeLabel})
               </span>
               <span className="px-2 py-0.5 rounded bg-slate-800 text-xs font-mono text-cyan-300">
                 1920×1080 · {Math.round(previewDuration / 30)}s
@@ -552,7 +550,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {/* Frame Scrubber Bar */}
           <div className="px-3.5 py-2 bg-slate-900 border-t border-slate-800 flex items-center gap-3 text-xs text-slate-300">
             <span className="font-mono shrink-0 text-cyan-300">
-              Frame {currentFrame}/{previewDuration - 1} ({(currentFrame / 30).toFixed(1)}s)
+              {(currentFrame / 30).toFixed(1)}s / {(previewDuration / 30).toFixed(1)}s
             </span>
             <input
               type="range"
@@ -583,7 +581,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             <span>
               {isComposed
                 ? `Lắp ghép các Khối Thành Phần (${activeBlocks.length}/12 khối)`
-                : `Chèn thêm Khối Lego Tự do lên Mẫu này (${activeBlocks.length}/12 khối bổ sung)`}
+                : `Chèn thêm Khối Tự do lên Mẫu này (${activeBlocks.length}/12 khối bổ sung)`}
             </span>
           </button>
           <span className="text-xs text-slate-400">
@@ -708,7 +706,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
       <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="font-bold text-slate-800 text-[13px]">
-            Thuộc tính Mặc định & Giao diện Thẻ (Default Props — lưu trong slots)
+            Thuộc tính Mặc định & Giao diện Thẻ
           </span>
           <span className="text-xs text-slate-400">
             Áp dụng khi Writer/Producer chọn mẫu này
@@ -751,7 +749,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
 
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-0.5">
-              Chất liệu Thẻ (cardTheme)
+              Chất liệu Thẻ
             </label>
             <select
               aria-label="Chất liệu Thẻ mặc định"
@@ -790,7 +788,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             <>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                  Kiểu biểu đồ mặc định (chartType)
+                  Kiểu biểu đồ mặc định
                 </label>
                 <select
                   aria-label="Kiểu biểu đồ mặc định"
@@ -798,13 +796,13 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   onChange={(e) => updateDefaultProp('chartType', e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
-                  <option value="bar">Biểu đồ cột (bar)</option>
-                  <option value="line">Biểu đồ đường (line)</option>
+                  <option value="bar">Biểu đồ cột</option>
+                  <option value="line">Biểu đồ đường</option>
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                  Nhãn trục hoành (xAxisLabel)
+                  Nhãn trục hoành
                 </label>
                 <input
                   type="text"
@@ -817,7 +815,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                  Nhãn trục tung (yAxisLabel)
+                  Nhãn trục tung
                 </label>
                 <input
                   type="text"
@@ -835,7 +833,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             <>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                  Mô phỏng Khoa học SVG (svgType)
+                  Mô phỏng Khoa học SVG
                 </label>
                 <select
                   aria-label="Loại mô hình SVG mặc định"
@@ -843,12 +841,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   onChange={(e) => updateDefaultProp('svgType', e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
-                  <option value="circuit">⚡ Mạch điện kín & Định luật Ôm (circuit)</option>
-                  <option value="optics">🔬 Thấu kính hội tụ & Tia Laser (optics)</option>
-                  <option value="wave">🌊 Giao thoa Sóng tổng hợp (wave)</option>
-                  <option value="pendulum">🕰️ Con lắc đơn & Lực kéo về (pendulum)</option>
-                  <option value="atom">⚛️ Mô hình nguyên tử đa quỹ đạo (atom)</option>
-                  <option value="cell">🧬 Mô hình tế bào & Bào quan (cell)</option>
+                  <option value="circuit">⚡ Mạch điện kín & Định luật Ôm</option>
+                  <option value="optics">🔬 Thấu kính hội tụ & Tia Laser</option>
+                  <option value="wave">🌊 Giao thoa Sóng tổng hợp</option>
+                  <option value="pendulum">🕰️ Con lắc đơn & Lực kéo về</option>
+                  <option value="atom">⚛️ Mô hình nguyên tử đa quỹ đạo</option>
+                  <option value="cell">🧬 Mô hình tế bào & Bào quan</option>
                 </select>
               </div>
               <div className="sm:col-span-2">
@@ -871,7 +869,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
             <>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                  Hình học mặc định (shapeType)
+                  Hình học mặc định
                 </label>
                 <select
                   aria-label="Hình học mặc định"
@@ -881,7 +879,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                 >
                   <option value="pythagoras_triangle">Tam giác vuông Pytago</option>
                   <option value="cone_3d">Hình nón Không gian 3D (cone_3d)</option>
-                  <option value="circle_trig">Đường tròn Lượng giác (circle_trig)</option>
+                  <option value="circle_trig">Đường tròn Lượng giác</option>
                 </select>
               </div>
               <div className="sm:col-span-2">
@@ -903,11 +901,11 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'MATH_FORMULA' && (
             <div className="sm:col-span-3">
               <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                Công thức KaTeX mặc định (tự động nhận diện vẽ Đồ thị Parabol / Sóng / Mũ)
+                Công thức LaTeX mặc định
               </label>
               <input
                 type="text"
-                aria-label="Công thức KaTeX mặc định"
+                aria-label="Công thức LaTeX mặc định"
                 value={String(dp.latex || '')}
                 onChange={(e) => updateDefaultProp('latex', e.target.value)}
                 placeholder="VD: y = ax^2 + bx + c  hoặc  u = A\\cos(\\omega t + \\varphi)"
@@ -946,7 +944,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                  Màu dung dịch sản phẩm (flaskColor)
+                  Màu dung dịch sản phẩm
                 </label>
                 <input
                   type="color"
@@ -1018,12 +1016,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   onChange={(e) => updateDefaultProp('layout', e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
-                  <option value="focus">Tâm điểm & Vệ tinh (focus)</option>
-                  <option value="row">Dàn hàng ngang (row)</option>
-                  <option value="cluster">Cụm phân tử (cluster)</option>
-                  <option value="swarm">Đám mây hạt động (swarm)</option>
-                  <option value="exchange">Trao đổi năng lượng (exchange)</option>
-                  <option value="zoom">Phóng sâu đa tầng (zoom)</option>
+                  <option value="focus">Tâm điểm & Vệ tinh</option>
+                  <option value="row">Dàn hàng ngang</option>
+                  <option value="cluster">Cụm phân tử</option>
+                  <option value="swarm">Đám mây hạt động</option>
+                  <option value="exchange">Trao đổi năng lượng</option>
+                  <option value="zoom">Phóng sâu đa tầng</option>
                 </select>
               </div>
               <div>
@@ -1034,12 +1032,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   onChange={(e) => updateDefaultProp('ambience', e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
-                  <option value="space">Vũ trụ sâu (space)</option>
-                  <option value="lab">Phòng thí nghiệm (lab)</option>
-                  <option value="ocean">Đại dương xanh (ocean)</option>
-                  <option value="cell">Sinh học / Tế bào (cell)</option>
-                  <option value="sky">Nền sáng Xanh Pastel (sky)</option>
-                  <option value="lilac">Nền sáng Tím Pastel (lilac)</option>
+                  <option value="space">Vũ trụ sâu</option>
+                  <option value="lab">Phòng thí nghiệm</option>
+                  <option value="ocean">Đại dương xanh</option>
+                  <option value="cell">Sinh học / Tế bào</option>
+                  <option value="sky">Nền sáng Xanh Pastel</option>
+                  <option value="lilac">Nền sáng Tím Pastel</option>
                 </select>
               </div>
             </>
@@ -1048,18 +1046,18 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           {sceneType === 'COMPOSED' && (
             <>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-0.5">Lưới chia khung (frame)</label>
+                <label className="block text-xs font-bold text-slate-600 mb-0.5">Lưới chia khung</label>
                 <select
                   aria-label="Khung bố cục mặc định"
                   value={String(dp.frame || 'split')}
                   onChange={(e) => updateDefaultProp('frame', e.target.value as ComposedFrame)}
                   className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
-                  <option value="center">Trung tâm 3 tầng (center)</option>
-                  <option value="split">Chia đôi 2 cột (split)</option>
-                  <option value="thirds">Chia 3 cột ngang (thirds)</option>
-                  <option value="grid">Lưới 4 góc 2×2 (grid)</option>
-                  <option value="sidebar">Khung chính + Cột phụ (sidebar)</option>
+                  <option value="center">Trung tâm 3 tầng</option>
+                  <option value="split">Chia đôi 2 cột</option>
+                  <option value="thirds">Chia 3 cột ngang</option>
+                  <option value="grid">Lưới 4 góc 2×2</option>
+                  <option value="sidebar">Khung chính + Cột phụ</option>
                 </select>
               </div>
               <div>
@@ -1070,12 +1068,12 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
                   onChange={(e) => updateDefaultProp('ambience', e.target.value as FlatAmbience)}
                   className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[13px] bg-white font-semibold"
                 >
-                  <option value="space">Vũ trụ sâu (space)</option>
-                  <option value="lab">Phòng thí nghiệm (lab)</option>
-                  <option value="ocean">Đại dương xanh (ocean)</option>
-                  <option value="cell">Sinh học / Tế bào (cell)</option>
-                  <option value="sky">Nền sáng Xanh Pastel (sky)</option>
-                  <option value="lilac">Nền sáng Tím Pastel (lilac)</option>
+                  <option value="space">Vũ trụ sâu</option>
+                  <option value="lab">Phòng thí nghiệm</option>
+                  <option value="ocean">Đại dương xanh</option>
+                  <option value="cell">Sinh học / Tế bào</option>
+                  <option value="sky">Nền sáng Xanh Pastel</option>
+                  <option value="lilac">Nền sáng Tím Pastel</option>
                 </select>
               </div>
             </>
@@ -1099,7 +1097,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 pt-1.5 border-t border-slate-200/80">
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                Họa tiết lớp học (Pattern)
+                Họa tiết lớp học
               </label>
               <select
                 aria-label="Họa tiết lớp học mặc định"
@@ -1175,7 +1173,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                Âm thanh Đa lớp (BGM & SFX)
+                Âm thanh Đa lớp
               </label>
               <select
                 aria-label="Âm thanh Đa lớp mặc định"
@@ -1229,7 +1227,7 @@ export const TemplateConfigEditor: React.FC<TemplateConfigEditorProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-0.5">
-                Kiểu Phụ đề (Captions)
+                Kiểu Phụ đề
               </label>
               <select
                 aria-label="Kiểu Phụ đề mặc định"

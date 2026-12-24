@@ -21,7 +21,7 @@ interface LoginScreenProps {
 const PIPELINE = [
   { title: 'Soạn kịch bản theo bài học', who: 'Biên kịch, có AI gợi ý cảnh' },
   { title: 'Thẩm định kịch bản', who: 'Reviewer duyệt hoặc yêu cầu sửa' },
-  { title: 'Dựng và kết xuất video', who: 'Producer chọn mẫu, render' },
+  { title: 'Dựng và kết xuất video', who: 'Producer chọn mẫu và kết xuất' },
   { title: 'Duyệt video thành phẩm', who: 'Reviewer kiểm tra nội dung STEM' },
   { title: 'Đăng lên kênh YouTube', who: 'Theo kênh của từng tổ' },
 ];
@@ -53,7 +53,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
       onAuthenticated(user);
     } catch (err: any) {
       // Invalid credentials have a generic message, without revealing account existence.
-      notifyError(err, 'Không thể kết nối tới máy chủ. Kiểm tra backend đã chạy chưa.');
+      notifyError(err, 'Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.');
     } finally {
       busy.current = false;
       setIsSubmitting(false);
@@ -121,7 +121,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
               Tài khoản do quản trị viên cấp. Liên hệ quản trị viên nếu bạn chưa có tài khoản.
             </p>
             <p className="text-[15px] text-slate-600">
-              Trường hoặc tổ chuyên môn chưa có workspace?{' '}
+              Trường hoặc tổ chuyên môn chưa có không gian làm việc?{' '}
               <Link to="/dang-ky-to-chuc" className="font-medium text-brand-700 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 rounded">
                 Đăng ký cho tổ chức
               </Link>

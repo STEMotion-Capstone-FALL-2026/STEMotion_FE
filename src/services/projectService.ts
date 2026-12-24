@@ -87,7 +87,7 @@ export const projectService = {
 
   async createProject(payload: CreateProjectPayload): Promise<STEMScript> {
     const workspaceId = await workspaceService.resolveActiveWorkspaceId(authService.getCurrentUser().systemRole === 'ADMIN' ? 'all' : 'mine');
-    if (!workspaceId) throw new Error('Chưa có workspace để tạo dự án.');
+    if (!workspaceId) throw new Error('Chưa có không gian làm việc để tạo dự án.');
     return apiClient.post<STEMScript>(`/workspaces/${workspaceId}/scripts`, {
       title: payload.title,
       curriculumCode: payload.curriculumCode,

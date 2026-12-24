@@ -86,7 +86,7 @@ describe('App UX workflow integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
     await pickHeatOutcome();
     fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: 'New project draft' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo và soạn kịch bản' }));
     await screen.findByText('Chưa lưu được dự án đang mở. Hãy lưu lại trước khi tạo dự án khác.');
     expect(create).not.toHaveBeenCalled();
     expect(screen.getByText('Unsaved edit')).toBeTruthy();
@@ -126,7 +126,7 @@ describe('App UX workflow integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
     await pickHeatOutcome();
     fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: 'Keep this title' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo & mở Writer Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo và soạn kịch bản' }));
     await screen.findByText('Create failed');
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect((screen.getByLabelText('Tên dự án') as HTMLInputElement).value).toBe('Keep this title');

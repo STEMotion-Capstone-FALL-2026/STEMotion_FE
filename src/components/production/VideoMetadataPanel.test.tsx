@@ -42,7 +42,7 @@ describe('VideoMetadataPanel', () => {
     expect(screen.getByText('18,4 MB')).toBeTruthy();
     expect(screen.getByText('Khoa học Tự nhiên · Lớp 9')).toBeTruthy();
     expect(screen.getByText(/Lượt 2 · 4 phút · Producer A/)).toBeTruthy();
-    expect(screen.getByText('Kịch bản v3 · composition r2')).toBeTruthy();
+    expect(screen.getByText('Kịch bản v3')).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Mở trên YouTube' });
     expect(link.getAttribute('href')).toBe('https://www.youtube.com/watch?v=abc');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
@@ -76,7 +76,7 @@ describe('VideoMetadataPanel', () => {
   it('marks an unknown file size instead of hiding the row', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ ...published, fileSizeBytes: null });
     render(<VideoMetadataPanel projectId="p" />);
-    expect(await screen.findByText('Chưa đọc được (máy render đang tắt?)')).toBeTruthy();
+    expect(await screen.findByText('Chưa đọc được, máy kết xuất có thể đang tắt')).toBeTruthy();
   });
 
   it('reports a failed read without breaking the page', async () => {

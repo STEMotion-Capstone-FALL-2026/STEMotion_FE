@@ -191,6 +191,6 @@ export const CONTRIBUTION_LABELS: Record<string, string> = {
 export function blockerLabel(code: string): string {
   if (code.startsWith('OPEN_NOTES:')) return `${code.split(':')[1]} ghi chú chưa xử lý`;
   if (code.startsWith('MISSING_ROLE:')) return `Thiếu ${ROLE_LABELS[code.split(':')[1]] ?? code.split(':')[1]}`;
-  if (code === 'RENDER_FAILED') return 'Render lỗi';
+  if (code === 'RENDER_FAILED') return 'kết xuất lỗi';
   return code;
 }

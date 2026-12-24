@@ -441,19 +441,19 @@ export function useReviewerStudio({
     try {
       let assessment = (isStrictMode || includeAssessment) && isReviewerActive && !isStemUnavailable ? stemAssessment ?? undefined : undefined;
       if (isStrictMode && (decision === 'APPROVED' || decision === 'VIDEO_APPROVED')) {
-        if (!isReviewerActive) throw new Error('Chế độ STRICT yêu cầu ghế Reviewer active trong workspace.');
+        if (!isReviewerActive) throw new Error('Chỉ Reviewer đang hoạt động trong tổ mới duyệt được.');
         if (!assessment || assessment.criteria.some((c) => !c.rationale.trim() || c.judgment === 'NOT_ASSESSED') || !assessment.rubricVersionId) {
           setIsStemRubricOpen(true);
-          showToast('Chế độ STRICT yêu cầu hoàn tất chấm điểm Rubric STEM trước khi phê duyệt.', 'warn');
+          showToast('Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.', 'warn');
           return false;
         }
       }
       if ((decision === 'APPROVED' || decision === 'VIDEO_APPROVED') && includeAssessment && (!isReviewerActive || !assessment || assessment.criteria.some((c) => !c.rationale.trim()))) {
-        throw new Error('Assessment cần ghế Reviewer active, dữ liệu và lý do cho mọi tiêu chí.');
+        throw new Error('Bảng chấm STEM cần lý do cho mọi tiêu chí và phải do Reviewer đang hoạt động trong tổ gửi.');
       }
       let changeTarget = overrideChangeTarget;
       if (decision === 'CHANGE_REQUESTED' && !changeTarget && !isStemUnavailable) {
-        if (!stemTarget) throw new Error('Chưa xác định được đúng UUID phiên bản.');
+        if (!stemTarget) throw new Error('Chưa xác định được phiên bản kịch bản. Hãy tải lại trang.');
         const payload = JSON.stringify([noteToSubmit, stemTarget.versionId, script.draftRevision ?? stemTarget.scriptRevision]);
         if (reviewRetry.current?.payload !== payload) {
           const brief = await scriptService.getStemBrief(script.id, stemTarget.versionId);
@@ -521,7 +521,7 @@ export function useReviewerStudio({
       setStemDecisionError(error);
       if (error?.code === 'STEM_RUBRIC_REQUIRED') {
         setIsStemRubricOpen(true);
-        showToast('Chế độ Bắt buộc yêu cầu thẩm định Rubric STEM trước khi phê duyệt.', 'warn');
+        showToast('Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.', 'warn');
       } else if (error?.code === 'STEM_VALIDATION_FAILED') {
         const missing = stemError(error).findings.filter((f) => f.severity === 'ERROR').length;
         showToast(`Kịch bản chưa thỏa mãn quy tắc kiểm định STEM${missing ? ` (${missing} mục cần bổ sung)` : ''}.`, 'warn');

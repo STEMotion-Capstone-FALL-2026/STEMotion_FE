@@ -68,10 +68,10 @@ test.describe.serial('WF-02/03 script tools and render jobs', () => {
     await expect(own.getByText('Đang sửa, chưa gửi duyệt')).toBeVisible();
     await own.getByRole('button', { name: 'Đóng lịch sử phiên bản' }).click();
     await page.getByText('Cảnh 2', { exact: true }).first().click();
-    const narration = page.getByPlaceholder('Nhập lời giảng sư phạm để AI đọc thuyết minh cho phân cảnh này...');
+    const narration = page.getByPlaceholder('Nhập lời giảng cho cảnh này...');
     await expect(narration).toHaveValue(/cảnh 2/);
     await narration.fill('Đây là lời thoại của cảnh 2 về định luật Ôm, ví dụ bóng đèn.');
-    await page.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ }).click();
+    await page.getByRole('button', { name: /Gửi duyệt/ }).click();
     await expect.poll(async () => (await getProject(request, ws.tokens.WRITER, id)).scriptStatus).toBe('IN_REVIEW');
 
     // The Reviewer sees what was asked for and that one scene, nothing else.

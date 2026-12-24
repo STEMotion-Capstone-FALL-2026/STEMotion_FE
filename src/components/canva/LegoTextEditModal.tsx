@@ -72,7 +72,7 @@ export const LegoTextEditModal: React.FC<LegoTextEditModalProps> = ({
             <div>
               <label className="text-[13px] font-mono uppercase text-slate-400 block mb-1">
                 {isIconPiece
-                  ? 'Mã Biểu Tượng 3D (Icon Name)'
+                  ? 'Biểu tượng'
                   : 'Nội dung phụ / Công thức / Ghi chú (mỗi dòng 1 ý nếu là danh sách)'}
               </label>
               {isIconPiece ? (

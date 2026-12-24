@@ -17,8 +17,8 @@ async function notes(request: Parameters<typeof getJson>[0], token: string, proj
 }
 
 async function openVideoReview(page: Page) {
-  await page.getByRole('button', { name: /2\. Duyệt Video Thành Phẩm/ }).click();
-  await page.getByRole('button', { name: /Web Player Trực Tiếp/ }).click();
+  await page.getByRole('button', { name: /2\. Duyệt video/ }).click();
+  await page.getByRole('button', { name: /Xem trước bản dựng/ }).click();
 }
 
 /** The innermost block holding the note's text and its own buttons. */
@@ -42,8 +42,8 @@ test.describe.serial('WF-04 notes, library and withdrawal', () => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, title);
     await openVideoReview(page);
-    await page.getByPlaceholder('Nhập góp ý sư phạm hoặc đồ họa...').fill(text);
-    await page.getByRole('button', { name: 'Ghim Vào Clip' }).click();
+    await page.getByPlaceholder('Nhập điều cần sửa ở giây này…').fill(text);
+    await page.getByRole('button', { name: 'Ghim nhận xét' }).click();
     await expect.poll(async () => (await notes(request, ws.tokens.REVIEWER, projectId)).filter((n) => n.content === text).length).toBe(1);
     const noteId = (await notes(request, ws.tokens.REVIEWER, projectId)).find((n) => n.content === text)!.id;
 

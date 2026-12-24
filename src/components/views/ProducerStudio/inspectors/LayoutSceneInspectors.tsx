@@ -39,7 +39,7 @@ export const TitleHeroInspector: React.FC<{
       </select>
     </div>
     <div>
-      <label className="text-xs text-slate-600 font-bold block mb-0.5">Mô tả phụ (Subtitle):</label>
+      <label className="text-xs text-slate-600 font-bold block mb-0.5">Mô tả phụ:</label>
       <textarea
         rows={2}
         value={scene.subtitle || ''}
@@ -50,13 +50,13 @@ export const TitleHeroInspector: React.FC<{
     </div>
     <div className="grid grid-cols-2 gap-2">
       <div>
-        <label className="text-xs text-slate-600 font-bold block mb-0.5">Chữ Huy Hiệu (Badge):</label>
+        <label className="text-xs text-slate-600 font-bold block mb-0.5">Chữ Huy Hiệu:</label>
         <input
           type="text"
           value={scene.badgeText || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, badgeText: e.target.value } as SceneData))}
           className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium"
-          placeholder="STEMotion Studio"
+          placeholder="STEMotion"
         />
       </div>
       <div>
@@ -133,7 +133,7 @@ export const ComparisonSplitInspector: React.FC<{
       <div className="p-2 bg-brand-50/60 border border-brand-200 rounded-lg space-y-1.5">
         <span className="text-xs text-brand-800 font-bold block">Chủ Đề A (Cột Trái):</span>
         <div>
-          <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Nhãn huy hiệu (Badge):</span>
+          <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Nhãn huy hiệu:</span>
           <input
             type="text"
             placeholder="VD: Mô Hình 1"
@@ -165,7 +165,7 @@ export const ComparisonSplitInspector: React.FC<{
       <div className="p-2 bg-amber-50/60 border border-amber-200 rounded-lg space-y-1.5">
         <span className="text-xs text-amber-800 font-bold block">Chủ Đề B (Cột Phải):</span>
         <div>
-          <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Nhãn huy hiệu (Badge):</span>
+          <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Nhãn huy hiệu:</span>
           <input
             type="text"
             placeholder="VD: Mô Hình 2"
@@ -367,7 +367,7 @@ export const StemQuizInspector: React.FC<{
     <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-3">
       <span className="font-bold text-rose-950 block text-[13px] flex items-center gap-1">
         <HelpCircle className="w-4 h-4 text-rose-600" />
-        <span>Thông Số Câu Hỏi &amp; {options.length} Lựa Chọn (Quiz):</span>
+        <span>Thông Số Câu Hỏi &amp; {options.length} Lựa Chọn:</span>
       </span>
 
       <div>
@@ -476,11 +476,11 @@ export const OutroInspector: React.FC<{
     <div className="p-3 bg-brand-50/70 border border-brand-200 rounded-xl space-y-2.5">
       <span className="font-bold text-brand-950 block text-[13px] flex items-center gap-1">
         <Award className="w-4 h-4 text-brand-600" />
-        <span>Thông Số Thẻ Tổng Kết & Bài Học Kế Tiếp (Outro):</span>
+        <span>Thẻ tổng kết và bài tiếp theo:</span>
       </span>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Bài Học Tiếp Theo (Next Lesson):</span>
+        <span className="text-xs text-slate-600 font-bold block mb-0.5">Bài Học Tiếp Theo:</span>
         <input
           type="text"
           value={scene.nextLessonSuggestion || ''}
@@ -497,7 +497,7 @@ export const OutroInspector: React.FC<{
           value={scene.instructorName || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, instructorName: e.target.value } as SceneData))}
           className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
-          placeholder="STEMotion Studio"
+          placeholder="STEMotion"
         />
       </div>
 

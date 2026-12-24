@@ -21,7 +21,7 @@ export interface UseWriterStudioParams {
   script: STEMScript;
   setScript: React.Dispatch<React.SetStateAction<STEMScript>>;
   selectedScene: SceneData;
-  updateSceneProperty: (updater: (s: any) => any) => void;
+  updateSceneProperty: (updater: (s: any) => any, sceneId?: string) => void;
   handleDeleteScene: (sceneId: string) => void;
   workspaceReadOnly?: boolean;
   showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
@@ -56,7 +56,7 @@ export function useWriterStudio({
   const handleDeleteSceneWithStemCheck = (sceneId: string) => {
     if (briefEvidenceScenes.includes(sceneId)) {
       const ok = window.confirm(
-        'Cảnh này có liên kết với minh chứng STEM. Xóa cảnh sẽ giữ minh chứng ở trạng thái cảnh báo mồ côi (orphan finding TECH-EVIDENCE) và không cascade xóa ngầm. Bạn có chắc muốn xóa cảnh này không?'
+        'Hồ sơ STEM đang dùng cảnh này làm minh chứng. Nếu xóa, minh chứng vẫn còn trong hồ sơ nhưng không trỏ tới cảnh nào, bạn cần chọn lại cảnh khác. Vẫn xóa cảnh này?'
       );
       if (!ok) return;
     }
@@ -195,7 +195,7 @@ export function useWriterStudio({
           narration: scene.narration || applied.narration,
         } as SceneData;
       });
-      showToast(`✨ Đã đổi phân cảnh sang mẫu [${tpl.name}] theo cấu hình đang bật!`, 'success');
+      showToast(`Đã đổi cảnh sang mẫu ${tpl.name}.`, 'success');
       return;
     }
     updateSceneProperty(({ visualPlan, ...scene }: SceneData) => ({
@@ -203,7 +203,7 @@ export function useWriterStudio({
       type: suggestion.type,
       ...suggestion.defaultProps,
     }));
-    showToast(`✨ Đã đổi phân cảnh sang mẫu [${suggestion.title}] theo phong cách Google Vids!`, 'success');
+    showToast(`Đã đổi cảnh sang mẫu ${suggestion.title}.`, 'success');
   };
 
   const handleAutoFitDuration = (narrationText: string) => {
@@ -214,7 +214,7 @@ export function useWriterStudio({
       durationInFrames: estSeconds * 30,
     }));
     showToast(
-      `Đã đặt thời lượng ước tính ${estSeconds}s theo số từ. Dùng Khớp Thời Lượng Giọng Đọc để đo bằng TTS.`,
+      `Đã đặt cảnh dài ${estSeconds}s theo số từ. Muốn đúng từng giây, bấm "Khớp thời lượng theo giọng đọc".`,
       'info'
     );
   };
@@ -263,7 +263,7 @@ export function useWriterStudio({
         if (typeof res.revision === 'number') {
           sceneSaveQueue.setDraftRevision(projectId, res.revision);
         }
-        showToast(`⚡ Đã đồng bộ thời lượng chuẩn theo giọng đọc Whisper (${res.totalDurationSeconds}s)!`, 'success');
+        showToast(`Đã khớp thời lượng các cảnh theo giọng đọc (cả clip ${res.totalDurationSeconds}s).`, 'success');
       } else {
         throw new Error('Máy chủ chưa trả về thời lượng hợp lệ. Thời lượng hiện tại được giữ nguyên.');
       }

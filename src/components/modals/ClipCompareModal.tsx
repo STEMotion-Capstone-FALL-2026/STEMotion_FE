@@ -15,7 +15,7 @@ const describe = (job: RenderHistoryEntry, index: number) =>
  * button and one timeline, so the reviewer sees the same moment in each.
  */
 export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void }> = ({ projectId, onClose }) => {
-  const dialog = useDialog(true, 'So sánh các bản render', onClose);
+  const dialog = useDialog(true, 'So sánh các bản video', onClose);
   const [renders, setRenders] = useState<RenderHistoryEntry[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [left, setLeft] = useState(1);
@@ -36,7 +36,7 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
       .catch((err: any) => {
         if (active) {
           setLoadFailed(true);
-          notifyError(err, 'Không tải được lịch sử render.');
+          notifyError(err, 'Không tải được lịch sử kết xuất.');
         }
       });
     return () => { active = false; };
@@ -50,7 +50,7 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
       setPlaying(true);
     } catch {
       both(v => v.pause()); setPlaying(false);
-      notifyError('Không phát được video. Kiểm tra kết nối hoặc chọn lại bản render.');
+      notifyError('Không phát được video. Kiểm tra mạng hoặc chọn bản khác.');
     }
   };
   const seek = (t: number) => {
@@ -65,7 +65,7 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
       <div ref={dialog} className="bg-white rounded-xl w-full max-w-6xl max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 text-[13px]">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
           <h3 className="text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
-            <Columns2 className="w-[18px] h-[18px] text-brand-600" /> So sánh hai bản render
+            <Columns2 className="w-[18px] h-[18px] text-brand-600" /> So sánh hai bản video
           </h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
             <X className="w-[18px] h-[18px]" />
@@ -75,14 +75,14 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
         <div className="p-4 space-y-3 overflow-y-auto">
           {!renders && !loadFailed && (
             <p className="text-slate-500 flex items-center gap-2">
-              <Loader2 className="w-[18px] h-[18px] animate-spin" /> Đang tải lịch sử render...
+              <Loader2 className="w-[18px] h-[18px] animate-spin" /> Đang tải lịch sử kết xuất...
             </p>
           )}
           {loadFailed && (
-            <p className="text-slate-500">Chưa tải được lịch sử render cho clip này.</p>
+            <p className="text-slate-500">Chưa tải được lịch sử kết xuất cho clip này.</p>
           )}
           {renders && !enough && (
-            <p className="text-slate-500">Clip này mới có {renders.length} bản render hoàn tất; cần ít nhất hai bản để so sánh.</p>
+            <p className="text-slate-500">Clip này mới có {renders.length} bản video hoàn tất; cần ít nhất hai bản để so sánh.</p>
           )}
           {enough && (
             <>
@@ -116,7 +116,7 @@ export const ClipCompareModal: React.FC<{ projectId: string; onClose: () => void
                       onLoadedMetadata={(e) => setDuration((d) => Math.max(d, e.currentTarget.duration || 0))}
                       onTimeUpdate={k === 0 ? (e) => setTime(e.currentTarget.currentTime) : undefined}
                       onEnded={() => { both(v => v.pause()); setPlaying(false); }}
-                      onError={() => { both(v => v.pause()); setPlaying(false); notifyError('Video không tải được. Kiểm tra kết nối hoặc chọn lại bản render.'); }}
+                      onError={() => { both(v => v.pause()); setPlaying(false); notifyError('Không tải được video. Kiểm tra mạng hoặc chọn bản khác.'); }}
                     />
                   </div>
                 ))}

@@ -20,7 +20,7 @@ export const MathFormulaInspector: React.FC<Props> = ({ scene, updateSceneProper
   return (
     <div className="p-3 bg-brand-50/60 border border-brand-200 rounded-xl space-y-3">
       <span className="font-bold text-brand-900 block text-[13px]">
-        Công Thức Cốt Lõi (Main Equation):
+        Công Thức Cốt Lõi:
       </span>
       <textarea
         rows={2}

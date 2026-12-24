@@ -25,8 +25,8 @@ async function clipInReview(request: APIRequestContext, ws: Awaited<ReturnType<t
  * loads, and a note is pinned only once the chosen player is ready (it pins at the player's time).
  */
 async function openVideoReview(page: Page) {
-  await page.getByRole('button', { name: /2\. Duyệt Video Thành Phẩm/ }).click();
-  await page.getByRole('button', { name: /Web Player Trực Tiếp/ }).click();
+  await page.getByRole('button', { name: /2\. Duyệt video/ }).click();
+  await page.getByRole('button', { name: /Xem trước bản dựng/ }).click();
 }
 
 async function openNotes(request: APIRequestContext, token: string, projectId: string) {
@@ -51,18 +51,18 @@ test.describe.serial('WF-04 clip review and publishing', () => {
     await openProject(page, title);
     await openVideoReview(page);
 
-    const note = page.getByPlaceholder('Nhập góp ý sư phạm hoặc đồ họa...');
+    const note = page.getByPlaceholder('Nhập điều cần sửa ở giây này…');
     for (const text of ['Chữ công thức hơi nhỏ.', 'Cảnh 2 cần nhấn mạnh đơn vị Ôm.']) {
       await note.fill(text);
-      await page.getByRole('button', { name: 'Ghim Vào Clip' }).click();
+      await page.getByRole('button', { name: 'Ghim nhận xét' }).click();
       await expect(page.getByText(text).first()).toBeVisible();
     }
     // The note shows on screen before the server confirms it; wait for both to be saved.
     await expect.poll(async () => (await openNotes(request, ws.tokens.REVIEWER, projectId)).length).toBe(2);
 
-    await page.getByRole('button', { name: 'Yêu Cầu Producer Sửa Clip' }).click();
+    await page.getByRole('button', { name: 'Yêu cầu Producer sửa' }).click();
     await page.getByRole('dialog').getByRole('textbox').fill('Sửa hai ghi chú rồi gửi lại.');
-    await page.getByRole('button', { name: 'Gửi Yêu Cầu Chỉnh Sửa' }).click();
+    await page.getByRole('button', { name: 'Gửi yêu cầu sửa' }).click();
     await expect.poll(async () => (await getProject(request, ws.tokens.REVIEWER, projectId)).videoStatus).toBe('NOT_RENDERED');
   });
 
@@ -83,8 +83,8 @@ test.describe.serial('WF-04 clip review and publishing', () => {
   test('DS-04a: Reviewer approves the clip', async ({ page, request }) => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: /2\. Duyệt Video Thành Phẩm/ }).click();
-    await page.getByRole('button', { name: /Duyệt Video ➔/ }).click();
+    await page.getByRole('button', { name: /2\. Duyệt video/ }).click();
+    await page.getByRole('button', { name: 'Duyệt video', exact: true }).click();
     // Approving a composition starts its MP4 render (BR-13); the clip is approved once it is done.
     await expect.poll(async () => (await getProject(request, ws.tokens.REVIEWER, projectId)).videoStatus, { timeout: 30_000 })
       .toBe('APPROVED');
@@ -101,7 +101,7 @@ test.describe.serial('WF-04 clip review and publishing', () => {
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, projectId)).videoStatus).toBe('PUBLISHED');
 
     await page.getByRole('button', { name: 'Đóng', exact: true }).first().click();
-    await page.getByRole('button', { name: /Thư Viện Media/ }).click();
+    await page.getByRole('button', { name: /Thư viện video/ }).click();
     await page.getByLabel('Lọc theo môn học').selectOption('Physics');
     await expect(page.getByText(title).first()).toBeVisible();
   });
@@ -112,11 +112,11 @@ test.describe.serial('WF-04 clip review and publishing', () => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, blockedTitle);
     await openVideoReview(page);
-    await page.getByPlaceholder('Nhập góp ý sư phạm hoặc đồ họa...').fill('Thiếu đơn vị đo.');
-    await page.getByRole('button', { name: 'Ghim Vào Clip' }).click();
+    await page.getByPlaceholder('Nhập điều cần sửa ở giây này…').fill('Thiếu đơn vị đo.');
+    await page.getByRole('button', { name: 'Ghim nhận xét' }).click();
     await expect(page.getByText('Thiếu đơn vị đo.').first()).toBeVisible();
 
-    await page.getByRole('button', { name: /Duyệt Video ➔/ }).click();
+    await page.getByRole('button', { name: 'Duyệt video', exact: true }).click();
     await expect(page.getByText(/góp ý đang mở/i).first()).toBeVisible();
     expect((await getProject(request, ws.tokens.REVIEWER, id)).videoStatus).toBe('IN_QA');
 

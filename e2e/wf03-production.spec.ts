@@ -38,10 +38,10 @@ test.describe.serial('WF-03 production and rendering', () => {
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, title);
     // Wait for the composition: a theme picked before it loads is not saved.
-    await expect(page.getByText(/Bản dựng (chưa chỉnh|r\d+)/)).toBeVisible();
+    await expect(page.getByText(/Bản dựng (chưa|đã) chỉnh/)).toBeVisible();
 
-    await page.getByTitle(/Chọn bộ Theme màu/).click();
-    await page.getByRole('option', { name: /Dark Cyber/ }).click();
+    await page.getByTitle('Chọn màu và phong cách chung cho cả video').click();
+    await page.getByRole('option', { name: /Nền tối/ }).click();
     await expect.poll(async () => (await composition(request, ws.tokens.PRODUCER, projectId)).visualTheme).toBe('cyber');
 
     // Two 10 s scenes of about ten words: the worker measures roughly 3 s each.
@@ -53,13 +53,13 @@ test.describe.serial('WF-03 production and rendering', () => {
   test('DS-03a: Producer renders the MP4; the finished clip goes to video review', async ({ page, request }) => {
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await expect(page.getByText(/Bản dựng (chưa chỉnh|r\d+)/)).toBeVisible();
+    await expect(page.getByText(/Bản dựng (chưa|đã) chỉnh/)).toBeVisible();
 
-    await page.getByRole('button', { name: /Kết xuất bản dựng r\d+/ }).click();
+    await page.getByRole('button', { name: /Kết xuất video/ }).click();
     await expect.poll(async () => (await jobs(request, ws.tokens.PRODUCER, projectId))[0]?.status, { timeout: 30_000 })
       .toBe('COMPLETED');
 
-    await page.getByRole('button', { name: 'Lịch sử Render' }).first().click();
+    await page.getByRole('button', { name: 'Lịch sử kết xuất' }).first().click();
     await expect(page.getByText('Hoàn tất').first()).toBeVisible();
     await page.keyboard.press('Escape');
 
@@ -77,19 +77,19 @@ test.describe.serial('WF-03 production and rendering', () => {
     const id = await approvedProject(request, ws, failing);
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, failing);
-    await expect(page.getByText(/Bản dựng (chưa chỉnh|r\d+)/)).toBeVisible();
+    await expect(page.getByText(/Bản dựng (chưa|đã) chỉnh/)).toBeVisible();
 
-    await page.getByRole('button', { name: /Kết xuất bản dựng r\d+|Kết xuất MP4/ }).click();
+    await page.getByRole('button', { name: /Kết xuất video/ }).click();
     await expect.poll(async () => (await jobs(request, ws.tokens.PRODUCER, id))[0]?.status, { timeout: 30_000 }).toBe('FAILED');
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus).toBe('NOT_RENDERED');
 
-    await page.getByRole('button', { name: 'Lịch sử Render' }).first().click();
+    await page.getByRole('button', { name: 'Lịch sử kết xuất' }).first().click();
     await expect(page.getByText('Thất bại').first()).toBeVisible();
     await page.keyboard.press('Escape');
     // After a reload the failure is still told, and the render button is there to press again.
     await page.reload();
     await expect(page.getByText('Lần kết xuất gần nhất thất bại:')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Kết xuất bản dựng r\d+|Kết xuất MP4/ })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /Kết xuất video/ })).toBeEnabled();
   });
 
   test('DS-03b: a second render while one is running is refused (409)', async ({ request }) => {

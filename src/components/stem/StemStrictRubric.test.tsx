@@ -148,7 +148,7 @@ describe('Task 4: Template 6 bước trong Panel Brief', () => {
     fireEvent.click(stepsTab);
 
     // Click apply default steps
-    const applyBtn = screen.getByRole('button', { name: /Áp dụng khung tiến trình chuẩn/ });
+    const applyBtn = screen.getByRole('button', { name: /Thêm đủ 6 bước/ });
     fireEvent.click(applyBtn);
 
     // Verify all 6 steps are rendered
@@ -188,12 +188,12 @@ describe('Task 4: Template 6 bước trong Panel Brief', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Tiến trình bài học/ }));
 
     // Global order and steps warnings
-    expect(screen.getByText(/Lỗi thứ tự: Các bước bài học bị trùng, sai tên hoặc sai thứ tự/)).toBeTruthy();
-    expect(screen.getByText(/Cảnh báo tiến trình: Các bước giữa của bài học/)).toBeTruthy();
+    expect(screen.getByText(/Các bước bài học bị trùng, sai tên hoặc sai thứ tự/)).toBeTruthy();
+    expect(screen.getByText(/Các bước giữa của bài học/)).toBeTruthy();
 
     // Specific slot errors
-    expect(screen.getByText(/^Thiếu bước mở đầu hoặc chưa gắn với phân cảnh/)).toBeTruthy();
-    expect(screen.getByText(/^Thiếu bước kết thúc hoặc chưa gắn với phân cảnh/)).toBeTruthy();
+    expect(screen.getByText(/^Bước 1 \(mở đầu\) chưa gắn với cảnh/)).toBeTruthy();
+    expect(screen.getByText(/^Bước 6 \(chia sẻ, điều chỉnh\) chưa gắn với cảnh/)).toBeTruthy();
   });
 });
 
@@ -257,13 +257,13 @@ describe('Task 5 & 6: Rubric với Fingerprint, Chế độ STRICT và Xử lý 
     );
 
     // Click Duyệt Kịch Bản without completing rubric
-    const approveBtn = await screen.findByRole('button', { name: /Duyệt Kịch Bản.*Chuyển Producer/ });
+    const approveBtn = await screen.findByRole('button', { name: 'Duyệt kịch bản' });
     fireEvent.click(approveBtn);
 
     // Approval must be prevented client-side with a warning
     expect(approveSpy).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith(
-      expect.stringContaining('Chế độ STRICT yêu cầu hoàn tất chấm điểm Rubric STEM'),
+      expect.stringContaining('bắt buộc chấm đủ bảng tiêu chí STEM'),
       'warn'
     );
     const sendRubric = await screen.findByRole('button', { name: 'Duyệt kịch bản và gửi phiếu chấm' });
@@ -295,7 +295,7 @@ describe('Task 2: Graceful Fallback when STEM is Disabled (404 Not Found)', () =
           selectedScene: script.scenes[0],
           setActiveSceneId: vi.fn(),
           setScript: vi.fn(),
-          onOpenCreateProjectModal: vi.fn(),
+          aiAnalysisResult: { type: null, title: '', details: [] },
           onOpenVersionDiffModal: vi.fn(),
           onSetReviewerMode: vi.fn(),
           showToast,
@@ -307,13 +307,13 @@ describe('Task 2: Graceful Fallback when STEM is Disabled (404 Not Found)', () =
     expect(screen.queryByRole('alert')).toBeNull();
 
     // Submit button should succeed
-    const submitBtn = screen.getByRole('button', { name: /Gửi Kịch Bản Cho Reviewer/ });
+    const submitBtn = screen.getByRole('button', { name: /Gửi duyệt/ });
     await waitFor(() => expect(submitBtn.matches(':disabled')).toBe(false));
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
       expect(submitSpy).toHaveBeenCalledWith(script.id);
-      expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Kịch bản đã được lưu và gửi'), 'success');
+      expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Đã gửi kịch bản cho Reviewer'), 'success');
     });
   });
 });

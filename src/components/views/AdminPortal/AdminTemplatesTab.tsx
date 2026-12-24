@@ -96,10 +96,10 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[15px] font-bold text-slate-900">
-              Danh Mục Mẫu Hoạt Họa Remotion STEM
+              Kho mẫu cảnh
             </h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
-              Quản lý metadata, cấu hình schema JSON và trạng thái kích hoạt của các mẫu phân cảnh đồ họa Remotion STEM.
+              Thêm, sửa, bật hoặc tắt các mẫu cảnh mà Writer được chọn.
             </p>
           </div>
 
@@ -117,7 +117,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
               className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5"
             >
               <Plus className="w-[18px] h-[18px]" />
-              <span>Đăng ký Mẫu Template mới</span>
+              <span>Thêm mẫu cảnh</span>
             </button>
           </div>
         </div>
@@ -132,16 +132,16 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
               <div className="flex flex-wrap items-center justify-between gap-1">
                 <div className="flex items-center gap-1.5 font-bold text-brand-900 text-[13px]">
                   <Sparkles className="w-4 h-4 text-brand-600 shrink-0" />
-                  <span>Mẫu Cấu Hình Nhanh (Dành cho người không biết lập trình):</span>
+                  <span>Mẫu có sẵn:</span>
                 </div>
                 <span className="text-xs text-brand-600 font-medium">
-                  Bấm 1 chạm để tự động điền JSON chuẩn
+                  Bấm để điền sẵn
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {[
                   {
-                    label: '🎨 Thiết kế Tự do (Canva Mode)',
+                    label: 'Thiết kế tự do',
                     type: 'COMPOSED',
                     name: 'Bố cục Lắp ghép Khối STEM Tự do',
                   },
@@ -204,7 +204,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
 
             <div className="md:col-span-2">
               <label className="font-bold text-slate-700 block mb-1">
-                Tên Mẫu Hoạt Họa (Template Name)
+                Tên mẫu
               </label>
               <input
                 required
@@ -232,7 +232,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
             </div>
             <div>
               <label className="font-bold text-slate-700 block mb-1">
-                Loại Phân Cảnh (SceneType)
+                Loại cảnh
               </label>
               <select
                 value={newTemplate.previewUrl}
@@ -260,7 +260,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
             <div className="md:col-span-3">
               <div className="flex items-center justify-between mb-1">
                 <label className="font-bold text-slate-700">
-                  Cấu trúc Dữ liệu AI (Props Schema JSON)
+                  Cấu trúc dữ liệu (JSON)
                 </label>
                 <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -297,7 +297,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
             </div>
             <div className="md:col-span-4">
               <label className="font-bold text-slate-700 block mb-1">
-                Môn Khuyến Nghị (recommendedSubjects)
+                Môn phù hợp
               </label>
               <div className="flex flex-wrap gap-4 pt-1">
                 {['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'].map((subj) => {
@@ -364,14 +364,14 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                 })()}
                 className="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                Lưu Template
+                Lưu mẫu
               </button>
             </div>
           </form>
         )}
         <EditTemplateModal portal={portal} />
               {loadingTemplates ? (
-                <p className="text-[13px] text-slate-400 py-6">Đang tải danh mục Remotion Templates...</p>
+                <p className="text-[13px] text-slate-400 py-6">Đang tải kho mẫu…</p>
               ) : filteredTemplates.length === 0 ? (
                 <p className="text-[13px] text-slate-400 py-6">Chưa có mẫu hoạt họa nào trong danh mục này.</p>
               ) : (
@@ -386,7 +386,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                               onClick={() => handleTemplateSort('name')}
                               className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
                             >
-                              <span>Tên Mẫu Remotion Template</span>
+                              <span>Tên mẫu</span>
                               {templateSortField === 'name' ? (
                                 templateSortOrder === 'asc' ? (
                                   <ArrowUp className="w-3.5 h-3.5 text-brand-600" />
@@ -404,7 +404,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                               onClick={() => handleTemplateSort('category')}
                               className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
                             >
-                              <span>Môn & Trụ Cột STEM</span>
+                              <span>Môn</span>
                               {templateSortField === 'category' ? (
                                 templateSortOrder === 'asc' ? (
                                   <ArrowUp className="w-3.5 h-3.5 text-brand-600" />
@@ -422,7 +422,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                               onClick={() => handleTemplateSort('previewUrl')}
                               className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 focus:outline-none cursor-pointer"
                             >
-                              <span>Composition Binding</span>
+                              <span>Loại cảnh</span>
                               {templateSortField === 'previewUrl' ? (
                                 templateSortOrder === 'asc' ? (
                                   <ArrowUp className="w-3.5 h-3.5 text-brand-600" />
@@ -434,7 +434,6 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                               )}
                             </button>
                           </th>
-                          <th className="py-2.5 px-3">Props Schema</th>
                           <th className="py-2.5 px-3">
                             <button
                               type="button"
@@ -467,7 +466,7 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                               <div className="flex flex-wrap gap-1 mt-1 font-normal">
                                 {tpl.defaultVisualTheme && (
                                   <span className="px-1.5 py-0.2 rounded bg-brand-50 text-brand-700 text-xs font-mono border border-brand-200">
-                                    Theme: {tpl.defaultVisualTheme}
+                                    Phong cách: {ADMIN_VISUAL_THEME_OPTIONS.find((o) => o.value === tpl.defaultVisualTheme)?.label ?? tpl.defaultVisualTheme}
                                   </span>
                                 )}
                                 {tpl.recommendedSubjects && tpl.recommendedSubjects.length > 0 && (
@@ -486,12 +485,6 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                             </td>
                             <td className="py-3.5 px-3 text-[13px] text-brand-700 font-bold">
                               <div>{getSceneTypeLabel(tpl.previewUrl || 'ILLUSTRATED_EXPLAINER')}</div>
-                              <div className="text-xs font-mono text-slate-400 font-normal">
-                                {tpl.previewUrl || 'ILLUSTRATED_EXPLAINER'}
-                              </div>
-                            </td>
-                            <td className="py-3.5 px-3 font-mono text-xs text-slate-500 max-w-xs truncate">
-                              {tpl.propsSchema || '{}'}
                             </td>
                             <td className="py-3.5 px-3">
                               <button
@@ -505,12 +498,12 @@ export const AdminTemplatesTab: React.FC<{ portal: AdminPortalState }> = ({ port
                                 {tpl.isActive ? (
                                   <>
                                     <ToggleRight className="w-4 h-4 text-emerald-600" />
-                                    <span>ACTIVE</span>
+                                    <span>Đang bật</span>
                                   </>
                                 ) : (
                                   <>
                                     <ToggleLeft className="w-4 h-4 text-slate-400" />
-                                    <span>INACTIVE</span>
+                                    <span>Đang tắt</span>
                                   </>
                                 )}
                               </button>

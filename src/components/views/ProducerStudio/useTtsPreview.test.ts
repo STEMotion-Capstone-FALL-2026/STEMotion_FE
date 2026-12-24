@@ -116,7 +116,7 @@ describe('useTtsPreview', () => {
 
     expect(speakMock).not.toHaveBeenCalled();
     expect(result.current.speakingSceneId).toBeNull();
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Máy chủ TTS'), 'warn');
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Máy tạo giọng đọc'), 'warn');
   });
 
   it('preloads all narrated scenes and stops early if TTS server fails', async () => {
@@ -140,6 +140,6 @@ describe('useTtsPreview', () => {
     expect(getTtsSpy).toHaveBeenCalledTimes(2);
     expect(result.current.readyAudioCount).toBe(2);
     expect(result.current.narrationSceneCount).toBe(2);
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining('2 phân cảnh'), 'success');
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('2 cảnh'), 'success');
   });
 });

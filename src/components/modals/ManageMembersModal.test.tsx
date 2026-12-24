@@ -49,7 +49,7 @@ describe('ManageMembersModal RBAC and error handling (M15, D10, D11)', () => {
     // BR-NEW-A: the role is shown locked, nobody can pick another one
     const role = screen.getByLabelText('Vai trò của User Writer');
     expect(role.tagName).not.toBe('SELECT');
-    expect(role.getAttribute('title')).toBe('Vai trò cố định từ lúc vào workspace');
+    expect(role.getAttribute('title')).toBe('Vai trò cố định từ lúc vào tổ');
     expect(screen.queryAllByRole('combobox', { name: /Vai trò của/ })).toHaveLength(0);
     expect(screen.getByText('Writer')).toBeTruthy();
     expect(screen.getByText('Reviewer')).toBeTruthy();

@@ -245,7 +245,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
         >
           {/* Left 8 cols: Left-aligned bold editorial hero */}
           <div className={`col-span-8 ${getHeroPanelClass()} rounded-3xl p-12 border-l-8 flex flex-col items-start justify-center`} style={{ borderLeftColor: currentTheme.accentHex }}>
-            <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge">
+            <LegoBlock id="badge" label="Nhãn mở đầu" kind="badge">
               <div
                 style={{ transform: `scale(${badgeScale})` }}
                 className={`inline-flex items-center gap-3 px-4 py-1.5 rounded-full ${getThemeClass()} mb-6`}
@@ -257,7 +257,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
               </div>
             </LegoBlock>
 
-            <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
+            <LegoBlock id="title" label="Tiêu đề chính" kind="title" className="w-full">
               <h1
                 style={{
                   fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.92)}px)`,
@@ -270,7 +270,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
               <HandDrawnHighlight kind="underline" color={currentTheme.accentHex} startFrame={18} width={280} height={14} className="mb-4" />
             </LegoBlock>
 
-            <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
+            <LegoBlock id="subtitle" label="Phụ đề" kind="subtitle" className="w-full">
               <p
                 style={{
                   opacity: subtitleOpacity,
@@ -316,7 +316,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
         </div>
 
         {/* Top Bar Metadata */}
-        <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge" className="relative z-10">
+        <LegoBlock id="badge" label="Nhãn mở đầu" kind="badge" className="relative z-10">
           <div className="flex items-center justify-between border-b border-white/15 pb-5">
             <div className="flex items-center gap-3">
               <span className="px-3.5 py-1.5 rounded-lg font-mono text-xs font-extrabold uppercase tracking-wider text-white" style={{ backgroundColor: currentTheme.accentHex }}>
@@ -337,7 +337,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
           style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'left bottom' }}
           className={`relative z-10 w-full ${cardWidthClass('broad', cardWidth)} ${getHeroPanelClass()} rounded-3xl p-12 mt-auto`}
         >
-          <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
+          <LegoBlock id="title" label="Tiêu đề chính" kind="title" className="w-full">
             <h1
               style={{
                 fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.98)}px)`,
@@ -349,7 +349,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
             </h1>
           </LegoBlock>
 
-          <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
+          <LegoBlock id="subtitle" label="Phụ đề" kind="subtitle" className="w-full">
             <div className="flex items-start gap-4 pt-4 border-t border-white/10">
               <span className="w-10 h-1.5 rounded-full mt-3 shrink-0" style={{ backgroundColor: currentTheme.accentHex }} />
               <p
@@ -378,7 +378,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
           className={`relative z-10 w-full ${cardWidthClass('broad', cardWidth)} ${getThemeClass()} rounded-2xl p-3`}
         >
           <div className="border-2 border-dashed border-amber-300/45 rounded-xl px-14 py-12 flex flex-col items-center justify-center text-center relative">
-            <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge">
+            <LegoBlock id="badge" label="Nhãn mở đầu" kind="badge">
               <div
                 style={{ transform: `scale(${badgeScale})` }}
                 className="inline-flex items-center gap-3 px-5 py-2 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 mb-7"
@@ -392,7 +392,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
               </div>
             </LegoBlock>
 
-            <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full">
+            <LegoBlock id="title" label="Tiêu đề chính" kind="title" className="w-full">
               <h1
                 style={{
                   fontSize: `var(--lego-font-size, ${Math.round(heroTitleFontSize * 0.94)}px)`,
@@ -406,7 +406,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
 
             <div className="w-44 h-1 rounded-full bg-gradient-to-r from-transparent via-amber-400 to-transparent mb-5" />
 
-            <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
+            <LegoBlock id="subtitle" label="Phụ đề" kind="subtitle" className="w-full">
               <p
                 style={{
                   opacity: subtitleOpacity,
@@ -445,7 +445,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
         className={`flex flex-col items-center justify-center relative z-10 w-full ${cardWidthClass('narrow', cardWidth)} ${getHeroPanelClass()} rounded-3xl px-12 py-10`}
       >
         {/* Top Badge: Subject & Grade */}
-        <LegoBlock id="badge" label="Nhãn mở đầu (Badge)" kind="badge">
+        <LegoBlock id="badge" label="Nhãn mở đầu" kind="badge">
           <div
             style={{ transform: `scale(${badgeScale})` }}
             className={`flex items-center gap-3 px-5 py-2 rounded-full ${getThemeClass()} backdrop-blur-md mb-8`}
@@ -461,7 +461,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
         </LegoBlock>
 
         {/* Main Title with Kinetic Word-by-Word Pop */}
-        <LegoBlock id="title" label="Tiêu đề chính (Title)" kind="title" className="w-full flex flex-col items-center">
+        <LegoBlock id="title" label="Tiêu đề chính" kind="title" className="w-full flex flex-col items-center">
           <h1
             style={{
               fontSize: `var(--lego-font-size, ${heroTitleFontSize}px)`,
@@ -475,7 +475,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
         </LegoBlock>
 
         {/* Subtitle / Key Concept Hook */}
-        <LegoBlock id="subtitle" label="Phụ đề (Subtitle)" kind="subtitle" className="w-full">
+        <LegoBlock id="subtitle" label="Phụ đề" kind="subtitle" className="w-full">
           <p
             style={{
               opacity: subtitleOpacity,

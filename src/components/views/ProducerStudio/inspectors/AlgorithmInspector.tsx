@@ -70,7 +70,7 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
     <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
       <span className="font-bold text-amber-950 block text-[13px] flex items-center gap-1">
         <Code2 className="w-4 h-4 text-amber-600" />
-        <span>Tùy Chỉnh Từng Khung Con (Sub-Components):</span>
+        <span>Chỉnh từng khung:</span>
       </span>
 
       <div>
@@ -104,7 +104,7 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
 
       <div className="p-2.5 bg-white border border-amber-200 rounded-lg space-y-1.5 shadow-2xs">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-amber-800 uppercase">Khung Trái: Mã Nguồn (Code Box)</span>
+          <span className="text-xs font-bold text-amber-800 uppercase">Khung trái: mã nguồn</span>
           <select
             aria-label="Ngôn ngữ lập trình"
             value={currentLanguage}
@@ -192,7 +192,7 @@ export const AlgorithmInspector: React.FC<Props> = ({ scene, updateSceneProperty
 
                 <div>
                   <span className="text-[11px] text-slate-500 font-bold block mb-0.5">
-                    Biến Nhớ (Variables Snapshot):
+                    Biến Nhớ:
                   </span>
                   <input
                     type="text"

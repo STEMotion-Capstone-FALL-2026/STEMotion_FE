@@ -39,14 +39,14 @@ export function useRenderProgress(projectId: string, enabled: boolean,
           setError(msg);
           if (!quiet) notifyError(msg);
         } else if (job?.status === 'COMPLETED') {
-          const msg = 'Render đã hoàn tất nhưng chưa nhận được URL video. Đang kiểm tra lại.';
+          const msg = 'Đã kết xuất xong nhưng chưa nhận được tệp video. Đang kiểm tra lại.';
           setError(msg);
           if (!quiet) notifyError(msg);
         }
       } catch {
         if (!active) return;
         failures++;
-        const msg = 'Chưa cập nhật được tiến độ render do lỗi kết nối. Hệ thống sẽ tự kiểm tra lại.';
+        const msg = 'Chưa cập nhật được tiến độ kết xuất do lỗi kết nối. Hệ thống sẽ tự kiểm tra lại.';
         setError(msg);
         if (!quiet) notifyError(msg);
       }

@@ -34,13 +34,13 @@ const AMBIENCE_LABELS: Record<FlatAmbience, string> = {
 };
 
 const SLOT_LABELS: Record<ComposedSlot, string> = {
-  top: 'Trên cùng (top)',
-  main: 'Chính giữa (main)',
-  bottom: 'Dưới cùng (bottom)',
-  left: 'Cột trái (left)',
-  middle: 'Cột giữa (middle)',
-  right: 'Cột phải (right)',
-  side: 'Cột phụ phải (side)',
+  top: 'Trên cùng',
+  main: 'Chính giữa',
+  bottom: 'Dưới cùng',
+  left: 'Cột trái',
+  middle: 'Cột giữa',
+  right: 'Cột phải',
+  side: 'Cột phụ phải',
   tl: 'Góc trên-trái (tl)',
   tr: 'Góc trên-phải (tr)',
   bl: 'Góc dưới-trái (bl)',
@@ -49,12 +49,12 @@ const SLOT_LABELS: Record<ComposedSlot, string> = {
 
 const MOTION_OPTIONS: { value: '' | ComposedMotion; label: string }[] = [
   { value: '', label: 'Mặc định' },
-  { value: 'pop', label: 'Bật nảy (pop)' },
-  { value: 'rise', label: 'Trồi lên (rise)' },
-  { value: 'slide', label: 'Trượt vào (slide)' },
-  { value: 'draw', label: 'Vẽ nét (draw)' },
-  { value: 'type', label: 'Gõ chữ (type)' },
-  { value: 'count', label: 'Đếm số (count)' },
+  { value: 'pop', label: 'Bật nảy' },
+  { value: 'rise', label: 'Trồi lên' },
+  { value: 'slide', label: 'Trượt vào' },
+  { value: 'draw', label: 'Vẽ nét' },
+  { value: 'type', label: 'Gõ chữ' },
+  { value: 'count', label: 'Đếm số' },
 ];
 
 const KIND_LABELS: Record<ComposedBlock['kind'], string> = {
@@ -123,7 +123,7 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
       <div className="flex items-center justify-between gap-1.5">
         <span className="font-bold text-brand-950 text-[13px] flex items-center gap-1">
           <LayoutGrid className="w-4 h-4 text-brand-600" />
-          <span>Cảnh Lắp Ghép (Composed):</span>
+          <span>Cảnh lắp ghép:</span>
         </span>
         {hasManualCoords && (
           <button
@@ -140,7 +140,7 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
 
       <div className="grid grid-cols-1 gap-2">
         <div>
-          <span className="text-xs text-slate-600 font-bold block mb-0.5">Bố cục khung (Frame):</span>
+          <span className="text-xs text-slate-600 font-bold block mb-0.5">Bố cục khung:</span>
           <select
             value={activeFrame}
             onChange={(e) => {
@@ -160,7 +160,7 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
         </div>
 
         <div>
-          <span className="text-xs text-slate-600 font-bold block mb-0.5">Bối cảnh nền (Ambience):</span>
+          <span className="text-xs text-slate-600 font-bold block mb-0.5">Bối cảnh nền:</span>
           <select
             value={activeAmbience}
             onChange={(e) => {
@@ -207,7 +207,7 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
                     {!isOverlay && (
                       <div>
                         <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">
-                          Vùng (Slot):
+                          Vùng:
                         </span>
                         <select
                           value={resolvedSlot}

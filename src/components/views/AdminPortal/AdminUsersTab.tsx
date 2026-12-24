@@ -226,7 +226,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                           ) : (
                             <div className="flex items-center gap-2">
                               <select
-                                aria-label={`Vai trò workspace của ${u.fullName}`}
+                                aria-label={`Vai trò trong tổ của ${u.fullName}`}
                                 value={assignmentRoles[u.id] || ''}
                                 onChange={(e) =>
                                   setAssignmentRoles((prev) => ({
@@ -236,7 +236,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                                 }
                                 className="border border-slate-200 rounded-lg px-2 py-1 text-[13px] bg-white"
                               >
-                                <option value="" disabled>Chọn vai trò workspace</option>
+                                <option value="" disabled>Chọn vai trò trong tổ</option>
                                 <option value="writer">Writer</option>
                                 <option value="reviewer">Reviewer</option>
                                 <option value="producer">Producer</option>
@@ -260,9 +260,9 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-slate-100 text-slate-600 border-slate-300'
                             }`}
-                            title={isSelf(u) ? 'Đây là tài khoản bạn đang đăng nhập' : 'Bấm để chuyển đổi ACTIVE / INACTIVE'}
+                            title={isSelf(u) ? 'Đây là tài khoản bạn đang đăng nhập' : 'Bấm để khóa hoặc mở khóa tài khoản'}
                           >
-                            {u.status}
+                            {u.status === 'ACTIVE' ? 'Đang hoạt động' : 'Đã khóa'}
                           </button>
                         </td>
                         <td className="py-3 pl-3 text-right">
@@ -395,7 +395,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                   </div>
                 </div>
                 {status !== 'ACTIVE' && (
-                  <p className="text-slate-500 text-[13px]">Chỉ xem: không tạo, sửa, duyệt, render hay xuất bản được trong nhóm này.</p>
+                  <p className="text-slate-500 text-[13px]">Chỉ xem: không tạo, sửa, duyệt, kết xuất hay xuất bản được trong nhóm này.</p>
                 )}
                 {statusChange && (
                   <div className="flex items-center gap-1.5">

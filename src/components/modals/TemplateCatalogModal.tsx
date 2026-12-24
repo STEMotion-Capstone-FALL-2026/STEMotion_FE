@@ -46,7 +46,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
             </div>
             <div>
               <h3 className="text-[15px] font-bold text-slate-900 flex items-center gap-2 flex-wrap">
-                <span>Kho Template Phân Cảnh STEMotion 4.0</span>
+                <span>Kho mẫu cảnh</span>
                 {!loading && !error && (
                   <span className="px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 text-xs font-mono font-bold">
                     {templates.length} Mẫu đang bật
@@ -124,7 +124,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
               <Inbox className="w-7 h-7 text-slate-400" />
               <p className="font-bold text-slate-700">Chưa có mẫu phân cảnh nào đang được bật</p>
               <p className="text-slate-500 max-w-md">
-                Admin hiện chưa kích hoạt mẫu nào trong danh mục. Vui lòng bật ít nhất một mẫu ở trang Quản trị (Admin Portal) rồi tải lại.
+                Chưa có mẫu nào được bật. Hãy nhờ quản trị viên bật mẫu rồi tải lại.
               </p>
               <button
                 type="button"
@@ -187,7 +187,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
 
         {/* Footer */}
         <div className="flex justify-between items-center pt-3 border-t border-slate-100 text-[13px] text-slate-500 shrink-0 font-mono">
-          <span>Danh mục đồng bộ trực tiếp từ Admin Template Registry</span>
+          <span>Mẫu do quản trị viên bật</span>
           <button
             type="button"
             onClick={onClose}

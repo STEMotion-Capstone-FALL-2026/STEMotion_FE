@@ -256,7 +256,7 @@ export function describeVariantDefaults(
   }
 
   if (Array.isArray(defaultProps.extraBlocks) && defaultProps.extraBlocks.length > 0) {
-    parts.push(`+${defaultProps.extraBlocks.length} khối Lego bổ sung`);
+    parts.push(`+${defaultProps.extraBlocks.length} khối bổ sung`);
   }
 
   return parts.join(' · ');
@@ -348,10 +348,10 @@ export function validateTemplateDraft(input: TemplateDraftValidationInput): {
     try {
       const parsed = JSON.parse(input.propsSchema);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        errors.push('Props Schema phải là một đối tượng JSON hợp lệ (ví dụ: {"sceneType":"...","fields":[...]}).');
+        errors.push('Cấu trúc dữ liệu phải là một đối tượng JSON hợp lệ (ví dụ: {"sceneType":"...","fields":[...]}).');
       }
     } catch {
-      errors.push('Props Schema không đúng cú pháp JSON.');
+      errors.push('Cấu trúc dữ liệu không đúng cú pháp JSON.');
     }
   }
 
@@ -366,13 +366,13 @@ export function validateTemplateDraft(input: TemplateDraftValidationInput): {
 
   if (sceneType === 'DATA_CHART' && dp.chartType !== undefined && dp.chartType !== '') {
     if (!['bar', 'line'].includes(String(dp.chartType))) {
-      errors.push('Kiểu biểu đồ (chartType) chỉ hỗ trợ "bar" (cột) hoặc "line" (đường).');
+      errors.push('Kiểu biểu đồ chỉ hỗ trợ "bar" (cột) hoặc "line" (đường).');
     }
   }
 
   if (sceneType === 'DIAGRAM_EXPLAINER' && dp.svgType !== undefined && dp.svgType !== '') {
     if (!['pendulum', 'atom', 'circuit', 'cell', 'optics', 'wave'].includes(String(dp.svgType))) {
-      errors.push('Loại sơ đồ (svgType) chỉ hỗ trợ: circuit, pendulum, atom, cell, optics, wave.');
+      errors.push('Loại sơ đồ chỉ hỗ trợ: circuit, pendulum, atom, cell, optics, wave.');
     }
   }
 
@@ -387,7 +387,7 @@ export function validateTemplateDraft(input: TemplateDraftValidationInput): {
         'circle_theorem',
       ].includes(String(dp.shapeType))
     ) {
-      errors.push('Loại hình học (shapeType) không hợp lệ.');
+      errors.push('Loại hình học không hợp lệ.');
     }
   }
 
@@ -414,7 +414,7 @@ export function validateTemplateDraft(input: TemplateDraftValidationInput): {
       dp.frame !== '' &&
       !['center', 'split', 'thirds', 'grid', 'sidebar', 'card', 'full'].includes(String(dp.frame))
     ) {
-      errors.push('Khung bố cục (frame) không hợp lệ.');
+      errors.push('Khung bố cục không hợp lệ.');
     }
     if (
       dp.ambience !== undefined &&

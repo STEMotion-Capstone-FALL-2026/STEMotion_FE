@@ -112,7 +112,7 @@ export function useTtsPreview(
         return cached;
       }
       if (!projectId) {
-        throw new Error('Thiếu mã dự án để tải giọng đọc TTS.');
+        throw new Error('Chưa mở dự án nào để tải giọng đọc.');
       }
       const blobUrl = await narrationService.getTtsPreview(projectId, text, sceneId);
       if (!mountedRef.current) {
@@ -182,7 +182,7 @@ export function useTtsPreview(
         if (!mountedRef.current || requestSeqRef.current !== seq) return;
         setLoadingSceneId(null);
         setSpeakingSceneId(null);
-        showToast?.('Máy chủ TTS hiện chưa phản hồi để tải giọng đọc.', 'warn');
+        showToast?.('Máy tạo giọng đọc chưa phản hồi. Hãy thử lại sau.', 'warn');
       }
     },
     [speakingSceneId, stopSpeaking, fetchOrGetCachedTts, showToast]
@@ -201,7 +201,7 @@ export function useTtsPreview(
       if (narrationSceneCount === 0) {
         showToast?.('Chưa có phân cảnh nào có lời thoại để tải giọng đọc.', 'info');
       } else {
-        showToast?.('Toàn bộ giọng đọc TTS thật đã sẵn sàng trên trình phát.', 'success');
+        showToast?.('Đã có đủ giọng đọc.', 'success');
       }
       return;
     }
@@ -228,12 +228,12 @@ export function useTtsPreview(
     if (failed) {
       if (loaded > 0) {
         showToast?.(
-          `Đã tải ${loaded}/${targets.length} cảnh thì mất kết nối máy chủ TTS. Vui lòng thử lại sau.`,
+          `Đã tải ${loaded}/${targets.length} cảnh thì mất kết nối. Hãy thử lại sau.`,
           'warn'
         );
       } else {
         showToast?.(
-          'Máy chủ TTS/Render hiện không phản hồi nên chưa thể tải giọng đọc thật vào trình phát.',
+          'Máy tạo giọng đọc không phản hồi nên chưa tải được. Hãy thử lại sau.',
           'warn'
         );
       }
@@ -241,7 +241,7 @@ export function useTtsPreview(
     }
 
     showToast?.(
-      `Đã tải giọng đọc TTS thật cho ${loaded} phân cảnh — bấm Play để nghe đồng bộ với bản render!`,
+      `Đã tải giọng đọc cho ${loaded} cảnh. Bấm phát để nghe.`,
       'success'
     );
   }, [isPreloadingAll, scenes, narrationSceneCount, fetchOrGetCachedTts, showToast]);

@@ -19,7 +19,7 @@ export function describeWithdrawal(result: WithdrawResponse): { text: string; wa
   else if (manual) parts.push('Video YouTube chưa chuyển được sang riêng tư: bấm "Thử lại" hoặc gỡ thủ công trên kênh.');
   else if (hidden) parts.push('Video YouTube đã chuyển sang riêng tư.');
   parts.push(filesPending
-    ? 'Máy render chưa chặn được file video: mã nhúng LMS có thể vẫn phát, bấm "Thử lại".'
+    ? 'Máy kết xuất chưa chặn được tệp video: mã nhúng LMS có thể vẫn phát, bấm "Thử lại".'
     : 'Mã nhúng LMS đã dán ở nơi khác không còn phát.');
   return { text: parts.join(' '), warn: manual || filesPending };
 }
@@ -27,7 +27,7 @@ export function describeWithdrawal(result: WithdrawResponse): { text: string; wa
 /** BR-NEW-E: what happened to the clip's video files on the render worker, for the withdrawn bar. */
 export function describeVideoFiles(settled: boolean, files: VideoFileResult[]): string {
   if (!settled) {
-    return 'Máy render chưa chặn được file video: mã nhúng LMS đã dán ở nơi khác có thể vẫn phát. Bấm "Thử lại".';
+    return 'Máy kết xuất chưa chặn được tệp video: mã nhúng LMS đã dán ở nơi khác có thể vẫn phát. Bấm "Thử lại".';
   }
   const notes = ['File video đã bị chặn: mã nhúng LMS đã dán ở nơi khác không còn phát.'];
   if (files.some((f) => f.outcome === 'SHARED')) notes.push('File dùng chung với clip khác chưa bị gỡ được giữ lại.');

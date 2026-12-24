@@ -144,7 +144,7 @@ describe('Admin Visual Template Builder & Full Director Options', () => {
       isActive: true,
     })!;
     expect(resolvedQuiz.description).toContain('4 Ô màu Tương tác');
-    expect(resolvedQuiz.description).toContain('+1 khối Lego bổ sung');
+    expect(resolvedQuiz.description).toContain('+1 khối bổ sung');
 
     const quizScene = buildSceneFromTemplate(dummyScript, resolvedQuiz) as STEMQuizProps;
     expect(quizScene.componentLayouts?.__scene__?.layoutVariant).toBe('kahoot-tiles');

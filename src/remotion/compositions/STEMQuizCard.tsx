@@ -22,11 +22,11 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
     motionVersion,
     durationInFrames = 150,
     title = 'Câu Hỏi Trắc Nghiệm',
-    question = 'Hãy lựa chọn phương án chính xác nhất:',
+    question,
     options,
     correctIndex = 0,
     hint = '',
-    explanation = 'Ghi nhớ bản chất quy luật để suy luận chính xác.',
+    explanation,
     customFontSize,
     cardScale: userCardScale = 1.0,
     cardTheme = 'dark',
@@ -61,7 +61,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
   });
 
   const hintBannerNode = showHint ? (
-    <LegoBlock id="hint-banner" label="Gợi ý tư duy (Hint)" kind="subtitle">
+    <LegoBlock id="hint-banner" label="Gợi ý tư duy" kind="subtitle">
       <div
         style={{ transform: `scale(${0.92 + 0.08 * hintScale})`, opacity: hintScale }}
         className="px-4 py-2.5 rounded-xl bg-amber-950/55 border border-amber-400/50 text-amber-100 flex items-center gap-2.5 shadow-lg"
@@ -198,7 +198,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
 
           {hintBannerNode}
 
-          {isAnswerRevealed && (
+          {isAnswerRevealed && explanation && (
             <LegoBlock id="explanation-box" label="Khung Giải thích Đáp án" kind="subtitle">
               <div className={`p-4 rounded-xl ${getExplanationThemeClass()} text-emerald-200 flex items-start gap-3`}>
                 <span className="text-emerald-300 font-bold font-mono uppercase text-xs px-2.5 py-1 bg-emerald-950 rounded border border-emerald-500/50 shrink-0">
@@ -249,7 +249,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
 
             {hintBannerNode}
 
-            {isAnswerRevealed && (
+            {isAnswerRevealed && explanation && (
               <LegoBlock id="explanation-box" label="Khung Giải thích Đáp án" kind="subtitle">
                 <div className={`p-4 rounded-2xl ${getExplanationThemeClass()} text-emerald-200 space-y-1.5`}>
                   <span className="text-emerald-300 font-bold font-mono uppercase text-xs block">
@@ -345,7 +345,7 @@ export const STEMQuizCard: React.FC<STEMQuizProps> = (props) => {
 
         {hintBannerNode}
 
-        {isAnswerRevealed && (
+        {isAnswerRevealed && explanation && (
           <LegoBlock id="explanation-box" label="Khung Giải thích Đáp án" kind="subtitle">
             <div className={`p-4 rounded-xl ${getExplanationThemeClass()} text-emerald-200 text-sm flex items-start gap-3`}>
               <span className="text-emerald-400 font-bold font-mono uppercase text-xs px-2 py-0.5 bg-emerald-950 rounded border border-emerald-500/50">

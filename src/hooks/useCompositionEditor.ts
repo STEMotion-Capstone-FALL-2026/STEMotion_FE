@@ -301,7 +301,7 @@ export function useCompositionEditor({
 
   const canEditScript = () => {
     if (inProduction) {
-      warnLocked('Bản dựng giữ đúng danh sách, thứ tự và template cảnh đã duyệt; Producer chỉnh thuộc tính từng cảnh.');
+      warnLocked('Bản dựng giữ đúng danh sách, thứ tự và mẫu cảnh đã duyệt; Producer chỉ chỉnh hình thức từng cảnh.');
       return false;
     }
     if (['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '')) {
@@ -540,7 +540,7 @@ export function useCompositionEditor({
       );
       if (!updated || compositionSaver.current !== saver) return;
       setScript((prev) => (prev.id === updated.id ? updated : prev));
-      showToast('Đã gửi clip sang cho Reviewer thẩm định chất lượng trên Web Player!', 'success');
+      showToast('Đã gửi video cho Reviewer duyệt.', 'success');
     } catch (err: any) {
       if (compositionSaver.current !== saver) return;
       const scenes = err?.code === 'NARRATION_NOT_SYNCED' && Array.isArray(err?.details?.scenes) ? err.details.scenes : null;

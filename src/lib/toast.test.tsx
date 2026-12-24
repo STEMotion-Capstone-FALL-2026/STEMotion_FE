@@ -44,7 +44,7 @@ describe('STEMotion bottom-right toast system (sonner)', () => {
     notifyError(new Error('Policy is not assigned'));
 
     expect(
-      await screen.findByText(/Chính sách STEM đã chọn chưa được gán cho nhóm làm việc/i)
+      await screen.findByText(/Hướng dẫn STEM đã chọn không dùng được cho tổ này/i)
     ).toBeTruthy();
     expect(screen.queryByText('Policy is not assigned')).toBeNull();
   });

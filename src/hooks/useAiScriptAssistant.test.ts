@@ -40,6 +40,7 @@ it('applies the previewed scenes to the draft before accepting, retaining linked
 });
 
 it('includes slide formulas and title alongside narration for scientific term checks', async () => {
+  vi.spyOn(scriptService, 'getStemTarget').mockRejectedValue(Object.assign(new Error('no STEM module'), { status: 404 }));
   const script = {
     id: 'ohm',
     title: 'Định luật Ôm',

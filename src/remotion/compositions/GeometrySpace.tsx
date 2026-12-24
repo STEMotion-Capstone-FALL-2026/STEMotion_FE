@@ -16,10 +16,10 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
     durationInFrames = 150,
     title,
     shapeType = 'pythagoras_triangle',
-    theoremName = 'Định Lý Pytago (Pythagorean Theorem)',
-    formulaLatex = 'a^2 + b^2 = c^2',
+    theoremName,
+    formulaLatex = '',
     dimensions = { a: 3, b: 4, c: 5 },
-    explanation = 'Trong tam giác vuông, bình phương độ dài cạnh huyền bằng tổng bình phương hai cạnh góc vuông.',
+    explanation,
     customFontSize,
     cardScale,
     cardTheme = 'dark',
@@ -92,7 +92,8 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
   const trigR = 88;
   const trigPx = 140 + trigR * Math.cos(trigAngle);
   const trigPy = 135 - trigR * Math.sin(trigAngle);
-  const trigDenom = safeDims.c > 0 ? safeDims.c : Math.hypot(safeDims.a, safeDims.b) || 1;
+  const trigDenom = Math.hypot(safeDims.a, safeDims.b) || 1;
+  const isRightTriangle = Math.abs(safeDims.a ** 2 + safeDims.b ** 2 - safeDims.c ** 2) < 0.05;
   const coneVolume = ((Math.PI * safeDims.a * safeDims.a * safeDims.b) / 3).toFixed(2);
 
   return (
@@ -121,7 +122,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
         className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full grid grid-cols-12 gap-8 items-center relative z-10`}
       >
         {/* Left Column: Geometric SVG Diagram */}
-        <LegoBlock id="shape-stage" label="Mô hình Hình học trực quan (SVG)" kind="diagram" className={`col-span-5 h-full ${isShapeRight ? 'order-2' : ''}`}>
+        <LegoBlock id="shape-stage" label="Mô hình Hình học trực quan" kind="diagram" className={`col-span-5 h-full ${isShapeRight ? 'order-2' : ''}`}>
           <div className={`${getThemeClass()} rounded-2xl p-6 flex flex-col items-center justify-center relative shadow-2xl backdrop-blur-md h-full`}>
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 font-mono">
               {shapeMeta.stageTitle}
@@ -308,14 +309,16 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
                 ? `Thể tích: V = ⅓π·r²·h ≈ ${coneVolume}`
                 : shapeType === 'circle_trig'
                 ? `cos α = ${(safeDims.a / trigDenom).toFixed(2)} • sin α = ${(safeDims.b / trigDenom).toFixed(2)}`
-                : `Diện tích: ${safeDims.a * safeDims.a} + ${safeDims.b * safeDims.b} = ${safeDims.c * safeDims.c} (Đẳng thức chuẩn)`}
+                : isRightTriangle
+                ? `Diện tích: ${safeDims.a * safeDims.a} + ${safeDims.b * safeDims.b} = ${safeDims.c * safeDims.c}`
+                : ''}
             </span>
           </div>
         </LegoBlock>
 
         {/* Right Column: Theorem Name, KaTeX, Proof & Dimensions */}
         <div className="col-span-7 flex flex-col justify-between h-full space-y-4">
-          <LegoBlock id="formulas-panel" label="Khung Định lý & Công thức (KaTeX)" kind="formula">
+          <LegoBlock id="formulas-panel" label="Khung Định lý & Công thức" kind="formula">
             <div className={`${getSubCardThemeClass('bg-gradient-to-r from-slate-900 to-cyan-950/60 border border-cyan-500/30 shadow-xl', 'border-cyan-400')} rounded-2xl p-6 text-center`}>
               <span className="text-sm font-mono text-cyan-300 uppercase tracking-widest block mb-1" style={{ fontSize: `${Math.max(12, Math.round(baseSize * 0.5))}px` }}>
                 {theoremName}
@@ -351,7 +354,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
             </div>
           </LegoBlock>
 
-          <LegoBlock id="properties-panel" label="Khung Ý nghĩa Hình học trực quan" kind="subtitle">
+          {explanation && <LegoBlock id="properties-panel" label="Khung Ý nghĩa Hình học trực quan" kind="subtitle">
             <div className={`${getSubCardThemeClass('bg-cyan-950/30 border border-cyan-500/30', 'border-cyan-400')} rounded-xl p-4 flex items-start gap-3`}>
               <div className="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold shrink-0">
                 📐
@@ -361,7 +364,7 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
                 <p className="text-xs text-slate-300 mt-0.5 leading-relaxed" style={{ fontSize: `var(--lego-font-size, ${Math.max(14, Math.round(baseSize * 0.55))}px)` }}>{explanation}</p>
               </div>
             </div>
-          </LegoBlock>
+          </LegoBlock>}
         </div>
       </div>
 
