@@ -6,22 +6,22 @@ import type { SceneType } from '../types/stem';
  */
 export const SCENE_TYPE_LABELS: Record<SceneType, string> = {
   TITLE_HERO: 'Mở đầu bài học',
-  ILLUSTRATED_EXPLAINER: 'Hoạt họa Khái niệm',
-  MATH_FORMULA: 'Công thức Toán',
-  GEOMETRY_SPACE: 'Hình học & Tọa độ',
-  CHEMICAL_REACTION: 'Phản ứng Hóa học',
-  PROCESS_TIMELINE: 'Quy trình & Chu trình',
-  DIAGRAM_EXPLAINER: 'Sơ đồ Minh họa',
-  ALGORITHM_WALKTHROUGH: 'Mô phỏng Thuật toán',
-  DATA_CHART: 'Biểu đồ Số liệu',
-  COMPARISON_SPLIT: 'So sánh Đối chiếu',
-  STEM_QUIZ: 'Trắc nghiệm STEM',
-  COMPOSED: 'Lắp ghép Tự do',
+  ILLUSTRATED_EXPLAINER: 'Minh họa khái niệm',
+  MATH_FORMULA: 'Công thức toán',
+  GEOMETRY_SPACE: 'Hình học và tọa độ',
+  CHEMICAL_REACTION: 'Phản ứng hóa học',
+  PROCESS_TIMELINE: 'Quy trình, chu trình',
+  DIAGRAM_EXPLAINER: 'Sơ đồ, mô phỏng',
+  ALGORITHM_WALKTHROUGH: 'Thuật toán',
+  DATA_CHART: 'Biểu đồ số liệu',
+  COMPARISON_SPLIT: 'So sánh đối chiếu',
+  STEM_QUIZ: 'Câu hỏi trắc nghiệm',
+  COMPOSED: 'Tự lắp từ các khối',
   OUTRO: 'Tổng kết bài học',
 };
 
 /**
- * Trả về nhãn tiếng Việt dễ hiểu cho mã `SceneType` (ví dụ: `MATH_FORMULA` → `Công thức Toán`).
+ * Trả về nhãn tiếng Việt dễ hiểu cho mã `SceneType` (ví dụ: `MATH_FORMULA` → `Công thức toán`).
  * Nếu gặp loại chưa được định nghĩa, giữ nguyên chuỗi gốc đã cắt khoảng trắng.
  */
 export function getSceneTypeLabel(type?: string | null): string {

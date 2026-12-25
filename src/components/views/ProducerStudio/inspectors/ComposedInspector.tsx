@@ -10,6 +10,7 @@ import type {
   SceneData,
 } from '../../../../types/stem';
 import { FRAMES, OVERLAY_KINDS, resolveSlot } from '../../../../remotion/composed/layout';
+import { Select } from '../../../ui/Select';
 
 interface Props {
   scene: ComposedProps;
@@ -21,7 +22,7 @@ const FRAME_LABELS: Record<ComposedFrame, string> = {
   split: 'Chia đôi 2 cột (Trái / Phải)',
   thirds: 'Chia 3 cột (Trái / Giữa / Phải)',
   grid: 'Lưới 2×2 (4 góc)',
-  sidebar: 'Khung chính + Cột phụ phải',
+  sidebar: 'Khung chính và cột phụ',
 };
 
 const AMBIENCE_LABELS: Record<FlatAmbience, string> = {
@@ -63,7 +64,7 @@ const KIND_LABELS: Record<ComposedBlock['kind'], string> = {
   list: 'Danh sách',
   formula: 'Công thức',
   icon: 'Icon',
-  icons: 'Nhóm Icon',
+  icons: 'Nhóm biểu tượng',
   number: 'Con số',
   chart: 'Biểu đồ',
   choice: 'Trắc nghiệm',
@@ -119,17 +120,17 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
     });
 
   return (
-    <div className="p-3 bg-brand-50/70 border border-brand-200 rounded-xl space-y-2.5">
+    <div className="panel !p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-1.5">
-        <span className="font-bold text-brand-950 text-[13px] flex items-center gap-1">
+        <span className="heading-group flex items-center gap-1.5">
           <LayoutGrid className="w-4 h-4 text-brand-600" />
-          <span>Cảnh lắp ghép:</span>
+          <span>Cảnh lắp ghép</span>
         </span>
         {hasManualCoords && (
           <button
             type="button"
             onClick={handleAutoLayout}
-            className="px-2 py-0.5 rounded bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer"
+            className="btn btn-secondary btn-sm"
             title="Xóa tọa độ kéo tay (x, y, w, h) để các khối tự dàn đều theo khung bố cục"
           >
             <RotateCcw className="w-3 h-3" />
@@ -140,8 +141,8 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
 
       <div className="grid grid-cols-1 gap-2">
         <div>
-          <span className="text-xs text-slate-600 font-bold block mb-0.5">Bố cục khung:</span>
-          <select
+          <span className="field-label field-label-sm">Bố cục khung</span>
+          <Select size="sm"
             value={activeFrame}
             onChange={(e) => {
               const nextFrame = e.target.value as ComposedFrame;
@@ -149,19 +150,19 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
                 s.type === 'COMPOSED' ? { ...s, frame: nextFrame } : s
               );
             }}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium cursor-pointer"
+           
           >
             {(Object.keys(FRAME_LABELS) as ComposedFrame[]).map((f) => (
               <option key={f} value={f}>
                 {FRAME_LABELS[f]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div>
-          <span className="text-xs text-slate-600 font-bold block mb-0.5">Bối cảnh nền:</span>
-          <select
+          <span className="field-label field-label-sm">Bối cảnh nền</span>
+          <Select size="sm"
             value={activeAmbience}
             onChange={(e) => {
               const nextAmbience = e.target.value as FlatAmbience;
@@ -169,21 +170,21 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
                 s.type === 'COMPOSED' ? { ...s, ambience: nextAmbience } : s
               );
             }}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium cursor-pointer"
+           
           >
             {(Object.keys(AMBIENCE_LABELS) as FlatAmbience[]).map((a) => (
               <option key={a} value={a}>
                 {AMBIENCE_LABELS[a]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
       {blocks.length > 0 && (
         <div className="space-y-1.5 pt-1 border-t border-brand-200/70">
-          <span className="text-xs font-bold text-slate-700 block">
-            Vị trí vùng & Hiệu ứng từng khối ({blocks.length}/12):
+          <span className="field-label field-label-sm">
+            Vị trí vùng & Hiệu ứng từng khối ({blocks.length}/12)
           </span>
           <div className="space-y-1.5 max-h-60 overflow-y-auto pr-0.5 custom-scrollbar">
             {blocks.map((block, idx) => {
@@ -192,13 +193,13 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
               return (
                 <div
                   key={block.id || idx}
-                  className="p-2 bg-white border border-brand-200/80 rounded-lg space-y-1.5"
+                  className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-xs font-bold text-slate-800 truncate">
+                    <span className="text-[13px] font-bold text-slate-800 truncate">
                       {idx + 1}. {summarizeBlock(block)}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-brand-50 border border-brand-200 text-brand-700 font-mono text-[11px] font-bold shrink-0">
+                    <span className="px-1.5 py-0.5 rounded bg-brand-50 border border-brand-200 text-brand-700 font-mono text-[13px] font-bold shrink-0">
                       {KIND_LABELS[block.kind] || block.kind}
                     </span>
                   </div>
@@ -206,10 +207,10 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
                   <div className={`grid ${isOverlay ? 'grid-cols-1' : 'grid-cols-2'} gap-1.5`}>
                     {!isOverlay && (
                       <div>
-                        <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">
-                          Vùng:
+                        <span className="field-label field-label-sm">
+                          Vùng
                         </span>
-                        <select
+                        <Select size="sm"
                           value={resolvedSlot}
                           onChange={(e) => {
                             const nextSlot = e.target.value as ComposedSlot;
@@ -218,22 +219,22 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
                               return { ...rest, slot: nextSlot } as ComposedBlock;
                             });
                           }}
-                          className="w-full p-1 border border-slate-200 rounded text-xs bg-slate-50 cursor-pointer"
+                         
                         >
                           {frameSlots.map((slot) => (
                             <option key={slot} value={slot}>
                               {SLOT_LABELS[slot] || slot}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     )}
 
                     <div>
-                      <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">
-                        Hiệu ứng vào:
+                      <span className="field-label field-label-sm">
+                        Hiệu ứng vào
                       </span>
-                      <select
+                      <Select size="sm"
                         value={block.motion || ''}
                         onChange={(e) => {
                           const nextMotion = e.target.value as '' | ComposedMotion;
@@ -245,14 +246,14 @@ export const ComposedInspector: React.FC<Props> = ({ scene, updateSceneProperty 
                             return { ...blk, motion: nextMotion };
                           });
                         }}
-                        className="w-full p-1 border border-slate-200 rounded text-xs bg-slate-50 cursor-pointer"
+                       
                       >
                         {MOTION_OPTIONS.map((opt) => (
                           <option key={opt.value || 'default'} value={opt.value}>
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </div>
                 </div>

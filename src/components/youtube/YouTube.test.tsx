@@ -6,6 +6,7 @@ import { publicationService, type PublicationResponse } from '../../services/pub
 import { YouTubeChannelPanel } from './YouTubeChannelPanel';
 import { POLL_INTERVAL_MS, YouTubeUploadStatus } from './YouTubeUploadStatus';
 import { PublishModal } from '../modals/PublishModal';
+import { answerConfirm } from '../../test/select';
 import { AppToaster } from '../layout/ToastContainer';
 import { dismissAppToast } from '../../lib/toast';
 import * as stemClient from '../../services/stemClient';
@@ -72,6 +73,18 @@ describe('YouTubeChannelPanel', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://accounts.google.com/consent'));
   });
 
+  it('says once that YouTube is off on the server, and offers a retry only when the server itself did not answer', async () => {
+    const connection = vi.spyOn(youtubeService, 'getConnection').mockRejectedValue(new ApiError('YouTube OAuth publishing is not configured yet', 'PUBLISH_TARGET_UNAVAILABLE', 503));
+    const { unmount } = render(<YouTubeChannelPanel workspaceId="ws" canManage />);
+    expect(await screen.findByText(/YouTube đang tắt trên máy chủ/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+    unmount();
+    connection.mockRejectedValueOnce(new ApiError('Service Unavailable', 'HTTP_503', 503)).mockResolvedValue({ connected: false });
+    render(<YouTubeChannelPanel workspaceId="ws" canManage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Chưa kết nối kênh YouTube.')).toBeTruthy();
+  });
+
   it('asks before disconnecting and never prints the channel id', async () => {
     vi.spyOn(youtubeService, 'getConnection').mockResolvedValue({ connected: true, channelId: 'UC_TEST_ONLY_raw', channelTitle: 'Kênh STEM', connectedAt: '2026-11-12T23:30:00' });
     const disconnect = vi.spyOn(youtubeService, 'disconnect').mockResolvedValue(undefined);
@@ -80,7 +93,7 @@ describe('YouTubeChannelPanel', () => {
     expect(container.textContent).not.toContain('UC_TEST_ONLY_raw');
     fireEvent.click(screen.getByRole('button', { name: 'Ngắt kết nối' }));
     expect(disconnect).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận ngắt kết nối' }));
+    await answerConfirm('Ngắt kết nối');
     await waitFor(() => expect(disconnect).toHaveBeenCalledWith('ws'));
   });
 
@@ -89,7 +102,7 @@ describe('YouTubeChannelPanel', () => {
     vi.spyOn(youtubeService, 'startConnect').mockResolvedValue('https://accounts.google.com/consent');
     const navigate = vi.fn();
     const { rerender } = render(<YouTubeChannelPanel workspaceId="ws" canManage={false} navigate={navigate} />);
-    expect((await screen.findByRole('alert')).textContent).toContain('Kết nối lại kênh một lần');
+    expect(await screen.findByText(/Kết nối lại kênh một lần/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Kết nối lại kênh' })).toBeNull();
     rerender(<YouTubeChannelPanel workspaceId="ws" canManage navigate={navigate} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Kết nối lại kênh' }));
@@ -107,7 +120,7 @@ describe('YouTubeChannelPanel', () => {
     vi.spyOn(youtubeService, 'getConnection').mockResolvedValue({ connected: true, channelTitle: 'Kênh STEM' });
     const notify = vi.fn();
     render(<YouTubeChannelPanel workspaceId="ws" canManage announceReturn onNotify={notify} />);
-    await waitFor(() => expect(notify).toHaveBeenCalledWith('Đã kết nối kênh YouTube: Kênh STEM.', 'success'));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Đã kết nối kênh YouTube "Kênh STEM".', 'success'));
     expect(notify).toHaveBeenCalledTimes(1);
   });
 
@@ -116,7 +129,7 @@ describe('YouTubeChannelPanel', () => {
     vi.spyOn(youtubeService, 'disconnect').mockRejectedValue(new ApiError('Forbidden', 'FORBIDDEN', 403));
     render(<><AppToaster /><YouTubeChannelPanel workspaceId="ws" canManage /></>);
     fireEvent.click(await screen.findByRole('button', { name: 'Ngắt kết nối' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận ngắt kết nối' }));
+    await answerConfirm('Ngắt kết nối');
     expect(await screen.findByText('Bạn không có quyền thực hiện thao tác này.')).toBeTruthy();
   });
 });
@@ -133,11 +146,11 @@ describe('YouTubeUploadStatus', () => {
       .mockResolvedValueOnce([publication({ uploadStatus: 'UPLOADED', youtubeUrl: 'https://youtu.be/TEST_ONLY' })]);
     render(<YouTubeUploadStatus projectId="TEST_ONLY_project" initial={publication()} />);
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText('Đang lấy video từ máy kết xuất 3.0/12.0 MB')).toBeTruthy();
+    expect(screen.getByText('Đang lấy video từ máy kết xuất 3,0/12,0 MB')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('13');
 
     await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
-    expect(screen.getByText('Đang gửi lên YouTube 50% (6.0/12.0 MB)')).toBeTruthy();
+    expect(screen.getByText('Đang gửi lên YouTube 50% (6,0/12,0 MB)')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('75');
 
     await act(async () => { await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS); });
@@ -153,7 +166,7 @@ describe('YouTubeUploadStatus', () => {
       .mockResolvedValue([publication({ uploadStatus: 'UPLOADING', uploadProgress: { phase: 'FETCHING_VIDEO', bytesDone: 5 * 1024 * 1024, bytesTotal: null, percent: null } })]);
     render(<YouTubeUploadStatus projectId="TEST_ONLY_project" initial={publication()} />);
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText('Đang lấy video từ máy kết xuất 5.0 MB')).toBeTruthy();
+    expect(screen.getByText('Đang lấy video từ máy kết xuất 5,0 MB')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBeNull();
   });
 
@@ -207,7 +220,7 @@ describe('YouTubeUploadStatus', () => {
     // Nothing is offered while the state is unknown.
     expect(screen.queryByRole('button', { name: 'Đăng lên YouTube' })).toBeNull();
     await act(async () => { answer([publication({ uploadStatus: null })]); });
-    expect(screen.getByText('YouTube: clip này chưa được đăng lên YouTube.')).toBeTruthy();
+    expect(screen.getByText('YouTube: video này chưa được đăng lên YouTube.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Đăng lên YouTube' }));
     expect(first).toHaveBeenCalled();
   });
@@ -221,7 +234,7 @@ describe('PublishModal with YouTube', () => {
     vi.spyOn(publicationService, 'listPublications').mockResolvedValue([publication()]);
   });
   const open = () => render(<PublishModal isOpen canPublish script={script} onClose={() => {}} onNotify={() => {}} />);
-  const toggle = () => fireEvent.click(screen.getByRole('button', { name: /Đăng kèm lên YouTube/ }));
+  const toggle = () => fireEvent.click(screen.getByRole('checkbox', { name: /Đăng kèm lên YouTube/ }));
   const publishButton = () => screen.getByRole('button', { name: /Xuất bản vào thư viện/ });
 
   it.each(['reopen', 'switch project'])('offers YouTube again after a temporary outage on %s', async action => {
@@ -229,11 +242,11 @@ describe('PublishModal with YouTube', () => {
     const view = open();
     toggle();
     fireEvent.click(publishButton());
-    await waitFor(() => expect(screen.queryByRole('button', { name: /đăng kèm.*YouTube/i })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /đăng kèm.*YouTube/i })).toBeNull());
     const props = { canPublish: true, script, onClose: vi.fn(), onNotify: vi.fn() };
     if (action === 'reopen') view.rerender(<PublishModal {...props} isOpen={false} />);
     view.rerender(<PublishModal {...props} isOpen script={action === 'reopen' ? script : { ...script, id: 'other' }} />);
-    expect(screen.getByRole('button', { name: /Đăng kèm lên YouTube/ })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /Đăng kèm lên YouTube/ })).toBeTruthy();
   });
 
   it('library-only publish stays as before; YouTube adds the form and sends one request with all targets', async () => {
@@ -260,7 +273,7 @@ describe('PublishModal with YouTube', () => {
 
   it.each([
     ['PUBLISH_TARGET_UNAVAILABLE', 503, 'YouTube đang tắt trên máy chủ.'],
-    ['YOUTUBE_NOT_CONNECTED', 409, 'Tổ chưa kết nối kênh YouTube.'],
+    ['YOUTUBE_NOT_CONNECTED', 409, 'Không gian làm việc chưa kết nối kênh YouTube.'],
     ['CONFLICT', 409, 'Video này đã được gửi lên YouTube.'],
     ['FORBIDDEN', 403, 'Bạn không có quyền thực hiện thao tác này.'],
   ])('%s is explained and the library path stays open', async (code, status, message) => {
@@ -270,7 +283,7 @@ describe('PublishModal with YouTube', () => {
     expect(await screen.findByText(message)).toBeTruthy();
     if (code === 'PUBLISH_TARGET_UNAVAILABLE') {
       expect(screen.getByText(/chỉ xuất bản vào thư viện/)).toBeTruthy();
-      expect(screen.queryByRole('button', { name: /Đăng kèm lên YouTube/ })).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: /Đăng kèm lên YouTube/ })).toBeNull();
     }
     expect(publishButton().hasAttribute('disabled')).toBe(false);
   });

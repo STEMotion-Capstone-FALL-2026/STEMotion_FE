@@ -16,7 +16,7 @@ it.each([2, 5])('exposes exactly %i quiz options and edits the last one', count 
   fireEvent.change(inputs[count - 1], {target: {value: 'Last'}});
   const latest = { ...scene, options: ['First', ...options.slice(1)] };
   expect(update.mock.calls[0][0](latest).options).toEqual(['First', ...options.slice(1, -1), 'Last']);
-  fireEvent.click(screen.getAllByTitle('Bấm để chọn làm đáp án đúng')[count - 2]);
+  fireEvent.click(screen.getAllByTitle('Chọn làm đáp án đúng')[count - 2]);
   expect(update.mock.calls[1][0](latest).correctIndex).toBe(count - 1);
 });
 

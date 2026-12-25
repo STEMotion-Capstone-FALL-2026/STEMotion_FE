@@ -19,6 +19,8 @@ import {
 import { StemErrorNotice } from './StemErrorNotice';
 import type { CurriculumOutcome } from '../../services/curriculumService';
 import { CurriculumCard } from '../curriculum/CurriculumCard';
+import { Notice } from '../ui/Notice';
+import { Select } from '../ui/Select';
 
 type Props = { brief: StemBrief; onChange: (brief: StemBrief) => void };
 type LearningFieldsProps = Props & { catalog?: CatalogVersionEntry[]; hasCurriculum?: boolean };
@@ -50,18 +52,18 @@ const OBJECTIVE_FIELD_LABELS: Record<'learnerAction' | 'observableEvidence', str
 };
 
 const taskTextFields: Array<[Exclude<keyof Omit<StudentTask, 'key'>, 'executionContextKey'>, string, string]> = [
-  ['learnerAction', 'Học sinh làm gì', 'VD: Đo nhiệt độ hai cốc nước sau mỗi phút và ghi vào bảng'],
-  ['teacherSupport', 'Hỗ trợ của giáo viên', 'VD: Đặt câu hỏi gợi mở, hướng dẫn nhóm ghi bảng số liệu'],
-  ['materials', 'Vật liệu', 'VD: 2 cốc giấy, nhiệt kế, đồng hồ bấm giờ'],
-  ['safety', 'Lưu ý an toàn', 'VD: Nước ấm dưới 50°C, giáo viên là người rót'],
-  ['assessmentEvidence', 'Sản phẩm để đánh giá', 'VD: Bảng đo và kết luận của nhóm'],
+  ['learnerAction', 'Học sinh làm gì', 'Ví dụ: Đo nhiệt độ hai cốc nước sau mỗi phút và ghi vào bảng'],
+  ['teacherSupport', 'Hỗ trợ của giáo viên', 'Ví dụ: Đặt câu hỏi gợi mở, hướng dẫn nhóm ghi bảng số liệu'],
+  ['materials', 'Vật liệu', 'Ví dụ: 2 cốc giấy, nhiệt kế, đồng hồ bấm giờ'],
+  ['safety', 'Lưu ý an toàn', 'Ví dụ: Nước ấm dưới 50°C, giáo viên là người rót'],
+  ['assessmentEvidence', 'Sản phẩm để đánh giá', 'Ví dụ: Bảng đo và kết luận của nhóm'],
 ];
 
 const CONTRIBUTION_EXAMPLES: Record<'S' | 'T' | 'E' | 'M', string> = {
-  S: 'VD: Kiến thức dẫn nhiệt giải thích vì sao cốc nguội',
-  T: 'VD: Dùng nhiệt kế điện tử để đo',
-  E: 'VD: Thiết kế lớp bọc giữ nhiệt cho cốc',
-  M: 'VD: Lập bảng và vẽ đồ thị nhiệt độ theo thời gian',
+  S: 'Ví dụ: Kiến thức dẫn nhiệt giải thích vì sao cốc nguội',
+  T: 'Ví dụ: Dùng nhiệt kế điện tử để đo',
+  E: 'Ví dụ: Thiết kế lớp bọc giữ nhiệt cho cốc',
+  M: 'Ví dụ: Lập bảng và vẽ đồ thị nhiệt độ theo thời gian',
 };
 
 /** Objectives and tasks are linked by a key the form makes itself; people see the number on the card. */
@@ -69,9 +71,6 @@ const nameOf = (label: string, rows: { key: string }[], key: string) => {
   const at = rows.findIndex((row) => row.key === key);
   return at < 0 ? `${label} đã xóa` : `${label} ${at + 1}`;
 };
-
-const INPUT_CLASS =
-  'mt-1 block w-full px-3 py-2 text-[13px] border border-slate-300 rounded-lg bg-white font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-colors';
 
 export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, hasCurriculum = false }: LearningFieldsProps) {
   const [fetchedOutcomes, setFetchedOutcomes] = useState<CatalogVersionEntry[]>([]);
@@ -103,12 +102,12 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
     <div className="space-y-6">
       <div data-testid="stem-objectives-section" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-bold text-slate-900 text-[13px]">
+          <h3 className="heading-group">
             Mục tiêu<ReqStar />
           </h3>
           <button
             type="button"
-            className="px-3 py-1.5 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold text-[13px] disabled:opacity-50 cursor-pointer"
+            className="btn btn-secondary btn-sm"
             disabled={b.objectives.length >= 20}
             onClick={() =>
               onChange({
@@ -135,13 +134,13 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
         {b.objectives.map((o, i) => (
           <fieldset
             key={i}
-            className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3"
+            className="panel space-y-3"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-bold text-brand-700">Mục tiêu {i + 1}</span>
+              <span className="heading-group">Mục tiêu {i + 1}</span>
               <button
                 type="button"
-                className="text-[13px] text-rose-600 hover:underline font-medium cursor-pointer"
+                className="btn btn-ghost btn-sm !text-rose-700"
                 onClick={() => onChange({ ...b, objectives: b.objectives.filter((_, n) => n !== i) })}
               >
                 Xóa mục tiêu {i + 1}
@@ -149,10 +148,9 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
             </div>
             <div>
               {/* With a chosen requirement every objective serves it; the backend links them. */}
-              {!hasCurriculum && <label className="block text-[13px] font-semibold text-slate-700">
-                Yêu cầu cần đạt<ReqStar />
-                <select
-                  className={INPUT_CLASS}
+              {!hasCurriculum && <label className="block">
+                <span className="field-label">Yêu cầu cần đạt<ReqStar /></span>
+                <Select
                   name="brief.objectives.outcomeId"
                   value={o.outcomeId ?? ''}
                   onChange={(e) =>
@@ -167,7 +165,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                   <option value="">Chưa chọn</option>
                   {o.outcomeId && !b.outcomeIds.includes(o.outcomeId) && (
                     <option value={o.outcomeId}>
-                      (Chưa chọn ở tab Tổng quan) {formatOutcomeOptionLabel(o.outcomeId, catalog)}
+                      (chưa chọn ở phần Tổng quan) {formatOutcomeOptionLabel(o.outcomeId, catalog)}
                     </option>
                   )}
                   {b.outcomeIds.map((id, oIdx) => (
@@ -175,23 +173,23 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                       {formatOutcomeOptionLabel(id, catalog, oIdx)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {(['learnerAction', 'observableEvidence'] as const).map((field) => (
-                <label key={field} className="block text-[13px] font-semibold text-slate-700">
-                  {OBJECTIVE_FIELD_LABELS[field]}<ReqStar />
+                <label key={field} className="block">
+                  <span className="field-label">{OBJECTIVE_FIELD_LABELS[field]}<ReqStar /></span>
                   <input
-                    className={INPUT_CLASS}
+                    className="field"
                     name={`brief.objectives.${field}`}
                     aria-label={`Mục tiêu ${i + 1}: ${OBJECTIVE_FIELD_LABELS[field]}`}
                     maxLength={4000}
                     placeholder={
                       field === 'learnerAction'
-                        ? 'VD: Giải thích được vì sao cốc bọc giấy nguội chậm hơn'
-                        : 'VD: Bảng số liệu và câu giải thích trong phiếu học tập'
+                        ? 'Ví dụ: Giải thích được vì sao cốc bọc giấy nguội chậm hơn'
+                        : 'Ví dụ: Bảng số liệu và câu giải thích trong phiếu học tập'
                     }
                     value={o[field] ?? ''}
                     onChange={(e) =>
@@ -213,12 +211,12 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
 
       <div data-testid="stem-tasks-section" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-bold text-slate-900 text-[13px]">
+          <h3 className="heading-group">
             Nhiệm vụ<ReqStar />
           </h3>
           <button
             type="button"
-            className="px-3 py-1.5 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold text-[13px] disabled:opacity-50 cursor-pointer"
+            className="btn btn-secondary btn-sm"
             disabled={b.studentTasks.length >= 20}
             onClick={() =>
               onChange({
@@ -250,17 +248,19 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
           return (
             <fieldset
               key={i}
-              className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3"
+              className="panel space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-bold text-brand-700">Nhiệm vụ {i + 1}</span>
+                <span className="heading-group">Nhiệm vụ {i + 1}</span>
+                <button type="button" className="btn btn-ghost btn-sm !text-rose-700" onClick={() => onChange({ ...b, studentTasks: b.studentTasks.filter((_, n) => n !== i) })}>
+                  Xóa nhiệm vụ {i + 1}
+                </button>
               </div>
               <div>
                 <div className="space-y-1">
-                  <label className="block text-[13px] font-semibold text-slate-700">
-                    Bối cảnh thực hiện<ReqStar />
-                    <select
-                      className={`${INPUT_CLASS} ${contextMismatch ? 'border-rose-400 bg-rose-50/60' : ''}`}
+                  <label className="block">
+                    <span className="field-label">Bối cảnh thực hiện<ReqStar /></span>
+                    <Select
                       name="brief.studentTasks.executionContextKey"
                       value={t.executionContextKey ?? ''}
                       onChange={(e) =>
@@ -276,35 +276,23 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                       <option value="IN_CLASS_SCREEN">
                         Chiếu chung trong lớp
                         {declaredContexts.size > 0 && !declaredContexts.has('IN_CLASS_SCREEN')
-                          ? ' — chưa bật ở tab Bối cảnh'
+                          ? ' (chưa khai báo ở phần Bối cảnh)'
                           : ''}
                       </option>
                       <option value="GROUP_PRACTICE">
                         Thực hành nhóm
                         {declaredContexts.size > 0 && !declaredContexts.has('GROUP_PRACTICE')
-                          ? ' — chưa bật ở tab Bối cảnh'
+                          ? ' (chưa khai báo ở phần Bối cảnh)'
                           : ''}
                       </option>
-                    </select>
+                    </Select>
                   </label>
                   {contextMismatch && primaryContextKey && (
-                    <div className="flex items-center justify-between gap-2 text-[13px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
-                      <span>Bối cảnh này chưa khai báo ở tab Bối cảnh.</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChange({
-                            ...b,
-                            studentTasks: b.studentTasks.map((x, n) =>
-                              n === i ? { ...x, executionContextKey: primaryContextKey } : x
-                            ),
-                          })
-                        }
-                        className="font-bold underline shrink-0 cursor-pointer"
-                      >
+                    <Notice tone="error" action={
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => onChange({ ...b, studentTasks: b.studentTasks.map((x, n) => (n === i ? { ...x, executionContextKey: primaryContextKey } : x)) })}>
                         Đổi về bối cảnh chính
                       </button>
-                    </div>
+                    }>Bối cảnh này chưa khai báo ở phần Bối cảnh.</Notice>
                   )}
                 </div>
               </div>
@@ -313,13 +301,11 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                 {taskTextFields.map(([field, label, placeholder], fieldIdx) => (
                   <label
                     key={field}
-                    className={`block text-[13px] font-semibold text-slate-700 ${
-                      fieldIdx === 0 ? 'md:col-span-2' : ''
-                    }`}
+                    className={`block ${fieldIdx === 0 ? 'md:col-span-2' : ''}`}
                   >
-                    {label}<ReqStar />
+                    <span className="field-label">{label}<ReqStar /></span>
                     <textarea
-                      className={INPUT_CLASS}
+                      className="field"
                       rows={2}
                       maxLength={4000}
                       placeholder={placeholder}
@@ -338,25 +324,13 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                   </label>
                 ))}
               </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  className="text-[13px] text-rose-600 hover:underline font-medium cursor-pointer"
-                  onClick={() =>
-                    onChange({ ...b, studentTasks: b.studentTasks.filter((_, n) => n !== i) })
-                  }
-                >
-                  Xóa nhiệm vụ {i + 1}
-                </button>
-              </div>
             </fieldset>
           );
         })}
       </div>
 
       <div data-testid="stem-contributions-section" className="space-y-3">
-        <h3 className="font-bold text-slate-900 text-[13px]">Bài học dùng S, T, E, M vào việc gì</h3>
+        <h3 className="heading-group">Bài học dùng S, T, E, M vào việc gì</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {(['S', 'T', 'E', 'M'] as const).map((component) => {
             const c = b.contributions.find((x) => x.component === component);
@@ -370,13 +344,13 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
             return (
               <fieldset
                 key={component}
-                className="border border-slate-200 rounded-xl p-3 bg-white space-y-2"
+                className="panel space-y-2"
               >
-                <legend className="px-1.5 font-bold text-brand-700">{componentLabel(component)}</legend>
-                <label className="block text-[13px] font-semibold text-slate-700">
-                  Dùng để làm gì
+                <legend className="heading-group float-left mb-2 w-full">{componentLabel(component)}</legend>
+                <label className="block">
+                  <span className="field-label field-label-sm">Dùng để làm gì</span>
                   <textarea
-                    className={INPUT_CLASS}
+                    className="field"
                     rows={2}
                     name="brief.contributions.explanation"
                     aria-label={`Vai trò của ${componentLabel(component)}`}
@@ -388,11 +362,11 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                 </label>
                 <div className="grid grid-cols-2 gap-2 text-[13px]">
                   <fieldset>
-                    <legend className="text-slate-500 font-semibold mb-1">Cho mục tiêu</legend>
+                    <legend className="field-label field-label-sm">Cho mục tiêu</legend>
                     {Array.from(new Set([...b.objectives.map((o) => o.key), ...(c?.objectiveKeys ?? [])])).map(
                       (key) => (
-                        <label key={key} className="flex items-center gap-1.5 truncate">
-                          <input
+                        <label key={key} className="check-row w-full min-w-0 text-[13px]">
+                          <input className="check"
                             name="brief.contributions.objectiveKeys"
                             type="checkbox"
                             checked={c?.objectiveKeys.includes(key) ?? false}
@@ -410,11 +384,11 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                     )}
                   </fieldset>
                   <fieldset>
-                    <legend className="text-slate-500 font-semibold mb-1">Trong nhiệm vụ</legend>
+                    <legend className="field-label field-label-sm">Trong nhiệm vụ</legend>
                     {Array.from(new Set([...b.studentTasks.map((t) => t.key), ...(c?.taskKeys ?? [])])).map(
                       (key) => (
-                        <label key={key} className="flex items-center gap-1.5 truncate">
-                          <input
+                        <label key={key} className="check-row w-full min-w-0 text-[13px]">
+                          <input className="check"
                             name="brief.contributions.taskKeys"
                             type="checkbox"
                             checked={c?.taskKeys.includes(key) ?? false}
@@ -435,7 +409,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                 {c && (
                   <button
                     type="button"
-                    className="text-[13px] text-rose-600 hover:underline cursor-pointer"
+                    className="btn btn-ghost btn-sm !text-rose-700"
                     onClick={() =>
                       onChange({
                         ...b,
@@ -459,12 +433,10 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
 export function StemCatalogFields({
   brief: b,
   onChange,
-  workspaceId,
   scriptGradeLevel,
   curriculum,
   onCatalogLoaded,
 }: {
-  workspaceId: string;
   scriptGradeLevel?: string;
   /** The requirement the project teaches: grade, main subject and outcome are then shown, not asked. */
   curriculum?: CurriculumOutcome | null;
@@ -472,9 +444,6 @@ export function StemCatalogFields({
 } & Props) {
   const [catalog, setCatalog] = useState<CatalogVersionEntry[]>([]);
   const [error, setError] = useState<unknown>(null);
-  const [settings, setSettings] = useState<Awaited<
-    ReturnType<typeof scriptService.getWorkspaceStemSettings>
-  > | null>(null);
   const [reload, setReload] = useState(0);
   const [level, setLevel] = useState('');
   const levelTouched = useRef(false);
@@ -488,10 +457,8 @@ export function StemCatalogFields({
         if (batch.length < 100) break;
         if (page >= 99) throw new Error('Danh mục STEM quá dài nên chưa tải hết.');
       }
-      const mode = await scriptService.getWorkspaceStemSettings(workspaceId);
       if (current) {
         setCatalog(rows);
-        setSettings(mode);
         setError(null);
         onCatalogLoaded?.(rows);
       }
@@ -502,7 +469,7 @@ export function StemCatalogFields({
     return () => {
       current = false;
     };
-  }, [workspaceId, reload]);
+  }, [reload]);
   const text = (entry: CatalogVersionEntry, key: string) =>
     typeof entry.data[key] === 'string' ? String(entry.data[key]) : null;
   const entryLevel = (entry: CatalogVersionEntry) =>
@@ -594,10 +561,9 @@ export function StemCatalogFields({
     required = false,
     wrapperClassName = ''
   ) => (
-    <label className={`block text-[13px] font-semibold text-slate-700 ${wrapperClassName}`}>
-      {label}{required && <ReqStar />}
-      <select
-        className={INPUT_CLASS}
+    <label className={`block ${wrapperClassName}`}>
+      <span className="field-label">{label}{required && <ReqStar />}</span>
+      <Select
         name={kind === 'POLICY' ? 'brief.policyVersionId' : 'brief.topicVersionId'}
         value={value ?? ''}
         onChange={(e) => change(e.target.value || null)}
@@ -611,33 +577,32 @@ export function StemCatalogFields({
             {formatCatalogOptionLabel(c)}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 
   return (
     <div
       data-testid="stem-catalog-section"
-      className="border border-slate-200 rounded-xl p-4 space-y-3.5 bg-slate-50/50"
+      className="space-y-4"
     >
       <StemErrorNotice error={error} onReload={() => setReload((n) => n + 1)} />
 
       <CurriculumCard outcome={curriculum} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <p className="text-[13px] text-slate-700 md:col-span-2">
-          Hướng dẫn STEM (hệ thống chọn theo cấp học):{' '}
+        <p className="text-sm text-slate-800 md:col-span-2">
+          Hướng dẫn STEM, chọn theo cấp học:{' '}
           <b>{policy ? formatCatalogOptionLabel(policy) : 'chưa có hướng dẫn cho cấp học này'}</b>
         </p>
         {showTopicSelect &&
-          select('Chủ đề STEM (tùy chọn)', 'TOPIC_VERSION', b.topicVersionId, (value) =>
+          select('Chủ đề STEM', 'TOPIC_VERSION', b.topicVersionId, (value) =>
             onChange({ ...b, topicVersionId: value })
           )}
         {!curriculum && <>
-        <label className="block text-[13px] font-semibold text-slate-700">
-          Cấp học {lockedByScript ? '(theo kịch bản)' : ''}
-          <select
-            className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed`}
+        <label className="block">
+          <span className="field-label">Cấp học{lockedByScript ? ' (theo kịch bản)' : ''}</span>
+          <Select
             value={level}
             disabled={lockedByScript}
             onChange={(e) => {
@@ -649,12 +614,11 @@ export function StemCatalogFields({
             {levels.map((l) => (
               <option key={l} value={l}>{formatEducationLevelVi(l)}</option>
             ))}
-          </select>
+          </Select>
         </label>
-        <label className="block text-[13px] font-semibold text-slate-700">
-          Khối lớp<ReqStar /> {lockedByScript && <span className="font-normal text-slate-500">(theo kịch bản)</span>}
-          <select
-            className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed`}
+        <label className="block">
+          <span className="field-label">Lớp<ReqStar />{lockedByScript ? ' (theo kịch bản)' : ''}</span>
+          <Select
             name="brief.gradeKey"
             value={b.gradeKey ?? ''}
             disabled={lockedByScript}
@@ -667,12 +631,11 @@ export function StemCatalogFields({
             {grades.map((g) => (
               <option key={g} value={g}>{formatGradeKeyVi(g)}</option>
             ))}
-          </select>
+          </Select>
         </label>
-        <label className="block text-[13px] font-semibold text-slate-700">
-          Môn chính<ReqStar />
-          <select
-            className={INPUT_CLASS}
+        <label className="block">
+          <span className="field-label">Môn chính<ReqStar /></span>
+          <Select
             name="brief.subjectKeys"
             value={b.subjectKeys[0] ?? ''}
             onChange={(e) =>
@@ -690,17 +653,17 @@ export function StemCatalogFields({
                 {opt.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         </>}
-        <fieldset className="bg-white border border-slate-200 rounded-lg p-2.5">
-          <legend className="text-[13px] font-semibold text-slate-700 px-1">Môn phối hợp</legend>
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-0.5">
+        <fieldset>
+          <legend className="field-label">Môn phối hợp</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
             {subjectOptions
               .filter((opt) => opt.key !== b.subjectKeys[0])
               .map((opt) => (
-                <label key={opt.key} className="inline-flex items-center gap-1.5 text-[13px] text-slate-700 cursor-pointer">
-                  <input
+                <label key={opt.key} className="check-row">
+                  <input className="check"
                     type="checkbox"
                     name="brief.subjectKeys"
                     checked={b.subjectKeys.slice(1).includes(opt.key)}
@@ -721,8 +684,8 @@ export function StemCatalogFields({
         </fieldset>
       </div>
 
-      {!curriculum && <fieldset className="bg-white border border-slate-200 rounded-lg p-3 space-y-1.5">
-        <legend className="text-[13px] font-semibold text-slate-700 px-1">
+      {!curriculum && <fieldset className="space-y-1">
+        <legend className="field-label">
           Yêu cầu cần đạt<ReqStar />
         </legend>
         {options('OUTCOME')
@@ -740,9 +703,9 @@ export function StemCatalogFields({
             return (
               <label
                 key={c.id}
-                className="block p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition-colors"
+                className="flex cursor-pointer items-start gap-2 rounded-lg p-2 text-sm hover:bg-slate-50"
               >
-                <input
+                <input className="check mt-0.5"
                   type="checkbox"
                   name="brief.outcomeIds"
                   checked={b.outcomeIds.includes(c.id)}
@@ -754,23 +717,22 @@ export function StemCatalogFields({
                         : b.outcomeIds.filter((id) => id !== c.id),
                     })
                   }
-                />{' '}
-                {statement ?? c.logicalKey}
-                <span className="block pl-5 text-slate-600 mt-0.5">Nguồn: {sourceLabel}</span>
+                />
+                <span>{statement ?? c.logicalKey}<span className="block text-[13px] text-slate-600">Nguồn: {sourceLabel}</span></span>
               </label>
             );
           })}
         {b.outcomeIds
           .filter((id) => !catalog.some((c) => c.id === id))
           .map((id) => (
-            <p key={id} className="text-rose-700">
+            <p key={id} className="field-error">
               Một yêu cầu cần đạt đã chọn trước đây không còn trong danh mục.
             </p>
           ))}
       </fieldset>}
       {!catalog.length && !error && (
-        <p className="text-[13px] text-slate-500">
-          Chưa có danh mục STEM. Admin nhập danh mục thì các lựa chọn mới hiện ở đây.
+        <p className="text-[13px] text-slate-600">
+          Chưa có danh mục STEM. Quản trị viên nhập danh mục thì các lựa chọn mới hiện ở đây.
         </p>
       )}
     </div>

@@ -6,6 +6,7 @@ import { authService } from '../../../services/authService';
 import { scriptService } from '../../../services/scriptService';
 import { workspaceService } from '../../../services/workspaceService';
 import { AppToaster } from '../../layout/ToastContainer';
+import { choose, optionsOf } from '../../../test/select';
 import { dismissAppToast } from '../../../lib/toast';
 
 afterEach(() => {
@@ -34,14 +35,14 @@ describe('StemPolicyPanel', () => {
         <StemPolicyPanel />
       </>
     );
-    fireEvent.click(screen.getByRole('button', { name: '+ Thêm YCCĐ mới' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm yêu cầu cần đạt' }));
 
-    await screen.findByText('Tiểu học (Lớp 1-5)');
-    fireEvent.change(screen.getByPlaceholderText('VD: SCI4-WATER-01'), { target: { value: 'SCI4-WATER-01' } });
+    await waitFor(() => expect(optionsOf(screen.getByRole('combobox', { name: /^Hồ sơ cấp học/ }))).toContain('prof-1'));
+    fireEvent.change(screen.getByPlaceholderText('Ví dụ: SCI4-WATER-01'), { target: { value: 'SCI4-WATER-01' } });
     fireEvent.change(screen.getByPlaceholderText(/tính chất của nước/), { target: { value: 'Vận dụng tính chất của nước để lọc nước đơn giản.' } });
-    fireEvent.change(screen.getByLabelText('Hồ sơ cấp học'), { target: { value: 'prof-1' } });
-    fireEvent.change(screen.getByLabelText('Văn bản nguồn'), { target: { value: 'src-1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu YCCĐ vào danh mục' }));
+    choose(screen.getByRole('combobox', { name: /^Hồ sơ cấp học/ }), 'prof-1');
+    choose(screen.getByRole('combobox', { name: /^Văn bản nguồn/ }), 'src-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu vào danh mục' }));
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledWith(
@@ -67,7 +68,7 @@ describe('StemPolicyPanel', () => {
         ],
       })
     );
-    expect((await screen.findByRole('status')).textContent).toContain('Đã thêm YCCĐ "SCI4-WATER-01"');
+    expect((await screen.findByRole('status')).textContent).toContain('Đã thêm yêu cầu cần đạt "SCI4-WATER-01"');
   });
 
   it('imports items from an uploaded JSON pack file', async () => {
@@ -104,7 +105,7 @@ describe('StemPolicyPanel', () => {
         ]),
       })
     );
-    expect((await screen.findByRole('status')).textContent).toContain('Đã nhập từ file custom-pack.json: 2 mục mới, 0 mục đã có.');
+    expect((await screen.findByRole('status')).textContent).toContain('Đã nhập tệp "custom-pack.json": 2 mục mới, 0 mục đã có.');
   });
 
   it('lets an Admin pick a workspace and set its mode; policies follow the grade, so none is assigned', async () => {
@@ -155,11 +156,9 @@ describe('StemPolicyPanel', () => {
       </>
     );
 
-    const wsSelect = (await screen.findByLabelText('Chọn nhóm làm việc cấu hình STEM')) as HTMLSelectElement;
-    expect(wsSelect.value).toBe('ws-aaa');
+    expect((await screen.findByRole('combobox', { name: /^Không gian làm việc/ })).textContent).toContain('aaa');
 
-    const modeSelect = await screen.findByLabelText('Mức kiểm tra hồ sơ STEM');
-    fireEvent.change(modeSelect, { target: { value: 'STRICT' } });
+    choose(await screen.findByRole('combobox', { name: /^Mức kiểm tra hồ sơ STEM/ }), 'STRICT');
 
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 

@@ -141,12 +141,12 @@ export function StemProfilePanel({ script }: { script: STEMScript }) {
         <h3 id={headingId} className="text-[15px] font-semibold text-slate-100">Video này khác video thường ở đâu</h3>
       </div>
       {failed && <p role="status" className="text-amber-300">Chưa tải được hồ sơ STEM.</p>}
-      {!failed && !view && <p role="status" className="text-slate-400">Đang tải hồ sơ STEM…</p>}
+      {!failed && !view && <p role="status" className="text-slate-600">Đang tải hồ sơ STEM…</p>}
       {view && !view.brief && (
         <p className="text-slate-300">
           {script.curriculum || script.curriculumCode
-            ? 'Clip đã gắn yêu cầu cần đạt của chương trình nhưng chưa có hồ sơ STEM: chưa ghi học sinh phải làm gì.'
-            : 'Clip này chưa gắn chương trình và chưa có hồ sơ STEM, nên chưa khác một video thông thường.'}
+            ? 'Video đã gắn yêu cầu cần đạt của chương trình nhưng chưa có hồ sơ STEM: chưa ghi học sinh phải làm gì.'
+            : 'Video này chưa gắn chương trình và chưa có hồ sơ STEM, nên chưa khác một video thông thường.'}
         </p>
       )}
       {traits && (
@@ -156,7 +156,7 @@ export function StemProfilePanel({ script }: { script: STEMScript }) {
               <li key={t.key} className="flex gap-2">
                 {t.met
                   ? <CheckCircle2 aria-label="Có" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                  : <MinusCircle aria-label="Chưa có" className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />}
+                  : <MinusCircle aria-label="Chưa có" className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />}
                 <span className="w-32 shrink-0 font-semibold text-slate-200">{t.label}</span>
                 <span className={t.met ? 'text-slate-100' : 'text-amber-200'}>{t.detail}</span>
               </li>

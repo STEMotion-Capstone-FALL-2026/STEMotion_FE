@@ -1,7 +1,9 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { ProducerStudio } from './ProducerStudio';
+import { ProducerStudio, THEME_OPTIONS } from './ProducerStudio';
+import { choose } from '../../../test/select';
+
 import { reviewService } from '../../../services';
 
 vi.mock('../../../hooks/useEditLease', () => ({ useEditLease: () => ({ canEdit: true }) }));
@@ -22,12 +24,11 @@ it('reflects a reloaded composition in both the selector and preview after a loc
   const props = { script: { id: 'p', visualTheme: 'academic', scenes: [scene] },
     selectedScene: scene, onUpdateTheme } as unknown as ComponentProps<typeof ProducerStudio>;
   const view = render(<ProducerStudio {...props} />);
-  const trigger = screen.getByRole('button', { name: 'Phong cách bản dựng' });
-  fireEvent.click(trigger);
-  fireEvent.click(screen.getByRole('option', { name: /Nền tối/i }));
+  const trigger = screen.getByRole('combobox', { name: /^Phong cách hình ảnh/ });
+  choose(trigger, 'cyber');
   expect(onUpdateTheme).toHaveBeenCalledWith('cyber');
   view.rerender(<ProducerStudio {...props} script={{ ...props.script, visualTheme: 'sunset' }} />);
-  expect(screen.getByRole('button', { name: 'Phong cách bản dựng' }).textContent).toContain('Sáng tạo (Đại chúng)');
+  expect(screen.getByRole('combobox', { name: /^Phong cách hình ảnh/ }).textContent).toContain(THEME_OPTIONS.find((theme) => theme.id === 'sunset')!.name);
   expect(screen.getByLabelText('Player theme').textContent).toBe('sunset');
   await waitFor(() => expect(qa).toHaveBeenCalled());
 });

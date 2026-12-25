@@ -1,3 +1,4 @@
+import type { AppToastType } from '../lib/toast';
 import { useState, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { renderService, type RenderJobStatus } from '../services/renderService';
 import { projectService } from '../services';
@@ -10,7 +11,7 @@ interface UseRenderJobControllerArgs {
   flushComposition: () => Promise<void>;
   isBusy: () => boolean;
   setScript: Dispatch<SetStateAction<STEMScript>>;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }
 
 export function useRenderJobController({
@@ -64,7 +65,7 @@ export function useRenderJobController({
           throw err;
         }
       }
-      showToast('Máy chủ đã nhận yêu cầu kết xuất.', 'info');
+      showToast('Đang kết xuất video…', 'info');
       const deadline = Date.now() + 20 * 60 * 1000;
       while (generation === renderGeneration.current) {
         setRenderProgress(job.progressPercentage);
@@ -76,11 +77,11 @@ export function useRenderJobController({
           const rendered = await projectService.getProjectById(projectId);
           if (generation !== renderGeneration.current) return;
           setScript(rendered);
-          showToast('Video đã kết xuất thành công! File MP4 đã sẵn sàng.', 'success');
+          showToast('Đã kết xuất xong video.', 'success');
           return;
         }
         if (Date.now() >= deadline) {
-          throw new Error('Hết thời gian theo dõi. Job có thể vẫn chạy trên máy chủ.');
+          throw new Error('Kết xuất lâu hơn 20 phút nên đã ngừng theo dõi. Hãy xem lại trong lịch sử kết xuất.');
         }
         await new Promise((resolve) => setTimeout(resolve, 3000));
         if (generation !== renderGeneration.current) return;
@@ -88,10 +89,10 @@ export function useRenderJobController({
       }
     } catch (error: any) {
       if (generation === renderGeneration.current) {
-        const friendly = formatErrorForUser(error, 'Không kết nối được dịch vụ kết xuất.');
+        const friendly = formatErrorForUser(error, 'Không kết xuất được video. Hãy thử lại.');
         setRenderStageText('Chưa hoàn tất kết xuất');
         setRenderError(friendly);
-        showToast(friendly, 'warn');
+        showToast(friendly, 'error');
       }
     } finally {
       renderingProjects.current.delete(projectId);

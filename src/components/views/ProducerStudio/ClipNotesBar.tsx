@@ -1,24 +1,29 @@
+import { formatErrorForUser } from '../../../lib/errorMessages';
+import type { AppToastType } from '../../../lib/toast';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, MessageSquare } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { FeedbackComment } from '../../../types/stem';
 import { reviewService } from '../../../services';
+import { formatDuration } from '../../../utils/fileInfo';
 import { CommentAttachment } from '../../files/CommentAttachment';
-
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+import { Disclosure } from '../../ui/Disclosure';
+import { Notice } from '../../ui/Notice';
+import { Spinner } from '../../ui/States';
 
 interface ClipNotesBarProps {
   projectId: string;
+  /** Why the reviewer sent the clip back; shown above the notes. */
+  reason?: string | null;
   /** Reloads the notes when the clip changes hands. */
   videoStatus?: string;
   /** Notes can be marked fixed only while the producer may still edit the clip. */
   canResolve: boolean;
   onSeek: (seconds: number) => void;
-  showToast?: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast?: (message: string, type?: AppToastType) => void;
 }
 
 /** The reviewer's open notes on the clip: what the producer has to fix, at which second. */
-export function ClipNotesBar({ projectId, videoStatus, canResolve, onSeek, showToast }: ClipNotesBarProps) {
+export function ClipNotesBar({ projectId, reason, videoStatus, canResolve, onSeek, showToast }: ClipNotesBarProps) {
   const [notes, setNotes] = useState<FeedbackComment[]>([]);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
@@ -52,55 +57,33 @@ export function ClipNotesBar({ projectId, videoStatus, canResolve, onSeek, showT
         setNotes((rows) => rows.map((n) => (n.id === id ? { ...n, ...saved } : n)));
       }
     } catch (err: any) {
-      showToast?.(err?.message || 'Chưa đánh dấu được ghi chú. Vui lòng thử lại.', 'warn');
+      showToast?.(formatErrorForUser(err, 'Không đánh dấu được nhận xét. Hãy thử lại.'), 'error');
     } finally {
       setResolving(null);
     }
   };
 
   if (failed) {
-    return (
-      <div role="alert" className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 text-[13px] text-amber-900 shrink-0">
-        Chưa tải được ghi chú của người duyệt.{' '}
-        <button type="button" className="underline font-semibold" onClick={() => setReload((n) => n + 1)}>Tải lại</button>
-      </div>
-    );
+    return <Notice bar tone="error" action={<button type="button" className="btn btn-secondary btn-sm" onClick={() => setReload((n) => n + 1)}>Tải lại</button>}>Không tải được nhận xét của Reviewer.</Notice>;
   }
-  if (open.length === 0) return null;
+  if (open.length === 0) return reason ? <Notice bar tone="warn" title="Reviewer yêu cầu sửa video:">“{reason}”</Notice> : null;
 
   return (
-    <section aria-label="Ghi chú của người duyệt trên video" className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 shrink-0">
-      <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
-        <MessageSquare className="w-4 h-4 text-amber-600" /> Chỗ cần sửa trong video
-      </h2>
-      <ul className="mt-1.5 space-y-1 max-h-32 overflow-y-auto">
-        {open.map((note) => (
-          <li key={note.id} className="flex items-start gap-2 text-[13px] text-slate-800">
-            <button
-              type="button"
-              onClick={() => onSeek(note.timestampSec)}
-              className="font-mono font-semibold text-brand-700 underline shrink-0"
-              aria-label={`Xem đoạn ${clock(note.timestampSec)}`}
-            >
-              {clock(note.timestampSec)}
-            </button>
-            <div className="flex-1 space-y-1">
-              <p>{note.content}</p>
-              <CommentAttachment comment={note} />
-            </div>
-            {canResolve && (
-              <button
-                type="button"
-                disabled={resolving !== null}
-                onClick={() => void resolve(note.id)}
-                className="shrink-0 flex items-center gap-1 text-emerald-700 font-semibold underline disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Check className="w-4 h-4" /> Đã sửa
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <section aria-label="Nhận xét của Reviewer trên video" className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-slate-800 sm:px-6">
+      <Disclosure defaultOpen summary={<>Reviewer yêu cầu sửa video: {open.length} chỗ{reason && <span className="font-normal"> · “{reason}”</span>}</>}>
+        <ul className="custom-scrollbar mt-1 max-h-28 divide-y divide-amber-200 overflow-y-auto">
+          {open.map((note) => (
+            <li key={note.id} className="flex items-center gap-2 py-1">
+              <button type="button" onClick={() => onSeek(note.timestampSec)} aria-label={`Xem đoạn ${formatDuration(note.timestampSec)}`} className="btn btn-secondary btn-sm font-mono">{formatDuration(note.timestampSec)}</button>
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="break-words">{note.content}</p>
+                <CommentAttachment comment={note} />
+              </div>
+              {canResolve && <button type="button" disabled={resolving !== null} onClick={() => void resolve(note.id)} className="btn btn-secondary btn-sm">{resolving === note.id ? <Spinner /> : <Check aria-hidden="true" className="h-4 w-4" />} Đã sửa</button>}
+            </li>
+          ))}
+        </ul>
+      </Disclosure>
     </section>
   );
 }

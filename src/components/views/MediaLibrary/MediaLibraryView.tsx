@@ -1,35 +1,26 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  Code,
-  Download,
-  Search,
-  Filter,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Film,
-  Calendar,
-  User,
-  Building,
-  Copy,
-  Check,
-  RefreshCw,
-  X,
-} from 'lucide-react';
+import { Check, Copy, Download, RefreshCw, Search, UploadCloud } from 'lucide-react';
 import { STEMScript, STEMSubject } from '../../../types/stem';
-import { notifyError } from '../../../lib/toast';
+import { type AppToastType } from '../../../lib/toast';
+import { formatErrorForUser } from '../../../lib/errorMessages';
+import { formatDate } from '../../../lib/format';
 import { libraryService, LibraryItem, type LibraryQuery, type LibraryFilters } from '../../../services/libraryService';
 import { StemLearningCard, StemLearningSummaryBadge, formatGradeLabel } from '../../stem/StemLearningCard';
-import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import { formatSubjectByGrade, SUBJECT_FILTERS } from '../../../lib/stemCurriculum';
 import { ClipFileInfo } from '../../files/ClipFileInfo';
 import { clipDownloadUrl, formatDuration } from '../../../utils/fileInfo';
-import './MediaLibraryView.css';
+import { Chevron } from '../../ui/Chevron';
+import { Dialog } from '../../ui/Dialog';
+import { Notice } from '../../ui/Notice';
+import { Pagination } from '../../ui/Pagination';
+import { Select } from '../../ui/Select';
+import { Empty, Loading, Spinner } from '../../ui/States';
 
 interface MediaLibraryViewProps {
   script: STEMScript;
   canPublish?: boolean;
   onOpenPublishModal: () => void;
-  showToast?: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast?: (message: string, type?: AppToastType) => void;
 }
 
 export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
@@ -54,15 +45,6 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedStemClip, setSelectedStemClip] = useState<LibraryItem | null>(null);
 
-  useEffect(() => {
-    if (!selectedStemClip) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedStemClip(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedStemClip]);
-
   const fetchLibraryData = useCallback(async () => {
     const request = ++requestId.current;
     setLoading(true);
@@ -75,9 +57,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
       setTotal(clipList.pagination?.total ?? null);setPages(clipList.pagination?.pages ?? null);
     } catch (err: any) {
       if (request !== requestId.current) return;
-      const msg = err.message || 'Không tải được kho học liệu. Vui lòng thử lại.';
-      setLoadError(msg);
-      notifyError(err, 'Không tải được kho học liệu. Vui lòng thử lại.');
+      setLoadError(formatErrorForUser(err, 'Không tải được thư viện. Hãy thử lại.'));
     } finally {
       if (request === requestId.current) setLoading(false);
     }
@@ -93,12 +73,11 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
     const code = clip.embedCode || `<iframe src="${clip.videoUrl}" width="100%" height="450" frameborder="0" allowfullscreen></iframe>`;
     navigator.clipboard.writeText(code).then(() => {
       setCopiedId(clip.id);
-      showToast?.('Đã sao chép mã nhúng. Dán vào LMS để phát video.', 'success');
+      showToast?.(`Đã sao chép mã nhúng của "${clip.title}".`, 'success');
       setTimeout(() => setCopiedId(null), 2500);
-    }).catch(() => showToast?.('Chưa sao chép được mã nhúng. Hãy mở mã nhúng và sao chép thủ công.', 'warn'));
+    }).catch(() => showToast?.('Không sao chép được mã nhúng. Hãy cho phép trình duyệt dùng bộ nhớ tạm rồi thử lại.', 'error'));
   };
 
-  const filteredClips = clips; // Server filters before paging and counts the same predicate.
   const changeFilter = (key: keyof LibraryQuery,value: string) => {setPage(0);setQuery(old=>({...old,[key]:value}));};
   const hasActiveFilters = Boolean(
     searchQuery || selectedSubject || Object.values(query).some((v) => v !== '' && v != null)
@@ -110,309 +89,122 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
     setQuery({});
   };
   const EDUCATION_LEVEL_LABELS: Record<string, string> = {
-    PRIMARY: 'Tiểu học (Lớp 1–5)',
-    LOWER_SECONDARY: 'THCS (Lớp 6–9)',
-    UPPER_SECONDARY: 'THPT (Lớp 10–12)',
+    PRIMARY: 'Tiểu học (lớp 1–5)',
+    LOWER_SECONDARY: 'THCS (lớp 6–9)',
+    UPPER_SECONDARY: 'THPT (lớp 10–12)',
   };
   const openFilters = async () => {
     setAdvanced(v=>!v);const request=++facetRequest.current;
-    try {const value=await libraryService.getFilters({...query,q:searchQuery});if(request===facetRequest.current)setFacets(value);} catch(err:any){if(request===facetRequest.current && err?.status !== 404){const msg=err.message || 'Không tải được bộ lọc.';setLoadError(msg);notifyError(err, 'Không tải được bộ lọc.');}}
+    try {const value=await libraryService.getFilters({...query,q:searchQuery});if(request===facetRequest.current)setFacets(value);} catch(err:any){if(request===facetRequest.current && err?.status !== 404)setLoadError(formatErrorForUser(err, 'Không tải được bộ lọc. Hãy thử lại.'));}
   };
 
+  const filterBox = (label: string, control: React.ReactNode) => <div className="min-w-0"><span className="field-label field-label-sm">{label}</span>{control}</div>;
+
   return (
-    <main className="flex-1 bg-slate-50 p-6 flex flex-col overflow-y-auto">
-      <div className="max-w-6xl w-full mx-auto space-y-6">
-        {/* Header Bar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-wrap justify-between items-center gap-4">
+    <main className="flex flex-1 flex-col overflow-y-auto bg-slate-50 p-4 text-sm text-slate-800 sm:p-6">
+      <div className="mx-auto w-full max-w-6xl space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <Film className="w-6 h-6 text-brand-600" />
-              <h1 className="text-xl font-extrabold text-slate-900">
-                Thư viện video STEM
-              </h1>
-            </div>
-            <p className="text-[13px] text-slate-500 mt-1">
-              Video đã được duyệt và xuất bản. Mở video để xem yêu cầu cần đạt, việc học sinh làm và người duyệt.
-            </p>
+            <h1 className="heading-page">Thư viện video STEM</h1>
+            <p className="text-slate-600">Video đã được duyệt và xuất bản. Mở video để xem yêu cầu cần đạt, việc học sinh làm và người duyệt.</p>
           </div>
-
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => void fetchLibraryData()}
-              disabled={loading}
-              className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Tải lại danh sách"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span>Làm mới</span>
-            </button>
-
-            {(canPublish && script.id && (script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED')) && (
-              <button
-                onClick={onOpenPublishModal}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-[13px] font-bold flex items-center space-x-1.5 cursor-pointer"
-              >
-                <Code className="w-[18px] h-[18px]" />
-                <span>Xuất bản video đang mở</span>
-              </button>
+            <button type="button" onClick={() => void fetchLibraryData()} disabled={loading} className="btn btn-ghost">{loading ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />} Làm mới</button>
+            {canPublish && script.id && (script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED') && (
+              <button type="button" onClick={onOpenPublishModal} title={script.title} className="btn btn-primary"><UploadCloud aria-hidden="true" className="h-4 w-4" /> Xuất bản video đang mở</button>
             )}
           </div>
         </div>
 
-        {/* Search & Filter Toolbar */}
-        <section aria-label="Tìm kiếm và lọc học liệu" className="bg-white border border-slate-200 rounded-lg p-4">
-          <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full min-w-0 sm:w-auto sm:flex-1">
-            <Search className="w-[18px] h-[18px] absolute left-3 top-3 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {setPage(0);setSearchQuery(e.target.value);}}
-              placeholder="Tìm theo tên video hoặc lớp"
-              className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-brand-500"
-            />
-          </div>
-
-          {/* Subject Filter */}
-          <div className="flex items-center gap-1.5">
-            <Filter className="w-4 h-4 text-slate-400" />
-            <select
-              value={selectedSubject}
-              onChange={(e) => {setPage(0);setSelectedSubject(e.target.value as STEMSubject | '');}}
-              aria-label="Lọc theo môn học"
-              className="px-3 py-2 border border-slate-200 rounded-xl text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-brand-500 font-medium text-slate-700"
-            >
+        <section aria-label="Tìm và lọc video" className="card space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-1 basis-64">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-500" />
+              <input type="search" aria-label="Tìm video" value={searchQuery} onChange={(e) => { setPage(0); setSearchQuery(e.target.value); }} placeholder="Tìm theo tên video hoặc lớp" className="field pl-9" />
+            </div>
+            <Select value={selectedSubject} onChange={(e) => { setPage(0); setSelectedSubject(e.target.value as STEMSubject | ''); }} aria-label="Lọc theo môn học" className="!w-full sm:!w-56">
               <option value="">Tất cả môn</option>
-              <option value="Physics">Vật lí, KHTN, Khoa học</option>
-              <option value="Math">Toán học</option>
-              <option value="ComputerScience">Tin học, Công nghệ</option>
-              <option value="Chemistry">Hóa học</option>
-              <option value="Biology">Sinh học</option>
-            </select>
+              {SUBJECT_FILTERS.map((subject) => <option key={subject.value} value={subject.value}>{subject.label}</option>)}
+            </Select>
+            <button type="button" onClick={() => void openFilters()} aria-expanded={advanced} aria-controls="library-stem-filters" className="btn btn-secondary">Thêm bộ lọc <Chevron open={advanced} /></button>
+            {hasActiveFilters && <button type="button" onClick={resetAllFilters} className="btn btn-ghost">Xóa bộ lọc</button>}
           </div>
-
-          <button type="button" onClick={()=>void openFilters()} aria-expanded={advanced} aria-controls="library-stem-filters"
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 aria-expanded:border-brand-300 aria-expanded:bg-brand-50 aria-expanded:text-brand-700 focus-visible:outline-brand-600">
-            Thêm bộ lọc <ChevronDown aria-hidden="true" size={15} className={advanced ? 'rotate-180' : ''} />
-          </button>
-          </div>
-        {advanced && <div id="library-stem-filters" className="library-stem-filters mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label>Cấp học
-            <select aria-label="Cấp học" value={query.educationLevel || ''} onChange={e=>changeFilter('educationLevel',e.target.value)}>
-              <option value="">Tất cả</option>
-              {(facets?.educationLevels || ['PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY']).map(x=>(
-                <option key={x} value={x}>{EDUCATION_LEVEL_LABELS[x] ?? x}</option>
-              ))}
-            </select>
-          </label>
-          <label>Lớp
-            <select aria-label="Lọc theo lớp" value={query.grade || ''} onChange={e=>changeFilter('grade',e.target.value)}>
-              <option value="">Tất cả</option>
-              {(facets?.gradeLevels ?? []).map((g) => <option key={g} value={g}>{formatGradeLabel(g)}</option>)}
-            </select>
-          </label>
-          <label className="sm:col-span-2">Yêu cầu cần đạt
-            <select aria-label="Yêu cầu cần đạt" value={query.curriculumCode || ''} onChange={e=>changeFilter('curriculumCode',e.target.value)}>
-              <option value="">{facets?.curriculumCodes?.length ? 'Tất cả' : 'Chưa có video nào gắn yêu cầu cần đạt'}</option>
-              {(facets?.curriculumCodes ?? []).map((code, i) => <option key={code} value={code}>{facets?.curriculumTexts?.[i] ?? code}</option>)}
-            </select>
-          </label>
-          <label>Dùng khi
-            <select aria-label="Bối cảnh học" value={query.usageContext || ''}
-              onChange={e=>{setPage(0);setQuery(old=>({...old,usageContext:e.target.value,contextRole:e.target.value ? 'ANY' : ''}));}}>
-              <option value="">Tất cả</option><option value="IN_CLASS_SCREEN">Chiếu trong lớp</option><option value="GROUP_PRACTICE">Thực hành nhóm</option>
-            </select>
-          </label>
-          {hasActiveFilters && (
-            <div className="sm:col-span-2 lg:col-span-4 flex justify-end pt-1">
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold cursor-pointer"
-              >
-                Xóa bộ lọc
-              </button>
+          {advanced && (
+            <div id="library-stem-filters" className="grid grid-cols-1 gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+              {filterBox('Cấp học', <Select aria-label="Cấp học" value={query.educationLevel || ''} onChange={(e) => changeFilter('educationLevel', e.target.value)}>
+                <option value="">Tất cả</option>
+                {(facets?.educationLevels || ['PRIMARY', 'LOWER_SECONDARY', 'UPPER_SECONDARY']).map((x) => <option key={x} value={x}>{EDUCATION_LEVEL_LABELS[x] ?? x}</option>)}
+              </Select>)}
+              {filterBox('Lớp', <Select aria-label="Lọc theo lớp" value={query.grade || ''} onChange={(e) => changeFilter('grade', e.target.value)}>
+                <option value="">Tất cả</option>
+                {(facets?.gradeLevels ?? []).map((g) => <option key={g} value={g}>{formatGradeLabel(g)}</option>)}
+              </Select>)}
+              {filterBox('Yêu cầu cần đạt', <Select aria-label="Yêu cầu cần đạt" value={query.curriculumCode || ''} onChange={(e) => changeFilter('curriculumCode', e.target.value)}>
+                <option value="">{facets?.curriculumCodes?.length ? 'Tất cả' : 'Chưa có video nào gắn'}</option>
+                {(facets?.curriculumCodes ?? []).map((code, i) => <option key={code} value={code}>{facets?.curriculumTexts?.[i] ?? code}</option>)}
+              </Select>)}
+              {filterBox('Dùng khi', <Select aria-label="Bối cảnh học" value={query.usageContext || ''}
+                onChange={(e) => { setPage(0); setQuery((old) => ({ ...old, usageContext: e.target.value, contextRole: e.target.value ? 'ANY' : '' })); }}>
+                <option value="">Tất cả</option><option value="IN_CLASS_SCREEN">Chiếu trong lớp</option><option value="GROUP_PRACTICE">Thực hành nhóm</option>
+              </Select>)}
             </div>
           )}
-        </div>}
         </section>
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-slate-600">
-          <span><b>{total ?? filteredClips.length}</b> video{(pages ?? 1) > 1 ? ` · trang ${page + 1}/${pages}` : ''}</span>
-          <nav aria-label="Phân trang thư viện" className="library-pagination flex items-center gap-1.5">
-            <button type="button" aria-label="Trang trước" title="Trang trước" disabled={loading || page===0} onClick={()=>setPage(v=>v-1)}><ChevronLeft size={16} /></button>
-            <button type="button" aria-label="Trang sau" title="Trang sau" disabled={loading || (pages!=null ? page+1>=pages : clips.length<20)} onClick={()=>setPage(v=>v+1)}><ChevronRight size={16} /></button>
-          </nav>
-        </div>
 
-        {/* Video Clips Grid */}
         {loadError && (
-          <div role="alert" className="p-4 rounded-xl border border-amber-200 bg-amber-50 text-[15px] text-amber-900 space-y-2">
-            <p>{loadError}</p>
-            {clips.length > 0 && <p>Đang hiển thị dữ liệu đã tải trước đó.</p>}
-            <button disabled={loading} onClick={() => void fetchLibraryData()} className="font-semibold underline disabled:opacity-50">Thử tải lại</button>
-          </div>
+          <Notice tone="error" action={<button type="button" disabled={loading} onClick={() => void fetchLibraryData()} className="btn btn-secondary btn-sm">Tải lại</button>}>
+            {loadError}{clips.length > 0 && ' Danh sách bên dưới là bản tải trước đó.'}
+          </Notice>
         )}
-        {loading && clips.length === 0 ? (
-          <div className="py-20 text-center space-y-3">
-            <RefreshCw className="w-8 h-8 text-brand-500 animate-spin mx-auto" />
-            <p className="text-[13px] font-semibold text-slate-500">Đang tải thư viện…</p>
-          </div>
-        ) : filteredClips.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredClips.map((clip) => {
-              return (
-                <div
-                  key={clip.id}
-                  className="bg-white border border-slate-200 rounded-xl overflow-hidden transition-shadow flex flex-col justify-between"
-                >
-                  {/* Video Thumbnail Header */}
-                  <div className="aspect-video bg-brand-800 p-4 text-white flex flex-col justify-between relative">
-                    <div className="flex justify-between items-start">
-                      <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-black/30 border border-white/20">
-                        {formatSubjectByGrade(clip.subject, clip.learningCard?.gradeKey || clip.gradeLevel)}
-                      </span>
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-black/40 text-slate-200">
-                        {formatDuration(clip.file?.durationSec ?? clip.totalDurationSeconds)} · {clip.sceneCount} cảnh
-                      </span>
+        {loading && clips.length === 0 ? <Loading what="thư viện" className="py-16" /> : clips.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {clips.map((clip) => (
+                <article key={clip.id} aria-label={clip.title} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <div className="relative flex aspect-video flex-col justify-between bg-brand-800 p-4 text-white">
+                    <div className="flex items-start justify-between gap-2 text-[13px] font-medium">
+                      <span className="rounded-full border border-white/20 bg-black/30 px-2.5 py-0.5">{formatSubjectByGrade(clip.subject, clip.learningCard?.gradeKey || clip.gradeLevel)}</span>
+                      <span className="shrink-0 rounded-md bg-black/40 px-2 py-0.5 tabular-nums">{formatDuration(clip.file?.durationSec ?? clip.totalDurationSeconds)} · {clip.sceneCount} cảnh</span>
                     </div>
-
-                    <div>
-                      <h2 className="font-bold text-base leading-snug line-clamp-2">
-                        {clip.title}
-                      </h2>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs text-white/80 border-t border-white/10 pt-2 mt-2">
-                      <span className="flex items-center gap-1 truncate">
-                        <Building className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{clip.workspaceName || 'Không gian làm việc'}</span>
-                      </span>
-                      <span className="flex items-center gap-1 shrink-0">
-                        <User className="w-3.5 h-3.5" />
-                        <span>{clip.ownerName || 'Tác giả'}</span>
-                      </span>
-                    </div>
+                    <h2 className="line-clamp-3 text-base font-bold leading-snug">{clip.title}</h2>
+                    <p className="truncate text-[13px] text-white/85">{[clip.ownerName, clip.workspaceName].filter(Boolean).join(' · ')}</p>
                   </div>
-
-                  {/* Body & Actions */}
-                  <div className="p-4 space-y-3 flex-1 flex flex-col justify-between bg-white text-[13px]">
-                    <div className="flex items-center justify-between text-[13px] text-slate-500">
-                      {clip.publishedAt && (
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5" />
-                          <span>Xuất bản {new Date(clip.publishedAt).toLocaleDateString('vi-VN')}</span>
-                        </span>
-                      )}
-                    </div>
-
+                  <div className="flex flex-1 flex-col gap-3 p-4">
                     <StemLearningSummaryBadge item={clip} onOpenDetail={setSelectedStemClip} />
                     {clip.videoUrl && clip.file && <ClipFileInfo file={clip.file} />}
-                    <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
-                      {clip.videoUrl ? (
-                        <a
-                          href={clipDownloadUrl(clip.videoUrl, clip.file?.name)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 py-2 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl text-center flex items-center justify-center gap-1 transition-colors"
-                        >
-                          <Download className="w-4 h-4" />
-                          <span>Tải MP4</span>
-                        </a>
-                      ) : (
-                        <span className="flex-1 py-2 text-center text-slate-400 font-medium">Chưa có file</span>
-                      )}
-
-                      <button
-                        onClick={() => handleCopyEmbed(clip)}
-                        className={`py-2 px-3 rounded-xl font-bold flex items-center gap-1 transition-all cursor-pointer ${
-                          copiedId === clip.id
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                        }`}
-                        title="Sao chép mã để dán video vào LMS (Moodle, Canvas…)"
-                      >
-                        {copiedId === clip.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                        <span>{copiedId === clip.id ? 'Đã chép' : 'Mã nhúng'}</span>
+                    {clip.publishedAt && <p className="text-[13px] text-slate-600">Xuất bản ngày {formatDate(clip.publishedAt)}</p>}
+                    <div className="mt-auto flex flex-wrap items-center gap-2">
+                      {clip.videoUrl
+                        ? <a href={clipDownloadUrl(clip.videoUrl, clip.file?.name)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm flex-1"><Download aria-hidden="true" className="h-4 w-4" /> Tải video</a>
+                        : <span className="flex-1 text-[13px] text-slate-600">Chưa có tệp video</span>}
+                      <button type="button" onClick={() => handleCopyEmbed(clip)} disabled={!clip.videoUrl} className="btn btn-secondary btn-sm" title="Sao chép mã để dán video vào LMS (Moodle, Canvas…)">
+                        {copiedId === clip.id ? <Check aria-hidden="true" className="h-4 w-4 text-emerald-700" /> : <Copy aria-hidden="true" className="h-4 w-4" />} Mã nhúng
                       </button>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                </article>
+              ))}
+            </div>
+            {(page > 0 || (pages != null ? pages > 1 : clips.length >= 20)) && (
+              <Pagination page={page} pages={pages ?? undefined} hasNext={clips.length >= 20} disabled={loading} onPage={setPage}>{total != null && `${total} video`}</Pagination>
+            )}
+          </>
         ) : loadError ? null : (
-          /* Empty State */
-          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-4">
-            <div className="w-16 h-16 bg-brand-50 text-brand-600 rounded-full flex items-center justify-center mx-auto">
-              <Film className="w-8 h-8" />
-            </div>
-            <div className="max-w-md mx-auto space-y-1">
-              <h2 className="text-base font-bold text-slate-800">
-                Chưa có video nào
-              </h2>
-              <p className="text-[13px] text-slate-500">
-                {selectedSubject || searchQuery
-                  ? 'Không tìm thấy video nào phù hợp với bộ lọc hiện tại. Thử xóa bộ lọc để xem tất cả.'
-                  : 'Video hiện ở đây sau khi Reviewer duyệt và Producer xuất bản.'}
-              </p>
-            </div>
-            {canPublish && script.id && (script.videoStatus === 'PUBLISHED' || script.videoStatus === 'APPROVED') ? (
-              <button
-                onClick={onOpenPublishModal}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-[13px] font-bold rounded-xl cursor-pointer"
-              >
-                Xuất bản video đang mở ({script.title})
-              </button>
-            ) : null}
+          <div className="card">
+            {hasActiveFilters
+              ? <Empty title="Không có video nào khớp." action={<button type="button" onClick={resetAllFilters} className="btn btn-secondary">Xóa bộ lọc</button>} />
+              : <Empty title="Chưa có video nào.">Video hiện ở đây sau khi Reviewer duyệt và Producer xuất bản.</Empty>}
           </div>
         )}
       </div>
 
-      {/* Modal Chi Tiết Hồ Sơ STEM */}
       {selectedStemClip && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedStemClip.title}
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
-          onClick={() => setSelectedStemClip(null)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-slate-50/70">
-              <div className="min-w-0">
-                <h2 className="text-base font-extrabold text-slate-900 leading-snug mt-0.5 line-clamp-2">
-                  {selectedStemClip.title}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedStemClip(null)}
-                aria-label="Đóng video"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-[18px] h-[18px]" />
-              </button>
-            </div>
-            <div className="p-5 overflow-y-auto space-y-5">
-              {selectedStemClip.videoUrl && (
-                <video controls preload="metadata" src={selectedStemClip.videoUrl} className="w-full aspect-video rounded-lg bg-slate-900" aria-label={`Video ${selectedStemClip.title}`} />
-              )}
-              <StemLearningCard item={selectedStemClip} />
-            </div>
-            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setSelectedStemClip(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[13px] font-bold transition-colors cursor-pointer"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog title={selectedStemClip.title} size="xl" onClose={() => setSelectedStemClip(null)} closeLabel="Đóng video">
+          {selectedStemClip.videoUrl && (
+            <video controls preload="metadata" src={selectedStemClip.videoUrl} className="mx-auto max-h-[55vh] w-full rounded-lg bg-slate-900 object-contain" aria-label={`Video ${selectedStemClip.title}`} />
+          )}
+          <StemLearningCard item={selectedStemClip} />
+        </Dialog>
       )}
     </main>
   );

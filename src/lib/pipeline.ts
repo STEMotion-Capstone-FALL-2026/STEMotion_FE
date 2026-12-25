@@ -12,8 +12,8 @@ export const PIPELINE_STAGES: { id: PipelineStage; label: string; owner: string 
   { id: 'DRAFT', label: 'Bản nháp', owner: 'Writer' },
   { id: 'SCRIPT_REVIEW', label: 'Duyệt kịch bản', owner: 'Reviewer' },
   { id: 'APPROVED', label: 'Đã duyệt', owner: 'Producer' },
-  { id: 'IN_PRODUCTION', label: 'Đang sản xuất', owner: 'Producer' },
-  { id: 'CLIP_REVIEW', label: 'Duyệt clip', owner: 'Reviewer' },
+  { id: 'IN_PRODUCTION', label: 'Đang dựng', owner: 'Producer' },
+  { id: 'CLIP_REVIEW', label: 'Duyệt video', owner: 'Reviewer' },
   { id: 'PUBLISHED', label: 'Đã xuất bản', owner: '—' },
 ];
 
@@ -40,7 +40,7 @@ export const pipelineStage = ({ scriptStatus, videoStatus }: StatusPair): Pipeli
 
 /** What the status is called on every screen. */
 export const pipelineLabel = (script: StatusPair): string => {
-  if (script.scriptStatus === 'CHANGE_REQUESTED') return 'Cần chỉnh sửa';
+  if (script.scriptStatus === 'CHANGE_REQUESTED') return 'Cần sửa';
   const stage = pipelineStage(script);
   return PIPELINE_STAGES.find((s) => s.id === stage)?.label ?? 'Đã gỡ khỏi thư viện';
 };

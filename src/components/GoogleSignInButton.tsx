@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { apiClient } from '../services/apiClient';
+import { Loading } from './ui/States';
 import { authService, GoogleChallenge, GoogleCredential } from '../services/authService';
-import { notifyError } from '../lib/toast';
 
 declare global {
   interface Window {
@@ -21,7 +21,7 @@ const loadSdk = (): Promise<void> => {
     const src = 'https://accounts.google.com/gsi/client';
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
     const script = existing ?? document.createElement('script');
-    const fail = () => { sdk = undefined; script.remove(); reject(new Error('Không tải được Google. Vui lòng thử lại.')); };
+    const fail = () => { sdk = undefined; script.remove(); reject(new Error('Không tải được nút Google. Hãy kiểm tra mạng rồi thử lại.')); };
     const timeout = window.setTimeout(fail, 15000);
     script.addEventListener('load', () => { clearTimeout(timeout); resolve(); }, { once: true });
     script.addEventListener('error', () => { clearTimeout(timeout); fail(); }, { once: true });
@@ -32,6 +32,7 @@ const loadSdk = (): Promise<void> => {
 
 export const GoogleSignInButton: React.FC<{
   challenge?: GoogleChallenge; disabled?: boolean;
+  /** The caller shows why it failed; this button only offers another try. */
   onCredential: (body: GoogleCredential) => Promise<void>;
 }> = ({ challenge, disabled = false, onCredential }) => {
   const holder = useRef<HTMLDivElement>(null);
@@ -48,12 +49,6 @@ export const GoogleSignInButton: React.FC<{
       if (cancelled) return;
       setFailed(true);
       setPassiveError(msg);
-    };
-    const failActive = (msg: string) => {
-      if (cancelled) return;
-      setFailed(true);
-      setPassiveError('');
-      notifyError(msg);
     };
     const start = async () => {
       setFailed(false); setPassiveError(''); setLoading(true);
@@ -73,7 +68,7 @@ export const GoogleSignInButton: React.FC<{
             submitted = true;
             let hadError = false;
             callback.current({ credential: response.credential, challengeId: c.challengeId, challengeSecret: c.challengeSecret })
-              .catch(err => { hadError = true; failActive(err?.message || 'Không thể đăng nhập Google.'); })
+              .catch(() => { hadError = true; if (!cancelled) { setFailed(true); setPassiveError(''); } })
               .finally(() => {
                 if (!cancelled) {
                   holder.current?.replaceChildren();
@@ -82,19 +77,19 @@ export const GoogleSignInButton: React.FC<{
               });
           } });
         window.google.accounts.id.renderButton(holder.current, { theme:'outline',size:'large',text:challenge ? 'continue_with' : 'signin_with',width:320 });
-        expiry = window.setTimeout(() => { submitted = true; holder.current?.replaceChildren(); failPassive('Phiên Google đã hết hạn. Vui lòng thử lại.'); }, c.expiresInSeconds * 1000);
-      } catch (err: any) { failPassive(err?.message || 'Không thể kết nối Google.'); }
+        expiry = window.setTimeout(() => { submitted = true; holder.current?.replaceChildren(); failPassive('Phiên Google đã hết hạn.'); }, c.expiresInSeconds * 1000);
+      } catch (err: any) { failPassive(err?.message || 'Không kết nối được Google.'); }
       finally { if (!cancelled) setLoading(false); }
     };
     void start();
     return () => { cancelled = true; if (expiry) clearTimeout(expiry); };
   }, [challenge, retry]);
-  return <div className="space-y-2 text-center">
-    {loading && <p className="text-xs text-slate-500">Đang chuẩn bị Google…</p>}
+  return <div className="space-y-2 text-center text-sm text-slate-600">
+    {loading && <Loading what="nút Google" className="py-2" />}
     <div ref={holder} className={`flex justify-center ${disabled ? 'pointer-events-none opacity-50' : ''}`} />
-    {failed && <div className="text-xs text-slate-500 space-y-1">
+    {failed && <div className="space-y-1">
       {passiveError && <p>{passiveError}</p>}
-      {!challenge && <button type="button" disabled={disabled} onClick={() => setRetry(v => v + 1)} className="underline">Thử lại Google</button>}
+      {!challenge && <button type="button" disabled={disabled} onClick={() => setRetry(v => v + 1)} className="btn btn-secondary">Thử lại với Google</button>}
     </div>}
   </div>;
 };

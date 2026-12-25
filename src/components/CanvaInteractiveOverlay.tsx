@@ -82,7 +82,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
   const [isEditingText, setIsEditingText] = useState(false);
   const [editPrimary, setEditPrimary] = useState('');
   const [editSecondary, setEditSecondary] = useState('');
-  const [showAddMenu, setShowAddMenu] = useState(false);
+
   const [measuredRects, setMeasuredRects] = useState<
     Record<string, { x: number; y: number; w: number; h: number }>
   >({});
@@ -592,7 +592,6 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
     e.preventDefault();
     onPauseVideo();
     setSelectedId(piece.id);
-    setShowAddMenu(false);
 
     const overlayEl = overlayRef.current;
     if (!overlayEl) return;
@@ -722,7 +721,6 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
         icons: [...(s.icons || []), newIcon],
       };
     });
-    setShowAddMenu(false);
     setSelectedId(`icon-${nextIdx}`);
   };
 
@@ -746,7 +744,6 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
         extraBlocks: [...(s.extraBlocks || []), newBlock],
       };
     });
-    setShowAddMenu(false);
     setSelectedId(newBlock.id);
   };
 
@@ -891,8 +888,6 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
       visibleCount={visiblePieces.length}
       disabled={disabled}
       hasToolbarHost={Boolean(toolbarHost)}
-      showAddMenu={showAddMenu}
-      setShowAddMenu={setShowAddMenu}
       stageIconCount={stageIconCount}
       isStageIconsFull={isStageIconsFull}
       composedBlockCount={composedBlockCount}
@@ -911,7 +906,6 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
         if (e.target === e.currentTarget) {
           setSelectedId(null);
           setIsEditingText(false);
-          setShowAddMenu(false);
         }
       }}
       className="absolute inset-0 z-20 pointer-events-auto select-none overflow-hidden"
@@ -994,7 +988,7 @@ export const CanvaInteractiveOverlay: React.FC<CanvaInteractiveOverlayProps> = (
           >
             {/* Hover / Active Piece Badge */}
             <div
-              className={`absolute -top-6 left-0 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold whitespace-nowrap flex items-center gap-1 pointer-events-none transition-opacity ${
+              className={`absolute -top-7 left-0 px-2 py-0.5 rounded-md text-[13px] font-semibold whitespace-nowrap flex items-center gap-1 pointer-events-none transition-opacity ${
                 isSelected
                   ? 'opacity-100 bg-brand-600 text-white'
                   : 'opacity-0 group-hover:opacity-100 bg-slate-900/95 text-brand-300 border border-brand-500/50'

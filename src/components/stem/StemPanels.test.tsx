@@ -10,7 +10,7 @@ import { StemRubricPanel } from './StemRubricPanel';
 import { HEAT_OUTCOME } from '../curriculum/curriculumTestKit';
 import { StemWorkspaceSettings } from './StemWorkspaceSettings';
 import { StemCatalogFields } from './StemLearningFields';
-import { authService } from '../../services/authService';
+import { choose,optionsOf } from '../../test/select';
 import { StemErrorNotice } from './StemErrorNotice';
 import type { StemAssessment,StemViewResponse } from '../../types/stem';
 
@@ -29,11 +29,11 @@ describe('P4 Writer panel',()=>{
    vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({brief:null,briefId:null}));
    const create=vi.spyOn(scriptService,'createStemBrief').mockResolvedValue(view());
    const ref=createRef<StemBriefHandle>();render(<StemBriefPanel {...props()} ref={ref}/>);
-   await waitFor(()=>expect(screen.getByLabelText('Phạm vi clip').hasAttribute('disabled')).toBe(false));
+   await waitFor(()=>expect(screen.getByLabelText('Phạm vi video').hasAttribute('disabled')).toBe(false));
    fireEvent.click(screen.getByRole('button',{name:'Bối cảnh'}));
-   const primary=screen.getByRole('combobox',{name:'Bối cảnh học tập chính'}) as HTMLSelectElement;
-   expect(Array.from(primary.options).map(o=>o.value)).toEqual(['','IN_CLASS_SCREEN','GROUP_PRACTICE']);
-   fireEvent.click(screen.getByLabelText(/Kho học liệu tổ chuyên môn/));
+   const primary=screen.getByRole('combobox',{name:/Bối cảnh học tập chính/});
+   expect(optionsOf(primary)).toEqual(['','IN_CLASS_SCREEN','GROUP_PRACTICE']);
+   fireEvent.click(screen.getByLabelText(/Thư viện video/));
    await act(async()=>{await ref.current!.saveForSubmit();});
    expect(create).toHaveBeenCalledWith('TEST_ONLY_project','real-version',expect.objectContaining({expectedScriptRevision:0}));
    expect(scriptService.saveStemBrief).toHaveBeenCalledWith('TEST_ONLY_project','real-version',expect.objectContaining({brief:expect.objectContaining({context:{primary:null,secondary:[]},distributionChannels:['DEPARTMENT_LIBRARY']})}));
@@ -42,14 +42,14 @@ describe('P4 Writer panel',()=>{
    const fail=new ApiError('TEST_ONLY failure',`TEST_ONLY_${status}`,status,{field:'brief.scopeOfClip'},status===429?2:undefined);
    vi.mocked(scriptService.saveStemBrief).mockRejectedValue(fail);
    render(<StemBriefPanel {...props()}/>);
-   const input=await screen.findByLabelText('Phạm vi clip');await waitFor(()=>expect(input.closest('fieldset')?.disabled).toBe(false));
+   const input=await screen.findByLabelText('Phạm vi video');await waitFor(()=>expect(input.closest('fieldset')?.disabled).toBe(false));
    fireEvent.change(input,{target:{value:'Giữ nguyên nội dung đang nhập'}});
    fireEvent.click(screen.getByRole('button',{name:/Lưu hồ sơ/}));
    await waitFor(()=>expect(scriptService.saveStemBrief).toHaveBeenCalledTimes(1));
    await waitFor(()=>expect(screen.getByDisplayValue('Giữ nguyên nội dung đang nhập')).toBeTruthy());
    if(status===409)expect(await screen.findByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();
    if(status===400)expect(input.getAttribute('aria-invalid')).toBe('true');
-   if(status===429)expect(screen.getByText(/Tự động lưu tạm dừng/)).toBeTruthy();
+   if(status===429)expect(screen.getByText(/Tự động lưu đang tạm dừng/)).toBeTruthy();
    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1100));});
    expect(scriptService.saveStemBrief).toHaveBeenCalledTimes(1);
  });
@@ -57,7 +57,7 @@ describe('P4 Writer panel',()=>{
    const b={...emptyStemBrief(),rawLegacy:'TEST_ONLY opaque legacy'};
    vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({brief:b,legacySuggestion:{channelKeys:['DEPARTMENT_LIBRARY'],primaryKey:null,reason:'TEST_ONLY',requiresConfirmation:true}}));
    render(<StemBriefPanel {...props()}/>);
-   fireEvent.click(await screen.findByRole('button',{name:/Điền gợi ý vào form/}));
+   fireEvent.click(await screen.findByRole('button',{name:'Điền theo gợi ý'}));
    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1100));});
    expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
    fireEvent.click(screen.getByRole('button',{name:/Lưu hồ sơ/}));
@@ -65,7 +65,7 @@ describe('P4 Writer panel',()=>{
  });
  it('renders orphan evidence without silently deleting or remapping its scene',async()=>{
    vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({evidence:[{id:'e1',sceneId:'deleted',component:'E',explanation:'TEST_ONLY'}]}));
-   render(<StemBriefPanel {...props()}/>);await screen.findByLabelText('Phạm vi clip');
+   render(<StemBriefPanel {...props()}/>);await screen.findByLabelText('Phạm vi video');
    fireEvent.click(screen.getByRole('button',{name:'Minh chứng STEM'}));
    expect(await screen.findByText(/Cảnh đã xóa/)).toBeTruthy();
    expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
@@ -93,17 +93,17 @@ describe('P4 Writer panel',()=>{
        onSaveAndReturnToSubmit={onReturn}
      />
    );
-   await waitFor(()=>expect(screen.getByLabelText('Phạm vi clip').hasAttribute('disabled')).toBe(false));
-   const levelSelect = screen.getByRole('combobox',{name:/Cấp học/}) as HTMLSelectElement;
-   const gradeSelect = screen.getByRole('combobox',{name:/Khối lớp/}) as HTMLSelectElement;
-   await waitFor(()=>expect(levelSelect.value).toBe('LOWER_SECONDARY'));
-   await waitFor(()=>expect(gradeSelect.value).toBe('GRADE_8'));
+   await waitFor(()=>expect(screen.getByLabelText('Phạm vi video').hasAttribute('disabled')).toBe(false));
+   const levelSelect = screen.getByRole('combobox',{name:/Cấp học/}) as HTMLButtonElement;
+   const gradeSelect = screen.getByRole('combobox',{name:/^Lớp/}) as HTMLButtonElement;
+   await waitFor(()=>expect(levelSelect.textContent).toContain('THCS'));
+   await waitFor(()=>expect(gradeSelect.textContent).toContain('Lớp 8'));
    expect(levelSelect.disabled).toBe(true);
    expect(gradeSelect.disabled).toBe(true);
    await waitFor(()=>expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({effectiveMode:'STRICT',missingCount:7,isLoaded:true})));
 
    fireEvent.click(screen.getByRole('button',{name:/Điền nhanh từ kịch bản/}));
-   await screen.findByText(/Đã điền sẵn khung hồ sơ nhưng chưa lưu/);
+   await screen.findByText(/Khung hồ sơ đã được điền sẵn/);
    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1000));});
    expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
 
@@ -113,9 +113,9 @@ describe('P4 Writer panel',()=>{
    act(()=>{ref.current!.focusFinding({ruleId:'TECH-OBJECTIVE',field:'brief.objectives'});});
    expect(await screen.findByTestId('stem-objectives-section')).toBeTruthy();
    expect(screen.getByLabelText('Mục tiêu 1: Học sinh làm được gì')).toBeTruthy();
-   const outcomeSelect = screen.getByRole('combobox', { name: /Yêu cầu cần đạt/ }) as HTMLSelectElement;
-   expect(outcomeSelect.value).toBe('out-8');
-   expect(Array.from(outcomeSelect.options).some((opt) => opt.value === 'out-8' && opt.textContent?.includes('Giải thích định luật Ôm'))).toBe(true);
+   const outcomeSelect = screen.getByRole('combobox', { name: /Yêu cầu cần đạt/ });
+   expect(outcomeSelect.textContent).toContain('Giải thích định luật Ôm');
+   expect(optionsOf(outcomeSelect)).toContain('out-8');
    expect(screen.getByLabelText('Nhiệm vụ 1: Học sinh làm gì')).toBeTruthy();
 
    fireEvent.click(screen.getByRole('button', { name: 'Thêm mục tiêu' }));
@@ -128,7 +128,7 @@ describe('P4 Writer panel',()=>{
    act(()=>{ref.current!.focusFinding({ruleId:'TECH-LESSON-CLOSING',field:'brief.steps.CLOSING_SHARE_REFLECT'});});
    expect(await screen.findByTestId('lesson-step-CLOSING_SHARE_REFLECT')).toBeTruthy();
 
-   fireEvent.click(screen.getByRole('button',{name:'Tiếp theo →'}));
+   fireEvent.click(screen.getByRole('button',{name:'Tiếp theo'}));
    fireEvent.click(screen.getByRole('button',{name:'Lưu và quay lại gửi duyệt'}));
    await waitFor(()=>expect(scriptService.saveStemBrief).toHaveBeenCalledWith(
      'TEST_ONLY_project',
@@ -176,12 +176,12 @@ describe('P4 conflict/settings UX',()=>{
      {id:'TEST_ONLY_outcome',kind:'OUTCOME',logicalKey:'TEST_ONLY_OUTCOME_NOT_CURRICULUM',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,sourceId:'TEST_ONLY_source',data:{gradeKey:'4',subjectKey:'TEST_ONLY_SCIENCE'}},
    ];
    vi.mocked(scriptService.getCatalog).mockResolvedValue(rows);
-   function Catalog(){const [brief,setBrief]=useState(emptyStemBrief());return <StemCatalogFields brief={brief} onChange={setBrief} workspaceId="w"/>;}
+   function Catalog(){const [brief,setBrief]=useState(emptyStemBrief());return <StemCatalogFields brief={brief} onChange={setBrief}/>;}
    render(<Catalog/>);
-   await screen.findByRole('option',{name:'Tiểu học (Lớp 1–5)'});
-   fireEvent.change(screen.getByRole('combobox',{name:/Cấp học/}),{target:{value:'PRIMARY'}});
-   fireEvent.change(screen.getByRole('combobox',{name:/Khối lớp/}),{target:{value:'4'}});
-   fireEvent.change(screen.getByRole('combobox',{name:/Môn chính/}),{target:{value:'TEST_ONLY_SCIENCE'}});
+   await waitFor(()=>expect(optionsOf(screen.getByRole('combobox',{name:/Cấp học/}))).toContain('PRIMARY'));
+   choose(screen.getByRole('combobox',{name:/Cấp học/}),'PRIMARY');
+   choose(screen.getByRole('combobox',{name:/^Lớp/}),'4');
+   choose(screen.getByRole('combobox',{name:/Môn chính/}),'TEST_ONLY_SCIENCE');
    expect(screen.getByRole('checkbox',{name:/TEST_ONLY_OUTCOME_NOT_CURRICULUM.*Nguồn: TEST_ONLY_SOURCE_NOT_OFFICIAL/})).toBeTruthy();
    expect(screen.queryByRole('combobox',{name:/Chủ đề STEM/})).toBeNull();
  });
@@ -195,25 +195,23 @@ describe('P4 conflict/settings UX',()=>{
      {id:'o11p',kind:'OUTCOME',logicalKey:'PHY11',version:1,status:'DRAFT',verificationStatus:'UNVERIFIED',revision:0,data:{gradeKey:'GRADE_11',subjectKey:'Physics'}},
    ];
    vi.mocked(scriptService.getCatalog).mockResolvedValue(rows);
-   function CatalogFor({grade}:{grade:string}){return <StemCatalogFields brief={{...emptyStemBrief(),gradeKey:grade}} onChange={()=>{}} workspaceId="w" scriptGradeLevel={grade}/>;}
+   function CatalogFor({grade}:{grade:string}){return <StemCatalogFields brief={{...emptyStemBrief(),gradeKey:grade}} onChange={()=>{}} scriptGradeLevel={grade}/>;}
 
+   const subjects=()=>{const trigger=screen.getByRole('combobox',{name:/Môn chính/});fireEvent.click(trigger);const names=screen.getAllByRole('option').slice(1).map(o=>o.textContent);fireEvent.click(trigger);return names;};
    const {rerender}=render(<CatalogFor key="GRADE_4" grade="GRADE_4"/>);
-   await screen.findByRole('option',{name:'Khoa học'});
-   expect(Array.from((screen.getByRole('combobox',{name:/Môn chính/}) as HTMLSelectElement).options).slice(1).map(o=>o.text)).toEqual([
+   await waitFor(()=>expect(subjects()).toEqual([
      'Khoa học','Toán','Tin học và Công nghệ',
-   ]);
+   ]));
 
    rerender(<CatalogFor key="GRADE_8" grade="GRADE_8"/>);
-   await screen.findByRole('option',{name:'Khoa học Tự nhiên (KHTN)'});
-   expect(Array.from((screen.getByRole('combobox',{name:/Môn chính/}) as HTMLSelectElement).options).slice(1).map(o=>o.text)).toEqual([
-     'Khoa học Tự nhiên (KHTN)','Toán học','Tin học','Công nghệ',
-   ]);
+   await waitFor(()=>expect(subjects()).toEqual([
+     'Khoa học tự nhiên','Toán học','Tin học','Công nghệ',
+   ]));
 
    rerender(<CatalogFor key="GRADE_11" grade="GRADE_11"/>);
-   await screen.findByRole('option',{name:'Vật lí'});
-   expect(Array.from((screen.getByRole('combobox',{name:/Môn chính/}) as HTMLSelectElement).options).slice(1).map(o=>o.text)).toEqual([
+   await waitFor(()=>expect(subjects()).toEqual([
      'Vật lí','Hóa học','Sinh học','Toán học','Tin học','Công nghệ',
-   ]);
+   ]));
  });
  it('409 reload requires an explicit user action',()=>{
    const reload=vi.fn();render(<StemErrorNotice error={new ApiError('stale','STEM_STALE_TARGET',409)} onReload={reload}/>);
@@ -223,23 +221,23 @@ describe('P4 conflict/settings UX',()=>{
  it('a Leader sets the mode with baseRevision and idempotencyKey, and is asked nothing about policies',async()=>{
    const save=vi.spyOn(scriptService,'saveWorkspaceStemSettings').mockResolvedValue({workspaceId:'w',modeRevision:1,mode:'STRICT',policyVersionIds:[],defaultPolicyVersionId:null});
    render(<StemWorkspaceSettings workspaceId="w" canChange/>);
-   const mode=await screen.findByRole('combobox',{name:'Mức kiểm tra hồ sơ STEM'});
+   const mode=await screen.findByRole('combobox',{name:/Mức kiểm tra hồ sơ STEM/});
    expect(screen.queryByRole('checkbox')).toBeNull();
    expect(screen.queryByRole('button',{name:'Lưu'})).toBeNull();
-   fireEvent.change(mode,{target:{value:'STRICT'}});
+   choose(mode,'STRICT');
    expect(screen.getByText('Hồ sơ STEM phải đủ thì kịch bản mới gửi duyệt được.')).toBeTruthy();
    fireEvent.click(screen.getByRole('button',{name:'Lưu'}));
    await waitFor(()=>expect(save).toHaveBeenCalledWith('w',expect.objectContaining({modeRevision:0,baseRevision:0,mode:'STRICT',idempotencyKey:expect.any(String)})));
  });
  it('other members only see the mode',async()=>{
    render(<StemWorkspaceSettings workspaceId="w"/>);
-   expect((await screen.findByRole('combobox',{name:'Mức kiểm tra hồ sơ STEM'})).hasAttribute('disabled')).toBe(true);
+   expect((await screen.findByRole('combobox',{name:/Mức kiểm tra hồ sơ STEM/})).hasAttribute('disabled')).toBe(true);
  });
  it('Admin handling 409 stale revision during workspace mode update',async()=>{
    vi.spyOn(scriptService,'saveWorkspaceStemSettings').mockRejectedValue(new ApiError('stale','STEM_STALE_REVISION',409));
    render(<StemWorkspaceSettings workspaceId="w" canChange/>);
-   const mode=await screen.findByRole('combobox',{name:'Mức kiểm tra hồ sơ STEM'});
-   fireEvent.change(mode,{target:{value:'STRICT'}});
+   const mode=await screen.findByRole('combobox',{name:/Mức kiểm tra hồ sơ STEM/});
+   choose(mode,'STRICT');
    fireEvent.click(screen.getByRole('button',{name:'Lưu'}));
    expect(await screen.findByRole('dialog',{name:'Xung đột phiên bản STEM'})).toBeTruthy();
  });
@@ -252,11 +250,11 @@ describe('P4 conflict/settings UX',()=>{
    render(<StemBriefPanel {...props()} scriptGradeLevel="Lớp 8" scriptSubject="Physics" curriculum={HEAT_OUTCOME}/>);
    expect(await screen.findByText(/Hướng dẫn STEM THCS/)).toBeTruthy();
    expect(screen.getByRole('region',{name:'Yêu cầu cần đạt'}).textContent).toContain('trang 49');
-   for(const name of [/Hướng dẫn STEM/,/Khối lớp/,/Cấp học/,/Môn chính/])expect(screen.queryByRole('combobox',{name})).toBeNull();
+   for(const name of [/Hướng dẫn STEM/,/Lớp/,/Cấp học/,/Môn chính/])expect(screen.queryByRole('combobox',{name})).toBeNull();
    expect(screen.queryByRole('checkbox',{name:/gdpt2018/})).toBeNull();
    // Only the scope and safety notes are left to write on this tab.
    expect(screen.getByRole('button',{name:'Tổng quan'}).getAttribute('data-missing-count')).toBe('1');
-   fireEvent.click(screen.getAllByRole('button',{name:/Mục tiêu & Nhiệm vụ/}).pop()!);
+   fireEvent.click(screen.getAllByRole('button',{name:/Mục tiêu và nhiệm vụ/}).pop()!);
    fireEvent.click(await screen.findByRole('button',{name:'Thêm mục tiêu'}));
    expect(screen.queryByRole('combobox',{name:/YCCĐ/})).toBeNull();
  });
@@ -267,12 +265,11 @@ describe('P4 conflict/settings UX',()=>{
      {id:'prof-3',kind:'PROFILE',logicalKey:'stem-profile-upper-secondary',version:1,revision:0,status:'DRAFT',verificationStatus:'UNVERIFIED',data:{levelCode:'UPPER_SECONDARY',gradeKey:'GRADE_11'}},
      {id:'out-khtn8',kind:'OUTCOME',logicalKey:'stem-outcome-lower-sec-khtn-01',version:1,revision:0,status:'DRAFT',verificationStatus:'UNVERIFIED',data:{gradeKey:'GRADE_8',subjectKey:'Physics',text:'Lấy được ví dụ về hiện tượng dẫn nhiệt, đối lưu, bức xạ nhiệt.'}},
    ]);
-   render(<StemCatalogFields workspaceId="w" brief={{...emptyStemBrief(),gradeKey:'GRADE_8',subjectKeys:['Physics']}} onChange={vi.fn()}/>);
+   render(<StemCatalogFields brief={{...emptyStemBrief(),gradeKey:'GRADE_8',subjectKeys:['Physics']}} onChange={vi.fn()}/>);
    expect(await screen.findByText('Lấy được ví dụ về hiện tượng dẫn nhiệt, đối lưu, bức xạ nhiệt.')).toBeTruthy();
-   const levelSelect=screen.getByLabelText(/Cấp học/) as HTMLSelectElement;
-   expect(Array.from(levelSelect.options).map(o=>o.value)).toEqual(['','PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY']);
-   fireEvent.change(levelSelect,{target:{value:'LOWER_SECONDARY'}});
-   const gradeSelect=screen.getByLabelText(/Khối lớp/) as HTMLSelectElement;
-   expect(Array.from(gradeSelect.options).map(o=>o.value)).toEqual(['','GRADE_8']);
+   const levelSelect=screen.getByRole('combobox',{name:/Cấp học/});
+   expect(optionsOf(levelSelect)).toEqual(['','PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY']);
+   choose(levelSelect,'LOWER_SECONDARY');
+   expect(optionsOf(screen.getByRole('combobox',{name:/^Lớp/}))).toEqual(['','GRADE_8']);
  });
 });

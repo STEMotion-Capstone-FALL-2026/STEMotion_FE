@@ -128,7 +128,7 @@ export const sceneSaveQueue = {
     await saving?.catch(() => undefined);
     const saved = await load(scriptId);
     if (owner !== session || saving !== chains.get(scriptId) || draft !== pending.get(scriptId)) {
-      throw new Error('Bản nháp đã thay đổi trong lúc tải. Vui lòng đối chiếu lại.');
+      throw new Error('Bản nháp đã thay đổi trong lúc tải. Hãy đối chiếu lại.');
     }
     cancelPending(scriptId);
     chains.delete(scriptId);

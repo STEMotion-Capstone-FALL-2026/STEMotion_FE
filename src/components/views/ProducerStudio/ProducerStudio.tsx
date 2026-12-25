@@ -1,28 +1,10 @@
+import { formatErrorForUser } from '../../../lib/errorMessages';
 import { unsyncedNarrationScenes, withPreviewAudio } from '../../../utils/narration';
-import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
-import { useDialog } from '../../../hooks/useDialog';
-import { notifyError } from '../../../lib/toast';
-import {
-  Play,
-  Cpu,
-  Sparkles,
-  Send,
-  Lock,
-  Loader2,
-  History,
-  CheckCircle2,
-  AlertTriangle,
-  X,
-  RefreshCw,
-  Download,
-  Palette,
-  Clock,
-  Volume2,
-  ChevronDown,
-  Check,
-} from 'lucide-react';
+import { notifyError, type AppToastType } from '../../../lib/toast';
+import { AlertTriangle, AudioLines, Check, Download, History, Palette, Play, RefreshCw, Send, Volume2 } from 'lucide-react';
 import { STEMScript, SceneData } from '../../../types/stem';
 import { renderService, RenderHistoryEntry, reviewService, type QaReport } from '../../../services';
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
@@ -38,7 +20,16 @@ import { assertPresentationIdentity, PRESENTATION_REVIEW_NOTICE } from '../../..
 import { SceneInspector } from './SceneInspector';
 import { useTtsPreview } from './useTtsPreview';
 import { scenesDurationSeconds } from '../../../utils/duration';
-import { clipDownloadUrl } from '../../../utils/fileInfo';
+import { clipDownloadUrl, formatDuration } from '../../../utils/fileInfo';
+import { formatDateTime } from '../../../lib/format';
+import { projectStatus, renderStatus } from '../../../lib/status';
+import { Dialog } from '../../ui/Dialog';
+import { Menu } from '../../ui/Menu';
+import { Notice } from '../../ui/Notice';
+import { NoticeStack } from '../../ui/NoticeStack';
+import { Select } from '../../ui/Select';
+import { Empty, Loading, Spinner } from '../../ui/States';
+import { StatusBadge } from '../../ui/StatusBadge';
 
 /** BR-08: recommended maximum clip length in seconds; longer clips only get a warning. */
 const RECOMMENDED_MAX_CLIP_SECONDS = 180;
@@ -55,17 +46,17 @@ export type VisualTheme =
   | 'solar'
   | 'notebook';
 
-export const THEME_OPTIONS: { id: VisualTheme; name: string; icon: string; previewClass: string }[] = [
-  { id: 'default', name: 'Hiện đại', icon: '✨', previewClass: 'from-brand-600 to-brand-700' },
-  { id: 'cyber', name: 'Nền tối (Tin, Vật lí)', icon: '⚡', previewClass: 'from-slate-900 via-cyan-950 to-slate-900' },
-  { id: 'emerald', name: 'Thiên nhiên (Sinh, Hóa)', icon: '🌿', previewClass: 'from-emerald-700 to-teal-800' },
-  { id: 'sunset', name: 'Sáng tạo (Đại chúng)', icon: '🌅', previewClass: 'from-amber-600 to-rose-600' },
-  { id: 'academic', name: 'Học thuật (Toán học)', icon: '📘', previewClass: 'from-slate-800 to-slate-900' },
-  { id: 'chalkboard', name: 'Bảng phấn (Toán, Vật lí)', icon: '🖍️', previewClass: 'from-emerald-950 to-green-900' },
-  { id: 'daylight', name: 'Sáng nhẹ (bài giảng)', icon: '☀️', previewClass: 'from-amber-100 via-sky-100 to-brand-100' },
-  { id: 'blueprint', name: 'Kỹ thuật & Robotics', icon: '📐', previewClass: 'from-brand-800 to-brand-950' },
-  { id: 'solar', name: 'Quang học & Thực nghiệm', icon: '🧪', previewClass: 'from-teal-800 to-amber-700' },
-  { id: 'notebook', name: 'Sổ tay STEM (Nền giấy, viền mực)', icon: '📒', previewClass: 'from-amber-50 via-orange-50 to-yellow-100' },
+export const THEME_OPTIONS: { id: VisualTheme; name: string; swatch: string }[] = [
+  { id: 'default', name: 'Hiện đại', swatch: 'linear-gradient(135deg, #0d9488, #0f766e)' },
+  { id: 'cyber', name: 'Nền tối (Tin, Vật lí)', swatch: 'linear-gradient(135deg, #0f172a, #083344)' },
+  { id: 'emerald', name: 'Thiên nhiên (Sinh, Hóa)', swatch: 'linear-gradient(135deg, #047857, #115e59)' },
+  { id: 'sunset', name: 'Sáng tạo (Đại chúng)', swatch: 'linear-gradient(135deg, #d97706, #e11d48)' },
+  { id: 'academic', name: 'Học thuật (Toán học)', swatch: 'linear-gradient(135deg, #1e293b, #0f172a)' },
+  { id: 'chalkboard', name: 'Bảng phấn (Toán, Vật lí)', swatch: 'linear-gradient(135deg, #022c22, #14532d)' },
+  { id: 'daylight', name: 'Sáng nhẹ (bài giảng)', swatch: 'linear-gradient(135deg, #fef3c7, #e0f2fe)' },
+  { id: 'blueprint', name: 'Kỹ thuật, robot', swatch: 'linear-gradient(135deg, #115e59, #042f2e)' },
+  { id: 'solar', name: 'Quang học, thực nghiệm', swatch: 'linear-gradient(135deg, #115e59, #b45309)' },
+  { id: 'notebook', name: 'Sổ tay STEM (nền giấy, viền mực)', swatch: 'linear-gradient(135deg, #fffbeb, #fef9c3)' },
 ];
 
 /** The producer's draft of the approved script (Production Workspace). */
@@ -88,11 +79,9 @@ interface ProducerStudioProps {
   setActiveSceneId: (id: string) => void;
   updateSceneProperty: (updater: (s: any) => any) => void;
   handleDeleteScene: (sceneId: string) => void;
-  handleMoveScene: (index: number, direction: 'up' | 'down') => void;
   handleReorderScenes: (fromIndex: number, toIndex: number) => void;
   handleDuplicateScene: (scene: SceneData) => void;
   handleChangeDuration: (sceneId: string, seconds: number) => void;
-  handleUpdateSceneTitle: (sceneId: string, newTitle: string) => void;
   onOpenTemplateCatalog: () => void;
   isRendering: boolean;
   renderProgress: number;
@@ -109,7 +98,7 @@ interface ProducerStudioProps {
   isSyncingDurations?: boolean;
   isSubmittingForReview?: boolean;
   workspaceReadOnly?: boolean;
-  showToast?: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast?: (message: string, type?: AppToastType) => void;
 }
 
 export const ProducerStudio: React.FC<ProducerStudioProps> = ({
@@ -121,11 +110,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   setActiveSceneId,
   updateSceneProperty,
   handleDeleteScene,
-  handleMoveScene,
   handleReorderScenes,
   handleDuplicateScene,
   handleChangeDuration,
-  handleUpdateSceneTitle,
   onOpenTemplateCatalog,
   isRendering,
   renderProgress,
@@ -170,21 +157,21 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   // Narrated scenes whose captions are missing or older than the narration. The reviewer's web
   // player would play them silent and without captions, so the clip cannot be sent until synced.
   const unsyncedScenes = production && statusEditable ? unsyncedNarrationScenes(script.scenes) : [];
-  const lockReason = rendering ? 'Đang kết xuất. Có thể chỉnh sửa sau khi hoàn tất.'
+  const lockReason = rendering ? 'Đang kết xuất video. Bạn sửa được khi kết xuất xong.'
     : statusEditable && lease.heldBy
-    ? `${lease.heldBy} đang chỉnh bản dựng này. Bạn đang xem ở chế độ chỉ đọc; bạn sửa được khi họ đóng trình dựng (chậm nhất 90 giây sau khi họ rời đi).`
+    ? `${lease.heldBy} đang chỉnh bản dựng này. Bạn sửa được khi họ đóng trình dựng, chậm nhất 90 giây sau khi họ rời đi.`
     : statusEditable && lease.error ? lease.error
     : isSubmittingForReview
-    ? 'Đang lưu và gửi bản dựng. Vui lòng chờ trước khi chỉnh sửa.'
+    ? 'Đang lưu và gửi bản dựng.'
     : isSyncingDurations
-    ? 'Đang đồng bộ thời lượng. Vui lòng chờ trước khi chỉnh sửa hoặc gửi duyệt.'
+    ? 'Đang khớp giọng đọc và phụ đề. Hãy đợi xong rồi sửa tiếp.'
     : withdrawn
       ? 'Video đã bị gỡ xuất bản: không kết xuất hay xuất bản lại được. Muốn sửa, lưu trữ dự án này và tạo dự án mới.'
     : status === 'IN_QA'
-      ? 'Clip đang chờ thẩm định.'
+      ? 'Video đang chờ Reviewer duyệt.'
       : status === 'APPROVED' || status === 'PUBLISHED'
-      ? 'Clip đã được phê duyệt hoặc xuất bản. Không thể chỉnh sửa thêm.'
-      : production?.lockedReason || 'Bản dựng đang ở chế độ chỉ đọc.';
+      ? 'Video đã duyệt nên bản dựng không sửa được nữa.'
+      : production?.lockedReason || 'Bạn không sửa được bản dựng này.';
 
   // Approving a clip starts its MP4. Publishing needs that file, so the button follows the render.
   const approvedRender = useRenderProgress(script.id, status === 'APPROVED' && !isRendering, (url) => onVideoReady?.(url), true);
@@ -206,25 +193,13 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   }, [script.id, status, isRendering, approvedRender.status]);
 
   const canPublish = status === 'PUBLISHED' || (status === 'APPROVED' && approvedRender.status === 'COMPLETED' && !isRendering);
-  const action = withdrawn
-    ? { label: 'Đã gỡ xuất bản', run: undefined, disabled: true }
-    : status === 'PUBLISHED'
-    ? { label: 'Xem clip đã xuất bản', run: onOpenPublishModal, disabled: !onOpenPublishModal }
-    : canPublish
-    ? { label: 'Xuất bản (đã duyệt)', run: onOpenPublishModal, disabled: !onOpenPublishModal }
-    : status === 'APPROVED'
-    ? !isRendering && approvedRender.status === 'FAILED'
-      ? { label: 'Kết xuất lại', run: startRender, disabled: false }
-      : { label: 'Đang kết xuất MP4…', run: undefined, disabled: true }
-    : rendering
-      ? { label: 'Đang kết xuất…', run: undefined, disabled: true }
-      : { label: 'Kết xuất video (không bắt buộc)', run: startRender, disabled: isRendering };
+  const ttsPreview = useTtsPreview(script.id, script.scenes, showToast);
+  const narrationReady = ttsPreview.narrationSceneCount === 0 || ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount;
 
   const [activeLegoPieceId, setActiveLegoPieceId] = useState<string | null>(null);
   const [seekSec, setSeekSec] = useState<number | null>(null);
   const clearSeek = useCallback(() => setSeekSec(null), []);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
-  const historyDialog = useDialog(showHistoryModal, 'Lịch sử kết xuất video', () => setShowHistoryModal(false));
   const [historyJobs, setHistoryJobs] = useState<RenderHistoryEntry[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState('');
@@ -265,7 +240,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
           check: 'DURATION_BOUNDS',
           severity: 'FAIL' as const,
           sceneId: null,
-          message: `Tổng thời lượng clip hiện tại là ${totalDurationSec}s, ngắn hơn ngưỡng tối thiểu 20s. Hãy tăng thời lượng phân cảnh lên ≥ 20s.`,
+          message: `Video dài ${totalDurationSec} giây, ngắn hơn mức tối thiểu 20 giây. Hãy tăng thời lượng các cảnh.`,
         },
         ...serverFails,
       ];
@@ -303,49 +278,11 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   }, [script.id, script.videoStatus]);
 
   const selectedTheme = script.visualTheme ?? 'default';
-  const activeThemeOption = THEME_OPTIONS.find((t) => t.id === selectedTheme) ?? THEME_OPTIONS[0];
-  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const themeMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!themeMenuOpen) return;
-    if (isLocked) {
-      setThemeMenuOpen(false);
-      return;
-    }
-    const handleClickOutside = (e: MouseEvent) => {
-      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
-        setThemeMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setThemeMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [themeMenuOpen, isLocked]);
-
-  const ttsPreview = useTtsPreview(script.id, script.scenes, showToast);
 
   const previewScript = useMemo<STEMScript>(
     () => withPreviewAudio(script, ttsPreview.previewAudioBySceneId),
     [script, ttsPreview.previewAudioBySceneId]
   );
-
-  const handleSelectTheme = (themeId: VisualTheme) => {
-    if (isLocked) {
-      showToast?.(lockReason, 'warn');
-      return;
-    }
-    onUpdateTheme?.(themeId);
-    showToast?.(`Đã áp dụng phong cách hình ảnh: ${THEME_OPTIONS.find(t => t.id === themeId)?.name}`, 'info');
-  };
 
   useEffect(() => {
     setActiveLegoPieceId(null);
@@ -362,9 +299,9 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       setHistoryJobs(jobs);
     } catch (err: any) {
       if (activeProject.current === projectId) {
-        const msg = err.message || 'Lỗi khi tải lịch sử kết xuất.';
+        const msg = err.message || 'Không tải được lịch sử kết xuất. Hãy thử lại.';
         setHistoryError(msg);
-        notifyError(err, 'Lỗi khi tải lịch sử kết xuất.');
+        notifyError(err, 'Không tải được lịch sử kết xuất. Hãy thử lại.');
       }
     } finally {
       setLoadingHistory(false);
@@ -377,7 +314,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     try {
       await renderService.cancelRender(jobId);
       if (activeProject.current !== projectId) return;
-      showToast?.('Đã hủy tiến trình kết xuất video.', 'info');
+      showToast?.('Đã hủy lượt kết xuất.', 'success');
       try {
         const jobs = await renderService.getHistory(projectId);
         if (activeProject.current === projectId) setHistoryJobs(jobs);
@@ -387,7 +324,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         notifyError(msg);
       }
     } catch (err: any) {
-      showToast?.(err.message || 'Không hủy được lượt kết xuất này.', 'warn');
+      showToast?.(formatErrorForUser(err, 'Không hủy được lượt kết xuất. Hãy thử lại.'), 'error');
     } finally {
       setCancellingJobId(null);
     }
@@ -397,496 +334,149 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     const identity={...before};
     let after:SceneData;
     try{after=assertPresentationIdentity(identity,updater({...before}));}
-    catch(error){showToast?.((error as Error).message,'warn');return before;}
+    catch(error){showToast?.((error as Error).message, 'error');return before;}
     // Conditional/unclassified visual fields still need semantic review; no P5 proof is claimed.
     return after;
   });
+  const syncLabel = isSyncingDurations ? 'Đang khớp giọng đọc…' : 'Khớp giọng đọc và phụ đề';
+  const syncIcon = isSyncingDurations ? <Spinner /> : <AudioLines aria-hidden="true" className="h-4 w-4" />;
+  const notSynced = unsyncedScenes.length > 0;
+  /** The one step the producer takes next; everything else is quieter or in the "⋯" menu. */
+  const nextStep = statusEditable ? (
+    notSynced && onSyncDurations
+      ? <button type="button" disabled={isLocked} aria-busy={isSyncingDurations} onClick={() => void onSyncDurations()} className="btn btn-primary btn-sm">{syncIcon} {syncLabel}</button>
+      : onSubmitForReview && (
+        <button type="button" onClick={onSubmitForReview} aria-busy={isSubmittingForReview} disabled={isLocked} className="btn btn-primary btn-sm">
+          {isSubmittingForReview ? <Spinner /> : <Send aria-hidden="true" className="h-4 w-4" />} {isSubmittingForReview ? 'Đang gửi…' : 'Gửi duyệt'}
+        </button>
+      )
+  ) : status === 'PUBLISHED' ? <button type="button" onClick={onOpenPublishModal} disabled={!onOpenPublishModal} className="btn btn-primary btn-sm">Xem video đã xuất bản</button>
+    : canPublish ? <button type="button" onClick={onOpenPublishModal} disabled={!onOpenPublishModal} className="btn btn-primary btn-sm">Xuất bản</button>
+    : status !== 'APPROVED' || workspaceReadOnly ? null
+    : !isRendering && approvedRender.status === 'FAILED' ? <button type="button" onClick={startRender} className="btn btn-primary btn-sm"><RefreshCw aria-hidden="true" className="h-4 w-4" /> Kết xuất lại</button>
+    : <span role="status" className="badge badge-brand"><Spinner /> Đang kết xuất MP4, xong mới xuất bản được</span>;
+
   return (
-    <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
-      {/* Top Bar Studio */}
-      <div className="bg-white border-b px-4 py-2 text-[13px] shrink-0">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2">
-          <h1 className="min-w-0 break-words text-base font-bold text-slate-900">{script.title}</h1>
-          <span className="text-slate-500 whitespace-nowrap">
-            {script.scenes.length} cảnh · {totalDurationSec}s
-          </span>
-          {overRecommendedLength && (
-            <span
-              data-testid="qa-length-recommendation"
-              className="px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-800 text-[13px] font-semibold flex items-center gap-1"
-              title={`Clip dài ${totalDurationSec}s, vượt mức khuyến nghị ${RECOMMENDED_MAX_CLIP_SECONDS}s. Đây chỉ là cảnh báo: clip vẫn gửi duyệt và xuất bản được.`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-              <span>Dài hơn khuyến nghị {RECOMMENDED_MAX_CLIP_SECONDS}s</span>
-            </span>
-          )}
-          {production && (
-            <span
-              className={`px-2 py-0.5 rounded border text-[13px] font-semibold flex items-center gap-1 ${
-                production.editable
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-slate-100 text-slate-600 border-slate-200'
-              }`}
-              title={isLocked ? lockReason : 'Chỉnh thuộc tính từng cảnh; kịch bản đã duyệt không đổi'}
-            >
-              {production.editable ? null : <Lock className="w-3.5 h-3.5" />}
-              {production.saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Bản dựng {production.revision === 0 ? 'chưa chỉnh' : 'đã chỉnh'} · từ kịch bản v{production.scriptVersionNo}
-            </span>
-          )}
-          {actionableQaFails.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setShowQaPanel((v) => !v)}
-              className="px-2.5 py-0.5 rounded-full border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
-              title="Bấm để xem các lỗi sẽ chặn xuất bản"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-              <span>Kiểm tra kỹ thuật: {actionableQaFails.length} lỗi cần sửa</span>
-            </button>
-          ) : qaReport ? (
-            <span className="px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[13px] font-semibold flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Không có lỗi kỹ thuật</span>
-            </span>
-          ) : null}
+    <section className="studio-workspace flex min-h-0 flex-1 flex-col overflow-hidden text-sm">
+      <div className="studio-toolbar flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-4 py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <StatusBadge status={projectStatus(script)} />
+          <span className="text-[13px] text-slate-600">{script.scenes.length} cảnh · {formatDuration(totalDurationSec)}</span>
+          {overRecommendedLength && <span data-testid="qa-length-recommendation" className="badge badge-warn" title="Video nên dài tối đa 3 phút. Dài hơn vẫn gửi duyệt và xuất bản được.">Dài hơn 3 phút</span>}
+          {production && <span className="text-[13px] text-slate-600">Từ kịch bản phiên bản {production.scriptVersionNo}</span>}
+          {production?.saving && <span role="status" className="flex items-center gap-1 text-[13px] text-slate-600"><Spinner /> Đang lưu</span>}
+          {actionableQaFails.length > 0
+            ? <button type="button" onClick={() => setShowQaPanel(true)} className="btn btn-danger btn-sm"><AlertTriangle aria-hidden="true" className="h-4 w-4" /> {actionableQaFails.length} lỗi kỹ thuật cần sửa</button>
+            : qaReport && <span className="badge badge-success"><Check aria-hidden="true" className="h-3.5 w-3.5" /> Không có lỗi kỹ thuật</span>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 [&>button]:whitespace-nowrap">
-          {/* Google Vids Theme Selector (scrollable popover when editable, read-only badge when workflow-locked) */}
-          <div ref={themeMenuRef} className="relative flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
-            <Palette className="w-4 h-4 text-brand-600 shrink-0" />
-            <span className="text-[13px] text-slate-500 font-medium whitespace-nowrap">Phong cách</span>
-            {statusEditable ? (
-              <>
-                <button
-                  type="button"
-                  aria-label="Phong cách bản dựng"
-                  aria-haspopup="listbox"
-                  aria-expanded={themeMenuOpen}
-                  disabled={isLocked}
-                  onClick={() => {
-                    if (isLocked) {
-                      showToast?.(lockReason, 'warn');
-                      return;
-                    }
-                    setThemeMenuOpen((prev) => !prev);
-                  }}
-                  className={`bg-transparent text-[13px] font-semibold border-none outline-none flex items-center gap-1.5 pr-0.5 whitespace-nowrap ${
-                    isLocked ? 'cursor-not-allowed opacity-60 text-slate-500' : 'cursor-pointer text-slate-800 hover:text-brand-700'
-                  }`}
-                  title={isLocked ? lockReason : 'Chọn màu và phong cách chung cho cả video'}
-                >
-                  <span>{activeThemeOption.icon} {activeThemeOption.name}</span>
-                  <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${themeMenuOpen ? 'rotate-180' : ''}`} />
-                </button>
-
-                {themeMenuOpen && !isLocked && (
-                  <div
-                    role="listbox"
-                    aria-label="Danh sách phong cách bản dựng"
-                    className="absolute left-0 top-full mt-1.5 z-50 w-64 max-h-52 overflow-y-auto overscroll-contain bg-white border border-slate-200 rounded-xl shadow-lg py-1"
-                  >
-                    {THEME_OPTIONS.map((theme) => {
-                      const isSelected = theme.id === selectedTheme;
-                      return (
-                        <button
-                          key={theme.id}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          data-theme-id={theme.id}
-                          onClick={() => {
-                            handleSelectTheme(theme.id);
-                            setThemeMenuOpen(false);
-                          }}
-                          className={`w-full px-3 py-1.5 text-left text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                            isSelected
-                              ? 'bg-brand-50 text-brand-700 font-bold'
-                              : 'text-slate-700 hover:bg-slate-50 font-medium'
-                          }`}
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <span
-                              aria-hidden="true"
-                              className={`w-3 h-3 rounded-full shrink-0 bg-gradient-to-br ${theme.previewClass} border border-black/10`}
-                            />
-                            <span className="truncate">{theme.icon} {theme.name}</span>
-                          </span>
-                          {isSelected && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            ) : (
-              <span className="text-[13px] font-semibold text-slate-700 whitespace-nowrap pr-0.5">
-                {activeThemeOption.icon} {activeThemeOption.name}
-              </span>
-            )}
-          </div>
-
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {statusEditable && (
-            <button
-              disabled={isLocked || !onSyncDurations}
-              aria-busy={isSyncingDurations}
-              onClick={() => {
-                if (isLocked) {
-                  showToast?.(lockReason, 'warn');
-                  return;
-                }
-                if (!onSyncDurations) {
-                  showToast?.('Chưa kết nối được dịch vụ đo giọng đọc từ máy chủ.', 'warn');
-                  return;
-                }
-                void onSyncDurations();
-              }}
-              className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 transition-colors ${
-                isLocked || !onSyncDurations
-                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                  : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200 cursor-pointer'
-              }`}
-              title={
-                isLocked
-                  ? lockReason
-                  : !onSyncDurations
-                  ? 'Chưa sẵn sàng kết nối dịch vụ đồng bộ giọng đọc máy chủ'
-                  : 'Đồng bộ thời lượng các phân cảnh theo giọng đọc trên máy chủ'
-              }
-            >
-              {isSyncingDurations ? <Loader2 className="w-4 h-4 animate-spin" />
-                : <Sparkles className={`w-4 h-4 ${isLocked || !onSyncDurations ? 'text-slate-400' : 'text-amber-600'}`} />}
-              <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Khớp giọng đọc'}</span>
+            <Select size="sm" className="w-56" icon={<Palette aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />} aria-label="Phong cách hình ảnh" value={selectedTheme} disabled={isLocked}
+              title={isLocked ? lockReason : 'Màu và phong cách chung cho cả video'} onChange={(e) => onUpdateTheme?.(e.target.value as VisualTheme)}>
+              {THEME_OPTIONS.map((theme) => <option key={theme.id} value={theme.id} data-swatch={theme.swatch}>{theme.name}</option>)}
+            </Select>
+          )}
+          <StemReadOnlySummary compact script={script} compositionVersionNo={production?.scriptVersionNo} compositionRevision={production?.revision}>
+            <p role="note">{PRESENTATION_REVIEW_NOTICE}</p>
+          </StemReadOnlySummary>
+          {!narrationReady && (
+            <button type="button" disabled={ttsPreview.isPreloadingAll} aria-busy={ttsPreview.isPreloadingAll} onClick={() => void ttsPreview.preloadAllScenes()} title="Tải giọng đọc để nghe thử đúng như video sẽ kết xuất" className="btn btn-secondary btn-sm">
+              {ttsPreview.isPreloadingAll ? <Spinner /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
+              {ttsPreview.isPreloadingAll ? 'Đang tải giọng đọc…' : ttsPreview.readyAudioCount > 0 ? `Tải giọng đọc (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount} cảnh)` : 'Tải giọng đọc'}
             </button>
           )}
-
-          <button
-            type="button"
-            disabled={ttsPreview.isPreloadingAll || ttsPreview.narrationSceneCount === 0}
-            aria-busy={ttsPreview.isPreloadingAll}
-            onClick={() => void ttsPreview.preloadAllScenes()}
-            className={`px-3 py-1.5 font-semibold rounded-lg border flex items-center space-x-1.5 transition-colors ${
-              ttsPreview.isPreloadingAll || ttsPreview.narrationSceneCount === 0
-                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                : ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount && ttsPreview.narrationSceneCount > 0
-                  ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200 cursor-pointer'
-                  : 'bg-sky-50 text-sky-800 hover:bg-sky-100 border-sky-200 cursor-pointer'
-            }`}
-            title="Tải giọng đọc để nghe thử đúng như video sẽ kết xuất"
-          >
-            {ttsPreview.isPreloadingAll ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Volume2 className="w-4 h-4" />
-            )}
-            <span>
-              {ttsPreview.isPreloadingAll
-                ? 'Đang tải giọng đọc…'
-                : ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount && ttsPreview.narrationSceneCount > 0
-                  ? `Giọng đọc (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
-                  : ttsPreview.readyAudioCount > 0
-                    ? `Tải giọng đọc (${ttsPreview.readyAudioCount}/${ttsPreview.narrationSceneCount})`
-                    : 'Tải giọng đọc'}
-            </span>
-          </button>
-          {statusEditable && onSubmitForReview ? (
-            <button
-              onClick={onSubmitForReview}
-              aria-busy={isSubmittingForReview}
-              disabled={isLocked}
-              className={`px-4 py-1.5 rounded-lg flex items-center space-x-1.5 transition-colors font-bold ${
-                isLocked ? 'bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed'
-                  : 'bg-brand-600 hover:bg-brand-700 text-white cursor-pointer'
-              }`}
-              title={isLocked ? lockReason : 'Gửi bản dựng cho Reviewer thẩm định'}
-            >
-              {isSubmittingForReview ? (
-                <><Loader2 className="w-4 h-4 animate-spin" /><span>Đang lưu và gửi duyệt…</span></>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  <span>Gửi duyệt</span>
-                </>
-              )}
-            </button>
-          ) : status === 'IN_QA' ? (
-            <span className="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold flex items-center gap-1.5 whitespace-nowrap">
-              <Clock className="w-4 h-4 text-amber-700" />
-              <span>Đang chờ duyệt</span>
-            </span>
-          ) : status === 'APPROVED' || status === 'PUBLISHED' ? (
-            <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1.5 whitespace-nowrap">
-              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-              <span>Đã duyệt</span>
-            </span>
-          ) : null}
-          <button
-            onClick={() => void handleOpenHistory()}
-            className="px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg flex items-center space-x-1 cursor-pointer"
-            title="Xem các lần kết xuất và tải MP4"
-          >
-            <History className="w-4 h-4 text-slate-600" />
-            <span>Lịch sử kết xuất</span>
-          </button>
-          {(statusEditable || (!workspaceReadOnly && status === 'APPROVED') || status === 'PUBLISHED') && (
-            <button
-              onClick={action.run}
-              disabled={action.disabled || (statusEditable && isLocked) || isSyncingDurations || isSubmittingForReview}
-              className={`px-3.5 py-1.5 font-bold rounded-lg border flex items-center space-x-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
-                canPublish
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs border-emerald-500'
-                  : status === 'APPROVED' && !action.disabled
-                  ? 'bg-brand-600 hover:bg-brand-700 text-white border-brand-600'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs'
-              }`}
-              title={
-                status === 'PUBLISHED'
-                  ? 'Clip đã xuất bản: tải MP4 và xem trạng thái tải lên YouTube'
-                  : canPublish
-                  ? 'Clip đã được Reviewer duyệt - xuất bản YouTube hoặc thư viện'
-                  : status === 'APPROVED'
-                  ? action.disabled ? 'Xuất bản được khi MP4 kết xuất xong' : 'Kết xuất lại MP4 của bản đã duyệt'
-                  : statusEditable && isLocked
-                  ? lockReason
-                  : 'Kết xuất MP4 1080p từ bản dựng hiện tại, rồi chuyển Reviewer duyệt clip'
-              }
-            >
-              <Play className="w-4 h-4 fill-current" />
-              <span>{action.label}</span>
-            </button>
-          )}
+          {statusEditable && notSynced && onSubmitForReview && <button type="button" disabled title="Cần khớp giọng đọc và phụ đề trước" className="btn btn-secondary btn-sm"><Send aria-hidden="true" className="h-4 w-4" /> Gửi duyệt</button>}
+          {nextStep}
+          <Menu label="Thao tác khác với video" items={[
+            statusEditable && !notSynced && Boolean(onSyncDurations) && { label: 'Khớp lại giọng đọc và phụ đề', icon: AudioLines, disabled: isLocked, hint: isLocked ? lockReason : 'Dùng khi bạn vừa đổi lời thoại', onSelect: () => void onSyncDurations!() },
+            statusEditable && { label: 'Kết xuất video', icon: Play, disabled: isLocked, hint: isLocked ? lockReason : 'Không bắt buộc: Reviewer duyệt được trên bản xem trước', onSelect: startRender },
+            { label: 'Lịch sử kết xuất', icon: History, hint: 'Các lần kết xuất và tệp MP4', onSelect: () => void handleOpenHistory() },
+          ]} />
         </div>
       </div>
 
-      <StemReadOnlySummary compact script={script} compositionVersionNo={production?.scriptVersionNo} compositionRevision={production?.revision}>
-        <p role="note" className="text-slate-600">{PRESENTATION_REVIEW_NOTICE}</p>
-      </StemReadOnlySummary>
-      {isLocked && (
-        <div role="status" className="bg-amber-50 border-b border-amber-200 px-4 py-1 flex items-center justify-between text-amber-900 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-800">
-              <Lock className="w-4 h-4" />
-            </div>
-            <div className="text-[13px]">
-              <span className="font-bold text-amber-950">Chỉ đọc: </span>
-              <span className="text-amber-900 font-medium">{lockReason}</span>
-              {statusEditable && (lease.error || lease.heldBy) && <button type="button" onClick={lease.retry} className="ml-2 underline">Thử lại</button>}
-            </div>
-          </div>
-        </div>
-      )}
+      <NoticeStack>
+        {renderError && <Notice bar tone="error" action={<button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleOpenHistory()}>Xem lịch sử kết xuất</button>}>{renderError} Nếu vừa mất mạng, lượt kết xuất có thể vẫn đang chạy.</Notice>}
+        {renderFailure && !renderError && <Notice bar tone="error" title="Lần kết xuất gần nhất thất bại:">{renderFailure}{status === 'APPROVED' && ' Hãy bấm “Kết xuất lại”, không cần duyệt lại video.'}</Notice>}
+        {notSynced && (
+          <Notice bar tone="warn" title="Chưa gửi duyệt được:" data-testid="narration-not-synced">
+            {unsyncedScenes.length === script.scenes.length ? 'các cảnh' : `cảnh ${unsyncedScenes.join(', ')}`} chưa có giọng đọc và phụ đề khớp lời thoại.
+          </Notice>
+        )}
+        {isLocked && (
+          <Notice bar tone="info" title="Chỉ xem được." action={statusEditable && (lease.error || lease.heldBy) && <button type="button" onClick={lease.retry} className="btn btn-secondary btn-sm">Thử lại</button>}>{lockReason}</Notice>
+        )}
+      </NoticeStack>
 
-      {/* Modal Chi Tiết Lỗi Kiểm Định Kỹ Thuật (Pre-publish QA) */}
       {actionableQaFails.length > 0 && showQaPanel && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Các lỗi kỹ thuật cần sửa"
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
-          onClick={() => setShowQaPanel(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-xl border border-slate-200 max-w-xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden text-[13px]"
-          >
-            <div className="px-5 py-4 border-b border-slate-100 bg-rose-50/80 flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                <div>
-                  <h3 className="font-extrabold text-[15px] text-slate-900">
-                    Còn {actionableQaFails.length} lỗi kỹ thuật cần sửa
-                  </h3>
-                  <p className="text-[13px] text-slate-600 mt-0.5">
-                    Các lỗi dưới đây sẽ chặn bước Xuất bản vào Thư viện. Hãy khắc phục trước khi gửi duyệt.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowQaPanel(false)}
-                aria-label="Đóng danh sách lỗi"
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer shrink-0"
-              >
-                <X className="w-[18px] h-[18px]" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-2.5">
-              {actionableQaFails.map((f, idx) => {
-                const targetSceneIdx = f.sceneId ? script.scenes.findIndex((s) => s.id === f.sceneId) : -1;
-                return (
-                  <div
-                    key={`${f.check}-${f.sceneId ?? idx}`}
-                    className="rounded-xl border border-rose-200 bg-rose-50/60 px-3.5 py-2.5 flex items-center justify-between gap-3"
-                  >
-                    <p className="text-rose-950 leading-snug">
-                      {targetSceneIdx >= 0 && <b className="mr-1">[Cảnh #{targetSceneIdx + 1}]</b>}
-                      {f.message}
-                    </p>
-                    {targetSceneIdx >= 0 && !isLocked && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveSceneId(script.scenes[targetSceneIdx].id);
-                          setShowQaPanel(false);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[13px] shrink-0 cursor-pointer"
-                      >
-                        Sửa cảnh {targetSceneIdx + 1}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-
-              {status === 'APPROVED' && (
-                <p className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[13px] text-amber-900 leading-relaxed">
-                  Clip đang ở trạng thái <b>Đã duyệt</b> nên bị khóa chỉnh sửa. Hãy yêu cầu mở lại bản dựng (trả về sản xuất) để khắc phục các lỗi trên trước khi xuất bản.
-                </p>
-              )}
-            </div>
-
-            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                disabled={loadingQa}
-                onClick={() => void refreshQaReport()}
-                className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-[13px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-4 h-4 ${loadingQa ? 'animate-spin' : ''}`} />
-                <span>Kiểm tra lại</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowQaPanel(false)}
-                className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-[13px] cursor-pointer"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog title={`Còn ${actionableQaFails.length} lỗi kỹ thuật cần sửa`} label="Các lỗi kỹ thuật cần sửa" icon={AlertTriangle} onClose={() => setShowQaPanel(false)} closeLabel="Đóng danh sách lỗi"
+          description="Còn lỗi thì không xuất bản được. Hãy sửa trước khi gửi duyệt."
+          footer={<button type="button" disabled={loadingQa} onClick={() => void refreshQaReport()} className="btn btn-secondary">{loadingQa ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />} Kiểm tra lại</button>}>
+          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+            {actionableQaFails.map((f, idx) => {
+              const at = f.sceneId ? script.scenes.findIndex((s) => s.id === f.sceneId) : -1;
+              return (
+                <li key={`${f.check}-${f.sceneId ?? idx}`} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <p className="min-w-0">{at >= 0 && <b>Cảnh {at + 1}: </b>}{f.message}</p>
+                  {at >= 0 && !isLocked && (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setActiveSceneId(script.scenes[at].id); setShowQaPanel(false); }}>Sửa cảnh {at + 1}</button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {status === 'APPROVED' && <Notice tone="warn">Video đã duyệt nên bản dựng bị khóa. Hãy nhờ Reviewer trả lại để sửa các lỗi trên trước khi xuất bản.</Notice>}
+        </Dialog>
       )}
 
-      {/* Banner Thông Báo Nếu Clip Bị Reviewer Trả Về */}
-      {Boolean(historyRejectNote || (script as any).videoReviewNote) && script.videoStatus === 'NOT_RENDERED' && (
-        <div className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 flex items-start gap-3 text-amber-900 shrink-0 z-10 animate-in fade-in">
-          <AlertTriangle className="w-[18px] h-[18px] text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-[13px]">
-            <span className="font-bold text-slate-900">Reviewer yêu cầu sửa lại clip: </span>
-            <span className="font-medium text-amber-900 italic">
-              &ldquo;{historyRejectNote || (script as any).videoReviewNote || (script as any).reviewNote}&rdquo;
-            </span>
-          </div>
-        </div>
-      )}
+      <ClipNotesBar projectId={script.id} videoStatus={status} canResolve={statusEditable} onSeek={setSeekSec} showToast={showToast}
+        reason={script.videoStatus === 'NOT_RENDERED' ? historyRejectNote || (script as any).videoReviewNote : null} />
 
-      <ClipNotesBar
-        projectId={script.id}
-        videoStatus={status}
-        canResolve={statusEditable}
-        onSeek={setSeekSec}
-        showToast={showToast}
-      />
+      {clipFile && !rendering && <div data-testid="producer-clip-file" className="shrink-0 border-b border-slate-200 bg-white px-4 py-1.5"><ClipFileInfo file={clipFile} /></div>}
 
-      {clipFile && !rendering && (
-        <div className="border-b border-slate-200 bg-white px-6 py-2 shrink-0" data-testid="producer-clip-file">
-          <ClipFileInfo file={clipFile} />
-        </div>
-      )}
-
-      {renderFailure && !renderError && (
-        <div role="alert" className="bg-rose-50 border-b border-rose-200 px-6 py-2.5 flex items-start gap-3 text-rose-900 text-[13px] shrink-0">
-          <AlertTriangle className="w-[18px] h-[18px] text-rose-600 shrink-0 mt-0.5" />
-          <p>
-            <span className="font-bold">Lần kết xuất gần nhất thất bại: </span>{renderFailure}
-            {status === 'APPROVED' && ' Bấm “Kết xuất lại”; không cần duyệt lại video.'}
-          </p>
-        </div>
-      )}
-
-      {statusEditable && unsyncedScenes.length > 0 && (
-        <div role="status" data-testid="narration-not-synced" className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 flex items-center gap-3 text-amber-900 shrink-0 z-10">
-          <AlertTriangle className="w-[18px] h-[18px] text-amber-600 shrink-0" />
-          <p className="text-[13px] flex-1">
-            <span className="font-bold text-slate-900">Chưa thể gửi duyệt: </span>
-            {unsyncedScenes.length} cảnh chưa có giọng đọc và phụ đề khớp lời thoại (cảnh {unsyncedScenes.join(', ')}).
-            Reviewer sẽ không nghe được giọng đọc và không thấy phụ đề chạy theo.
-          </p>
-          {onSyncDurations && (
-            <button
-              type="button"
-              disabled={isLocked}
-              aria-busy={isSyncingDurations}
-              onClick={() => void onSyncDurations()}
-              className="px-3 py-1.5 text-[13px] font-semibold rounded-lg border border-amber-300 bg-white text-amber-800 hover:bg-amber-100 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5 shrink-0 cursor-pointer"
-            >
-              {isSyncingDurations ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-amber-600" />}
-              <span>{isSyncingDurations ? 'Đang đồng bộ…' : 'Đồng bộ giọng đọc & phụ đề'}</span>
-            </button>
-          )}
-        </div>
-      )}
-
-      {renderError && <div role="alert" className="bg-rose-50 border-b border-rose-200 p-3 text-[15px] text-rose-900"><p>{renderError}</p><p>Nếu vừa mất mạng, lượt kết xuất có thể vẫn đang chạy. Hãy xem lịch sử trước khi kết xuất lại.</p><button className="underline font-semibold" onClick={() => void handleOpenHistory()}>Kiểm tra lịch sử kết xuất</button></div>}
-      {/* 3 CỘT ĐỘNG: Cột Trái (Scenes list) - Cột Giữa (Remotion Player Live) - Cột Phải (Live Props Inspector) */}
-      <div className="studio-columns flex-1 min-h-0 flex overflow-hidden">
-        {/* Cột 1: Danh sách cảnh */}
+      <div className="studio-columns flex min-h-0 flex-1 overflow-hidden">
         <SceneListColumn
           scenes={script.scenes}
           activeSceneId={activeSceneId}
           onSelectScene={setActiveSceneId}
           onDeleteScene={handleDeleteScene}
-          onMoveScene={handleMoveScene}
           onReorderScenes={handleReorderScenes}
           onDuplicateScene={handleDuplicateScene}
           onChangeDuration={handleChangeDuration}
-          onUpdateSceneTitle={handleUpdateSceneTitle}
           onOpenTemplateCatalog={onOpenTemplateCatalog}
           disabled={isLocked}
           structureLocked={script.scriptStatus === 'APPROVED'}
         />
 
-        {/* Cột 2: LIVE REMOTION PLAYER (Chạy Animation, KaTeX thật) */}
-        <main className="order-first lg:order-none flex-1 min-h-0 bg-slate-900 p-3 md:p-5 overflow-y-auto custom-scrollbar-dark flex flex-col justify-start">
-          <div className="w-full max-w-5xl mx-auto space-y-4 pb-6">
-            <RemotionPlayerWrapper
-              script={previewScript}
-              originalScenes={originalScenes}
-              activeSceneId={selectedScene.id}
-              onSceneChange={(id) => setActiveSceneId(id)}
-              updateSceneProperty={statusEditable ? updatePresentation : undefined}
-              activeLegoPieceId={activeLegoPieceId}
-              onSelectLegoPiece={setActiveLegoPieceId}
-              disabled={isLocked}
-              seekTimestampSec={seekSec}
-              onSeekHandled={clearSeek}
-              stem={stemOverlay ?? null}
-            />
-
-            {/* BullMQ Render Progress Simulator (Khi bấm Kết Xuất MP4) */}
-            {isRendering && (
-              <div className="w-full bg-slate-800 border border-slate-700 rounded-xl p-4 text-[13px] text-white animate-fade-in">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold flex items-center space-x-2">
-                    <Cpu className="w-[18px] h-[18px] text-brand-400 animate-spin" />
-                    <span>{renderStageText}</span>
-                  </span>
-                  <span className="font-mono text-brand-400 font-bold">{renderPercentageText}</span>
-                </div>
-                <div className="w-full bg-slate-700 h-2.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-brand-500 h-full transition-all duration-300 rounded-full"
-                    style={{ width: `${renderProgress}%` }}
-                  />
-                </div>
+        <main className="player-fill custom-scrollbar-dark order-first flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-slate-900 p-3 lg:order-none">
+          <RemotionPlayerWrapper
+            script={previewScript}
+            originalScenes={originalScenes}
+            activeSceneId={selectedScene.id}
+            onSceneChange={(id) => setActiveSceneId(id)}
+            updateSceneProperty={statusEditable ? updatePresentation : undefined}
+            activeLegoPieceId={activeLegoPieceId}
+            onSelectLegoPiece={setActiveLegoPieceId}
+            disabled={isLocked}
+            seekTimestampSec={seekSec}
+            onSeekHandled={clearSeek}
+            stem={stemOverlay ?? null}
+            showSceneBar={false}
+          />
+          {isRendering && (
+            <div className="shrink-0 rounded-lg border border-slate-700 bg-slate-800 p-3 text-white">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 font-semibold"><Spinner /> {renderStageText}</span>
+                <span className="tabular-nums">{renderPercentageText}</span>
               </div>
-            )}
-          </div>
+              <div role="progressbar" aria-label="Tiến độ kết xuất" aria-valuenow={Math.round(renderProgress)} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-slate-700">
+                <div className="h-full rounded-full bg-brand-500 transition-all duration-300" style={{ width: `${renderProgress}%` }} />
+              </div>
+            </div>
+          )}
         </main>
 
-        {/* Cột 3: LIVE PROPS INSPECTOR */}
         <SceneInspector
           selectedScene={selectedScene}
           updateSceneProperty={updatePresentation}
@@ -898,123 +488,35 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         />
       </div>
 
-      {/* Modal Lịch Sử Render & Retry Job */}
       {showHistoryModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div ref={historyDialog} className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div className="flex items-center gap-2">
-                <History className="w-5 h-5 text-brand-600" />
-                <h2 className="text-base font-bold text-slate-900">Lịch sử kết xuất</h2>
-              </div>
-              <button
-                onClick={() => setShowHistoryModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto flex-1 text-[13px]">
-              {historyError && <div role="alert" className="mb-3 rounded-lg bg-rose-50 p-3 text-rose-800">{historyError} <button disabled={loadingHistory} onClick={() => void handleOpenHistory()} className="font-bold underline">Tải lại lịch sử</button></div>}
-              {loadingHistory ? (
-                <div className="py-12 text-center text-slate-500">
-                  <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-brand-600" />
-                  Đang tải lịch sử…
-                </div>
-              ) : historyJobs.length === 0 && !historyError ? (
-                <div className="py-12 text-center text-slate-500">
-                  Chưa có lần kết xuất nào cho dự án này.
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {historyJobs.map((job, idx) => {
-                    const isFailed = job.status === 'FAILED';
-                    const isCompleted = job.status === 'COMPLETED';
-                    const isProcessing = job.status === 'PROCESSING' || job.status === 'RENDERING';
-                    const isCancellable = isProcessing || job.status === 'QUEUED' || job.status === 'PENDING';
-                    return (
-                      <div
-                        key={job.jobId || idx}
-                        className="py-3.5 flex items-center justify-between hover:bg-slate-50/80 px-3 rounded-xl transition-colors"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-900">
-                              {job.createdAt ? new Date(job.createdAt).toLocaleString('vi-VN') : 'Không rõ thời gian'}
-                            </span>
-                            {isCompleted ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-emerald-100 text-emerald-800">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Hoàn tất
-                              </span>
-                            ) : isFailed ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-rose-100 text-rose-800">
-                                <AlertTriangle className="w-3.5 h-3.5" /> Thất bại
-                              </span>
-                            ) : isProcessing ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-brand-100 text-brand-800">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang kết xuất
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-amber-100 text-amber-800">
-                                {job.status === 'CANCELLED' ? 'Đã hủy' : 'Đang chờ'}
-                              </span>
-                            )}
-                            {job.scriptVersionNo && (
-                              <span className="text-slate-500 text-[13px]">
-                                • Kịch bản v{job.scriptVersionNo}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          {isCompleted && job.videoUrl && (
-                            <a
-                              href={clipDownloadUrl(job.videoUrl, `${script.title}.mp4`)}
-                              target="_blank"
-                              rel="noreferrer"
-                              download
-                              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[13px] font-semibold flex items-center gap-1 cursor-pointer"
-                            >
-                              <Download className="w-4 h-4" />
-                              <span>Tải MP4</span>
-                            </a>
-                          )}
-                          {(statusEditable || (!workspaceReadOnly && status === 'APPROVED')) && isCancellable && (
-                            <button
-                              type="button"
-                              onClick={() => void handleCancelJob(job.jobId)}
-                              disabled={cancellingJobId === job.jobId}
-                              className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 rounded-lg text-[13px] font-bold flex items-center gap-1 cursor-pointer"
-                              title="Hủy tiến trình kết xuất đang chờ hoặc đang chạy"
-                            >
-                              {cancellingJobId === job.jobId ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                              ) : (
-                                <X className="w-4 h-4" />
-                              )}
-                              <span>{cancellingJobId === job.jobId ? 'Đang hủy…' : 'Hủy'}</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="px-6 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
-              <button
-                onClick={() => setShowHistoryModal(false)}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-[13px] font-bold cursor-pointer"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog title="Lịch sử kết xuất" label="Lịch sử kết xuất video" icon={History} size="lg" onClose={() => setShowHistoryModal(false)}>
+          {historyError && <Notice tone="error" action={<button type="button" disabled={loadingHistory} onClick={() => void handleOpenHistory()} className="btn btn-secondary btn-sm">Thử lại</button>}>{historyError}</Notice>}
+          {loadingHistory ? <Loading what="lịch sử kết xuất" className="py-12" />
+            : historyJobs.length === 0 && !historyError ? <Empty title="Chưa có lần kết xuất nào." />
+            : (
+              <ul className="divide-y divide-slate-100">
+                {historyJobs.map((job, idx) => {
+                  const cancellable = ['PROCESSING', 'RENDERING', 'QUEUED', 'PENDING'].includes(job.status);
+                  const cancelling = cancellingJobId === job.jobId;
+                  return (
+                    <li key={job.jobId || idx} className="flex flex-wrap items-center gap-2 py-2.5">
+                      <span className="font-semibold text-slate-900">{job.createdAt ? formatDateTime(job.createdAt) : 'Không rõ thời gian'}</span>
+                      <StatusBadge status={renderStatus(job.status)} />
+                      {job.scriptVersionNo && <span className="text-[13px] text-slate-600">Kịch bản phiên bản {job.scriptVersionNo}</span>}
+                      <span className="ml-auto flex gap-2">
+                        {job.status === 'COMPLETED' && job.videoUrl && (
+                          <a href={clipDownloadUrl(job.videoUrl, `${script.title}.mp4`)} target="_blank" rel="noreferrer" download className="btn btn-secondary btn-sm"><Download aria-hidden="true" className="h-4 w-4" /> Tải MP4</a>
+                        )}
+                        {(statusEditable || (!workspaceReadOnly && status === 'APPROVED')) && cancellable && (
+                          <button type="button" onClick={() => void handleCancelJob(job.jobId)} disabled={cancelling} className="btn btn-danger btn-sm">{cancelling && <Spinner />} {cancelling ? 'Đang hủy…' : 'Hủy kết xuất'}</button>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+        </Dialog>
       )}
     </section>
   );

@@ -1,171 +1,67 @@
 import React from 'react';
-import { BarChart3, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { AiUsageSummaryPanel } from './AiUsageSummaryPanel';
 import type { AdminPortalState } from './useAdminPortal';
+import { formatDate, formatNumber, formatUsd } from '../../../lib/format';
+import { Pagination } from '../../ui/Pagination';
+import { Select } from '../../ui/Select';
+import { Empty, Loading, Spinner } from '../../ui/States';
 
+/** Where the AI money goes, by day, model and person. */
 export const AdminAiTelemetryCard: React.FC<{ portal: AdminPortalState }> = ({ portal }) => {
-  const {
-    aiUsagePage,
-    loadingAiUsage,
-    aiUsageFilter,
-    setAiUsageFilter,
-    aiUsageSummary,
-    loadingAiUsageSummary,
-    loadAiUsage,
-    loadAiUsageSummary,
-  } = portal;
+  const { aiUsagePage, loadingAiUsage, aiUsageFilter, setAiUsageFilter, aiUsageSummary, loadingAiUsageSummary, loadAiUsage, loadAiUsageSummary, users } = portal;
+  const people = new Map(users.map((user) => [user.id, user.fullName || user.username || user.email]));
+  const loading = loadingAiUsage || loadingAiUsageSummary;
+  const filtered = Boolean(aiUsageFilter.from || aiUsageFilter.to || aiUsageFilter.model || aiUsageFilter.userId);
+  const field = (key: 'from' | 'to' | 'model', label: string, type: 'date' | 'text') => (
+    <label className="block">
+      <span className="field-label">{label}</span>
+      <input type={type} value={aiUsageFilter[key]} onChange={(e) => setAiUsageFilter((prev) => ({ ...prev, [key]: e.target.value, page: 0 }))} className="field w-44" />
+    </label>
+  );
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-4 transition-colors">
+    <section aria-labelledby="ai-usage-title" className="card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="ai-usage-title" className="heading-section">Chi phí AI chi tiết</h2>
+        <button type="button" onClick={() => { void loadAiUsage(); void loadAiUsageSummary(); }} disabled={loading} className="btn btn-ghost btn-sm">{loading ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />} Làm mới</button>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        {field('from', 'Từ ngày', 'date')}{field('to', 'Đến ngày', 'date')}{field('model', 'Mô hình', 'text')}
         <div>
-          <h2 className="text-[15px] font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <BarChart3 className="w-[18px] h-[18px] text-brand-600 dark:text-brand-400" />
-            <span>Nhật Ký Sử Dụng AI &amp; Chi Phí Chi Tiết</span>
-          </h2>
-          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Số lượt gọi AI và chi phí ước tính theo ngày, mô hình và người dùng.
-          </p>
+          <span className="field-label">Người dùng</span>
+          <Select aria-label="Người dùng" value={aiUsageFilter.userId} onChange={(e) => setAiUsageFilter((prev) => ({ ...prev, userId: e.target.value, page: 0 }))} className="!w-56">
+            <option value="">Mọi người dùng</option>
+            {users.map((user) => <option key={user.id} value={user.id}>{people.get(user.id)}</option>)}
+          </Select>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => { void loadAiUsage(); void loadAiUsageSummary(); }}
-            disabled={loadingAiUsage || loadingAiUsageSummary}
-            className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 rounded-xl text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`w-4 h-4 ${loadingAiUsage || loadingAiUsageSummary ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
-            <span>Tải lại</span>
-          </button>
-        </div>
+        {filtered && <button type="button" onClick={() => setAiUsageFilter({ from: '', to: '', model: '', userId: '', page: 0, size: 10 })} className="btn btn-ghost">Xóa bộ lọc</button>}
       </div>
-
-      {/* Filters */}
-      <div className="p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 rounded-xl flex flex-wrap items-center gap-3 text-[13px]">
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Từ ngày:</span>
-          <input
-            type="date"
-            value={aiUsageFilter.from}
-            onChange={(e) => setAiUsageFilter((prev) => ({ ...prev, from: e.target.value, page: 0 }))}
-            className="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[13px] text-slate-800 dark:text-slate-200 tabular-nums"
-          />
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Đến ngày:</span>
-          <input
-            type="date"
-            value={aiUsageFilter.to}
-            onChange={(e) => setAiUsageFilter((prev) => ({ ...prev, to: e.target.value, page: 0 }))}
-            className="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[13px] text-slate-800 dark:text-slate-200 tabular-nums"
-          />
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Mô hình:</span>
-          <input
-            type="text"
-            placeholder="Tất cả model..."
-            value={aiUsageFilter.model}
-            onChange={(e) => setAiUsageFilter((prev) => ({ ...prev, model: e.target.value, page: 0 }))}
-            className="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[13px] text-slate-800 dark:text-slate-200 w-36"
-          />
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Mã người dùng:</span>
-          <input
-            type="text"
-            placeholder="Lọc theo User..."
-            value={aiUsageFilter.userId}
-            onChange={(e) => setAiUsageFilter((prev) => ({ ...prev, userId: e.target.value, page: 0 }))}
-            className="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[13px] text-slate-800 dark:text-slate-200 w-36"
-          />
-        </div>
-        {(aiUsageFilter.from || aiUsageFilter.to || aiUsageFilter.model || aiUsageFilter.userId) && (
-          <button
-            onClick={() => setAiUsageFilter({ from: '', to: '', model: '', userId: '', page: 0, size: 10 })}
-            className="text-[13px] text-rose-600 dark:text-rose-400 hover:underline font-semibold cursor-pointer"
-          >
-            Xóa lọc
-          </button>
-        )}
-      </div>
-
       <AiUsageSummaryPanel summary={aiUsageSummary} loading={loadingAiUsageSummary} />
-
-      {/* Table */}
-      {loadingAiUsage ? (
-        <div className="py-8 text-center text-slate-500 dark:text-slate-400 text-[13px]">
-          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-brand-600 dark:text-brand-400" />
-          Đang tải dữ liệu AI Usage...
-        </div>
-      ) : !aiUsagePage || aiUsagePage.content.length === 0 ? (
-        <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-[13px] text-slate-500 dark:text-slate-400">
-          Không tìm thấy bản ghi sử dụng AI nào trong khoảng thời gian đã chọn.
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-[13px]">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold bg-slate-50/70 dark:bg-slate-800/50">
-                <th className="py-2.5 px-3">Ngày</th>
-                <th className="py-2.5 px-3">Mô hình</th>
-                <th className="py-2.5 px-3">Người dùng</th>
-                <th className="py-2.5 px-3 text-right">Lượt gọi</th>
-                <th className="py-2.5 px-3 text-right">Token gửi đi</th>
-                <th className="py-2.5 px-3 text-right">Token nhận về</th>
-                <th className="py-2.5 px-3 text-right">Chi phí ước tính</th>
-                <th className="py-2.5 px-3 text-center">Thất bại</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-              {aiUsagePage.content.map((row, rIdx) => (
-                <tr key={rIdx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
-                  <td className="py-2.5 px-3 font-mono font-medium text-slate-700 dark:text-slate-300 tabular-nums">{row.day}</td>
-                  <td className="py-2.5 px-3 font-mono font-semibold text-brand-700 dark:text-brand-400">{row.model}</td>
-                  <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-mono text-[13px]">{row.userId || 'Hệ thống / Chung'}</td>
-                  <td className="py-2.5 px-3 text-right font-semibold text-slate-900 dark:text-white tabular-nums">{row.requestCount.toLocaleString()}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-slate-600 dark:text-slate-300 tabular-nums">{(row.tokensIn ?? 0).toLocaleString()}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-slate-600 dark:text-slate-300 tabular-nums">{(row.tokensOut ?? 0).toLocaleString()}</td>
-                  <td className="py-2.5 px-3 text-right font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                    ${row.knownEstimatedCostUsd != null ? Number(row.knownEstimatedCostUsd).toFixed(4) : '0.0000'}
-                  </td>
-                  <td className="py-2.5 px-3 text-center tabular-nums">
-                    {row.failedRequests > 0 ? (
-                      <span className="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold text-xs">
-                        {row.failedRequests}
-                      </span>
-                    ) : (
-                      <span className="text-slate-400 dark:text-slate-600">0</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {/* Pagination */}
-          <div className="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 text-[13px] text-slate-500 dark:text-slate-400 tabular-nums">
-            <div>
-              Trang <span className="font-bold text-slate-800 dark:text-slate-200">{aiUsagePage.page + 1}</span> / {Math.max(1, aiUsagePage.totalPages)} ({aiUsagePage.totalElements} bản ghi)
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setAiUsageFilter((prev) => ({ ...prev, page: Math.max(0, prev.page - 1) }))}
-                disabled={aiUsagePage.page <= 0}
-                className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 rounded-lg text-[13px] font-semibold cursor-pointer transition-colors"
-              >
-                Trước
-              </button>
-              <button
-                onClick={() => setAiUsageFilter((prev) => ({ ...prev, page: prev.page + 1 }))}
-                disabled={aiUsagePage.page >= aiUsagePage.totalPages - 1}
-                className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 rounded-lg text-[13px] font-semibold cursor-pointer transition-colors"
-              >
-                Sau
-              </button>
-            </div>
+      {loadingAiUsage ? <Loading what="chi phí AI" />
+        : !aiUsagePage || aiUsagePage.content.length === 0 ? <Empty title={filtered ? 'Không có lượt gọi AI nào khớp bộ lọc.' : 'Chưa có lượt gọi AI nào.'} />
+        : <>
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead><tr><th>Ngày</th><th>Mô hình</th><th>Người dùng</th><th className="text-right">Lượt gọi</th><th className="text-right">Thất bại</th><th className="text-right">Token gửi</th><th className="text-right">Token nhận</th><th className="text-right">Chi phí ước tính</th></tr></thead>
+              <tbody>
+                {aiUsagePage.content.map((row, i) => (
+                  <tr key={i} className="tabular-nums">
+                    <td className="whitespace-nowrap">{formatDate(row.day) || row.day}</td>
+                    <td>{row.model}</td>
+                    <td className="break-words">{row.userId ? people.get(row.userId) ?? `Tài khoản ${row.userId.slice(0, 8)}` : 'Hệ thống'}</td>
+                    <td className="text-right">{formatNumber(row.requestCount)}</td>
+                    <td className={`text-right ${row.failedRequests > 0 ? 'font-semibold text-rose-700' : ''}`}>{formatNumber(row.failedRequests)}</td>
+                    <td className="text-right">{formatNumber(row.tokensIn)}</td>
+                    <td className="text-right">{formatNumber(row.tokensOut)}</td>
+                    <td className="text-right font-semibold">{row.unknownCostRequests >= row.requestCount ? <span className="font-normal text-slate-600">Chưa có đơn giá</span> : formatUsd(Number(row.knownEstimatedCostUsd ?? 0), 4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
-      )}
-    </div>
+          <Pagination page={aiUsagePage.page} pages={aiUsagePage.totalPages} onPage={(page) => setAiUsageFilter((prev) => ({ ...prev, page }))}>{aiUsagePage.totalElements} bản ghi</Pagination>
+        </>}
+    </section>
   );
 };

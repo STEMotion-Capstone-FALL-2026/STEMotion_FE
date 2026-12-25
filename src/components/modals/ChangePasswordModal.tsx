@@ -1,8 +1,8 @@
-import { useDialog } from '../../hooks/useDialog';
 import { useActionGuard } from '../../hooks/useActionGuard';
-import { notifyError } from '../../lib/toast';
+import { notifyError, notifyWarn } from '../../lib/toast';
 import React, { useState } from 'react';
-import { KeyRound, LogOut, CheckCircle2 } from 'lucide-react';
+import { KeyRound, LogOut } from 'lucide-react';
+import { Dialog } from '../ui/Dialog';
 import { authService } from '../../services';
 
 interface ChangePasswordModalProps {
@@ -22,25 +22,23 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   const [busy, setBusy] = useState(false);
   const actions = useActionGuard();
 
-  const dialog = useDialog(isOpen, 'Đổi mật khẩu', undefined, busy);
-
   if (!isOpen) return null;
 
   const handleSubmit = actions.wrap(async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (newPassword.length < 8) {
-      notifyError('Mật khẩu mới phải có ít nhất 8 ký tự.');
+      notifyWarn('Mật khẩu mới cần ít nhất 8 ký tự.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      notifyError('Mật khẩu xác nhận không khớp.');
+      notifyWarn('Hai lần nhập mật khẩu mới chưa khớp nhau.');
       return;
     }
 
     if (newPassword === currentPassword) {
-      notifyError('Mật khẩu mới không được trùng với mật khẩu hiện tại.');
+      notifyWarn('Mật khẩu mới cần khác mật khẩu hiện tại.');
       return;
     }
 
@@ -49,91 +47,31 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       await authService.changePassword(currentPassword, newPassword);
       onSuccess();
     } catch (err: any) {
-      notifyError(err, 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.');
+      notifyError(err, 'Không đổi được mật khẩu. Hãy kiểm tra lại mật khẩu hiện tại.');
     } finally {
       setBusy(false);
     }
   });
 
+  const field = (label: string, value: string, onChange: (value: string) => void, placeholder: string, minLength?: number, autoComplete = 'new-password') => (
+    <label className="block">
+      <span className="field-label field-required">{label}</span>
+      <input type="password" required minLength={minLength} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} className="field" placeholder={placeholder} />
+    </label>
+  );
+
   return (
-    <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-5 text-[13px] animate-fade-in border border-slate-100">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
-            <KeyRound className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="font-extrabold text-slate-900 text-[15px]">Đổi Mật Khẩu Lần Đầu</h3>
-            <p className="text-[13px] text-slate-500">
-              Tài khoản của bạn được cấp mới. Vui lòng đổi mật khẩu để tiếp tục sử dụng hệ thống.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <fieldset disabled={busy} className="space-y-4 border-0 p-0 m-0">
-          <label className="block">
-            <span className="font-semibold text-slate-700">Mật khẩu hiện tại (được cấp)</span>
-            <input
-              type="password"
-              required
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
-              placeholder="Nhập mật khẩu hiện tại"
-            />
-          </label>
-
-          <label className="block">
-            <span className="font-semibold text-slate-700">Mật khẩu mới (tối thiểu 8 ký tự)</span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
-              placeholder="Nhập mật khẩu mới"
-            />
-          </label>
-
-          <label className="block">
-            <span className="font-semibold text-slate-700">Xác nhận mật khẩu mới</span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1 w-full border border-slate-200 rounded-lg p-2.5 text-[13px] focus:ring-2 focus:ring-brand-500 focus:outline-hidden"
-              placeholder="Nhập lại mật khẩu mới"
-            />
-          </label>
-
-          <div className="pt-2 flex items-center justify-between gap-3">
-            {onLogout && (
-              <button
-                type="button"
-                onClick={onLogout}
-                className="px-3 py-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg flex items-center space-x-1.5 transition-colors font-medium"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Đăng xuất</span>
-              </button>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy}
-              className="ml-auto px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold transition-all disabled:opacity-50 flex items-center space-x-1.5"
-            >
-              <CheckCircle2 className="w-[18px] h-[18px]" />
-              <span>{busy ? 'Đang lưu…' : 'Xác nhận đổi mật khẩu'}</span>
-            </button>
-          </div>
-          </fieldset>
-        </form>
-      </div>
-    </div>
+    <Dialog title="Đổi mật khẩu lần đầu" label="Đổi mật khẩu" icon={KeyRound} size="sm" busy={busy} onSubmit={handleSubmit}
+      description="Tài khoản của bạn vừa được cấp. Hãy đổi mật khẩu để dùng tiếp."
+      footer={<>
+        {onLogout && (
+          <button type="button" onClick={onLogout} className="btn btn-ghost mr-auto"><LogOut aria-hidden="true" className="h-4 w-4" /> Đăng xuất</button>
+        )}
+        <button type="submit" className="btn btn-primary">{busy ? 'Đang lưu…' : 'Đổi mật khẩu'}</button>
+      </>}>
+      {field('Mật khẩu hiện tại (được cấp)', currentPassword, setCurrentPassword, 'Nhập mật khẩu hiện tại', undefined, 'current-password')}
+      {field('Mật khẩu mới (tối thiểu 8 ký tự)', newPassword, setNewPassword, 'Nhập mật khẩu mới', 8)}
+      {field('Xác nhận mật khẩu mới', confirmPassword, setConfirmPassword, 'Nhập lại mật khẩu mới', 8)}
+    </Dialog>
   );
 };

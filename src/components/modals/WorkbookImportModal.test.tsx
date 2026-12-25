@@ -48,7 +48,7 @@ it('saves what is on screen before making the template', async () => {
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
   vi.spyOn(apiClient, 'getFile').mockImplementation(async (path) => { order.push(path); return new Blob(['x']); });
   open({ onBeforeRead: async () => { order.push('saved'); } });
-  fireEvent.click(screen.getByRole('button', { name: 'Tải file mẫu (.xlsx)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tải tệp mẫu (.xlsx)' }));
   await waitFor(() => expect(names).toEqual(['Kịch bản - Lực ma sát lớp 8.xlsx']));
   expect(order).toEqual(['saved', '/scripts/p/workbook']);
 });

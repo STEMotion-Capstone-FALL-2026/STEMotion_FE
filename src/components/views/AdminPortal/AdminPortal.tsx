@@ -10,6 +10,8 @@ import { AdminMonitoringTab } from './AdminMonitoringTab';
 import { AdminUsersTab } from './AdminUsersTab';
 import { AdminTemplatesTab } from './AdminTemplatesTab';
 import { useAdminPortal } from './useAdminPortal';
+import { Notice } from '../../ui/Notice';
+import { Spinner } from '../../ui/States';
 import { PublishModal } from '../../modals/PublishModal';
 import { Activity, Users, Layers, RefreshCw, Mail, Cpu, BookOpen, ClipboardList } from 'lucide-react';
 
@@ -20,6 +22,16 @@ interface AdminPortalProps {
 }
 
 export type { WorkspaceVideoStat } from './workspaceVideoStats';
+
+const TABS = [
+  { id: 'MONITORING', label: 'Giám sát', icon: Activity },
+  { id: 'USERS', label: 'Người dùng', icon: Users },
+  { id: 'APPLICATIONS', label: 'Đơn đăng ký', icon: ClipboardList },
+  { id: 'GOOGLE_WHITELIST', label: 'Gmail được phép', icon: Mail },
+  { id: 'TEMPLATES', label: 'Kho mẫu cảnh', icon: Layers },
+  { id: 'AI_SETTINGS', label: 'Cấu hình AI', icon: Cpu },
+  { id: 'STEM_POLICY', label: 'Danh mục STEM', icon: BookOpen },
+] as const;
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersModal, onWorkspaceCreated }) => {
   const portal = useAdminPortal();
@@ -35,9 +47,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     activeTab,
     setActiveTab,
     loadingOverview,
-    users,
     loadingUsers,
-    templates,
     loadingTemplates,
     loadingAiUsage,
     selectedWsForVideos,
@@ -49,7 +59,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
     previewVideo,
     setPreviewVideo,
     loadingPreviewUrl,
-    wsVideosDialog,
     loadOverview,
     loadUsersAndMembers,
     loadTemplates,
@@ -77,9 +86,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
   useEffect(() => {
     const ADMIN_SAVING_TOAST_ID = 'stemotion-admin-saving';
     if (actions.pending) {
-      showAppToast('Đang lưu thay đổi. Vui lòng chờ…', 'info', {
+      showAppToast('Đang lưu thay đổi…', 'info', {
         id: ADMIN_SAVING_TOAST_ID,
-        title: 'Đang xử lý',
         loading: true,
         duration: Infinity,
       });
@@ -90,149 +98,25 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
   }, [actions.pending]);
 
   return (
-    <main className="flex-1 bg-slate-50 text-slate-900 p-4 sm:p-6 overflow-y-auto">
-      {Object.entries(loadErrors)
-        .filter(([, value]) => value)
-        .map(([key, value]) => (
-          <div
-            key={key}
-            role="alert"
-            className="max-w-7xl mx-auto mb-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/80 px-4 py-3 rounded-xl text-[13px] text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3"
-          >
-            <p>{value}</p>
-            <button
-              className="underline font-bold shrink-0 cursor-pointer hover:text-amber-700 dark:hover:text-amber-100"
-              onClick={refreshAll}
-            >
-              Thử tải lại dữ liệu
-            </button>
-          </div>
-        ))}
-
+    <main className="flex-1 overflow-y-auto bg-slate-50 p-4 text-sm text-slate-900">
       <fieldset disabled={actions.pending} aria-busy={actions.pending} className="min-w-0">
-        <div className="max-w-7xl w-full mx-auto space-y-4 pb-10">
-          {/* Bento Header Banner */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 transition-colors">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/70">
-                  <span className="w-1.5 h-1.5 rounded-full bg-brand-600 dark:bg-brand-400" />
-                  TRUNG TÂM QUẢN TRỊ HỆ THỐNG
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1.5">
-                Bảng Quản Trị &amp; Giám Sát Vận Hành STEMotion
-              </h1>
-              <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-2xl">
-                Người dùng, đơn đăng ký, kho mẫu cảnh, ngân sách AI, danh mục STEM và hàng đợi kết xuất.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                disabled={isAnyLoading}
-                onClick={refreshAll}
-                className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 rounded-xl text-[13px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-4 h-4 ${isAnyLoading ? 'animate-spin text-brand-600 dark:text-brand-400' : ''}`} />
-                <span>
-                  {isAnyLoading ? 'Đang tải số liệu…' : 'Làm mới số liệu'}
-                </span>
-              </button>
-            </div>
+        <div className="mx-auto w-full max-w-7xl space-y-4 pb-10">
+          <h1 className="sr-only">Quản trị hệ thống</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <nav aria-label="Điều hướng quản trị" className="tabs min-w-0 !gap-0.5">
+              {TABS.map(({ id, label, icon: Icon }) => (
+                <button key={id} type="button" aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)} className="tab">
+                  <Icon aria-hidden="true" className="h-4 w-4" /> {label}
+                  {id === 'APPLICATIONS' && pendingApplications > 0 && <span className="badge badge-warn" title="Đơn đang chờ duyệt">{pendingApplications}</span>}
+                </button>
+              ))}
+            </nav>
+            <button type="button" disabled={isAnyLoading} onClick={refreshAll} className="btn btn-ghost btn-sm btn-icon ml-auto" aria-label="Làm mới số liệu" title="Làm mới số liệu">{isAnyLoading ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />}</button>
           </div>
+          {Object.entries(loadErrors).filter(([, value]) => value).map(([key, value]) => (
+            <Notice key={key} tone="error" action={<button type="button" className="btn btn-secondary btn-sm" onClick={refreshAll}>Tải lại</button>}>{value}</Notice>
+          ))}
 
-          {/* Segmented Bento Navigation Tabs */}
-          <nav
-            aria-label="Điều hướng quản trị"
-            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-1.5 flex flex-wrap items-center gap-1.5"
-          >
-            <button
-              onClick={() => setActiveTab('MONITORING')}
-              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
-                activeTab === 'MONITORING'
-                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <Activity className="w-4 h-4 shrink-0" />
-              <span className="truncate">Giám Sát Hệ Thống</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('USERS')}
-              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
-                activeTab === 'USERS'
-                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <Users className="w-4 h-4 shrink-0" />
-              <span className="truncate">Người Dùng &amp; Phân Quyền ({users.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('APPLICATIONS')}
-              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
-                activeTab === 'APPLICATIONS'
-                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <ClipboardList className="w-4 h-4 shrink-0" />
-              <span className="truncate">Đơn đăng ký ({pendingApplications})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('GOOGLE_WHITELIST')}
-              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
-                activeTab === 'GOOGLE_WHITELIST'
-                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <Mail className="w-4 h-4 shrink-0" />
-              <span className="truncate">Gmail được phép</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('TEMPLATES')}
-              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer tabular-nums ${
-                activeTab === 'TEMPLATES'
-                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <Layers className="w-4 h-4 shrink-0" />
-              <span className="truncate">Kho mẫu cảnh ({templates.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('AI_SETTINGS')}
-              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
-                activeTab === 'AI_SETTINGS'
-                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <Cpu className="w-4 h-4 shrink-0" />
-              <span className="truncate">AI &amp; Ngân Sách</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('STEM_POLICY')}
-              className={`py-2 px-3 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer ${
-                activeTab === 'STEM_POLICY'
-                  ? 'bg-brand-600 dark:bg-brand-500 text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <span className="truncate">Danh mục STEM</span>
-            </button>
-          </nav>
-
-          {/* Active Tab Content with smooth entry */}
           <div key={activeTab} className="bento-enter">
             {activeTab === 'GOOGLE_WHITELIST' && <GoogleWhitelistPanel />}
             {activeTab === 'APPLICATIONS' && <WorkspaceApplicationsPanel onChanged={refreshPendingApplications} onWorkspaceCreated={onWorkspaceCreated} />}
@@ -268,7 +152,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
             setSelectedWsForVideos(null);
             setPreviewVideo(null);
           }}
-          dialogRef={wsVideosDialog}
         />
       )}
       {publishTarget && (

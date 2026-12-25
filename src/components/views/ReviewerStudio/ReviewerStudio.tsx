@@ -1,39 +1,19 @@
-import { CommentCard } from './CommentCard';
+import type { AppToastType } from '../../../lib/toast';
+import { CommentCard } from '../../files/CommentCard';
+import { SceneContentView } from '../../scenes/SceneContentFields';
+import { SceneList } from '../../scenes/SceneList';
+import { NoticeStack } from '../../ui/NoticeStack';
 import { VideoMetadataPanel } from '../../production/VideoMetadataPanel';
 import { StemProfilePanel } from '../../stem/StemProfilePanel';
 import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import { CurriculumCard } from '../../curriculum/CurriculumCard';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import React, { useEffect, useState } from 'react';
-import {
-  Columns2,
-  FileText,
-  GitCompare,
-  Play,
-  RotateCcw,
-  CheckCheck,
-  Check,
-  Mic,
-  Sparkles,
-  CheckSquare,
-  MessageSquare,
-  Plus,
-  Download,
-  Lock,
-  AlertTriangle,
-  CheckCircle2,
-  RefreshCw,
-  ListOrdered,
-  Layers,
-  X,
-  Loader2,
-  Volume2,
-} from 'lucide-react';
+import { Check, CheckCheck, Columns2, Download, FileText, GitCompare, Layers, ListOrdered, Lock, Mic, Play, RefreshCw, RotateCcw, Volume2 } from 'lucide-react';
 import { STEMScript, SceneData, FeedbackComment } from '../../../types/stem';
 import { StemErrorNotice } from '../../stem/StemErrorNotice';
 import { StemRubricPanel } from '../../stem/StemRubricPanel';
 import { RemotionPlayerWrapper } from '../../RemotionPlayerWrapper';
-import { renderLatexToString } from '../../../utils/latex';
 import { ClipCompareModal } from '../../modals/ClipCompareModal';
 import { useReviewerStudio } from './useReviewerStudio';
 import { useTtsPreview } from '../ProducerStudio/useTtsPreview';
@@ -41,6 +21,13 @@ import { AttachmentPicker } from '../../files/CommentAttachment';
 import { withPreviewAudio } from '../../../utils/narration';
 import { authService } from '../../../services';
 import type { STEMScript as ReviewScript } from '../../../types/stem';
+import { formatDate, formatSeconds } from '../../../lib/format';
+import { formatDuration } from '../../../utils/fileInfo';
+import { STAGE_STATUS, projectStatus } from '../../../lib/status';
+import { Dialog } from '../../ui/Dialog';
+import { Notice } from '../../ui/Notice';
+import { Empty, Loading, Spinner } from '../../ui/States';
+import { StatusBadge } from '../../ui/StatusBadge';
 
 const NO_SCENES: SceneData[] = [];
 
@@ -64,10 +51,8 @@ interface ReviewerStudioProps {
   onStartRender?: () => Promise<void>;
   isRendering?: boolean;
   workspaceReadOnly?: boolean;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }
-
-const qaSeverityLabel = (severity: string) => (severity === 'FAIL' ? 'Lỗi' : severity === 'WARN' ? 'Lưu ý' : 'Đạt');
 
 export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   script,
@@ -95,6 +80,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   const {
     decisionPending,
     compareOpen,
+    finishedRenders,
     setCompareOpen,
     reviewNote,
     setReviewNote,
@@ -105,7 +91,6 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     fetchQaReport,
     showQueueModal,
     setShowQueueModal,
-    queueDialog,
     queueItems,
     loadingQueue,
     queueError,
@@ -177,7 +162,6 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     setAttachAssessment,
     rejectModalOpen,
     setRejectModalOpen,
-    rejectDialog,
     rejectTarget,
     rejectReason,
     setRejectReason,
@@ -229,75 +213,137 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   const activePhaseReviewable = reviewerMode === 'video' ? videoReviewable : scriptReviewable;
   const canSendBackApproved = !workspaceReadOnly && script.videoStatus === 'APPROVED';
 
+  const canDeleteComment = (item: FeedbackComment) => {
+    const user = authService.getCurrentUser();
+    if (user.systemRole === 'ADMIN') return true;
+    if (!user.name || !item.author) return true;
+    return item.author.trim() === user.name.trim();
+  };
+  const commentActions = {
+    onResolve: handleResolveComment, onReopen: handleReopenComment, onDelete: handleDeleteComment, onReply: handleSendReply,
+    replyingToId, setReplyingToId, replyInput, setReplyInput, replyFile, setReplyFile, submittingReply, canDeleteItem: canDeleteComment,
+  };
+  const returnToProducer = (
+    <button type="button" onClick={() => handleOpenRejectModal('VIDEO')} disabled={decisionPending || (script.videoStatus === 'APPROVED' && approvedRenderRunning)}
+      title={script.videoStatus === 'APPROVED' && approvedRenderRunning ? 'Đợi kết xuất MP4 xong rồi mới trả lại được' : undefined} className="btn btn-warn btn-sm">
+      <RotateCcw aria-hidden="true" className="h-4 w-4" /> Yêu cầu Producer sửa
+    </button>
+  );
+  /** What the automatic check found, the same block on both tabs. */
+  const qaCard = (
+    <section aria-label="Kiểm tra tự động" className="panel space-y-2 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-slate-900">Kiểm tra tự động</h2>
+        <button type="button" onClick={() => void fetchQaReport()} disabled={loadingQa} className="btn btn-ghost btn-sm">{loadingQa ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />} Kiểm tra lại</button>
+      </div>
+      {qaError ? <Notice tone="error">{qaError}</Notice>
+        : loadingQa && !qaReport ? <p role="status" className="text-slate-600">Đang kiểm tra…</p>
+        : !qaReport ? <p className="text-slate-600">Chưa có kết quả. Bấm “Kiểm tra lại”.</p>
+        : <>
+          <div className="flex flex-wrap gap-1.5">
+            {reviewQaPassed ? <span className="badge badge-success"><Check aria-hidden="true" className="h-3.5 w-3.5" /> Không có lỗi</span> : <span className="badge badge-danger">{blockingQaFails.length} lỗi cần sửa</span>}
+            {reviewQaWarns.length > 0 && <span className="badge badge-warn">{reviewQaWarns.length} lưu ý</span>}
+          </div>
+          {[...blockingQaFails, ...reviewQaWarns].map((finding, i) => (
+            <Notice key={i} tone={finding.severity === 'FAIL' ? 'error' : 'warn'}>
+              {finding.message}{finding.suggestion && <span className="block text-[13px] text-slate-600">Cách sửa: {finding.suggestion}</span>}
+            </Notice>
+          ))}
+        </>}
+    </section>
+  );
+
   return (
-    <section className="studio-workspace flex-1 min-h-0 flex flex-col overflow-hidden">
-      <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
-      {reviewerMode === 'video' && qaRefusal && (script.videoStatus === 'IN_QA' || script.videoStatus === 'APPROVED') && (
-        <div role="alert" aria-label="Clip chưa qua kiểm tra tự động" className="mx-4 mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-900">
-          <p className="font-bold">Clip chưa qua kiểm tra tự động</p>
-          <p className="mt-0.5">Máy chủ không cho duyệt vì clip sẽ bị chặn ở bước xuất bản. Hãy trả về Producer sửa các lỗi sau:</p>
-          {qaRefusal.length > 0 && (
-            <ul className="mt-1.5 list-disc space-y-1 pl-5">
-              {qaRefusal.map((f, i) => (
-                <li key={i}>
-                  <span>{f.message}</span>
-                  {f.suggestion && <span className="block text-rose-700">Gợi ý: {f.suggestion}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-          <button
-            onClick={() => handleOpenRejectModal('VIDEO')}
-            disabled={decisionPending || (script.videoStatus === 'APPROVED' && approvedRenderRunning)}
-            title={script.videoStatus === 'APPROVED' && approvedRenderRunning ? 'Đợi kết xuất MP4 xong để trả về' : undefined}
-            className="mt-2 px-3 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-amber-800 font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Trả về sản xuất
+    <section className="studio-workspace flex min-h-0 flex-1 flex-col overflow-hidden text-sm">
+      <div className="studio-toolbar flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-4 py-2">
+        <button type="button" onClick={() => void handleOpenQueue()} title="Xem kịch bản và video đang chờ bạn duyệt" className="btn btn-secondary btn-sm"><ListOrdered aria-hidden="true" className="h-4 w-4" /> Hàng đợi chờ duyệt</button>
+        <div role="tablist" aria-label="Phần đang duyệt" className="tabs">
+          <button type="button" role="tab" aria-selected={reviewerMode === 'script'} onClick={() => setReviewerMode('script')} className="tab">
+            <FileText aria-hidden="true" className="h-4 w-4" /> Kịch bản {script.scriptStatus === 'APPROVED' && <Check aria-label="Đã duyệt" className="h-4 w-4 text-emerald-700" />}
+          </button>
+          <button type="button" role="tab" aria-selected={reviewerMode === 'video'} disabled={!isVideoReadyForReview} onClick={() => setReviewerMode('video')} className="tab disabled:cursor-not-allowed"
+            title={isVideoReadyForReview ? undefined : 'Mở được khi Producer dựng xong và gửi duyệt'}>
+            {isVideoReadyForReview ? <Play aria-hidden="true" className="h-4 w-4" /> : <Lock aria-hidden="true" className="h-4 w-4" />} Video
+            {!isVideoReadyForReview ? <span className="font-normal">· chờ Producer nộp</span>
+              : script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED' ? <Check aria-label="Đã duyệt" className="h-4 w-4 text-emerald-700" />
+              : script.videoStatus === 'IN_QA' ? <span className="badge badge-warn">Chờ duyệt</span> : null}
           </button>
         </div>
-      )}
-      {Boolean(staleFingerprintError) && !isStemRubricOpen && (
-        <div
-          role="status"
-          className="px-6 py-2 bg-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2 text-[13px] text-amber-950"
-        >
-          <span className="font-semibold">
-            {reviewerMode === 'video'
-              ? 'Bản dựng đã thay đổi trong lúc bạn chấm — quyết định duyệt chưa được lưu.'
-              : 'Kịch bản đã thay đổi trong lúc bạn chấm — quyết định duyệt chưa được lưu.'}
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setStaleNoticeDismissed(false);
-                setIsStemRubricOpen(true);
-              }}
-              className="underline font-semibold text-amber-900 cursor-pointer"
-            >
-              Mở bảng chấm
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {!isStemUnavailable && (
+            <button type="button" onClick={() => setIsStemRubricOpen(true)} className="btn btn-secondary btn-sm" title="Chấm theo tiêu chí STEM">
+              <Layers aria-hidden="true" className="h-4 w-4" /> Bảng chấm STEM {isStrictMode && <span className="badge badge-warn h-5">Bắt buộc</span>}
             </button>
-            <button
-              type="button"
-              disabled={isReloadingLatest}
-              onClick={() => void handleReloadLatestForStale()}
-              className="px-3 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-bold cursor-pointer disabled:opacity-60"
-            >
-              {isReloadingLatest ? 'Đang tải bản mới nhất…' : 'Mở bản mới nhất'}
+          )}
+          {isReviewerActive && activePhaseReviewable && !isStemUnavailable && !isStrictMode && (
+            <label className="check-row" title="Gửi kèm điểm và nhận xét trong bảng chấm khi bạn duyệt">
+              <input type="checkbox" className="check" checked={attachAssessment} onChange={(e) => { setAttachAssessment(e.target.checked); if (e.target.checked) setIsStemRubricOpen(true); }} /> Gửi kèm bảng chấm
+            </label>
+          )}
+          {reviewerMode === 'script' && onOpenVersionDiffModal && (
+            <button type="button" onClick={onOpenVersionDiffModal} title="Xem Writer đã sửa gì" className="btn btn-secondary btn-sm"><GitCompare aria-hidden="true" className="h-4 w-4" /> Lịch sử phiên bản</button>
+          )}
+          {reviewerMode === 'video' && videoReviewable && (
+            <button type="button" onClick={() => setCompareOpen(true)} disabled={finishedRenders !== null && finishedRenders < 2}
+              title={finishedRenders !== null && finishedRenders < 2 ? `Cần hai bản video để so sánh, video này mới có ${finishedRenders} bản` : 'Đặt hai bản video cạnh nhau'} className="btn btn-secondary btn-sm"><Columns2 aria-hidden="true" className="h-4 w-4" /> So sánh hai bản video</button>
+          )}
+          {reviewerMode === 'script' ? (
+            script.scriptStatus === 'APPROVED' ? <StatusBadge status={STAGE_STATUS.APPROVED} />
+            : !scriptReviewable ? (
+              <span data-testid="script-not-in-review" className="text-slate-600">
+                {workspaceReadOnly ? 'Không gian làm việc chỉ xem được'
+                  : script.scriptStatus === 'CHANGE_REQUESTED' ? 'Đã yêu cầu Writer sửa, chờ Writer gửi lại'
+                  : 'Writer chưa gửi kịch bản để duyệt'}
+              </span>
+            ) : <>
+              <button type="button" onClick={() => handleOpenRejectModal('SCRIPT')} disabled={decisionPending} className="btn btn-warn btn-sm"><RotateCcw aria-hidden="true" className="h-4 w-4" /> Yêu cầu Writer sửa</button>
+              <button type="button" onClick={() => void decide('APPROVED')} disabled={decisionPending} aria-busy={decisionPending} className="btn btn-primary btn-sm">{decisionPending ? <Spinner /> : <CheckCheck aria-hidden="true" className="h-4 w-4" />} {decisionPending ? 'Đang lưu quyết định…' : 'Duyệt kịch bản'}</button>
+            </>
+          ) : script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED' ? <>
+            {approvedRenderRunning
+              ? <span role="status" className="badge badge-brand"><Spinner /> {bgRenderStatus === 'QUEUED' ? 'Đang chờ kết xuất MP4' : 'Đang kết xuất MP4'}</span>
+              : <StatusBadge status={projectStatus(script)} />}
+            {canSendBackApproved && returnToProducer}
+            {script.videoUrl ? <button type="button" onClick={onOpenPublishModal} className="btn btn-secondary btn-sm"><Download aria-hidden="true" className="h-4 w-4" /> Tải MP4</button>
+              : !isRendering && onStartRender ? <button type="button" onClick={onStartRender} className="btn btn-primary btn-sm"><Play aria-hidden="true" className="h-4 w-4" /> Kết xuất MP4</button> : null}
+          </> : !videoReviewable ? (
+            <span data-testid="video-no-decision" className="text-slate-600">
+              {workspaceReadOnly ? 'Không gian làm việc chỉ xem được'
+                : script.videoStatus === 'WITHDRAWN' ? 'Video đã gỡ xuất bản, không còn duyệt được'
+                : 'Video chưa được gửi duyệt'}
+            </span>
+          ) : <>
+            {returnToProducer}
+            <button type="button" onClick={() => void decide('VIDEO_APPROVED')} disabled={decisionPending || isRendering || videoApprovalBlocked || qaBlocksVideoApproval} aria-busy={decisionPending} className="btn btn-primary btn-sm">
+              {decisionPending || isRendering ? <Spinner /> : <CheckCheck aria-hidden="true" className="h-4 w-4" />} {decisionPending ? 'Đang lưu quyết định…' : 'Duyệt video'}
             </button>
-          </div>
+          </>}
         </div>
-      )}
-      {isReviewerActive && activePhaseReviewable && !isStemUnavailable && (
-        isStrictMode ? (
-          <div className="px-6 py-2 bg-brand-50 border-b border-brand-100 flex items-center justify-between text-[13px] text-brand-900 font-semibold">
-            <span>Tổ của bạn bắt buộc chấm bảng tiêu chí STEM trước khi duyệt.</span>
-            <button type="button" onClick={()=>setIsStemRubricOpen(true)} className="underline text-brand-700">Mở bảng chấm</button>
-          </div>
-        ) : (
-          <label className="px-6 py-2 block text-[13px]"><input type="checkbox" checked={attachAssessment} onChange={e=>{setAttachAssessment(e.target.checked);if(e.target.checked)setIsStemRubricOpen(true);}}/> Gửi kèm bảng chấm STEM (không bắt buộc)</label>
-        )
-      )}
+      </div>
+
+      <NoticeStack>
+        {reviewerMode === 'video' && qaRefusal && (script.videoStatus === 'IN_QA' || script.videoStatus === 'APPROVED') ? (
+          <Notice bar tone="error" title="Video chưa qua kiểm tra tự động.">
+            Còn các lỗi sau thì không xuất bản được. Hãy bấm “Yêu cầu Producer sửa”.
+            {qaRefusal.length > 0 && (
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {qaRefusal.map((f, i) => <li key={i}>{f.message}{f.suggestion && <span className="block text-[13px] text-slate-600">Cách sửa: {f.suggestion}</span>}</li>)}
+              </ul>
+            )}
+          </Notice>
+        ) : videoReviewable && qaBlocksVideoApproval && (
+          <Notice bar tone="warn" title="Chưa duyệt được:">video còn {blockingQaFails.length} lỗi kỹ thuật sẽ chặn xuất bản. Hãy bấm “Yêu cầu Producer sửa”.</Notice>
+        )}
+        {Boolean(staleFingerprintError) && !isStemRubricOpen && (
+          <Notice bar tone="warn" title={reviewerMode === 'video' ? 'Bản dựng đã thay đổi trong lúc bạn chấm.' : 'Kịch bản đã thay đổi trong lúc bạn chấm.'} action={<>
+            <button type="button" onClick={() => { setStaleNoticeDismissed(false); setIsStemRubricOpen(true); }} className="btn btn-ghost btn-sm">Mở bảng chấm</button>
+            <button type="button" disabled={isReloadingLatest} onClick={() => void handleReloadLatestForStale()} className="btn btn-secondary btn-sm">{isReloadingLatest && <Spinner />} {isReloadingLatest ? 'Đang tải bản mới nhất…' : 'Mở bản mới nhất'}</button>
+          </>}>Quyết định duyệt chưa được lưu.</Notice>
+        )}
+        {reviewerMode === 'video' && bgRenderError && <Notice bar tone="error" action={<button type="button" onClick={retryRenderProgress} className="btn btn-secondary btn-sm">Kiểm tra lại tiến độ</button>}>{bgRenderError}</Notice>}
+      </NoticeStack>
+      <StemErrorNotice error={stemDecisionError??(isStemUnavailable?null:stemTargetError)} phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} onReload={()=>window.location.reload()} onRetryReady={()=>setStemDecisionError(null)}/>
       {stemTarget&&!isStemUnavailable&&<StemRubricPanel key={`${script.id}:${stemTarget.versionId}:${reviewerMode}`} isOpen={isStemRubricOpen} onClose={()=>setIsStemRubricOpen(false)}
         scriptId={script.id} versionId={stemTarget.versionId} scriptRevision={script.draftRevision??stemTarget.scriptRevision}
         phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} compositionRevision={composition?.revision}
@@ -327,1186 +373,155 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
         recheckAfterReloadNotice={recheckAfterReloadNotice}
         onClearRecheckNotice={()=>setRecheckAfterReloadNotice(false)}
         onRequestChangesWithTarget={scriptReviewable ? async(target,note)=>Boolean(await decide('CHANGE_REQUESTED',note,target)) : undefined}/>}
-      {/* Top Bar Reviewer với Bộ Chuyển Chế Độ Duyệt */}
-      <div className="studio-toolbar bg-white border-b px-6 py-2.5 flex flex-wrap gap-x-3 gap-y-2 justify-between items-center text-[13px] shrink-0 z-10 shadow-2xs">
-        <div className="flex items-center space-x-3">
-          <span className="font-bold text-[15px] text-slate-900">{script.title}</span>
-          <button
-            onClick={() => void handleOpenQueue()}
-            className="px-2.5 py-1 bg-slate-100 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300 border border-slate-200 text-slate-700 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Xem kịch bản và video đang chờ bạn duyệt"
-          >
-            <ListOrdered className="w-4 h-4 text-amber-600" />
-            <span>Hàng đợi chờ duyệt</span>
-          </button>
-          {!isStemUnavailable && (
-            <button
-              onClick={() => setIsStemRubricOpen((prev) => !prev)}
-              className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors border ${
-                isStemRubricOpen
-                  ? 'bg-amber-100 text-amber-800 border-amber-300'
-                  : 'bg-slate-100 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300 border-slate-200 text-slate-700'
-              }`}
-              title="Mở bảng chấm theo tiêu chí STEM"
-            >
-              <Layers className="w-4 h-4 text-amber-600" />
-              <span>Bảng chấm STEM</span>
-              {isStrictMode && <span className="text-xs px-1 py-0.2 rounded font-bold bg-brand-200 text-brand-900">Bắt buộc</span>}
-            </button>
-          )}
-        </div>
 
-        {/* 2 Tabs Chuyển Giữa: Duyệt Kịch Bản (Cấp 1) & Duyệt Video (Cấp 2) */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-          <button
-            onClick={() => setReviewerMode('script')}
-            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-              reviewerMode === 'script'
-                ? 'bg-white text-amber-700 shadow-xs ring-1 ring-amber-400/30'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>1. Duyệt kịch bản</span>
-            {script.scriptStatus === 'APPROVED' && (
-              <Check className="w-3.5 h-3.5 text-emerald-500 font-bold" />
-            )}
-          </button>
-
-          {/* Tab Duyệt Video: Chỉ mở khi Producer đã hoàn tất và nộp video */}
-          <button
-            onClick={() => {
-              if (!isVideoReadyForReview) {
-                showToast('Producer chưa làm xong hoặc chưa nộp video để duyệt.', 'warn');
-                return;
-              }
-              setReviewerMode('video');
-            }}
-            disabled={!isVideoReadyForReview}
-            className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 whitespace-nowrap transition-all ${
-              !isVideoReadyForReview
-                ? 'opacity-50 cursor-not-allowed text-slate-400 bg-slate-100'
-                : reviewerMode === 'video'
-                ? 'bg-white text-brand-700 shadow-xs ring-1 ring-brand-400/30 cursor-pointer'
-                : 'text-slate-600 hover:text-slate-900 cursor-pointer'
-            }`}
-            title={
-              !isVideoReadyForReview
-                ? 'Producer chưa nộp video. Chỉ mở khi Producer hoàn tất dựng và gửi duyệt.'
-                : 'Xem và duyệt video'
-            }
-          >
-            {!isVideoReadyForReview ? (
-              <Lock className="w-4 h-4 text-slate-400" />
-            ) : (
-              <Play className="w-4 h-4" />
-            )}
-            <span>2. Duyệt video</span>
-            {!isVideoReadyForReview ? (
-              <span className="text-xs bg-slate-200 text-slate-600 px-1.5 py-0.2 rounded font-normal">
-                Chờ Producer nộp
-              </span>
-            ) : script.videoStatus === 'APPROVED' ? (
-              <Check className="w-3.5 h-3.5 text-emerald-500 font-bold" />
-            ) : script.videoStatus === 'IN_QA' ? (
-              <span className="text-xs bg-brand-100 text-brand-700 px-1.5 py-0.2 rounded font-bold animate-pulse">
-                Cần duyệt
-              </span>
-            ) : null}
-          </button>
-        </div>
-
-        {/* Quyết định của Reviewer */}
-        <div className="flex items-center space-x-2">
-          {reviewerMode === 'script' ? (
-            <>
-              {onOpenVersionDiffModal && (
-                <button
-                  onClick={onOpenVersionDiffModal}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold flex items-center space-x-1 shadow-2xs cursor-pointer"
-                  title="Xem Writer đã sửa gì theo yêu cầu"
-                >
-                  <GitCompare className="w-4 h-4 text-amber-600" />
-                  <span>Lịch sử phiên bản</span>
-                </button>
-              )}
-              {script.scriptStatus === 'APPROVED' ? (
-                <div className="flex items-center space-x-2">
-                  <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[13px] flex items-center gap-1">
-                    <Check className="w-4 h-4" />
-                    <span>Kịch bản đã được duyệt</span>
-                  </span>
-                  {!isVideoReadyForReview && (
-                    <span className="text-[13px] text-slate-500 italic">
-                      • Đang chờ Producer dựng và nộp video
-                    </span>
-                  )}
-                </div>
-              ) : !scriptReviewable ? (
-                <span
-                  data-testid="script-not-in-review"
-                  className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-[13px]"
-                >
-                  {workspaceReadOnly
-                    ? 'Không gian làm việc chỉ đọc'
-                    : script.scriptStatus === 'CHANGE_REQUESTED'
-                    ? 'Đã yêu cầu Writer sửa · chờ Writer gửi lại'
-                    : 'Writer chưa gửi kịch bản để duyệt'}
-                </span>
-              ) : (
-                <>
-                  <button
-                    onClick={() => handleOpenRejectModal('SCRIPT')}
-                    disabled={decisionPending}
-                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center whitespace-nowrap space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Yêu cầu Writer sửa</span>
-                  </button>
-                  <button
-                    onClick={() => void decide('APPROVED')}
-                    disabled={decisionPending}
-                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center whitespace-nowrap space-x-1.5 cursor-pointer"
-                  >
-                    <CheckCheck className="w-[18px] h-[18px]" />
-                    {decisionPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                    <span>{decisionPending ? 'Đang lưu quyết định…' : 'Duyệt kịch bản'}</span>
-                  </button>
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              {script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED' ? (
-                <div className="flex items-center space-x-2">
-                  <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[13px] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>Video đã được duyệt</span>
-                  </span>
-                  {canSendBackApproved && (
-                    <button
-                      onClick={() => handleOpenRejectModal('VIDEO')}
-                      disabled={decisionPending || approvedRenderRunning}
-                      title={approvedRenderRunning
-                        ? 'Đợi kết xuất MP4 xong để trả về'
-                        : 'Clip đã duyệt nhưng chưa xuất bản (ví dụ còn lỗi kiểm tra kỹ thuật): trả về Producer sửa'}
-                      className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center whitespace-nowrap space-x-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      <span>Trả về sản xuất</span>
-                    </button>
-                  )}
-                  {canSendBackApproved && approvedRenderRunning && (
-                    <span className="text-[13px] text-slate-500 italic">Đợi kết xuất MP4 xong để trả về</span>
-                  )}
-                  {approvedRenderRunning && (
-                    <span className="px-3 py-1.5 bg-brand-50 text-brand-700 border border-brand-200 rounded-lg font-bold text-[13px] flex items-center gap-1.5 animate-pulse">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>{bgRenderStatus === 'QUEUED' ? 'Đang chờ kết xuất MP4…' : 'Đang kết xuất MP4…'}</span>
-                    </span>
-                  )}
-                  {bgRenderError && <div role="alert" className="text-[13px] text-amber-800 max-w-sm">
-                    <p>{bgRenderError}</p>
-                    <button onClick={retryRenderProgress} className="underline font-semibold">Kiểm tra lại tiến độ</button>
-                  </div>}
-                  {script.videoUrl ? (
-                    <button
-                      onClick={onOpenPublishModal}
-                      className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold flex items-center space-x-1.5 cursor-pointer"
-                      title="Tải video MP4 đã kết xuất"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Tải MP4</span>
-                    </button>
-                  ) : !isRendering && onStartRender ? (
-                    <button
-                      onClick={onStartRender}
-                      className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold flex items-center space-x-1.5 cursor-pointer"
-                      title="Bắt đầu kết xuất MP4"
-                    >
-                      <Play className="w-4 h-4" />
-                      <span>Kết xuất MP4</span>
-                    </button>
-                  ) : null}
-                </div>
-              ) : !videoReviewable ? (
-                <span
-                  data-testid="video-no-decision"
-                  className="px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg font-semibold text-[13px]"
-                >
-                  {workspaceReadOnly
-                    ? 'Không gian làm việc chỉ đọc'
-                    : script.videoStatus === 'WITHDRAWN'
-                    ? 'Clip đã gỡ xuất bản · không còn duyệt được'
-                    : 'Clip chưa được gửi duyệt'}
-                </span>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setCompareOpen(true)}
-                    className="px-3 py-1.5 bg-brand-50 border border-brand-300 hover:bg-brand-100 text-brand-800 rounded-lg font-bold flex items-center space-x-1"
-                    title="Đặt hai bản video cạnh nhau"
-                  >
-                    <Columns2 className="w-4 h-4" />
-                    <span>So sánh hai bản video</span>
-                  </button>
-                  <button
-                    onClick={() => handleOpenRejectModal('VIDEO')}
-                    disabled={decisionPending}
-                    className="px-3 py-1.5 bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-800 rounded-lg font-bold flex items-center whitespace-nowrap space-x-1 cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Yêu cầu Producer sửa</span>
-                  </button>
-                  <button
-                    onClick={() => void decide('VIDEO_APPROVED')}
-                    disabled={decisionPending || isRendering || videoApprovalBlocked || qaBlocksVideoApproval}
-                    title={
-                      qaBlocksVideoApproval
-                        ? `Video còn ${blockingQaFails.length} lỗi kỹ thuật sẽ chặn xuất bản. Hãy trả về Producer sửa trước khi duyệt.`
-                        : videoApprovalBlocked
-                          ? 'Cần tải bản dựng Producer thành công trước khi duyệt.'
-                          : undefined
-                    }
-                    aria-busy={decisionPending}
-                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-bold flex items-center space-x-1.5 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    {decisionPending || isRendering ? (
-                      <Loader2 className="w-[18px] h-[18px] animate-spin" />
-                    ) : (
-                      <CheckCheck className="w-[18px] h-[18px]" />
-                    )}
-                    <span>{decisionPending ? 'Đang lưu quyết định…' : 'Duyệt video'}</span>
-                  </button>
-                </>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* NỘI DUNG REVIEWER THEO TỪNG CHẾ ĐỘ */}
       {reviewerMode === 'script' ? (
-        /* ========================================================================= */
-        /* CHẾ ĐỘ 1: THẨM ĐỊNH KỊCH BẢN VĂN BẢN (SCRIPT REVIEW) */
-        /* ========================================================================= */
-        <div className="studio-columns flex-1 min-h-0 flex overflow-hidden">
-          {/* Cột 1: Cấu trúc kịch bản */}
-          <aside className="w-72 bg-white border-r border-slate-200 p-4 flex flex-col h-full min-h-0 overflow-hidden shrink-0">
-            <span className="font-bold text-[13px] text-slate-500 mb-3">
-              Các cảnh cần duyệt ({script.scenes.length})
-            </span>
-            <div className="space-y-2 flex-1 min-h-0 overflow-y-auto pr-1">
-              {script.scenes.map((sc, i) => {
-                const sceneCommentCount = localComments.filter((c) => c.sceneId === sc.id).length;
-                return (
-                  <div
-                    key={sc.id}
-                    onClick={() => setActiveSceneId(sc.id)}
-                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                      sc.id === selectedScene.id
-                        ? 'bg-amber-50 border-amber-400 font-semibold shadow-xs ring-2 ring-amber-400/20'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex justify-between items-center text-xs text-slate-500 mb-1">
-                      <span className="font-mono font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
-                        0{i + 1}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {sceneCommentCount > 0 && (
-                          <span className="font-bold text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded text-xs">
-                            💬 {sceneCommentCount}
-                          </span>
-                        )}
-                        <span>{Math.round((sc.durationInFrames || 150) / 30)}s</span>
-                      </div>
-                    </div>
-                    <h4 className="text-[13px] font-bold text-slate-800 line-clamp-1">{sc.title}</h4>
-                    <span className="text-xs font-semibold text-amber-700 block mt-0.5 truncate">
-                      {getSceneTypeLabel(sc.type)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+        <div className="studio-columns flex min-h-0 flex-1 overflow-hidden">
+          <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white p-4">
+            <h2 className="heading-section mb-3">Phân cảnh ({script.scenes.length})</h2>
+            <SceneList scenes={script.scenes} activeId={selectedScene.id} onSelect={setActiveSceneId} notesOf={(id) => localComments.filter((c) => c.sceneId === id && !c.parentId && c.status !== 'RESOLVED').length} />
           </aside>
 
-          {/* Cột 2: Nội dung chi tiết kịch bản cần thẩm định */}
-          <main className="flex-1 min-h-0 bg-slate-50 p-6 overflow-y-auto custom-scrollbar flex justify-center">
-            <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl p-6 flex flex-col space-y-5">
-              <div className="border-b pb-3 flex justify-between items-center">
-                <div>
-                  <span
-                    className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
-                  >
-                    {getSceneTypeLabel(selectedScene.type)}
-                  </span>
-                  <h2 className="text-base font-bold text-slate-900 mt-1">
-                    {selectedScene.title}
-                  </h2>
-                </div>
-                <span className="text-[13px] font-mono text-slate-500 font-bold bg-slate-100 px-2 py-1 rounded">
-                  ⏱ {Math.round((selectedScene.durationInFrames || 150) / 30)} giây
-                </span>
-              </div>
+          <main className="custom-scrollbar flex min-h-0 min-w-0 flex-1 items-start justify-center overflow-y-auto bg-slate-50 p-4 lg:p-5">
+            <div className="w-full max-w-3xl space-y-5 rounded-xl border border-slate-200 bg-white p-5">
+              <header>
+                <h2 className="text-lg font-bold text-slate-900">{selectedScene.title}</h2>
+                <p className="text-[13px] text-slate-600">{getSceneTypeLabel(selectedScene.type)} · {formatSeconds((selectedScene.durationInFrames || 150) / 30)}</p>
+              </header>
+              <section aria-label="Lời thoại">
+                <h3 className="field-label flex items-center gap-1.5"><Mic aria-hidden="true" className="h-4 w-4 text-brand-600" /> Lời thoại</h3>
+                <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-900">{selectedScene.narration || 'Chưa có lời thoại.'}</p>
+              </section>
+              <SceneContentView scene={selectedScene} />
 
-              {/* Lời thoại đọc */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
-                <label className="text-[13px] font-bold text-slate-700 flex items-center gap-1.5">
-                  <Mic className="w-4 h-4 text-amber-600" />
-                  <span>Lời đọc:</span>
-                </label>
-                <p className="text-[15px] text-slate-800 leading-relaxed bg-white p-3 rounded-lg border border-slate-200">
-                  "{selectedScene.narration || 'Chưa có lời thoại'}"
-                </p>
-              </div>
-
-              {/* Kiến thức trọng tâm: KaTeX / Biểu đồ / Quiz */}
-              {selectedScene.type === 'MATH_FORMULA' && (
-                <div className="p-4 bg-brand-50/60 rounded-xl border border-brand-200 space-y-2">
-                  <label className="text-[13px] font-bold text-brand-900 block">
-                    Công thức (hãy kiểm tra có đúng không):
-                  </label>
-                  <div
-                    className="p-4 bg-white rounded-lg border border-brand-200 text-center overflow-x-auto text-lg"
-                    dangerouslySetInnerHTML={renderLatexToString((selectedScene as any).latex || '')}
-                  />
-                  {(selectedScene as any).steps && (
-                    <div className="space-y-1 mt-2">
-                      <span className="text-[13px] font-bold text-slate-700">
-                        Các bước biến đổi:
-                      </span>
-                      {(selectedScene as any).steps.map((st: any, idx: number) => (
-                        <div
-                          key={idx}
-                          className="text-[13px] text-slate-700 bg-white p-2 rounded border border-slate-100 flex items-center justify-between"
-                        >
-                          <span>
-                            <b>{st.label}:</b> {st.explanation}
-                          </span>
-                          <span className="font-mono text-brand-600 font-bold text-[13px]">
-                            {st.latexSnippet}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {selectedScene.type === 'STEM_QUIZ' && (
-                <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200 space-y-2">
-                  <label className="text-[13px] font-bold text-amber-900 block">
-                    Câu Hỏi Trắc Nghiệm Tương Tác:
-                  </label>
-                  <p className="font-bold text-slate-900 text-[15px]">
-                    {(selectedScene as any).question}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 mt-2">
-                    {(selectedScene as any).options?.map((opt: string, idx: number) => (
-                      <div
-                        key={idx}
-                        className={`p-2.5 rounded-lg border text-[13px] font-medium ${
-                          idx === (selectedScene as any).correctIndex
-                            ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-bold'
-                            : 'bg-white border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {opt} {idx === (selectedScene as any).correctIndex && '✓ (Đáp án đúng)'}
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-[13px] text-slate-600 mt-2 bg-white p-2 rounded border">
-                    <b>Giải thích:</b> {(selectedScene as any).explanation}
-                  </p>
-                </div>
-              )}
-
-              {selectedScene.type === 'DATA_CHART' && (
-                <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-2">
-                  <label className="text-[13px] font-bold text-emerald-900 block">
-                    Số Liệu Biểu Đồ Thực Nghiệm:
-                  </label>
-                  <div className="flex gap-2 text-[13px] text-slate-700">
-                    <span>
-                      Trục X: <b>{(selectedScene as any).xAxisLabel}</b>
-                    </span>
-                    <span>•</span>
-                    <span>
-                      Trục Y: <b>{(selectedScene as any).yAxisLabel}</b>
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 mt-2">
-                    {(selectedScene as any).dataPoints?.map((dp: any, idx: number) => (
-                      <div key={idx} className="p-2 bg-white rounded border text-[13px] text-center">
-                        <div className="text-slate-500 text-xs">{dp.label}</div>
-                        <div className="font-bold text-slate-800 text-[15px] font-mono">{dp.value}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {selectedScene.type === 'CHEMICAL_REACTION' && (
-                <div className="p-4 bg-rose-50/60 rounded-xl border border-rose-200 space-y-2">
-                  <label className="text-[13px] font-bold text-rose-900 block">
-                    Thẩm Định Phương Trình & Phản Ứng Hóa Học:
-                  </label>
-                  <div
-                    className="p-3 bg-white rounded-lg border border-rose-200 text-center text-lg"
-                    dangerouslySetInnerHTML={renderLatexToString((selectedScene as any).equation || '')}
-                  />
-                  <div className="grid grid-cols-2 gap-2 text-[13px]">
-                    <div className="p-2 bg-white rounded border">
-                      <b className="text-slate-700">Chất tham gia:</b>{' '}
-                      {(selectedScene as any).reactants}
-                    </div>
-                    <div className="p-2 bg-white rounded border">
-                      <b className="text-slate-700">Sản phẩm:</b> {(selectedScene as any).products}
-                    </div>
-                  </div>
-                  <p className="text-[13px] text-slate-600 bg-white p-2 rounded border">
-                    <b>Hiện tượng:</b> {(selectedScene as any).observation}
-                  </p>
-                </div>
-              )}
-
-              {selectedScene.type === 'COMPARISON_SPLIT' && (
-                <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200 space-y-2">
-                  <label className="text-[13px] font-bold text-amber-900 block">
-                    Thẩm Định Đối Chiếu Hai Khái Niệm:
-                  </label>
-                  <div className="grid grid-cols-2 gap-2 text-[13px]">
-                    <div className="p-2.5 bg-brand-50/60 rounded-lg border border-brand-200">
-                      <b className="text-brand-900 block mb-1">
-                        {(selectedScene as any).topicA?.title}
-                      </b>
-                      <ul className="list-disc pl-4 space-y-0.5 text-slate-700 text-[13px]">
-                        {(selectedScene as any).topicA?.points?.map((p: string, pIdx: number) => (
-                          <li key={pIdx}>{p}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="p-2.5 bg-amber-50/60 rounded-lg border border-amber-200">
-                      <b className="text-amber-900 block mb-1">
-                        {(selectedScene as any).topicB?.title}
-                      </b>
-                      <ul className="list-disc pl-4 space-y-0.5 text-slate-700 text-[13px]">
-                        {(selectedScene as any).topicB?.points?.map((p: string, pIdx: number) => (
-                          <li key={pIdx}>{p}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                  <p className="text-[13px] text-slate-600 bg-white p-2 rounded border">
-                    <b>Kết luận:</b> {(selectedScene as any).conclusion}
-                  </p>
-                </div>
-              )}
-
-              {selectedScene.type === 'PROCESS_TIMELINE' && (
-                <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-2">
-                  <label className="text-[13px] font-bold text-emerald-900 block">
-                    Thẩm Định Chu Trình Sinh Học & Tiến Trình:
-                  </label>
-                  <p className="font-bold text-slate-800 text-[13px]">
-                    {(selectedScene as any).processTitle}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(selectedScene as any).stages?.map((st: any, sIdx: number) => (
-                      <div
-                        key={sIdx}
-                        className="p-2 bg-white rounded-lg border border-emerald-100 text-[13px]"
-                      >
-                        <span className="font-bold text-emerald-800 block">
-                          Pha {sIdx + 1}: {st.title}
-                        </span>
-                        <span className="text-[13px] text-slate-600 mt-0.5 block">
-                          {st.description}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {selectedScene.type === 'ILLUSTRATED_EXPLAINER' && (
-                <div className="p-4 bg-fuchsia-50/60 rounded-xl border border-fuchsia-200 space-y-2">
-                  <label className="text-[13px] font-bold text-fuchsia-900 block">
-                    Thẩm Định Minh Họa Flat Explainer:
-                  </label>
-                  <p className="font-bold text-slate-800 text-[15px]">{(selectedScene as any).headline}</p>
-                  {(selectedScene as any).caption && (
-                    <p className="text-[13px] text-slate-600">{(selectedScene as any).caption}</p>
-                  )}
-                  <div className="flex flex-wrap gap-1.5">
-                    {((selectedScene as any).icons || []).map((ic: any, i: number) => (
-                      <span
-                        key={i}
-                        className="px-2 py-0.5 rounded-full bg-white border border-fuchsia-200 text-[13px] text-slate-700"
-                      >
-                        {ic.label || ic.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {selectedScene.type === 'GEOMETRY_SPACE' && (
-                <div className="p-4 bg-cyan-50/60 rounded-xl border border-cyan-200 space-y-2">
-                  <label className="text-[13px] font-bold text-cyan-900 block">
-                    Thẩm Định Hình Học & Định Lý:
-                  </label>
-                  <p className="font-bold text-slate-800 text-[13px]">
-                    {(selectedScene as any).theoremName}
-                  </p>
-                  <div
-                    className="p-3 bg-white rounded-lg border border-cyan-200 text-center text-lg"
-                    dangerouslySetInnerHTML={renderLatexToString(
-                      (selectedScene as any).formulaLatex || ''
-                    )}
-                  />
-                  <div className="p-2 bg-white rounded border text-[13px] text-slate-700">
-                    <b>Kích thước:</b> a = {(selectedScene as any).dimensions?.a}, b ={' '}
-                    {(selectedScene as any).dimensions?.b}, c = {(selectedScene as any).dimensions?.c}
-                  </div>
-                  <p className="text-[13px] text-slate-600 bg-white p-2 rounded border">
-                    <b>Ý nghĩa:</b> {(selectedScene as any).explanation}
-                  </p>
-                </div>
-              )}
-
-              {/* KHUNG GÓP Ý DÀNH RIÊNG CHO PHÂN CẢNH (Scene-Level Comments - Bug 2.1) */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <MessageSquare className="w-[18px] h-[18px] text-amber-600" />
-                    <h3 className="font-bold text-slate-900 text-[13px]">
-                      Góp Ý Phân Cảnh Này ({sceneComments.length})
-                    </h3>
-                  </div>
-                  <span className="text-[13px] text-slate-500 font-semibold">
-                    Cảnh: {selectedScene.title}
-                  </span>
-                </div>
-
-                {/* Danh sách góp ý của phân cảnh */}
-                <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
-                  {sceneComments.length === 0 ? (
-                    <p className="text-center text-slate-400 py-3 text-[13px] italic">
-                      Chưa có góp ý nào cho phân cảnh này.
-                    </p>
-                  ) : (
-                    sceneComments.map((cm) => (
-                      <CommentCard
-                        key={cm.id}
-                        comment={cm}
-                        onResolve={handleResolveComment}
-                        onReopen={handleReopenComment}
-                        onDelete={handleDeleteComment}
-                        onReply={handleSendReply}
-                        replyingToId={replyingToId}
-                        setReplyingToId={setReplyingToId}
-                        replyInput={replyInput}
-                        setReplyInput={setReplyInput}
-                        replyFile={replyFile}
-                        setReplyFile={setReplyFile}
-                        submittingReply={submittingReply}
-                        readOnly={!scriptReviewable}
-                        canDeleteItem={(item) => {
-                          const user = authService.getCurrentUser();
-                          if (user.systemRole === 'ADMIN') return true;
-                          if (!user.name || !item.author) return true;
-                          return item.author.trim() === user.name.trim();
-                        }}
-                      />
-                    ))
-                  )}
-                </div>
-
-                {/* Form thêm góp ý cho phân cảnh — chỉ hiện khi kịch bản đang ở trạng thái chờ thẩm định */}
+              <section aria-label="Nhận xét cho cảnh này" className="space-y-3 border-t border-slate-200 pt-4">
+                <h3 className="heading-section">Nhận xét cho cảnh này ({sceneComments.length})</h3>
+                {sceneComments.length === 0 && !scriptReviewable && <p className="text-slate-600">Chưa có nhận xét nào.</p>}
+                {sceneComments.map((cm) => <CommentCard key={cm.id} comment={cm} {...commentActions} readOnly={!scriptReviewable} />)}
                 {scriptReviewable && (
-                  <form
-                    onSubmit={handleAddSceneComment}
-                    className="p-3 bg-white border border-amber-200 rounded-xl space-y-2 shadow-2xs"
-                  >
-                    <label className="font-bold text-amber-900 block text-[13px]">
-                      Thêm nhận xét cho phân cảnh {selectedScene.title}:
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={sceneCommentInput}
-                      onChange={(e) => {
-                        const text = e.target.value;
-                        setSceneDrafts(drafts => ({ ...drafts, [sceneId]: text }));
-                      }}
-                      placeholder="Nhập nội dung cần tác giả sửa ở cảnh này..."
-                      className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-400"
-                    />
-                    <AttachmentPicker file={sceneFile} onChange={setSceneFile} disabled={submittingSceneComment} />
-                    <div className="flex justify-end">
-                      <button
-                        type="submit"
-                        disabled={submittingSceneComment || !sceneCommentInput.trim()}
-                        className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold rounded-lg text-[13px] flex items-center space-x-1 cursor-pointer"
-                      >
-                        {submittingSceneComment ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Plus className="w-4 h-4" />
-                        )}
-                        <span>Gửi nhận xét</span>
-                      </button>
+                  <form onSubmit={handleAddSceneComment} className="space-y-2">
+                    <textarea rows={2} aria-label="Nhận xét mới cho cảnh này" value={sceneCommentInput} className="field" placeholder="Nhập nội dung cần tác giả sửa ở cảnh này"
+                      onChange={(e) => { const text = e.target.value; setSceneDrafts((drafts) => ({ ...drafts, [sceneId]: text })); }} />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <AttachmentPicker file={sceneFile} onChange={setSceneFile} disabled={submittingSceneComment} />
+                      <button type="submit" disabled={submittingSceneComment || !sceneCommentInput.trim()} className="btn btn-secondary btn-sm">{submittingSceneComment && <Spinner />} Gửi nhận xét</button>
                     </div>
                   </form>
                 )}
-              </div>
+              </section>
             </div>
           </main>
 
-          {/* Cột 3: Chỉ số AI Sư phạm & Khung Góp Ý Kịch Bản */}
-          <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
-            <div className="space-y-4">
-              <div className="flex items-center space-x-2 pb-3 border-b border-slate-100">
-                <CheckSquare className="w-[18px] h-[18px] text-amber-600" />
-                <div>
-                  <h3 className="font-bold text-slate-900">Thẩm định kịch bản</h3>
-                </div>
-              </div>
-
-              <CurriculumCard outcome={script.curriculum} hint="Kịch bản có dạy đúng yêu cầu này không? Hệ thống chỉ bảo đảm đúng lớp và môn." />
-
-              {/* Báo Cáo Kiểm Định Pre-publish QA (Live API) */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 text-[13px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800 flex items-center gap-1 text-[13px]">
-                    <Sparkles className="w-4 h-4 text-brand-600" />
-                    Hệ thống kiểm tra tự động
-                  </span>
-                  <button
-                    onClick={() => void fetchQaReport()}
-                    disabled={loadingQa}
-                    className="text-xs text-amber-700 hover:underline flex items-center gap-1 cursor-pointer"
-                    title="Kiểm tra lại kịch bản"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loadingQa ? 'animate-spin' : ''}`} />
-                    Kiểm tra lại
-                  </button>
-                </div>
-
-                {qaError && <p role="alert" className="text-rose-700">{qaError}</p>}
-                {loadingQa ? (
-                  <p className="text-slate-500 italic text-[13px]">Đang kiểm tra kịch bản…</p>
-                ) : qaReport ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      {reviewQaPassed ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-emerald-100 text-emerald-800">
-                          <CheckCircle2 className="w-4 h-4" /> Không có lỗi
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold bg-rose-100 text-rose-800">
-                          <AlertTriangle className="w-4 h-4" /> Có {blockingQaFails.length} lỗi cần sửa
-                        </span>
-                      )}
-                      {reviewQaWarns.length > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">
-                          {reviewQaWarns.length} lưu ý
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Danh sách các vi phạm / kiểm tra */}
-                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                      {reviewQaFindings.length > 0 ? (
-                        reviewQaFindings.map((f, fIdx) => (
-                          <div
-                            key={fIdx}
-                            className={`p-2 rounded-lg border text-[13px] leading-snug ${
-                              f.severity === 'FAIL'
-                                ? 'bg-rose-50/70 border-rose-200 text-rose-900'
-                                : f.severity === 'WARN'
-                                ? 'bg-amber-50/70 border-amber-200 text-amber-900'
-                                : 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                            }`}
-                          >
-                            <p><b>{qaSeverityLabel(f.severity)}: </b>{f.message}</p>
-                            {f.suggestion && (
-                              <p className="mt-1 text-xs italic text-slate-600">
-                                💡 Gợi ý: {f.suggestion}
-                              </p>
-                            )}
-                          </div>
-                        ))
-                      ) : (
-                        <p className="text-slate-500 text-[13px] italic">Không có lỗi hay lưu ý nào.</p>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-slate-500 text-[13px]">
-                    Chưa có kết quả. Bấm Kiểm tra lại.
-                  </p>
-                )}
-              </div>
-
-              {/* Form Góp Ý Kịch Bản — chỉ hiện khi kịch bản đang ở trạng thái chờ thẩm định */}
-              {scriptReviewable && (
-                <div className="space-y-2">
-                  <label className="font-bold text-slate-700 block text-[13px]">
-                    Ghi chú cho Writer:
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={reviewNote}
-                    onChange={(event) => setReviewNote(event.target.value)}
-                    placeholder="Nhập nhận xét hoặc chỉ dẫn sửa đổi trước khi duyệt..."
-                    className="w-full p-2.5 border border-slate-200 rounded-xl text-[13px] bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500"
-                  />
-                </div>
-              )}
-            </div>
+          <aside aria-label="Căn cứ để duyệt" className="custom-scrollbar h-full min-h-0 w-80 shrink-0 space-y-4 overflow-y-auto border-l border-slate-200 bg-white p-4">
+            <CurriculumCard outcome={script.curriculum} hint="Kịch bản có dạy đúng yêu cầu này không? Hệ thống chỉ bảo đảm đúng lớp và môn." />
+            {qaCard}
+            {scriptReviewable && (
+              <label className="block">
+                <span className="field-label">Nhận xét chung cho Writer</span>
+                <textarea rows={4} value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="Nhận xét chung, gửi kèm khi bạn duyệt" className="field" />
+              </label>
+            )}
           </aside>
         </div>
       ) : (
-        /* ========================================================================= */
-        /* CHẾ ĐỘ 2: THẨM ĐỊNH VIDEO THÀNH PHẨM (VIDEO QA) */
-        /* ========================================================================= */
-        <div className="studio-columns flex-1 min-h-0 flex overflow-hidden">
-          {/* Cột Trái: Remotion Player trực tiếp để Reviewer thẩm định từng frame hoặc video MP4 */}
-          <main className="flex-1 min-h-0 bg-slate-900 p-4 md:p-6 flex flex-col justify-start overflow-y-auto custom-scrollbar">
-            <div className="w-full max-w-3xl mx-auto space-y-4 pb-8">
-              {/* Header switch between MP4 and Web Player if MP4 is ready */}
-              {script.videoUrl && (
-                <div className="flex items-center justify-between bg-slate-800/80 p-1.5 rounded-xl border border-slate-700 text-[13px]">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => { if (videoPlayerSource !== 'mp4') selectPlayer('mp4'); }}
-                      className={`px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                        videoPlayerSource === 'mp4'
-                          ? 'bg-brand-600 text-white shadow-xs'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>Tệp MP4</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { if (videoPlayerSource !== 'web') selectPlayer('web'); }}
-                      className={`px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                        videoPlayerSource === 'web'
-                          ? 'bg-brand-600 text-white shadow-xs'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      <span>Xem trước bản dựng</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {compositionError && (
-                <div role="alert" className="rounded-xl border border-amber-600 bg-amber-950/40 p-4 text-[15px] text-amber-100 space-y-3">
-                  <p>{compositionError}</p>
-                  <button type="button" onClick={() => void fetchComposition()} disabled={loadingComposition}
-                    className="rounded-lg border border-amber-500 px-3 py-1.5 disabled:opacity-50">
-                    Tải lại bản dựng
+        <div className="studio-columns flex min-h-0 flex-1 overflow-hidden">
+          <main className="player-fill custom-scrollbar flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-slate-900 p-3 lg:p-4">
+            {script.videoUrl && (
+              <div role="tablist" aria-label="Nguồn video" className="tabs tabs-dark shrink-0">
+                <button type="button" role="tab" aria-selected={videoPlayerSource === 'mp4'} onClick={() => { if (videoPlayerSource !== 'mp4') selectPlayer('mp4'); }} className="tab">Tệp MP4</button>
+                <button type="button" role="tab" aria-selected={videoPlayerSource === 'web'} onClick={() => { if (videoPlayerSource !== 'web') selectPlayer('web'); }} className="tab">Xem trước bản dựng</button>
+              </div>
+            )}
+            {compositionError && <Notice tone="error" className="shrink-0 basis-auto" action={<button type="button" onClick={() => void fetchComposition()} disabled={loadingComposition} className="btn btn-secondary btn-sm">Tải lại bản dựng</button>}>{compositionError}</Notice>}
+            {loadingComposition ? (
+              <p role="status" className="grid aspect-video w-full place-items-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200"><span className="flex items-center gap-2"><Spinner /> Đang tải bản dựng…</span></p>
+            ) : script.videoUrl && videoPlayerSource === 'mp4' ? (
+              <div className="mx-auto w-full max-w-4xl space-y-3">
+                <video ref={mp4Ref} src={script.videoUrl} controls className="max-h-[60vh] w-full rounded-lg border border-slate-700 bg-black object-contain"
+                  onLoadedMetadata={(e) => { setCurrentSec(e.currentTarget.currentTime); setMp4Ready(true); }}
+                  onError={() => setMp4Ready(false)}
+                  onTimeUpdate={(e) => setCurrentSec(e.currentTarget.currentTime)} />
+                <VideoMetadataPanel projectId={script.id} />
+                <StemProfilePanel script={script} />
+              </div>
+            ) : reviewScript ? <>
+              {reviewTts.narrationSceneCount > 0 && !narrationReady && (
+                <div data-testid="review-narration-bar" className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-slate-200">
+                  <span>Bản xem trước chưa có giọng đọc. Tải giọng đọc để nghe đúng như video.</span>
+                  <button type="button" onClick={() => void reviewTts.preloadAllScenes()} disabled={reviewTts.isPreloadingAll} aria-busy={reviewTts.isPreloadingAll} className="btn btn-dark btn-sm">
+                    {reviewTts.isPreloadingAll ? <Spinner /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
+                    {reviewTts.isPreloadingAll ? 'Đang tải giọng đọc…' : reviewTts.readyAudioCount > 0 ? `Tải giọng đọc (${reviewTts.readyAudioCount}/${reviewTts.narrationSceneCount} cảnh)` : 'Tải giọng đọc'}
                   </button>
                 </div>
               )}
-              {loadingComposition ? (
-                <div className="aspect-video bg-slate-800 rounded-xl flex items-center justify-center text-slate-400 gap-2 border border-slate-700">
-                  <Loader2 className="w-5 h-5 animate-spin text-brand-400" />
-                  <span className="text-[15px]">Đang tải bản dựng Producer...</span>
-                </div>
-              ) : script.videoUrl && videoPlayerSource === 'mp4' ? (
-                <>
-                <div className="aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-slate-700">
-                  <video
-                    ref={mp4Ref}
-                    src={script.videoUrl}
-                    controls
-                    onLoadedMetadata={(e) => {
-                      setCurrentSec(e.currentTarget.currentTime);
-                      setMp4Ready(true);
-                    }}
-                    onError={() => setMp4Ready(false)}
-                    onTimeUpdate={(e) => setCurrentSec(e.currentTarget.currentTime)}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-                <div className="mt-3 space-y-3">
-                  <VideoMetadataPanel projectId={script.id} />
-                  <StemProfilePanel script={script} />
-                </div>
-                </>
-              ) : reviewScript ? (
-                <div className="space-y-2">
-                  {reviewTts.narrationSceneCount > 0 && (
-                    <div data-testid="review-narration-bar" className="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-[13px] text-slate-200">
-                      <span>
-                        {narrationReady
-                          ? `Giọng đọc đã sẵn sàng cho ${reviewTts.readyAudioCount}/${reviewTts.narrationSceneCount} cảnh, phụ đề chạy theo giọng đọc.`
-                          : 'Bản xem trước chưa có giọng đọc. Tải giọng đọc để nghe đúng như video.'}
-                      </span>
-                      {!narrationReady && (
-                        <button
-                          type="button"
-                          onClick={() => void reviewTts.preloadAllScenes()}
-                          disabled={reviewTts.isPreloadingAll}
-                          aria-busy={reviewTts.isPreloadingAll}
-                          className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 font-semibold text-white hover:bg-sky-500 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
-                        >
-                          {reviewTts.isPreloadingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Volume2 className="w-4 h-4" />}
-                          <span>
-                            {reviewTts.isPreloadingAll
-                              ? 'Đang tải giọng đọc…'
-                              : reviewTts.readyAudioCount > 0
-                                ? `Tải giọng đọc (${reviewTts.readyAudioCount}/${reviewTts.narrationSceneCount})`
-                                : 'Tải giọng đọc'}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  <RemotionPlayerWrapper
-                    script={reviewPlayerScript ?? reviewScript}
-                    seekTimestampSec={seekTimestampSec}
-                    onSeekHandled={clearSeek}
-                    onFrameUpdate={(_f, s) => setCurrentSec(s)}
-                    stem={stemOverlay ?? null}
-                  />
-                </div>
-              ) : !compositionError ? (
-                <p role="status" className="text-[15px] text-slate-400">Đang chuẩn bị bản dựng Producer…</p>
-              ) : null}
-            </div>
+              <RemotionPlayerWrapper script={reviewPlayerScript ?? reviewScript} seekTimestampSec={seekTimestampSec} onSeekHandled={clearSeek} onFrameUpdate={(_f, s) => setCurrentSec(s)} stem={stemOverlay ?? null} />
+            </> : !compositionError ? <p role="status" className="text-slate-200">Đang chuẩn bị bản dựng…</p> : null}
           </main>
 
-          {/* Cột Phải: Kiểm định kỹ thuật tự động & Ghi chú phản biện theo mốc thời gian */}
-          <aside className="w-80 bg-white border-l border-slate-200 p-5 flex flex-col justify-between overflow-y-auto custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
-            <div className="space-y-4">
-              <CurriculumCard outcome={script.curriculum} />
-              {/* Pre-publish QA Report visible right inside Tab 2 so Reviewer catches FAILs before approving */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-[13px]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-slate-800 flex items-center gap-1 text-[13px]">
-                    <Sparkles className="w-4 h-4 text-brand-600" />
-                    <span>Kiểm tra kỹ thuật</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void fetchQaReport()}
-                    disabled={loadingQa}
-                    className="text-xs text-amber-700 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
-                    title="Kiểm tra kỹ thuật lại"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loadingQa ? 'animate-spin' : ''}`} />
-                    <span>Kiểm tra lại</span>
-                  </button>
-                </div>
-
-                {qaError && <p role="alert" className="text-rose-700 text-[13px]">{qaError}</p>}
-                {loadingQa ? (
-                  <p className="text-slate-500 italic text-[13px]">Đang kiểm tra kỹ thuật clip…</p>
-                ) : qaReport ? (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[13px]">
-                      <span
-                        className={`font-bold ${
-                          reviewQaPassed ? 'text-emerald-700' : 'text-rose-700'
-                        }`}
-                      >
-                        {reviewQaPassed
-                          ? '✓ Không có lỗi'
-                          : `✕ Chưa đạt (${blockingQaFails.length} lỗi sẽ chặn xuất bản)`}
-                      </span>
-                      {reviewQaWarns.length > 0 && (
-                        <span className="text-amber-700 font-semibold">{reviewQaWarns.length} lưu ý</span>
-                      )}
-                    </div>
-                    {!reviewQaPassed && (
-                      <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 leading-snug">
-                        {`Nút Duyệt video đã tạm khóa vì còn ${blockingQaFails.length} lỗi kỹ thuật sẽ chặn xuất bản. Hãy bấm "Yêu cầu Producer sửa" để Producer sửa trước.`}
-                      </p>
-                    )}
-                    <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5">
-                      {reviewQaFindings
-                        .filter((f) => f.severity === 'FAIL' || f.severity === 'WARN')
-                        .map((f, idx) => (
-                          <div
-                            key={idx}
-                            className={`p-2 rounded-lg border text-[13px] leading-snug ${
-                              f.severity === 'FAIL'
-                                ? 'bg-rose-50 border-rose-200 text-rose-900'
-                                : 'bg-amber-50 border-amber-200 text-amber-900'
-                            }`}
-                          >
-                            <b>{qaSeverityLabel(f.severity)}: </b>
-                            <span>{f.message}</span>
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-slate-500 text-[13px]">Bấm Kiểm tra lại để xem kết quả.</p>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div className="flex items-center space-x-2">
-                  <MessageSquare className="w-[18px] h-[18px] text-brand-600" />
-                  <h3 className="font-bold text-slate-900">
-                    Nhận xét theo thời điểm ({timelineComments.length})
-                  </h3>
-                </div>
-                <span className="font-mono text-brand-700 font-bold bg-brand-50 px-2 py-0.5 rounded border border-brand-200">
-                  {Math.floor(currentSec / 60)
-                    .toString()
-                    .padStart(2, '0')}
-                  :
-                  {(Math.floor(currentSec) % 60).toString().padStart(2, '0')}
-                </span>
-              </div>
-
-              {/* Danh sách bình luận động */}
-              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                {timelineComments.length === 0 ? (
-                  <p className="text-center text-slate-400 py-4 text-[13px]">Chưa có nhận xét nào được ghim trên video.</p>
-                ) : (
-                  timelineComments.map((cm) => (
-                    <CommentCard
-                      key={cm.id}
-                      comment={cm}
-                      onResolve={handleResolveComment}
-                      onReopen={handleReopenComment}
-                      onDelete={handleDeleteComment}
-                      onReply={handleSendReply}
-                      onSeek={seekToComment}
-                      replyingToId={replyingToId}
-                      setReplyingToId={setReplyingToId}
-                      replyInput={replyInput}
-                      setReplyInput={setReplyInput}
-                      replyFile={replyFile}
-                      setReplyFile={setReplyFile}
-                      submittingReply={submittingReply}
-                      readOnly={!videoReviewable}
-                      canDeleteItem={(item) => {
-                        const user = authService.getCurrentUser();
-                        if (user.systemRole === 'ADMIN') return true;
-                        if (!user.name || !item.author) return true;
-                        return item.author.trim() === user.name.trim();
-                      }}
-                    />
-                  ))
-                )}
-              </div>
-
-              {/* Form thêm nhận xét ghim vào giây — chỉ hiện khi video đang ở trạng thái chờ QA */}
-              {videoReviewable && (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (!canPinComment) return;
-                    void handleAddComment(mp4Ref.current?.currentTime ?? currentSec, pinFile)
-                      .then((saved) => { if (saved) setPinFile(null); });
-                  }}
-                  className="p-3 bg-brand-50/50 border border-brand-200 rounded-xl space-y-2"
-                >
-                  <span className="font-bold text-brand-900 block text-[13px]">
-                    Ghim nhận xét tại giây thứ {Math.round(currentSec)}:
-                  </span>
-                  <textarea
-                    rows={2}
-                    value={newCommentInput}
-                    disabled={isAddingComment}
-                    onChange={(e) => setNewCommentInput(e.target.value)}
-                    placeholder="Nhập điều cần sửa ở giây này…"
-                    className="w-full p-2 border border-brand-300 rounded-lg text-[13px] bg-white focus:outline-none"
-                  />
-                  <AttachmentPicker file={pinFile} onChange={setPinFile} disabled={isAddingComment} />
-                  <button
-                    type="submit"
-                    disabled={isAddingComment || !canPinComment || !newCommentInput.trim()}
-                    aria-busy={isAddingComment}
-                    className="w-full py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg flex items-center justify-center space-x-1 cursor-pointer disabled:opacity-50"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>{isAddingComment ? 'Đang gửi nhận xét…' : 'Ghim nhận xét'}</span>
-                  </button>
-                </form>
-              )}
-            </div>
+          <aside aria-label="Căn cứ để duyệt" className="custom-scrollbar h-full min-h-0 w-80 shrink-0 space-y-4 overflow-y-auto border-l border-slate-200 bg-white p-4">
+            {videoReviewable && (
+              <form className="panel space-y-2 p-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!canPinComment) return;
+                  void handleAddComment(mp4Ref.current?.currentTime ?? currentSec, pinFile).then((saved) => { if (saved) setPinFile(null); });
+                }}>
+                <label className="block">
+                  <span className="field-label">Nhận xét tại <span className="font-mono">{formatDuration(Math.floor(currentSec))}</span></span>
+                  <textarea rows={2} value={newCommentInput} disabled={isAddingComment} onChange={(e) => setNewCommentInput(e.target.value)} placeholder="Nhập điều cần sửa ở giây này" className="field" />
+                </label>
+                <AttachmentPicker file={pinFile} onChange={setPinFile} disabled={isAddingComment} />
+                <button type="submit" disabled={isAddingComment || !canPinComment || !newCommentInput.trim()} aria-busy={isAddingComment} className="btn btn-secondary btn-sm w-full">{isAddingComment && <Spinner />} {isAddingComment ? 'Đang gửi nhận xét…' : 'Ghim nhận xét'}</button>
+              </form>
+            )}
+            <section aria-label="Nhận xét theo thời điểm" className="space-y-2">
+              <h2 className="heading-section">Nhận xét theo thời điểm ({timelineComments.length})</h2>
+              {timelineComments.length === 0 && <p className="text-slate-600">Chưa có nhận xét nào.</p>}
+              {timelineComments.map((cm) => <CommentCard key={cm.id} comment={cm} {...commentActions} onSeek={seekToComment} readOnly={!videoReviewable} />)}
+            </section>
+            {qaCard}
+            <CurriculumCard outcome={script.curriculum} />
           </aside>
         </div>
       )}
       {compareOpen && <ClipCompareModal projectId={script.id} onClose={() => setCompareOpen(false)} />}
 
-      {/* Review queue */}
       {showQueueModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div ref={queueDialog} className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div className="flex items-center gap-2">
-                <ListOrdered className="w-5 h-5 text-amber-600" />
-                <h2 className="text-base font-bold text-slate-900">Hàng đợi chờ duyệt</h2>
-              </div>
-              <button
-                onClick={() => setShowQueueModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto flex-1">
-              {queueError && <div role="alert" className="mb-3 text-rose-700">{queueError} <button onClick={() => void handleOpenQueue()} disabled={loadingQueue} className="underline">Tải lại hàng đợi</button></div>}
-              {loadingQueue ? (
-                <div className="py-12 text-center text-slate-500">
-                  <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-amber-600" />
-                  Đang tải danh sách chờ duyệt...
-                </div>
-              ) : queueItems.length === 0 && !queueError ? (
-                <div className="py-12 text-center text-slate-500">
-                  Không có dự án nào đang chờ duyệt.
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {queueItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="py-3.5 flex items-center justify-between hover:bg-slate-50/80 px-3 rounded-xl transition-colors"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-900 text-[15px]">{item.title}</span>
-                          <span className="px-2 py-0.5 rounded text-[13px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                            {formatSubjectByGrade(item.subject, item.gradeLevel)}
-                          </span>
-                          {item.videoStatus === 'IN_QA' ? (
-                            <span className="px-2 py-0.5 rounded text-xs font-bold bg-brand-100 text-brand-700">
-                              Chờ duyệt video
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800">
-                              Chờ duyệt kịch bản
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[13px] text-slate-500 flex items-center gap-3">
-                          <span>Số cảnh: {item.sceneCount}</span>
-                          <span>Tác giả: {item.ownerName || 'chưa rõ'}</span>
-                          <span>Cập nhật: {new Date(item.updatedAt).toLocaleDateString('vi-VN')}</span>
-                        </div>
-                      </div>
-
-                      {onOpenProject && (
-                        <button
-                          onClick={() => {
-                            setShowQueueModal(false);
-                            onOpenProject(item.id);
-                          }}
-                          className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[13px] font-bold transition-colors cursor-pointer"
-                        >
-                          Mở để duyệt
-                        </button>
-                      )}
+        <Dialog title="Hàng đợi chờ duyệt" label="Hàng đợi chờ duyệt" icon={ListOrdered} size="lg" onClose={() => setShowQueueModal(false)}>
+          {queueError && <Notice tone="error" action={<button type="button" onClick={() => void handleOpenQueue()} disabled={loadingQueue} className="btn btn-secondary btn-sm">Thử lại</button>}>{queueError}</Notice>}
+          {loadingQueue ? <Loading what="danh sách chờ duyệt" className="py-12" />
+            : queueItems.length === 0 && !queueError ? <Empty title="Không có dự án nào đang chờ duyệt." />
+            : (
+              <ul className="divide-y divide-slate-100">
+                {queueItems.map((item) => (
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1 basis-64">
+                      <p className="flex flex-wrap items-center gap-2"><span className="font-semibold text-slate-900">{item.title}</span><StatusBadge status={projectStatus(item)} /></p>
+                      <p className="text-[13px] text-slate-600">{[formatSubjectByGrade(item.subject, item.gradeLevel), `${item.sceneCount} cảnh`, item.ownerName, `cập nhật ${formatDate(item.updatedAt)}`].filter(Boolean).join(' · ')}</p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="px-6 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
-              <button
-                onClick={() => setShowQueueModal(false)}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-[13px] font-bold cursor-pointer"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>
+                    {onOpenProject && <button type="button" onClick={() => { setShowQueueModal(false); onOpenProject(item.id); }} className="btn btn-primary btn-sm">Mở để duyệt</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+        </Dialog>
       )}
 
-      {/* Modal Xác Nhận Từ Chối & Ghi Lý Do Yêu Cầu Chỉnh Sửa */}
       {rejectModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div ref={rejectDialog} className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/60">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-amber-100 text-amber-700">
-                  <RotateCcw className="w-[18px] h-[18px]" />
-                </div>
-                <h2 className="text-[15px] font-bold text-slate-900">
-                  {rejectTarget === 'SCRIPT' ? 'Yêu cầu Writer sửa kịch bản' : 'Yêu cầu Producer sửa video'}
-                </h2>
-              </div>
-              <button
-                onClick={() => setRejectModalOpen(false)}
-                disabled={decisionPending}
-                aria-label="Đóng yêu cầu chỉnh sửa"
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              <div className="text-[13px] text-slate-600 leading-relaxed bg-amber-50 border border-amber-200/70 p-3 rounded-xl flex items-start gap-2.5">
-                <AlertTriangle className="w-[18px] h-[18px] text-amber-600 shrink-0 mt-0.5" />
-                <span>
-                  {rejectTarget === 'SCRIPT'
-                    ? 'Ghi rõ chỗ cần sửa. Writer thấy nội dung này ngay trên đầu kịch bản.'
-                    : 'Ghi rõ chỗ cần sửa: âm thanh, hình ảnh, phụ đề hoặc bố cục, kèm thời điểm nếu có.'}
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-[13px] font-bold text-slate-700 mb-1.5">
-                  Chỗ cần sửa <span className="text-rose-500">*</span>:
-                </label>
-                <textarea
-                  rows={4}
-                  value={rejectReason}
-                  disabled={decisionPending}
-                  onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder={
-                    rejectTarget === 'SCRIPT'
-                      ? 'Ví dụ: Cảnh 2 sai công thức vận tốc; lời đọc cảnh 3 quá dài so với 5 giây.'
-                      : 'Ví dụ: Phụ đề từ giây 15 chậm hơn giọng đọc; đồ thị ở cảnh 3 hiện quá nhanh.'
-                  }
-                  className="w-full p-3 border border-slate-300 rounded-xl text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-slate-50 focus:bg-white resize-none"
-                  autoFocus
-                />
-              </div>
-            </div>
-
-            <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRejectModalOpen(false)}
-                disabled={decisionPending}
-                className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-[13px] font-semibold cursor-pointer"
-              >
-                Hủy bỏ
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleConfirmReject()}
-                disabled={decisionPending || !rejectReason.trim()}
-                className="px-5 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl text-[13px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
-              >
-                {decisionPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>Gửi yêu cầu sửa</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog title={rejectTarget === 'SCRIPT' ? 'Yêu cầu Writer sửa kịch bản' : 'Yêu cầu Producer sửa video'} label="Lý do yêu cầu chỉnh sửa" icon={RotateCcw}
+          onClose={() => setRejectModalOpen(false)} closeLabel="Đóng yêu cầu chỉnh sửa" busy={decisionPending}
+          description={rejectTarget === 'SCRIPT' ? 'Writer thấy nội dung này ngay trên đầu kịch bản.' : 'Producer thấy nội dung này ngay trên đầu bản dựng.'}
+          footer={<>
+            <button type="button" onClick={() => setRejectModalOpen(false)} className="btn btn-secondary">Hủy</button>
+            <button type="button" onClick={() => void handleConfirmReject()} disabled={!rejectReason.trim()} className="btn btn-primary">{decisionPending && <Spinner />} Gửi yêu cầu sửa</button>
+          </>}>
+          <label className="block">
+            <span className="field-label field-required">Chỗ cần sửa</span>
+            <textarea rows={5} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="field"
+              placeholder={rejectTarget === 'SCRIPT'
+                ? 'Ví dụ: Cảnh 2 sai công thức vận tốc. Lời đọc cảnh 3 quá dài so với 5 giây.'
+                : 'Ví dụ: Phụ đề từ giây 15 chậm hơn giọng đọc. Đồ thị ở cảnh 3 hiện quá nhanh.'} />
+          </label>
+        </Dialog>
       )}
     </section>
   );

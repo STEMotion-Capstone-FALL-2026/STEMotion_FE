@@ -35,18 +35,18 @@ export function useRenderProgress(projectId: string, enabled: boolean,
           completed.current(job.videoUrl);
         } else if (job?.status === 'FAILED') {
           terminal = true;
-          const msg = 'Kết xuất MP4 thất bại. Producer cần mở dự án và bấm “Kết xuất lại”.';
+          const msg = 'Không kết xuất được video. Producer cần mở dự án và bấm "Kết xuất lại".';
           setError(msg);
           if (!quiet) notifyError(msg);
         } else if (job?.status === 'COMPLETED') {
-          const msg = 'Đã kết xuất xong nhưng chưa nhận được tệp video. Đang kiểm tra lại.';
+          const msg = 'Không nhận được tệp video dù đã kết xuất xong. Hệ thống đang kiểm tra lại.';
           setError(msg);
           if (!quiet) notifyError(msg);
         }
       } catch {
         if (!active) return;
         failures++;
-        const msg = 'Chưa cập nhật được tiến độ kết xuất do lỗi kết nối. Hệ thống sẽ tự kiểm tra lại.';
+        const msg = 'Không đọc được tiến độ kết xuất. Hệ thống sẽ tự kiểm tra lại.';
         setError(msg);
         if (!quiet) notifyError(msg);
       }

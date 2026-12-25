@@ -1,4 +1,5 @@
 import type { YouTubeMetadata, YouTubePrivacy } from '../../services/publicationService';
+import { Select } from '../ui/Select';
 
 export const TITLE_MAX = 100;
 export const DESCRIPTION_MAX = 5000;
@@ -40,28 +41,28 @@ interface Props {
 export function YouTubeMetadataForm({ value, onChange, disabled }: Props) {
   const set = <K extends keyof YouTubeFormState>(key: K, next: YouTubeFormState[K]) => onChange({ ...value, [key]: next });
   return (
-    <fieldset aria-label="Thông tin video YouTube" disabled={disabled} className="space-y-2 text-[15px]">
-      <label className="block">Tiêu đề YouTube
-        <input value={value.title} maxLength={TITLE_MAX} onChange={e => set('title', e.target.value)} className="mt-1 w-full rounded border px-2 py-1" />
+    <fieldset aria-label="Thông tin video YouTube" disabled={disabled} className="space-y-3">
+      <label className="block"><span className="field-label field-required">Tiêu đề YouTube</span>
+        <input value={value.title} maxLength={TITLE_MAX} onChange={e => set('title', e.target.value)} className="field" />
       </label>
-      <label className="block">Mô tả
-        <textarea value={value.description} maxLength={DESCRIPTION_MAX} rows={3} onChange={e => set('description', e.target.value)} className="mt-1 w-full rounded border px-2 py-1" />
+      <label className="block"><span className="field-label">Mô tả</span>
+        <textarea value={value.description} maxLength={DESCRIPTION_MAX} rows={3} onChange={e => set('description', e.target.value)} className="field" />
       </label>
-      <label className="block">Thẻ (cách nhau bằng dấu phẩy)
-        <input value={value.tags} onChange={e => set('tags', e.target.value)} className="mt-1 w-full rounded border px-2 py-1" />
+      <label className="block"><span className="field-label">Thẻ (cách nhau bằng dấu phẩy)</span>
+        <input value={value.tags} onChange={e => set('tags', e.target.value)} className="field" />
       </label>
-      <label className="block">Chế độ hiển thị
-        <select value={value.privacyStatus} onChange={e => set('privacyStatus', e.target.value as YouTubePrivacy)} className="mt-1 w-full rounded border px-2 py-1">
-          <option value="private">Riêng tư</option>
-          <option value="unlisted">Không công khai</option>
-          <option value="public">Công khai</option>
-        </select>
-      </label>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={value.selfDeclaredMadeForKids} onChange={e => set('selfDeclaredMadeForKids', e.target.checked)} />
+      <div><span className="field-label">Chế độ hiển thị</span>
+        <Select aria-label="Chế độ hiển thị" value={value.privacyStatus} onChange={e => set('privacyStatus', e.target.value as YouTubePrivacy)}>
+          <option value="private" data-hint="Chỉ người quản lý kênh xem được">Riêng tư</option>
+          <option value="unlisted" data-hint="Ai có liên kết đều xem được">Không công khai</option>
+          <option value="public" data-hint="Ai cũng tìm và xem được">Công khai</option>
+        </Select>
+        <p className="field-hint">Video có thể bị giữ ở chế độ riêng tư cho tới khi dự án Google được kiểm định.</p>
+      </div>
+      <label className="check-row">
+        <input type="checkbox" className="check" checked={value.selfDeclaredMadeForKids} onChange={e => set('selfDeclaredMadeForKids', e.target.checked)} />
         Video dành cho trẻ em
       </label>
-      <p className="text-[13px] text-slate-500">Video có thể bị giữ ở chế độ riêng tư cho tới khi dự án Google được kiểm định.</p>
     </fieldset>
   );
 }

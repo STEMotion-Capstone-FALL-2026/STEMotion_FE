@@ -1,3 +1,4 @@
+import type { AppToastType } from '../../../lib/toast';
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -98,7 +99,7 @@ function ReviewerHarness({
       setNewCommentInput={vi.fn()}
       handleAddComment={vi.fn()}
       onOpenPublishModal={vi.fn()}
-      showToast={showToast as (message: string, type?: 'success' | 'info' | 'warn') => void}
+      showToast={showToast as (message: string, type?: AppToastType) => void}
     />
   );
 }
@@ -167,7 +168,7 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
     render(<ReviewerHarness initialScript={makeScript('proj-s')} initialMode="script" showToast={showToast} />);
 
     // Open rubric, fill all 6 criteria, then attempt approval
-    fireEvent.click(await screen.findByRole('button', { name: 'Mở bảng chấm' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Bảng chấm STEM/ }));
     await fillAllSixCriteria('Nhận xét của tôi cho');
 
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt kịch bản' }));
@@ -186,7 +187,7 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
     // Click "Mở bản mới nhất" -> reloads project + rubric brief, preserves rationales, does NOT call approve
     fireEvent.click(screen.getByRole('button', { name: 'Mở bản mới nhất' }));
     await waitFor(() => expect(getProjectSpy).toHaveBeenCalledWith('proj-s'));
-    await waitFor(() => expect(screen.getByRole('complementary', { name: 'Bảng chấm STEM' }).dataset.fingerprint).toBe('fp-script-new'));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Bảng chấm STEM' }).querySelector<HTMLElement>('[data-fingerprint]')!.dataset.fingerprint).toBe('fp-script-new'));
 
     expect(submitSpy).toHaveBeenCalledTimes(1); // NEVER re-submitted automatically!
     expect(await screen.findByText(/Đã mở bản mới nhất/)).toBeTruthy();
@@ -237,7 +238,7 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
     render(<ReviewerHarness initialScript={initialVideoScript} initialMode="video" showToast={showToast} />);
     await waitFor(() => expect(getCompSpy).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Mở bảng chấm' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Bảng chấm STEM/ }));
     await fillAllSixCriteria('Ghi chú video');
 
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt video và gửi phiếu chấm' }));
@@ -290,7 +291,7 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
       setNewCommentInput: vi.fn(),
       handleAddComment: vi.fn(),
       onOpenPublishModal: vi.fn(),
-      showToast: showToast as (message: string, type?: 'success' | 'info' | 'warn') => void,
+      showToast: showToast as (message: string, type?: AppToastType) => void,
     };
     const { rerender } = render(
       <ReviewerStudio
@@ -300,7 +301,7 @@ describe('Reviewer STEM_FINGERPRINT_STALE UX', () => {
       />
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Mở bảng chấm' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Bảng chấm STEM/ }));
     await fillAllSixCriteria('Note A');
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt kịch bản' }));
     await screen.findByText('Kịch bản đã thay đổi trong lúc bạn chấm');

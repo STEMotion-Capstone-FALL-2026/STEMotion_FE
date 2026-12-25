@@ -44,7 +44,7 @@ export function getStemBriefSubjectsForLevelAndGrade(
 
   if (level === 'LOWER_SECONDARY') {
     return [
-      { key: 'Physics', label: 'Khoa học Tự nhiên (KHTN)' },
+      { key: 'Physics', label: 'Khoa học tự nhiên' },
       { key: 'Math', label: 'Toán học' },
       { key: 'ComputerScience', label: 'Tin học' },
       { key: 'Technology', label: 'Công nghệ' },
@@ -67,10 +67,10 @@ export function formatSubjectByGrade(subject?: string | null, grade?: string | n
 
   if (g != null && g >= 1 && g <= 3) {
     if (['Physics', 'Chemistry', 'Biology', 'Science', 'NatureAndSociety'].includes(subject)) {
-      return 'Tự nhiên & Xã hội';
+      return 'Tự nhiên và Xã hội';
     }
     if (subject === 'Math') return 'Toán';
-    if (subject === 'ComputerScience' || subject === 'Technology') return 'Tin học & Công nghệ';
+    if (subject === 'ComputerScience' || subject === 'Technology') return 'Tin học và Công nghệ';
   }
 
   if (g != null && g >= 4 && g <= 5) {
@@ -78,15 +78,15 @@ export function formatSubjectByGrade(subject?: string | null, grade?: string | n
       return 'Khoa học';
     }
     if (subject === 'Math') return 'Toán';
-    if (subject === 'ComputerScience' || subject === 'Technology') return 'Tin học & Công nghệ';
+    if (subject === 'ComputerScience' || subject === 'Technology') return 'Tin học và Công nghệ';
   }
 
   if (g != null && g >= 6 && g <= 9) {
     if (['Physics', 'Chemistry', 'Biology', 'Science', 'NaturalScience'].includes(subject)) {
-      return 'Khoa học Tự nhiên';
+      return 'Khoa học tự nhiên';
     }
     if (subject === 'Math') return 'Toán học';
-    if (subject === 'ComputerScience') return 'Tin học & Công nghệ';
+    if (subject === 'ComputerScience') return 'Tin học và Công nghệ';
     if (subject === 'Technology') return 'Công nghệ';
   }
 
@@ -99,8 +99,8 @@ export function formatSubjectByGrade(subject?: string | null, grade?: string | n
     CS: 'Tin học',
     Technology: 'Công nghệ',
     Science: 'Khoa học',
-    NaturalScience: 'Khoa học Tự nhiên',
-    NatureAndSociety: 'Tự nhiên & Xã hội',
+    NaturalScience: 'Khoa học tự nhiên',
+    NatureAndSociety: 'Tự nhiên và Xã hội',
   };
   return FALLBACK_LABELS[subject] || subject;
 }
@@ -108,7 +108,16 @@ export function formatSubjectByGrade(subject?: string | null, grade?: string | n
 export const SUBJECT_OPTIONS: { value: STEMSubject; label: string }[] = [
   { value: 'Physics', label: 'KHTN / Khoa học / Vật lí' },
   { value: 'Math', label: 'Toán học' },
-  { value: 'ComputerScience', label: 'Tin học & Công nghệ' },
+  { value: 'ComputerScience', label: 'Tin học và Công nghệ' },
+  { value: 'Chemistry', label: 'Hóa học' },
+  { value: 'Biology', label: 'Sinh học' },
+];
+
+/** The subject filter, the same on the dashboard and in the library. A key covers what each school level calls it. */
+export const SUBJECT_FILTERS: { value: STEMSubject; label: string }[] = [
+  { value: 'Physics', label: 'Vật lí, Khoa học tự nhiên, Khoa học' },
+  { value: 'Math', label: 'Toán học' },
+  { value: 'ComputerScience', label: 'Tin học, Công nghệ' },
   { value: 'Chemistry', label: 'Hóa học' },
   { value: 'Biology', label: 'Sinh học' },
 ];

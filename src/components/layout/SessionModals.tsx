@@ -1,3 +1,4 @@
+import type { AppToastType } from '../../lib/toast';
 import React from 'react';
 import { ProposeProjectModal } from '../collab/ProposeProjectModal';
 import { ProjectTeamModal } from '../collab/ProjectTeamModal';
@@ -74,7 +75,7 @@ interface SessionModalsProps {
   onRefreshProjectsList: () => Promise<void>;
   onBootstrapFromApi: () => Promise<void>;
   onLogout: () => void;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }
 
 export const SessionModals: React.FC<SessionModalsProps> = ({
@@ -135,7 +136,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         isOpen={isProposeOpen}
         workspaceId={cachedWsId}
         onClose={() => setIsProposeOpen(false)}
-        onProposed={() => showToast('Đã gửi đề xuất dự án; Trưởng nhóm sẽ duyệt trong Bảng điều phối.', 'success')}
+        onProposed={() => showToast('Đã gửi đề xuất dự án cho Trưởng nhóm.', 'success')}
       />
       <LeaderDashboardModal
         isOpen={isLeaderDashboardOpen}
@@ -171,7 +172,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         workspaceId={cachedWsId}
         workspaceName={
           workspaces.find((w) => w.id === cachedWsId)?.name ||
-          (activeGroup.name !== 'Chưa có nhóm' ? activeGroup.name : workspaces[0]?.name || 'Không gian làm việc')
+          (activeGroup.name || workspaces[0]?.name || 'Không gian làm việc')
         }
         currentUserId={currentUser.id}
         isAdmin={currentUser.systemRole === 'ADMIN'}
@@ -207,7 +208,6 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         onClose={() => setIsCreateWorkspaceModalOpen(false)}
         onWorkspaceCreated={(created) => {
           workspaceService.setActiveWorkspaceId(created.id);
-          showToast(`Đã tạo không gian làm việc "${created.name}" thành công!`, 'success');
           void onBootstrapFromApi();
         }}
       />
@@ -230,7 +230,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         onSuccess={() => {
           setIsChangePasswordModalOpen(false);
           setCurrentUser(authService.getCurrentUser());
-          showToast('Đổi mật khẩu thành công! Chào mừng bạn đến với STEMotion.', 'success');
+          showToast('Đã đổi mật khẩu.', 'success');
           void onBootstrapFromApi();
         }}
         onLogout={onLogout}

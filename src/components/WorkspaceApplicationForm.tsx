@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Loader2, Plus, Send, X } from 'lucide-react';
+import { ArrowLeft, Plus, Send, X } from 'lucide-react';
+import { ROLE_HINTS, WORKSPACE_ROLES, roleName } from '../lib/roles';
+import { Notice } from './ui/Notice';
+import { Select } from './ui/Select';
+import { Spinner } from './ui/States';
 import { StemotionMark } from './brand/StemotionLogo';
 import {
   workspaceApplicationService,
@@ -14,20 +18,13 @@ import {
  * administrator creates the workspace. Same rules as the back end (WorkspaceApplicationService).
  */
 
-const ROLES: { id: TeamRole; label: string }[] = [
-  { id: 'WRITER', label: 'Biên kịch' },
-  { id: 'REVIEWER', label: 'Duyệt' },
-  { id: 'PRODUCER', label: 'Sản xuất' },
-];
 const MAX_OTHERS = 14;
 const GMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@gmail\.com$/;
 const PHONE = /^[0-9 +]{8,20}$/;
 
 const normalise = (email: string) => email.trim().toLowerCase();
 
-const field =
-  'mt-1.5 w-full h-12 rounded-lg border border-slate-300 bg-white px-3.5 text-base placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20';
-const label = 'text-[15px] font-medium text-slate-700';
+const roleOptions = WORKSPACE_ROLES.map((r) => <option key={r} value={r} data-hint={ROLE_HINTS[r]}>{roleName(r)}</option>);
 
 export const WorkspaceApplicationForm: React.FC = () => {
   const [organizationName, setOrganizationName] = useState('');
@@ -55,18 +52,23 @@ export const WorkspaceApplicationForm: React.FC = () => {
     const all = [contactEmail, ...members.map((m) => m.email)].map(normalise).filter(Boolean);
     const duplicates = new Set(all.filter((e, i) => all.indexOf(e) !== i));
     const roles = new Set<TeamRole>([contactRole, ...members.map((m) => m.role)]);
-    const missing = ROLES.filter((r) => !roles.has(r.id)).map((r) => r.label);
+    const missing = WORKSPACE_ROLES.filter((r) => !roles.has(r)).map(roleName);
     const contactError = emailError(contactEmail);
     const memberErrors = members.map((m) => emailError(m.email));
     const phoneError = contactPhone.trim() && !PHONE.test(contactPhone.trim())
       ? 'Số điện thoại chỉ gồm chữ số, dấu cách và dấu +, từ 8 đến 20 ký tự.'
       : null;
-    const filled =
-      [organizationName, teamName, contactName, contactEmail, contactPhone, purpose].every((v) => v.trim()) &&
-      members.every((m) => m.fullName.trim() && m.email.trim());
-    const valid = filled && !contactError && memberErrors.every((e) => !e) && duplicates.size === 0 &&
-      missing.length === 0 && !phoneError;
-    return { contactError, memberErrors, duplicates, missing, phoneError, valid };
+    const empty = [
+      [organizationName, 'tên trường'], [teamName, 'tên không gian làm việc'], [contactName, 'họ tên người đại diện'],
+      [contactEmail, 'Gmail người đại diện'], [contactPhone, 'số điện thoại'],
+      ...members.map((m, i) => [m.fullName.trim() && m.email.trim(), `họ tên và Gmail thành viên ${i + 1}`]),
+      [purpose, 'mục đích sử dụng'],
+    ].filter(([value]) => !value.trim()).map(([, name]) => name);
+    const wrong = Boolean(contactError || phoneError || memberErrors.some(Boolean) || duplicates.size);
+    /** Why the application cannot be sent yet, said beside the button. */
+    const blocker = empty.length ? `Còn thiếu: ${empty.slice(0, 3).join(', ')}${empty.length > 3 ? ` và ${empty.length - 3} mục khác` : ''}.`
+      : wrong ? 'Hãy sửa các ô đang báo lỗi.' : missing.length ? `Còn thiếu vai trò: ${missing.join(', ')}.` : null;
+    return { contactError, memberErrors, duplicates, missing, phoneError, blocker, valid: !blocker };
   }, [organizationName, teamName, contactName, contactEmail, contactPhone, contactRole, purpose, members]);
 
   const updateMember = (index: number, patch: Partial<ApplicantMember>) =>
@@ -92,7 +94,7 @@ export const WorkspaceApplicationForm: React.FC = () => {
       });
       setSentTo(email);
     } catch (err) {
-      setServerError(err instanceof Error && err.message ? err.message : 'Không gửi được đơn. Vui lòng thử lại.');
+      setServerError(err instanceof Error && err.message ? err.message : 'Không gửi được đơn. Hãy thử lại.');
     } finally {
       setSending(false);
     }
@@ -113,7 +115,7 @@ export const WorkspaceApplicationForm: React.FC = () => {
           </div>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-[15px] font-medium text-brand-700 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 rounded"
+            className="btn btn-ghost"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             Quay lại đăng nhập
@@ -129,7 +131,7 @@ export const WorkspaceApplicationForm: React.FC = () => {
             </p>
             <Link
               to="/"
-              className="mt-8 inline-flex h-12 items-center justify-center rounded-lg bg-brand-600 px-6 text-base font-medium text-white hover:bg-brand-700"
+              className="btn btn-primary btn-lg mt-8"
             >
               Về trang đăng nhập
             </Link>
@@ -139,7 +141,7 @@ export const WorkspaceApplicationForm: React.FC = () => {
             <div>
               <h1 className="text-[40px] leading-tight tracking-tight font-semibold">Đăng ký không gian làm việc cho tổ chức</h1>
               <p className="mt-3 text-lg text-slate-700">
-                Trường hoặc tổ chuyên môn gửi đơn. Khi quản trị viên duyệt, không gian làm việc của đội bạn được mở ngay.
+                Khi Quản trị viên duyệt đơn, không gian làm việc được mở ngay và mỗi người nhận email mời đăng nhập.
               </p>
             </div>
 
@@ -147,50 +149,48 @@ export const WorkspaceApplicationForm: React.FC = () => {
               <h2 id="org-heading" className="text-xl font-semibold">Tổ chức</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className={label}>Tên trường hoặc tổ chức</span>
-                  <input className={field} maxLength={200} value={organizationName}
+                  <span className="field-label field-required">Tên trường hoặc tổ chức</span>
+                  <input className="field field-lg" maxLength={200} value={organizationName}
                     onChange={(e) => setOrganizationName(e.target.value)} placeholder="THPT Nguyễn Du" />
                 </label>
                 <label className="block">
-                  <span className={label}>Tên tổ</span>
-                  <input className={field} maxLength={120} value={teamName}
-                    onChange={(e) => setTeamName(e.target.value)} placeholder="Tổ Khoa học Tự nhiên" />
+                  <span className="field-label field-required">Tên không gian làm việc</span>
+                  <input className="field field-lg" maxLength={120} value={teamName}
+                    onChange={(e) => setTeamName(e.target.value)} placeholder="Tổ Khoa học tự nhiên" />
                 </label>
               </div>
             </section>
 
             <section aria-labelledby="contact-heading" className="space-y-4">
               <h2 id="contact-heading" className="text-xl font-semibold">Người đại diện</h2>
-              <p className="text-[15px] text-slate-600">Người đại diện sẽ là trưởng nhóm.</p>
+              <p className="text-[15px] text-slate-600">Người đại diện sẽ là Trưởng nhóm.</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className={label}>Họ tên người đại diện</span>
-                  <input className={field} maxLength={120} value={contactName}
+                  <span className="field-label field-required">Họ tên người đại diện</span>
+                  <input className="field field-lg" maxLength={120} value={contactName}
                     onChange={(e) => setContactName(e.target.value)} />
                 </label>
                 <label className="block">
-                  <span className={label}>Gmail người đại diện</span>
-                  <input className={field} type="email" maxLength={254} value={contactEmail}
+                  <span className="field-label field-required">Gmail người đại diện</span>
+                  <input className="field field-lg" type="email" maxLength={254} value={contactEmail}
                     aria-describedby="gmail-rule" aria-invalid={Boolean(check.contactError || duplicateNote(contactEmail))}
                     onChange={(e) => setContactEmail(e.target.value)} placeholder="ten@gmail.com" />
                   {(check.contactError || duplicateNote(contactEmail)) && (
-                    <span className="mt-1 block text-[14px] text-rose-700">{check.contactError || duplicateNote(contactEmail)}</span>
+                    <span className="field-error block">{check.contactError || duplicateNote(contactEmail)}</span>
                   )}
                 </label>
                 <label className="block">
-                  <span className={label}>Số điện thoại</span>
-                  <input className={field} type="tel" maxLength={20} value={contactPhone}
+                  <span className="field-label field-required">Số điện thoại</span>
+                  <input className="field field-lg" type="tel" maxLength={20} value={contactPhone}
                     aria-invalid={Boolean(check.phoneError)} onChange={(e) => setContactPhone(e.target.value)} />
-                  {check.phoneError && <span className="mt-1 block text-[14px] text-rose-700">{check.phoneError}</span>}
+                  {check.phoneError && <span className="field-error block">{check.phoneError}</span>}
                 </label>
-                <label className="block">
-                  <span className={label}>Vai của bạn</span>
-                  <select className={field} value={contactRole} onChange={(e) => setContactRole(e.target.value as TeamRole)}>
-                    {ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                  </select>
-                </label>
+                <div>
+                  <span className="field-label field-required">Vai trò của bạn</span>
+                  <Select size="lg" aria-label="Vai trò của bạn" value={contactRole} onChange={(e) => setContactRole(e.target.value as TeamRole)}>{roleOptions}</Select>
+                </div>
               </div>
-              <p id="gmail-rule" className="text-[14px] text-slate-600">
+              <p id="gmail-rule" className="field-hint">
                 Chỉ dùng địa chỉ @gmail.com: mọi người đăng nhập STEMotion bằng tài khoản Google.
               </p>
             </section>
@@ -198,7 +198,7 @@ export const WorkspaceApplicationForm: React.FC = () => {
             <section aria-labelledby="team-heading" className="space-y-4">
               <h2 id="team-heading" className="text-xl font-semibold">Thành viên khác</h2>
               <p className="text-[15px] text-slate-600">
-                Đội có từ 3 đến 15 người tính cả người đại diện, đủ ba vai Biên kịch, Duyệt và Sản xuất.
+                Đội có từ 3 đến 15 người tính cả người đại diện, đủ ba vai trò Writer, Reviewer và Producer.
               </p>
               <ul className="space-y-3">
                 {members.map((m, i) => {
@@ -206,28 +206,25 @@ export const WorkspaceApplicationForm: React.FC = () => {
                   return (
                     <li key={i} className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-[1fr_1fr_160px_auto] sm:items-start">
                       <label className="block">
-                        <span className={label}>Họ tên</span>
-                        <input className={field} maxLength={120} aria-label={`Họ tên thành viên ${i + 1}`} value={m.fullName}
+                        <span className="field-label field-required">Họ tên</span>
+                        <input className="field field-lg" maxLength={120} aria-label={`Họ tên thành viên ${i + 1}`} value={m.fullName}
                           onChange={(e) => updateMember(i, { fullName: e.target.value })} />
                       </label>
                       <label className="block">
-                        <span className={label}>Gmail</span>
-                        <input className={field} type="email" maxLength={254} aria-label={`Gmail thành viên ${i + 1}`}
+                        <span className="field-label field-required">Gmail</span>
+                        <input className="field field-lg" type="email" maxLength={254} aria-label={`Gmail thành viên ${i + 1}`}
                           aria-describedby="gmail-rule" aria-invalid={Boolean(note)} value={m.email}
                           onChange={(e) => updateMember(i, { email: e.target.value })} placeholder="ten@gmail.com" />
-                        {note && <span className="mt-1 block text-[14px] text-rose-700">{note}</span>}
+                        {note && <span className="field-error block">{note}</span>}
                       </label>
-                      <label className="block">
-                        <span className={label}>Vai</span>
-                        <select className={field} aria-label={`Vai thành viên ${i + 1}`} value={m.role}
-                          onChange={(e) => updateMember(i, { role: e.target.value as TeamRole })}>
-                          {ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                        </select>
-                      </label>
+                      <div>
+                        <span className="field-label field-required">Vai trò</span>
+                        <Select size="lg" aria-label={`Vai trò thành viên ${i + 1}`} value={m.role} onChange={(e) => updateMember(i, { role: e.target.value as TeamRole })}>{roleOptions}</Select>
+                      </div>
                       {members.length > 2 && (
                         <button type="button" aria-label={`Bỏ thành viên ${i + 1}`}
                           onClick={() => setMembers((prev) => prev.filter((_, j) => j !== i))}
-                          className="mt-8 inline-flex h-12 w-12 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200 hover:text-slate-900">
+                          title="Bỏ người này" className="btn btn-ghost btn-lg btn-icon !px-0 sm:mt-6">
                           <X className="w-5 h-5" aria-hidden="true" />
                         </button>
                       )}
@@ -237,21 +234,18 @@ export const WorkspaceApplicationForm: React.FC = () => {
               </ul>
               {members.length < MAX_OTHERS && (
                 <button type="button" onClick={() => setMembers((prev) => [...prev, { fullName: '', email: '', role: 'WRITER' }])}
-                  className="inline-flex h-11 items-center gap-2 rounded-lg px-4 text-[15px] font-medium text-brand-700 hover:bg-brand-50">
+                  className="btn btn-secondary">
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   Thêm người
                 </button>
-              )}
-              {check.missing.length > 0 && (
-                <p className="text-[15px] font-medium text-amber-800">Còn thiếu vai: {check.missing.join(', ')}</p>
               )}
             </section>
 
             <section aria-labelledby="purpose-heading" className="space-y-4">
               <h2 id="purpose-heading" className="text-xl font-semibold">Mục đích</h2>
               <label className="block">
-                <span className={label}>Mục đích sử dụng</span>
-                <textarea className={`${field} h-28 py-3`} maxLength={1000} value={purpose}
+                <span className="field-label field-required">Mục đích sử dụng</span>
+                <textarea className="field h-28 text-base" maxLength={1000} value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
                   placeholder="Ví dụ: làm video bài giảng Vật lí 9 cho học kỳ II" />
               </label>
@@ -265,15 +259,13 @@ export const WorkspaceApplicationForm: React.FC = () => {
               </label>
             </div>
 
-            {serverError && (
-              <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-[15px] text-rose-800">{serverError}</p>
-            )}
-
-            <button type="submit" disabled={!check.valid || sending}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand-600 px-6 text-base font-medium text-white hover:bg-brand-700 active:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
-              {sending ? <Loader2 className="w-[18px] h-[18px] animate-spin" aria-hidden="true" /> : <Send className="w-[18px] h-[18px]" aria-hidden="true" />}
-              Gửi đơn đăng ký
-            </button>
+            {serverError && <Notice tone="error">{serverError}</Notice>}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button type="submit" disabled={!check.valid || sending} className="btn btn-primary btn-lg">
+                {sending ? <Spinner className="h-[18px] w-[18px]" /> : <Send className="h-[18px] w-[18px]" aria-hidden="true" />} Gửi đơn đăng ký
+              </button>
+              {check.blocker && <p className="text-sm text-slate-700">{check.blocker}</p>}
+            </div>
           </form>
         )}
       </main>

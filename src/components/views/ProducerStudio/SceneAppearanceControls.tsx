@@ -1,5 +1,6 @@
-import { Type, Maximize2, Palette } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import type { SceneBase } from '../../../types/stem';
+import { Disclosure } from '../../ui/Disclosure';
 
 type Appearance = Pick<SceneBase, 'customFontSize' | 'cardScale' | 'cardWidth' | 'cardTheme'>;
 
@@ -8,222 +9,53 @@ interface AppearanceProps {
   onChange: (patch: Appearance) => void;
 }
 
-export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceProps) {
+/** One size: a slider for the exact value, and the usual values one click away. */
+function SizeField({ label, shown, value, min, max, step, presets, onValue }: {
+  label: string; shown: string; value: number; min: number; max: number; step: number; presets: { label: string; value: number }[]; onValue: (value: number) => void;
+}) {
+  const move = (by: number) => onValue(Number(Math.min(max, Math.max(min, value + by)).toFixed(2)));
   return (
-    <>
-      {/* BỘ ĐIỀU KHIỂN CỠ CHỮ TOÀN NĂNG CHO MỌI PHÂN CẢNH (FLUID SCALE SLIDER) */}
-      <div className="p-3 bg-brand-50/80 border border-brand-200 rounded-xl space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-[13px] text-brand-900 font-bold flex items-center gap-1.5">
-            <Type className="w-4 h-4 text-brand-600" />
-            <span>Cỡ chữ:</span>
-          </span>
-          <span className="font-mono font-bold text-brand-700 text-[13px] bg-white border border-brand-300 px-2 py-0.5 rounded shadow-2xs">
-            {selectedScene.customFontSize || 30}px
-          </span>
-        </div>
-
-        {/* Slider kéo mượt mà + nút - / + */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const cur = selectedScene.customFontSize || 30;
-              onChange({ customFontSize: Math.max(16, cur - 2) });
-            }}
-            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-[13px] transition-colors shadow-2xs border border-slate-200"
-            title="Giảm 2px"
-          >
-            -
-          </button>
-
-          <input
-            type="range"
-            min="18"
-            max="54"
-            step="2"
-            value={selectedScene.customFontSize || 30}
-            onChange={(e) => {
-              const val = Number(e.target.value);
-              onChange({ customFontSize: val });
-            }}
-            className="flex-1 h-1.5 bg-brand-200 rounded-lg appearance-none cursor-pointer accent-brand-600"
-          />
-
-          <button
-            type="button"
-            onClick={() => {
-              const cur = selectedScene.customFontSize || 30;
-              onChange({ customFontSize: Math.min(60, cur + 2) });
-            }}
-            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-[13px] transition-colors shadow-2xs border border-slate-200"
-            title="Tăng 2px"
-          >
-            +
-          </button>
-        </div>
-
-        {/* 4 Nấc chọn nhanh */}
-        <div className="grid grid-cols-4 gap-1 text-xs">
-          {[
-            { label: 'Nhỏ', size: 22 },
-            { label: 'Chuẩn', size: 30 },
-            { label: 'Lớn', size: 38 },
-            { label: 'Cực Đại', size: 48 },
-          ].map((item) => (
-            <button
-              key={item.size}
-              type="button"
-              onClick={() =>
-                onChange({ customFontSize: item.size })
-              }
-              className={`py-1 rounded font-bold transition-all ${
-                (selectedScene.customFontSize || 30) === item.size
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-              }`}
-            >
-              {item.label} ({item.size})
-            </button>
-          ))}
-        </div>
+    <div>
+      <p className="mb-1 flex items-center justify-between"><span className="field-label !mb-0">{label}</span><span className="tabular-nums text-slate-700">{shown}</span></p>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => move(-step)} disabled={value <= min} aria-label={`Giảm ${label.toLowerCase()}`} className="btn btn-secondary btn-sm btn-icon"><Minus aria-hidden="true" className="h-4 w-4" /></button>
+        <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onValue(Number(e.target.value))} className="min-w-0 flex-1 cursor-pointer accent-brand-600" />
+        <button type="button" onClick={() => move(step)} disabled={value >= max} aria-label={`Tăng ${label.toLowerCase()}`} className="btn btn-secondary btn-sm btn-icon"><Plus aria-hidden="true" className="h-4 w-4" /></button>
       </div>
+      <div className="mt-2 grid grid-cols-4 gap-1.5">
+        {presets.map((p) => <button key={p.value} type="button" onClick={() => onValue(p.value)} aria-pressed={value === p.value} className="choice">{p.label}</button>)}
+      </div>
+    </div>
+  );
+}
 
-      {/* BỘ ĐIỀU KHIỂN KHUNG THẺ BÊN TRONG (INNER COMPONENT CARD CONTROLLER) */}
-      <div className="p-3 bg-brand-50/70 border border-brand-200 rounded-xl space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="font-bold text-brand-950 block text-[13px] flex items-center gap-1">
-            <Maximize2 className="w-4 h-4 text-brand-600" />
-            <span>Cỡ Khung Thẻ Bên Trong:</span>
-          </span>
-          <span className="text-[13px] font-mono font-bold bg-white text-brand-700 px-1.5 py-0.5 rounded border border-brand-200 shadow-2xs">
-            {Math.round((selectedScene.cardScale || 1.0) * 100)}%
-          </span>
-        </div>
-
-        {/* Slider Scale + Nút - / + */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const cur = selectedScene.cardScale || 1.0;
-              onChange({ cardScale: Math.max(0.7, Number((cur - 0.05).toFixed(2))) });
-            }}
-            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-[13px] transition-colors shadow-2xs border border-slate-200"
-            title="Thu nhỏ khung 5%"
-          >
-            -
-          </button>
-
-          <input
-            type="range"
-            min="0.75"
-            max="1.45"
-            step="0.05"
-            value={selectedScene.cardScale || 1.0}
-            onChange={(e) => {
-              const val = Number(e.target.value);
-              onChange({ cardScale: val });
-            }}
-            className="flex-1 h-1.5 bg-brand-200 rounded-lg appearance-none cursor-pointer accent-brand-600"
-          />
-
-          <button
-            type="button"
-            onClick={() => {
-              const cur = selectedScene.cardScale || 1.0;
-              onChange({ cardScale: Math.min(1.5, Number((cur + 0.05).toFixed(2))) });
-            }}
-            className="w-6 h-6 rounded bg-white hover:bg-brand-600 hover:text-white text-slate-700 font-bold flex items-center justify-center text-[13px] transition-colors shadow-2xs border border-slate-200"
-            title="Phóng to khung 5%"
-          >
-            +
-          </button>
-        </div>
-
-        {/* 4 Nấc chọn nhanh Scale */}
-        <div className="grid grid-cols-4 gap-1 text-xs">
-          {[
-            { label: 'Gọn (85%)', scale: 0.85 },
-            { label: 'Chuẩn', scale: 1.0 },
-            { label: 'Lớn (115%)', scale: 1.15 },
-            { label: 'Cực Đại', scale: 1.3 },
-          ].map((item) => (
-            <button
-              key={item.scale}
-              type="button"
-              onClick={() =>
-                onChange({ cardScale: item.scale })
-              }
-              className={`py-1 rounded font-bold transition-all text-center ${
-                (selectedScene.cardScale || 1.0) === item.scale
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Màu nền & Độ tương phản của Thẻ bên trong ("cái màu nhạt hơn 1 xíu") */}
-        <div className="pt-2 border-t border-brand-100">
-          <span className="text-xs font-bold text-slate-700 block mb-1 flex items-center gap-1">
-            <Palette className="w-3.5 h-3.5 text-brand-500" />
-            <span>Màu Nền / Tone Thẻ:</span>
-          </span>
-          <div className="grid grid-cols-4 gap-1 text-xs">
-            {[
-              { label: 'Mặc Định', theme: 'dark' as const },
-              { label: 'Đậm Nét', theme: 'contrast' as const },
-              { label: 'Kính Mờ', theme: 'glass' as const },
-              { label: 'Sáng Nhẹ', theme: 'light' as const },
-            ].map((th) => (
-              <button
-                key={th.theme}
-                type="button"
-                onClick={() =>
-                  onChange({ cardTheme: th.theme })
-                }
-                className={`py-1 rounded font-bold transition-all text-center ${
-                  (selectedScene.cardTheme || 'dark') === th.theme
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                {th.label}
-              </button>
+export function SceneAppearanceControls({ selectedScene, onChange }: AppearanceProps) {
+  const fontSize = selectedScene.customFontSize || 30;
+  const scale = selectedScene.cardScale || 1;
+  return (
+    <Disclosure className="space-y-3 border-t border-slate-200 pt-4" summary="Cỡ chữ và khung thẻ" defaultOpen>
+      <div className="space-y-4">
+        <SizeField label="Cỡ chữ" shown={`${fontSize} px`} value={fontSize} min={18} max={54} step={2} onValue={(customFontSize) => onChange({ customFontSize })}
+          presets={[{ label: 'Nhỏ', value: 22 }, { label: 'Chuẩn', value: 30 }, { label: 'Lớn', value: 38 }, { label: 'Rất lớn', value: 48 }]} />
+        <SizeField label="Cỡ khung thẻ" shown={`${Math.round(scale * 100)}%`} value={scale} min={0.75} max={1.45} step={0.05} onValue={(cardScale) => onChange({ cardScale })}
+          presets={[{ label: 'Gọn', value: 0.85 }, { label: 'Chuẩn', value: 1 }, { label: 'Lớn', value: 1.15 }, { label: 'Rất lớn', value: 1.3 }]} />
+        <div>
+          <p className="field-label">Nền thẻ</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {([['dark', 'Tối'], ['contrast', 'Đậm'], ['glass', 'Kính mờ'], ['light', 'Sáng']] as const).map(([cardTheme, label]) => (
+              <button key={cardTheme} type="button" onClick={() => onChange({ cardTheme })} aria-pressed={(selectedScene.cardTheme || 'dark') === cardTheme} className="choice">{label}</button>
             ))}
           </div>
         </div>
-
-        {/* Độ Rộng Khung (Card Width) */}
-        <div className="pt-2 border-t border-brand-100">
-          <span className="text-xs font-bold text-slate-700 block mb-1">Độ Phủ Màn Hình:</span>
-          <div className="grid grid-cols-3 gap-1 text-xs">
-            {[
-              { label: 'Tiêu Chuẩn', width: 'standard' as const },
-              { label: 'Rộng', width: 'wide' as const },
-              { label: 'Tràn Viền', width: 'full' as const },
-            ].map((w) => (
-              <button
-                key={w.width}
-                type="button"
-                onClick={() =>
-                  onChange({ cardWidth: w.width })
-                }
-                className={`py-1 rounded font-bold transition-all text-center ${
-                  (selectedScene.cardWidth || 'standard') === w.width
-                    ? 'bg-brand-700 text-white'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                {w.label}
-              </button>
+        <div>
+          <p className="field-label">Độ rộng khung</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {([['standard', 'Chuẩn'], ['wide', 'Rộng'], ['full', 'Tràn viền']] as const).map(([cardWidth, label]) => (
+              <button key={cardWidth} type="button" onClick={() => onChange({ cardWidth })} aria-pressed={(selectedScene.cardWidth || 'standard') === cardWidth} className="choice">{label}</button>
             ))}
           </div>
         </div>
       </div>
-    </>
+    </Disclosure>
   );
 }

@@ -40,9 +40,9 @@ describe('VideoMetadataPanel', () => {
     expect(get).toHaveBeenCalledWith('/scripts/p/video-metadata');
     expect(screen.getByText('1920×1080 · 30 fps')).toBeTruthy();
     expect(screen.getByText('18,4 MB')).toBeTruthy();
-    expect(screen.getByText('Khoa học Tự nhiên · Lớp 9')).toBeTruthy();
+    expect(screen.getByText('Khoa học tự nhiên · Lớp 9')).toBeTruthy();
     expect(screen.getByText(/Lượt 2 · 4 phút · Producer A/)).toBeTruthy();
-    expect(screen.getByText('Kịch bản v3')).toBeTruthy();
+    expect(screen.getByText('Kịch bản phiên bản 3')).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Mở trên YouTube' });
     expect(link.getAttribute('href')).toBe('https://www.youtube.com/watch?v=abc');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
@@ -58,7 +58,7 @@ describe('VideoMetadataPanel', () => {
     render(<VideoMetadataPanel projectId="p" />);
 
     expect(await screen.findByText('Chưa có video đã kết xuất.')).toBeTruthy();
-    expect(screen.getByText('Khoa học Tự nhiên · Lớp 9')).toBeTruthy();
+    expect(screen.getByText('Khoa học tự nhiên · Lớp 9')).toBeTruthy();
     expect(screen.queryByText(/fps/)).toBeNull();
   });
 

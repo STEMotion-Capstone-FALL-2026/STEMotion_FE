@@ -4,6 +4,7 @@ import { stemMutationKey } from '../../services/stemClient';
 import { StemErrorNotice } from './StemErrorNotice';
 import { notifySuccess } from '../../lib/toast';
 import type { WorkspaceStemSettings } from '../../types/stem';
+import { Select } from '../ui/Select';
 
 const MODES: { value: WorkspaceStemSettings['mode']; label: string; effect: string }[] = [
   { value: 'ADVISORY', label: 'Khuyến nghị', effect: 'Hồ sơ STEM còn thiếu thì hiện nhắc nhở, kịch bản vẫn gửi duyệt được.' },
@@ -71,23 +72,24 @@ export function StemWorkspaceSettings({
 
   const shown = MODES.find((m) => m.value === mode);
   return (
-    <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-[13px]">
+    <section className="panel text-sm">
       <StemErrorNotice error={error} onReload={() => setReload((n) => n + 1)} onRetryReady={() => setError(null)} />
       {settings && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <label className="flex items-center gap-2 font-bold text-slate-800">
-            Mức kiểm tra hồ sơ STEM
-            <select
+          <div className="flex items-center gap-2">
+            <span className="field-label !mb-0">Mức kiểm tra hồ sơ STEM</span>
+            <Select
+              aria-label="Mức kiểm tra hồ sơ STEM"
+              className="w-56"
               value={mode}
               disabled={!canChange || busy || Boolean(error)}
               onChange={(e) => setMode(e.target.value as WorkspaceStemSettings['mode'])}
-              className="rounded-lg border border-slate-300 bg-white px-2 py-1 font-normal disabled:bg-slate-100"
             >
               {MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-            </select>
-          </label>
+            </Select>
+          </div>
           {canChange && mode !== settings.mode && (
-            <button type="button" onClick={() => void save()} disabled={busy || Boolean(error)} className="rounded-lg bg-slate-900 px-3 py-1 font-bold text-white disabled:opacity-50">
+            <button type="button" onClick={() => void save()} disabled={busy || Boolean(error)} className="btn btn-primary">
               {busy ? 'Đang lưu…' : 'Lưu'}
             </button>
           )}

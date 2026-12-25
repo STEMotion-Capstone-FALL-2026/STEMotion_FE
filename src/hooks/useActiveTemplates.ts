@@ -46,9 +46,9 @@ export function useActiveTemplates(enabled = true): UseActiveTemplatesResult {
         const msg =
           err instanceof Error && err.message
             ? err.message
-            : 'Không tải được danh mục mẫu phân cảnh từ máy chủ.';
+            : 'Không tải được kho mẫu cảnh. Hãy tải lại trang.';
         setError(msg);
-        notifyError(err, 'Không tải được danh mục mẫu phân cảnh từ máy chủ.');
+        notifyError(err, 'Không tải được kho mẫu cảnh. Hãy tải lại trang.');
       })
       .finally(() => {
         if (active) setLoading(false);

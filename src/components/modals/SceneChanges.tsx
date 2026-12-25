@@ -14,7 +14,7 @@ function Marked({ parts, as: Tag }: { parts: DiffPart[]; as: 'del' | 'ins' }) {
 }
 
 function FieldText({ field, parts, as }: { field?: SceneField; parts: DiffPart[]; as: 'del' | 'ins' }) {
-  if (!field) return <p className="text-slate-400">Không có</p>;
+  if (!field) return <p className="text-slate-600">Không có</p>;
   if (field.latex) {
     return <div className={`overflow-x-auto rounded ${as === 'del' ? 'bg-rose-50' : 'bg-emerald-50'}`}
       dangerouslySetInnerHTML={renderLatexToString(field.text)} />;
@@ -29,7 +29,7 @@ export function FieldRow({ change }: { change: FieldChange }) {
     : { before: [{ text: change.before?.text ?? '', changed: false }], after: [{ text: change.after?.text ?? '', changed: false }] };
   return (
     <div className="border-t border-slate-100 py-2">
-      <p className="text-[13px] font-semibold text-slate-500">{change.label}</p>
+      <p className="text-[13px] font-semibold text-slate-600">{change.label}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
         <FieldText field={change.before} parts={parts.before} as="del" />
         <FieldText field={change.after} parts={parts.after} as="ins" />
@@ -43,8 +43,8 @@ export function SceneCard({ change }: { change: SceneChange }) {
   const fields = changedFields(before, after);
   const only = before && after ? null : (after ?? before);
   return (
-    <li className="border border-slate-200 rounded-lg p-3 text-[15px]">
-      <h3 className="font-bold text-slate-900">
+    <li className="rounded-lg border border-slate-200 p-3 text-[15px]">
+      <h3 className="font-semibold text-slate-900">
         {only
           ? `Cảnh ${afterNo ?? beforeNo}: ${only.title} (${after ? 'cảnh mới' : 'đã bỏ'})`
           : `Cảnh ${afterNo}: ${after!.title}`}
@@ -54,7 +54,7 @@ export function SceneCard({ change }: { change: SceneChange }) {
         ? <dl className="mt-1 space-y-1">{fields.filter((f) => f.label !== 'Tiêu đề').map((f) => {
           const field = (f.after ?? f.before)!;
           return <div key={f.label}>
-            <dt className="text-[13px] font-semibold text-slate-500">{f.label}</dt>
+            <dt className="text-[13px] font-semibold text-slate-600">{f.label}</dt>
             <dd className="whitespace-pre-wrap break-words">
               {field.latex ? <div dangerouslySetInnerHTML={renderLatexToString(field.text)} /> : field.text}
             </dd>

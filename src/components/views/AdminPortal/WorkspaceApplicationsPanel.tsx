@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardList, Mail, RefreshCw, XCircle } from 'lucide-react';
+import { Mail, RefreshCw } from 'lucide-react';
+import { formatDateTime } from '../../../lib/format';
+import { roleName } from '../../../lib/roles';
+import { Notice } from '../../ui/Notice';
+import { Empty, Loading, Spinner } from '../../ui/States';
 import {
   workspaceApplicationService,
   type ApplicationDetail,
@@ -17,19 +21,12 @@ import { ApiError } from '../../../services/apiClient';
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   PENDING: 'Chờ duyệt',
-  APPROVED: 'Đã duyệt, chưa mở tổ',
+  APPROVED: 'Đã duyệt, chưa mở',
   REJECTED: 'Đã từ chối',
   WORKSPACE_CREATED: 'Đã duyệt',
 };
 
-const STATUS_TONE: Record<ApplicationStatus, string> = {
-  PENDING: 'bg-amber-50 text-amber-800',
-  APPROVED: 'bg-brand-50 text-brand-800',
-  REJECTED: 'bg-rose-50 text-rose-800',
-  WORKSPACE_CREATED: 'bg-emerald-50 text-emerald-800',
-};
-
-const ROLE_LABELS: Record<string, string> = { WRITER: 'Biên kịch', REVIEWER: 'Duyệt', PRODUCER: 'Sản xuất' };
+const STATUS_LOOK: Record<ApplicationStatus, string> = { PENDING: 'badge badge-warn', APPROVED: 'badge badge-brand', REJECTED: 'badge badge-danger', WORKSPACE_CREATED: 'badge badge-success' };
 
 const FILTERS: { id: ApplicationStatus | 'ALL'; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
@@ -38,15 +35,13 @@ const FILTERS: { id: ApplicationStatus | 'ALL'; label: string }[] = [
   { id: 'REJECTED', label: 'Đã từ chối' },
 ];
 
-const formatTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN') : '');
-
 /** This account cannot join a workspace: locked, or a system administrator. */
 const isBlocked = (m: MemberState) => m.whitelist === 'REVOKED' || m.account === 'INACTIVE' || m.account === 'ADMIN';
 
 const accountState = (m: MemberState) =>
   m.whitelist === 'REVOKED' ? 'Gmail bị thu hồi'
     : m.account === 'INACTIVE' ? 'Tài khoản bị khóa'
-    : m.account === 'ADMIN' ? 'Là quản trị hệ thống'
+    : m.account === 'ADMIN' ? 'Là Quản trị viên'
     : m.userId ? 'Đã có tài khoản' : 'Chưa đăng nhập lần nào';
 
 /** The address goes before "?", so a "?", "&" or "#" in it must not start the query. */
@@ -81,7 +76,7 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
     try {
       setRows(await workspaceApplicationService.list());
     } catch (err) {
-      notifyError(err, 'Không tải được danh sách đơn đăng ký.');
+      notifyError(err, 'Không tải được danh sách đơn đăng ký. Hãy bấm Làm mới.');
     } finally {
       setLoading(false);
     }
@@ -101,7 +96,7 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
     try {
       setSelected(await workspaceApplicationService.detail(id));
     } catch (err) {
-      notifyError(err, 'Không mở được đơn đăng ký.');
+      notifyError(err, 'Không mở được đơn đăng ký. Hãy thử lại.');
     }
   };
 
@@ -131,10 +126,10 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
     setBusy(true);
     try {
       const approved = await workspaceApplicationService.approve(selected.id, selected.version);
-      await changed(approved, `Đã duyệt. Từ đây ${approved.contactName} quản lý tổ.`);
+      await changed(approved, `Đã duyệt đơn. ${approved.contactName} là Trưởng nhóm.`);
       if (approved.workspaceId) onWorkspaceCreated?.({ id: approved.workspaceId });
     } catch (err) {
-      notifyError(err, 'Không duyệt được đơn.');
+      notifyError(err, 'Không duyệt được đơn. Hãy thử lại.');
       await reloadAfterConflict(err, selected.id);
     } finally {
       setBusy(false);
@@ -145,10 +140,10 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
     if (!selected || busy || !reason.trim()) return;
     setBusy(true);
     try {
-      await changed(await workspaceApplicationService.reject(selected.id, selected.version, reason.trim()), 'Đã từ chối đơn.');
+      await changed(await workspaceApplicationService.reject(selected.id, selected.version, reason.trim()), `Đã từ chối đơn của "${selected.organizationName}".`);
       setRefusing(false);
     } catch (err) {
-      notifyError(err, 'Không từ chối được đơn.');
+      notifyError(err, 'Không từ chối được đơn. Hãy thử lại.');
       await reloadAfterConflict(err, selected.id);
     } finally {
       setBusy(false);
@@ -160,148 +155,105 @@ export const WorkspaceApplicationsPanel: React.FC<Props> = ({ onChanged, onWorks
   const awaitsApproval = selected?.status === 'PENDING' || selected?.status === 'APPROVED';
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 text-[13px]">
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
-        <div className="flex items-start gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-            <ClipboardList className="w-[18px] h-[18px]" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="font-extrabold text-[15px] text-slate-900">Đơn đăng ký không gian làm việc</h2>
-            <p className="text-[13px] text-slate-500 mt-0.5 max-w-2xl leading-relaxed">
-              Tổ chức gửi đơn từ trang đăng nhập. Duyệt đơn là mở tổ ngay; người đại diện làm trưởng nhóm và tự quản lý thành viên.
-            </p>
-          </div>
+    <section aria-labelledby="applications-title" className="card space-y-4 text-sm text-slate-800">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="applications-title" className="heading-section">Đơn đăng ký không gian làm việc</h2>
+          <p className="text-slate-600">Duyệt đơn là mở không gian làm việc ngay. Người đại diện làm Trưởng nhóm và tự quản lý thành viên.</p>
         </div>
-        <button type="button" disabled={loading} onClick={() => void load()}
-          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[13px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span>Làm mới danh sách</span>
-        </button>
+        <button type="button" disabled={loading} onClick={() => void load()} className="btn btn-ghost btn-sm">{loading ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />} Làm mới</button>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái">
-        {FILTERS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
-            className={`px-3 py-1.5 rounded-lg font-semibold ${filter === f.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
-            {f.label}
-          </button>
-        ))}
+      <div className="tabs" role="group" aria-label="Lọc theo trạng thái">
+        {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className="tab">{f.label}</button>)}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <ul className="space-y-2">
-          {shown.length === 0 && !loading && <li className="text-slate-500">Chưa có đơn nào.</li>}
-          {shown.map((r) => (
-            <li key={r.id}>
-              <button type="button" onClick={() => void openApplication(r.id)}
-                className={`w-full rounded-xl px-4 py-3 text-left transition-colors ${selected?.id === r.id ? 'bg-brand-50' : 'bg-slate-50 hover:bg-slate-100'}`}>
-                <span className="block font-semibold text-[14px] text-slate-900">{r.organizationName} · {r.teamName}</span>
-                <span className="mt-1 flex flex-wrap items-center gap-2 text-slate-600">
-                  <span className={`rounded-md px-2 py-0.5 font-medium ${STATUS_TONE[r.status]}`}>{APPLICATION_STATUS_LABELS[r.status]}</span>
-                  <span>{r.contactName} · {r.people} người</span>
-                  <span>{formatTime(r.createdAt)}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {shown.length === 0 ? (loading ? <Loading what="đơn đăng ký" /> : <Empty title={filter === 'ALL' ? 'Chưa có đơn nào.' : 'Không có đơn nào ở trạng thái này.'} />) : (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <ul className="space-y-2">
+            {shown.map((r) => (
+              <li key={r.id}>
+                <button type="button" aria-current={selected?.id === r.id || undefined} onClick={() => void openApplication(r.id)} className="card-link">
+                  <span className="block font-semibold text-slate-900">{r.organizationName} · {r.teamName}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-600">
+                    <span className={STATUS_LOOK[r.status]}>{APPLICATION_STATUS_LABELS[r.status]}</span>
+                    <span>{r.contactName} · {r.people} người</span>
+                    <span>{formatDateTime(r.createdAt)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
 
-        {selected && (
-          <article className="rounded-xl bg-slate-50 p-5 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h3 className="text-[17px] font-bold text-slate-900">{selected.organizationName} · {selected.teamName}</h3>
-              <span className={`rounded-md px-2 py-0.5 font-medium ${STATUS_TONE[selected.status]}`}>{APPLICATION_STATUS_LABELS[selected.status]}</span>
-            </div>
-            <dl className="grid gap-x-4 gap-y-1.5 sm:grid-cols-[140px_1fr] text-[14px]">
-              <dt className="text-slate-500">Người đại diện</dt><dd>{selected.contactName}</dd>
-              <dt className="text-slate-500">Gmail</dt><dd>{selected.contactEmail}</dd>
-              <dt className="text-slate-500">Điện thoại</dt><dd>{selected.contactPhone}</dd>
-              <dt className="text-slate-500">Mục đích</dt><dd className="whitespace-pre-line">{selected.purpose}</dd>
-              <dt className="text-slate-500">Gửi lúc</dt><dd>{formatTime(selected.createdAt)}</dd>
-              {selected.reviewedAt && (<><dt className="text-slate-500">Xử lý lúc</dt><dd>{formatTime(selected.reviewedAt)}</dd></>)}
-            </dl>
+          {selected ? (
+            <article className="panel space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="heading-section">{selected.organizationName} · {selected.teamName}</h3>
+                <span className={STATUS_LOOK[selected.status]}>{APPLICATION_STATUS_LABELS[selected.status]}</span>
+              </div>
+              <dl className="grid gap-x-4 gap-y-1.5 sm:grid-cols-[8rem_1fr]">
+                <dt className="text-slate-600">Người đại diện</dt><dd>{selected.contactName}</dd>
+                <dt className="text-slate-600">Gmail</dt><dd className="break-all">{selected.contactEmail}</dd>
+                <dt className="text-slate-600">Điện thoại</dt><dd>{selected.contactPhone}</dd>
+                <dt className="text-slate-600">Mục đích</dt><dd className="whitespace-pre-line">{selected.purpose}</dd>
+                <dt className="text-slate-600">Gửi lúc</dt><dd>{formatDateTime(selected.createdAt)}</dd>
+                {selected.reviewedAt && (<><dt className="text-slate-600">Xử lý lúc</dt><dd>{formatDateTime(selected.reviewedAt)}</dd></>)}
+              </dl>
 
-            <table className="w-full text-left text-[14px]">
-              <thead className="text-slate-500">
-                <tr><th className="py-1.5 font-medium">Họ tên</th><th className="py-1.5 font-medium">Gmail</th><th className="py-1.5 font-medium">Vai</th><th className="py-1.5 font-medium">Tài khoản</th></tr>
-              </thead>
-              <tbody>
-                {selected.members.map((m) => (
-                  <tr key={m.email} className="align-top">
-                    <td className="py-1.5 pr-2">{m.fullName}{m.contact && <span className="ml-1.5 text-slate-500">(trưởng nhóm)</span>}</td>
-                    <td className="py-1.5 pr-2 break-all">{m.email}</td>
-                    <td className="py-1.5 pr-2">{ROLE_LABELS[m.role]}</td>
-                    <td className={`py-1.5 ${isBlocked(m) ? 'text-rose-700' : m.userId ? 'text-emerald-700' : 'text-slate-600'}`}>{accountState(m)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                <table className="data-table">
+                  <thead><tr><th>Họ tên</th><th>Gmail</th><th>Vai trò</th><th>Tài khoản</th></tr></thead>
+                  <tbody>
+                    {selected.members.map((m) => (
+                      <tr key={m.email}>
+                        <td className="min-w-32">{m.fullName}{m.contact && <span className="block text-[13px] text-slate-600">Trưởng nhóm</span>}</td>
+                        <td className="whitespace-nowrap">{m.email}</td>
+                        <td>{roleName(m.role)}</td>
+                        <td className={isBlocked(m) ? 'font-medium text-rose-700' : 'text-slate-600'}>{accountState(m)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-            {awaitsApproval && !refusing && (
-              <div className="space-y-3">
-                {blocked.length > 0 ? (
-                  <p className="text-[14px] text-rose-800">
-                    Chưa duyệt được vì {blocked.map((m) => m.fullName).join(', ')} không vào tổ được. Khôi phục Gmail hoặc mở khóa tài khoản trước, hoặc từ chối đơn và nêu lý do.
-                  </p>
-                ) : newcomers > 0 && (
-                  <p className="text-[14px] text-slate-700">
-                    Khi duyệt, {newcomers} người chưa có tài khoản nhận email mời và vào tổ ngay khi đăng nhập lần đầu.
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy || blocked.length > 0} onClick={() => void approve()}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed">
-                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />Duyệt và mở tổ
-                  </button>
-                  {selected.status === 'PENDING' && (
-                    <button type="button" disabled={busy} onClick={() => setRefusing(true)}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-white px-4 font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60">
-                      <XCircle className="w-4 h-4" aria-hidden="true" />Từ chối
-                    </button>
+              {awaitsApproval && !refusing && (
+                <div className="space-y-3">
+                  {blocked.length > 0 ? (
+                    <Notice tone="warn" title="Chưa duyệt được:">{blocked.map((m) => m.fullName).join(', ')} không vào không gian làm việc được. Khôi phục Gmail hoặc mở khóa tài khoản trước, hoặc từ chối đơn và nêu lý do.</Notice>
+                  ) : newcomers > 0 && (
+                    <p className="text-slate-700">Khi duyệt, {newcomers} người chưa có tài khoản nhận email mời và vào không gian làm việc ngay khi đăng nhập lần đầu.</p>
                   )}
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {selected.status === 'PENDING' && <button type="button" disabled={busy} onClick={() => setRefusing(true)} className="btn btn-danger">Từ chối</button>}
+                    <button type="button" disabled={busy || blocked.length > 0} onClick={() => void approve()} className="btn btn-primary">Duyệt đơn</button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {selected.status === 'PENDING' && refusing && (
-              <div className="space-y-2">
-                <label className="block">
-                  <span className="font-semibold text-slate-700">Lý do từ chối</span>
-                  <textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)}
-                    className="mt-1 w-full h-24 rounded-lg border border-slate-300 bg-white p-3 text-[14px] focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
-                </label>
-                <div className="flex gap-2">
-                  <button type="button" disabled={busy || !reason.trim()} onClick={() => void reject()}
-                    className="inline-flex h-10 items-center rounded-lg bg-rose-600 px-4 font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
-                    Xác nhận từ chối
-                  </button>
-                  <button type="button" onClick={() => { setRefusing(false); setReason(''); }}
-                    className="inline-flex h-10 items-center rounded-lg px-4 font-semibold text-slate-700 hover:bg-slate-200">
-                    Hủy
-                  </button>
+              {selected.status === 'PENDING' && refusing && (
+                <div className="space-y-3">
+                  <label className="block"><span className="field-label field-required">Lý do từ chối</span>
+                    <textarea value={reason} rows={3} maxLength={500} onChange={(e) => setReason(e.target.value)} className="field" />
+                  </label>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => { setRefusing(false); setReason(''); }} className="btn btn-secondary">Hủy</button>
+                    <button type="button" disabled={busy || !reason.trim()} title={reason.trim() ? undefined : 'Hãy ghi lý do trước'} onClick={() => void reject()} className="btn btn-danger-solid">Từ chối đơn</button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {selected.status === 'REJECTED' && (
-              <div className="space-y-2">
-                <p className="text-[14px]"><span className="text-slate-500">Lý do từ chối: </span>{selected.rejectReason}</p>
-                <a href={refusalMail(selected)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-white px-4 font-semibold text-brand-700 hover:bg-brand-50">
-                  <Mail className="w-4 h-4" aria-hidden="true" />Gửi email báo kết quả
-                </a>
-              </div>
-            )}
+              {selected.status === 'REJECTED' && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p><span className="text-slate-600">Lý do từ chối: </span>{selected.rejectReason}</p>
+                  <a href={refusalMail(selected)} className="btn btn-secondary"><Mail aria-hidden="true" className="h-4 w-4" /> Gửi email báo kết quả</a>
+                </div>
+              )}
 
-            {selected.status === 'WORKSPACE_CREATED' && (
-              <p className="text-[14px] text-emerald-800">
-                Tổ đã mở. {selected.contactName} là trưởng nhóm và quản lý thành viên từ đây.
-              </p>
-            )}
-          </article>
-        )}
-      </div>
+              {selected.status === 'WORKSPACE_CREATED' && <Notice tone="success">Không gian làm việc đã mở. {selected.contactName} là Trưởng nhóm và quản lý thành viên từ đây.</Notice>}
+            </article>
+          ) : <Empty className="panel py-10" title="Chọn một đơn để xem chi tiết." />}
+        </div>
+      )}
     </section>
   );
 };

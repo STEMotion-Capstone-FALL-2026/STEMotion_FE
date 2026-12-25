@@ -1,3 +1,4 @@
+import { choose } from '../../test/select';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { scriptService } from '../../services/scriptService';
@@ -109,8 +110,8 @@ describe('Task 3: 3 Workspace Modes (OFF, ADVISORY, STRICT)', () => {
 
     render(<StemWorkspaceSettings workspaceId="ws_test_1" canChange />);
 
-    const modeSelect = await screen.findByRole('combobox', { name: 'Mức kiểm tra hồ sơ STEM' });
-    fireEvent.change(modeSelect, { target: { value: 'OFF' } });
+    const modeSelect = await screen.findByRole('combobox', { name: /Mức kiểm tra hồ sơ STEM/ });
+    choose(modeSelect, 'OFF');
 
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
@@ -263,14 +264,14 @@ describe('Task 5 & 6: Rubric với Fingerprint, Chế độ STRICT và Xử lý 
     // Approval must be prevented client-side with a warning
     expect(approveSpy).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith(
-      expect.stringContaining('bắt buộc chấm đủ bảng tiêu chí STEM'),
+      expect.stringContaining('Cần chấm đủ bảng tiêu chí STEM'),
       'warn'
     );
     const sendRubric = await screen.findByRole('button', { name: 'Duyệt kịch bản và gửi phiếu chấm' });
     expect(sendRubric.hasAttribute('disabled')).toBe(true);
-    await waitFor(() => expect(screen.getAllByPlaceholderText(/Nhận xét \/ lý do/)[0].hasAttribute('disabled')).toBe(false));
+    await waitFor(() => expect(screen.getAllByPlaceholderText(/Nhận xét, lý do/)[0].hasAttribute('disabled')).toBe(false));
     screen.getAllByRole('radio', { name: /Đạt yêu cầu/ }).forEach(field => fireEvent.click(field));
-    screen.getAllByPlaceholderText(/Nhận xét \/ lý do/).forEach(field => fireEvent.change(field, { target: { value: 'Đã đối chiếu nội dung.' } }));
+    screen.getAllByPlaceholderText(/Nhận xét, lý do/).forEach(field => fireEvent.change(field, { target: { value: 'Đã đối chiếu nội dung.' } }));
     expect(sendRubric.hasAttribute('disabled')).toBe(false);
     fireEvent.click(sendRubric);
     await waitFor(() => expect(approveSpy).toHaveBeenCalledTimes(1));

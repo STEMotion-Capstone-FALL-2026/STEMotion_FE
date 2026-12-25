@@ -26,9 +26,9 @@ describe('StemErrorNotice in plain Vietnamese', () => {
     const { container } = render(<StemErrorNotice error={validationFailed()} onReload={vi.fn()} onRetryReady={vi.fn()} />);
 
     expect(screen.getByText('Hồ sơ STEM chưa đủ điều kiện để gửi duyệt.')).toBeTruthy();
-    expect(screen.getByText('Cần bổ sung (2):')).toBeTruthy();
+    expect(screen.getByText('Cần bổ sung 2 mục')).toBeTruthy();
     expect(screen.getByText('Bối cảnh sử dụng chưa đủ hoặc bị trùng.')).toBeTruthy();
-    expect(screen.getByText('Lưu ý (không chặn gửi):')).toBeTruthy();
+    expect(screen.getByText('Lưu ý thêm, không chặn gửi')).toBeTruthy();
 
     const shown = visibleText(container);
     expect(shown).not.toMatch(/TECH-|STEM_|brief\.|validation failed|Primary context/);
@@ -67,7 +67,7 @@ describe('StemErrorNotice in plain Vietnamese', () => {
       />
     );
 
-    const openBtn = screen.getByRole('button', { name: 'Mở Hồ Sơ STEM để bổ sung' });
+    const openBtn = screen.getByRole('button', { name: 'Mở hồ sơ STEM' });
     openBtn.click();
     expect(onOpen).toHaveBeenCalledTimes(1);
 
@@ -88,7 +88,7 @@ describe('StemErrorNotice in plain Vietnamese', () => {
     const shown = visibleText(container);
     expect(shown).toContain('Dữ liệu STEM chưa hợp lệ.');
     expect(shown).toContain('Ở mục: Hướng dẫn STEM');
-    expect(shown).toContain('Hướng dẫn STEM đã chọn không dùng được cho tổ này');
+    expect(shown).toContain('Hướng dẫn STEM đã chọn không dùng được cho không gian làm việc này');
     expect(shown).not.toContain('Policy is not assigned');
     expect(shown).not.toContain('STEM_INVALID_FIELD');
   });

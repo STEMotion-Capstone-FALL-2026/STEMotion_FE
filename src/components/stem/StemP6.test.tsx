@@ -1,3 +1,4 @@
+import {choose,optionsOf} from '../../test/select';
 import {afterEach,expect,it,vi} from 'vitest';
 import {render,renderHook,act,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {readFileSync, existsSync} from 'node:fs';
@@ -19,7 +20,7 @@ it('learning card names the three differences: requirement, student work, accoun
   expect(part('Học sinh phải làm, không chỉ xem')).toMatch(/TEST_ONLY đo và ghi.*An toàn: TEST_ONLY giáo viên giám sát.*hoạt động ngoài MP4/);
   expect(part('Có người chịu trách nhiệm')).toMatch(/TEST_ONLY reviewer.*Tính sư phạm.*TEST_ONLY tiêu chí.*TEST_ONLY writer/);
 });
-it('a clip without a STEM brief says so and claims nothing',()=>{render(<StemLearningCard item={{...item,learningCard:null,curriculum:null,approval:null}}/>);expect(screen.getByText(/chưa đối chiếu với Chương trình 2018/)).toBeTruthy();expect(screen.getByText('Video này chưa ghi nhiệm vụ cho học sinh.')).toBeTruthy();expect(screen.queryByText(/Lớp 4/)).toBeNull();expect(screen.getByText(/Không tìm thấy lượt duyệt/)).toBeTruthy();});
+it('a video without a STEM brief says so and claims nothing',()=>{render(<StemLearningCard item={{...item,learningCard:null,curriculum:null,approval:null}}/>);expect(screen.getByText(/chưa đối chiếu với Chương trình 2018/)).toBeTruthy();expect(screen.getByText('Video này chưa ghi nhiệm vụ cho học sinh.')).toBeTruthy();expect(screen.queryByText(/Lớp 4/)).toBeNull();expect(screen.getByText(/Không tìm thấy lượt duyệt/)).toBeTruthy();});
 it('combined library params are sent to server and totals use headers',async()=>{
   const get=vi.spyOn(apiClient,'getPage').mockResolvedValue({data:[item],total:27,pages:2,page:1,size:20});
   const rows=await libraryService.getPublishedClips('Math','4',{page:1,size:20,educationLevel:'PRIMARY',outcomeId:'TEST_ONLY',usageContext:'GROUP_PRACTICE',contextRole:'SECONDARY',channel:'DEPARTMENT_LIBRARY'});
@@ -32,16 +33,16 @@ it('library view sends page and advanced filters instead of filtering a page loc
   render(<MediaLibraryView script={{videoStatus:'NOT_RENDERED'} as any} onOpenPublishModal={()=>{}}/>);
   await screen.findByText(item.title);fireEvent.click(screen.getByRole('button',{name:'Trang sau'}));
   await waitFor(()=>expect(load).toHaveBeenLastCalledWith('',undefined,expect.objectContaining({page:1,size:20})));
-  fireEvent.click(screen.getByRole('button',{name:'Thêm bộ lọc'}));await screen.findByRole('option',{name:'TEST_ONLY yêu cầu'});
-  fireEvent.change(screen.getByLabelText('Bối cảnh học'),{target:{value:'GROUP_PRACTICE'}});
-  fireEvent.change(screen.getByLabelText('Yêu cầu cần đạt'),{target:{value:'KHTN8.49.8'}});
+  fireEvent.click(screen.getByRole('button',{name:'Thêm bộ lọc'}));await waitFor(()=>expect(optionsOf(screen.getByRole('combobox',{name:/Yêu cầu cần đạt/}))).toContain('KHTN8.49.8'));
+  choose(screen.getByRole('combobox',{name:/Bối cảnh học/}),'GROUP_PRACTICE');
+  choose(screen.getByRole('combobox',{name:/Yêu cầu cần đạt/}),'KHTN8.49.8');
   await waitFor(()=>expect(load).toHaveBeenLastCalledWith('',undefined,expect.objectContaining({page:0,usageContext:'GROUP_PRACTICE',contextRole:'ANY',curriculumCode:'KHTN8.49.8'})));
 });
 const assistant=(toast=vi.fn())=>{const script:any={id:'p',title:'TEST_ONLY',subject:'Math',gradeLevel:'4',scenes:[]};return {toast,hook:renderHook(()=>useAiScriptAssistant({script,onSaved:()=>{},activeProjectIdRef:{current:'p'},showToast:toast}))};};
 it('grounded action failure keeps manual editing available',async()=>{
   vi.spyOn(scriptService,'getStemTarget').mockRejectedValue(new Error('TEST_ONLY unavailable'));vi.spyOn(console,'error').mockImplementation(()=>{});
   const {hook,toast}=assistant();await act(()=>hook.result.current.handleTriggerAiAction('terms'));
-  expect(toast).toHaveBeenLastCalledWith(expect.any(String),'warn');expect(hook.result.current.isAiRunning).toBe(false);expect(hook.result.current.aiAnalysisResult.type).toBeNull();
+  expect(toast).toHaveBeenLastCalledWith(expect.any(String),'error');expect(hook.result.current.isAiRunning).toBe(false);expect(hook.result.current.aiAnalysisResult.type).toBeNull();
 });
 it('without a saved STEM brief the plain request is used',async()=>{
   vi.spyOn(scriptService,'getStemTarget').mockRejectedValue(Object.assign(new Error('TEST_ONLY'),{status:404}));

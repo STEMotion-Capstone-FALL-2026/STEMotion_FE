@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus, Sparkles, Trash2 } from 'lucide-react';
 import { FlatAmbience, FlatDetail, FlatLayout, IllustratedExplainerProps, IllustratedIcon } from '../../../types/stem';
 import { STEM_ICONS, StemIconGroup, resolveStemIcon } from '../../../remotion/flat/stemIcons';
+import { Select } from '../../ui/Select';
 
 const MAX_ICONS = 6;
 
@@ -57,88 +58,88 @@ export const IllustratedExplainerInspector: React.FC<{
     changeIcons(current => current.map((ic, i) => (i === index ? { ...ic, ...patch } : ic)));
 
   return (
-    <div className="p-3 bg-fuchsia-50/70 border border-fuchsia-200 rounded-xl space-y-2.5">
-      <span className="font-bold text-fuchsia-950 block text-[13px] flex items-center gap-1">
+    <div className="panel !p-3 space-y-2.5">
+      <span className="heading-group flex items-center gap-1.5">
         <Sparkles className="w-4 h-4 text-fuchsia-600" />
-        <span>Minh Họa Flat Explainer:</span>
+        <span>Hình minh họa</span>
       </span>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Tiêu đề lớn trên màn hình:</span>
+        <span className="field-label field-label-sm">Tiêu đề lớn trên màn hình</span>
         <input
           type="text"
           value={scene.headline || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, headline: e.target.value }))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-semibold"
+          className="field field-sm"
         />
       </div>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Dòng phụ (không bắt buộc):</span>
+        <span className="field-label field-label-sm">Dòng phụ</span>
         <textarea
           rows={2}
           value={scene.caption || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, caption: e.target.value }))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+          className="field"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-1.5">
         <div>
-          <span className="text-xs text-slate-600 font-bold block mb-0.5">Bối cảnh nền:</span>
-          <select
+          <span className="field-label field-label-sm">Bối cảnh nền</span>
+          <Select size="sm"
             value={scene.ambience || 'space'}
             onChange={(e) => updateSceneProperty((s) => ({ ...s, ambience: e.target.value }))}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+           
           >
             {(Object.keys(AMBIENCE_LABELS) as FlatAmbience[]).map((a) => (
               <option key={a} value={a}>
                 {AMBIENCE_LABELS[a]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
-          <span className="text-xs text-slate-600 font-bold block mb-0.5">Bố cục:</span>
-          <select
+          <span className="field-label field-label-sm">Bố cục</span>
+          <Select size="sm"
             value={scene.layout || 'focus'}
             onChange={(e) => updateSceneProperty((s) => ({ ...s, layout: e.target.value }))}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+           
           >
             {(Object.keys(LAYOUT_LABELS) as FlatLayout[]).map((l) => (
               <option key={l} value={l}>
                 {LAYOUT_LABELS[l]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Mức chi tiết của nền:</span>
-        <select
+        <span className="field-label field-label-sm">Mức chi tiết của nền</span>
+        <Select size="sm"
           value={scene.detail || 'minimal'}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, detail: e.target.value }))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+         
         >
           {(Object.keys(DETAIL_LABELS) as FlatDetail[]).map((d) => (
             <option key={d} value={d}>
               {DETAIL_LABELS[d]}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-700">
-            Biểu tượng ({icons.length}/{MAX_ICONS}):
+          <span className="field-label field-label-sm !mb-0">
+            Biểu tượng ({icons.length}/{MAX_ICONS})
           </span>
           <button
             type="button"
             disabled={icons.length >= MAX_ICONS}
             onClick={() => changeIcons(current => current.length < MAX_ICONS ? [...current, { name: 'sparkle', label: '' }] : current)}
-            className="px-2 py-0.5 rounded bg-fuchsia-600 hover:bg-fuchsia-700 disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1"
+            className="btn btn-secondary btn-sm"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Thêm</span>
@@ -148,15 +149,15 @@ export const IllustratedExplainerInspector: React.FC<{
         {icons.map((ic, idx) => {
           const { Icon } = resolveStemIcon(ic.name);
           return (
-            <div key={idx} className="p-1.5 bg-white border border-fuchsia-200 rounded-lg space-y-1">
+            <div key={idx} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1">
               <div className="flex items-center gap-1.5">
                 <span className="w-7 h-7 rounded-full bg-fuchsia-600 flex items-center justify-center shrink-0">
                   <Icon size={16} weight="duotone" color="#ffffff" />
                 </span>
-                <select
+                <Select size="sm"
                   value={ic.name}
                   onChange={(e) => updateIcon(idx, { name: e.target.value })}
-                  className="flex-1 min-w-0 p-1 border border-slate-200 rounded text-[13px] bg-white"
+                  className="flex-1 min-w-0"
                 >
                   {GROUPS.map((g) => (
                     <optgroup key={g} label={GROUP_LABELS[g]}>
@@ -167,12 +168,12 @@ export const IllustratedExplainerInspector: React.FC<{
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </Select>
                 {icons.length > minIcons && (
                   <button
                     type="button"
                     onClick={() => changeIcons(current => current.length > minIcons ? current.filter((_, i) => i !== idx) : current)}
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                    className="btn btn-ghost !text-rose-700 btn-sm btn-icon"
                     title="Xóa biểu tượng"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -184,32 +185,32 @@ export const IllustratedExplainerInspector: React.FC<{
                 value={ic.label || ''}
                 placeholder="Nhãn hiển thị dưới biểu tượng"
                 onChange={(e) => updateIcon(idx, { label: e.target.value })}
-                className="w-full p-1 border border-slate-100 rounded text-[13px]"
+                className="field field-sm"
               />
             </div>
           );
         })}
 
         {scene.layout === 'swarm' && (
-          <p className="text-xs text-fuchsia-800/80 leading-snug">
+          <p className="text-[13px] text-fuchsia-800/80 leading-snug">
             Biểu tượng đầu tiên là nhân của đàn hạt; tối đa 3 biểu tượng còn lại xếp bên phải.
           </p>
         )}
 
         {scene.layout === 'exchange' && (
-          <p className="text-xs text-fuchsia-800/80 leading-snug">
+          <p className="text-[13px] text-fuchsia-800/80 leading-snug">
             Biểu tượng 1 là bên trao, 2 là bên nhận, 3 là thứ được trao đi (bỏ trống thì dùng tia sáng).
           </p>
         )}
 
         {scene.layout === 'zoom' && (
-          <p className="text-xs text-fuchsia-800/80 leading-snug">
+          <p className="text-[13px] text-fuchsia-800/80 leading-snug">
             Xếp từ lớn đến nhỏ: camera đi xuyên từ biểu tượng 1 vào 2, 3, 4 (tối đa 4 tầng).
           </p>
         )}
 
         {scene.layout === 'focus' && icons.length > 1 && (
-          <p className="text-xs text-fuchsia-800/80 leading-snug">
+          <p className="text-[13px] text-fuchsia-800/80 leading-snug">
             Biểu tượng đầu tiên là tâm điểm, các biểu tượng còn lại quay quanh nó.
           </p>
         )}

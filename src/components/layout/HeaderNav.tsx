@@ -1,33 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Building,
-  ChevronDown,
-  Check,
-  PlusCircle,
-  Users,
-  Shield,
-  Library,
-  FolderKanban,
-  Youtube,
-  X,
-  Menu,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Archive, Building, FolderKanban, Library, Menu as MenuIcon, PlusCircle, Shield, Users, X, Youtube } from 'lucide-react';
 import { AppView } from '../../services';
 import { roleLabel } from './roleLabel';
 import { StemotionMark } from '../brand/StemotionLogo';
+import { WORKSPACE_STATUS_LABELS } from '../../services/workspaceService';
+import { Chevron } from '../ui/Chevron';
+import { Menu } from '../ui/Menu';
 
 interface HeaderNavProps {
   currentRole: AppView;
   accountRole: import('../../types/stem').SystemRole;
   isLeader?: boolean;
-  /** The signed-in user, so the shell shows who is actually logged in. */
-  userName: string;
-  userEmail: string;
-  onLogout: () => void;
-  onOpenProfile?: () => void;
   onRoleChange: (role: AppView) => void;
   groups: { id: string; name: string; department?: string; status?: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED' }[];
+  /** Its name is empty until the first load has answered. */
   activeGroup: { id?: string; name: string; code: string };
+  /** A person outside every workspace has nothing to open here. */
+  hasNoWorkspace?: boolean;
   onSelectGroup: (workspaceId: string) => void;
   onOpenManageMembersModal?: () => void;
   onOpenYouTubeChannel?: () => void;
@@ -45,8 +34,6 @@ interface HeaderNavProps {
   collapsed?: boolean;
 }
 
-export { roleLabel };
-
 const navItem = (active: boolean) =>
   `w-full flex items-center gap-2.5 rounded-lg px-2.5 h-10 text-[15px] text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${
     active ? 'bg-brand-50 text-brand-900 font-medium [&>svg]:text-brand-600' : 'text-slate-600 hover:bg-[#EFF0F2] hover:text-slate-900'
@@ -54,20 +41,16 @@ const navItem = (active: boolean) =>
 
 /**
  * The app's sidebar: product mark, workspace switcher, the screens, and the signed-in user.
- * A light grey column beside the white work area, as in the video platforms' shells.
  * (Named HeaderNav for history: it was a top header before the 2026-12 redesign.)
  */
 export const HeaderNav: React.FC<HeaderNavProps> = ({
   currentRole,
   accountRole,
   isLeader = false,
-  userName,
-  userEmail,
-  onLogout,
-  onOpenProfile,
   onRoleChange,
   groups,
   activeGroup,
+  hasNoWorkspace = false,
   onSelectGroup,
   onOpenYouTubeChannel,
   onOpenManageMembersModal,
@@ -81,10 +64,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   onOpenMobile,
   collapsed = false,
 }) => {
-  const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
   /** BR-NEW-D: archived workspaces stay reachable, but are hidden from the list unless asked for. */
   const [showArchived, setShowArchived] = useState(false);
-  const switcher = useRef<HTMLDivElement>(null);
   const isActiveGroup = (id: string) => (activeGroup.id ? activeGroup.id === id : activeGroup.code === id.slice(0, 6));
   const activeStatus = groups.find((g) => isActiveGroup(g.id))?.status;
   const visibleGroups = groups.filter((g) => showArchived || g.status !== 'ARCHIVED' || isActiveGroup(g.id));
@@ -95,19 +76,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   const onBoard = !isInStudio && !isLibraryView && currentRole !== 'admin';
   const onAdmin = currentRole === 'admin' && !isLibraryView;
 
-  useEffect(() => {
-    if (!isGroupDropdownOpen) return;
-    const close = (event: MouseEvent) => {
-      if (switcher.current && !switcher.current.contains(event.target as Node)) setIsGroupDropdownOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsGroupDropdownOpen(false); };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [isGroupDropdownOpen]);
+  const loading = !activeGroup.name;
 
   const go = (action?: () => void) => () => {
     onCloseMobile?.();
@@ -125,10 +94,10 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
       {collapsed && (
         <nav aria-label="Điều hướng nhanh" className="hidden lg:flex w-14 shrink-0 flex-col items-center gap-1 bg-frame border-r border-slate-200/70 pt-2">
           <button type="button" onClick={() => (mobileOpen ? onCloseMobile?.() : onOpenMobile?.())} aria-label="Mở menu" title="Mở menu" className={railItem(false)}>
-            <Menu className="h-[22px] w-[22px]" />
+            <MenuIcon className="h-[22px] w-[22px]" />
           </button>
           {onNavigateToDashboard && (
-            <button type="button" onClick={onNavigateToDashboard} aria-label="Kho kịch bản" title="Quay lại danh sách kịch bản của tổ" className={railItem(onBoard)}>
+            <button type="button" onClick={onNavigateToDashboard} aria-label="Kho kịch bản" title="Danh sách kịch bản của không gian làm việc" className={railItem(onBoard)}>
               <FolderKanban className="h-[22px] w-[22px]" />
             </button>
           )}
@@ -136,13 +105,13 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             type="button"
             onClick={() => (isLibraryView ? onNavigateToDashboard?.() : onRoleChange('library'))}
             aria-label="Thư viện video"
-            title="Kho học liệu & tư liệu dùng chung"
+            title="Video đã xuất bản"
             className={railItem(isLibraryView)}
           >
             <Library className="h-[22px] w-[22px]" />
           </button>
           {onOpenManageMembersModal && (
-            <button type="button" onClick={onOpenManageMembersModal} aria-label="Thành viên" title="Thành viên trong nhóm" className={railItem(false)}>
+            <button type="button" onClick={onOpenManageMembersModal} aria-label="Thành viên" title="Thành viên của không gian làm việc" className={railItem(false)}>
               <Users className="h-[22px] w-[22px]" />
             </button>
           )}
@@ -169,141 +138,61 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             role="button"
             tabIndex={0}
             onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go(onNavigateToDashboard)(); } }}
-            title="Về danh sách kịch bản & dự án"
+            title="Về kho kịch bản"
           >
             <StemotionMark size={28} className="shrink-0" />
             <span className="font-semibold text-slate-900 text-lg">STEMotion</span>
           </div>
           {onCloseMobile && (
-            <button type="button" onClick={onCloseMobile} aria-label="Đóng menu" className={`${collapsed ? '' : 'lg:hidden'} grid h-9 w-9 place-items-center rounded-md text-slate-600 hover:bg-[#EFF0F2]`}>
+            <button type="button" onClick={onCloseMobile} aria-label="Đóng menu" className={`btn btn-ghost btn-sm btn-icon ${collapsed ? '' : 'lg:hidden'}`}>
               <X className="h-[18px] w-[18px]" />
             </button>
           )}
         </div>
 
-        {/* WORKSPACE SELECTOR */}
-        <div ref={switcher} className="relative px-3 pb-3 shrink-0">
-          <button
-            onClick={() => setIsGroupDropdownOpen(!isGroupDropdownOpen)}
-            aria-expanded={isGroupDropdownOpen}
-            className="w-full flex items-center gap-2.5 rounded-lg bg-white px-2.5 py-2 text-left border border-slate-200 hover:border-slate-300 transition-colors"
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
-              <Building className="w-[18px] h-[18px]" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-semibold text-slate-900">{activeGroup.name}</span>
-              <span className="flex items-center gap-1.5 text-[13px] text-slate-600">
-                {activeStatus && activeStatus !== 'ACTIVE' && (
-                  <span className="rounded px-1 bg-amber-100 text-amber-800 font-medium">
-                    {activeStatus === 'ARCHIVED' ? 'Đã lưu trữ' : 'Tạm ngưng'}
-                  </span>
-                )}
-              </span>
-            </span>
-            <ChevronDown className="w-[18px] h-[18px] text-slate-400 shrink-0" />
-          </button>
-
-          {isGroupDropdownOpen && (
-            <div className="absolute top-full left-3 right-3 mt-1 max-h-[calc(100vh-8rem)] flex flex-col bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 space-y-1 z-50 text-[15px] animate-fade-in">
-              <div className="px-2 pt-1 pb-0.5 text-[13px] text-slate-600 shrink-0">Không gian làm việc</div>
-              <div className="space-y-0.5 overflow-y-auto max-h-64 min-h-0">
-                {visibleGroups.map((group) => (
-                  <button
-                    key={group.id}
-                    onClick={() => {
-                      onSelectGroup(group.id);
-                      setIsGroupDropdownOpen(false);
-                      onCloseMobile?.();
-                    }}
-                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium text-slate-900 truncate">{group.name}</div>
-                      <div className="text-[13px] text-slate-600 truncate">
-                        {group.department}
-                        {group.status && group.status !== 'ACTIVE' && (
-                          <span className="ml-1 text-amber-700 font-medium">
-                            · {group.status === 'ARCHIVED' ? 'Đã lưu trữ' : 'Tạm ngưng'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    {isActiveGroup(group.id) && <Check className="w-[18px] h-[18px] text-brand-600 shrink-0" />}
-                  </button>
-                ))}
-              </div>
-              {hasArchived && (
-                <label className="px-2 py-1 flex items-center gap-1.5 text-[13px] text-slate-600 cursor-pointer select-none shrink-0">
-                  <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
-                  <span>Hiện tổ đã lưu trữ</span>
-                </label>
-              )}
-              <div className="pt-1 border-t border-slate-100 space-y-0.5 shrink-0">
-                {accountRole === 'ADMIN' && onCreateWorkspace && (
-                  <button
-                    onClick={() => {
-                      setIsGroupDropdownOpen(false);
-                      onCloseMobile?.();
-                      onCreateWorkspace();
-                    }}
-                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800"
-                  >
-                    <PlusCircle className="w-[18px] h-[18px] text-slate-600" />
-                    <span>+ Tạo Không Gian Làm Việc Mới</span>
-                  </button>
-                )}
-                {currentRole === 'writer' && onOpenCreateProjectModal && (!activeStatus || activeStatus === 'ACTIVE') && (
-                  <button
-                    onClick={() => {
-                      setIsGroupDropdownOpen(false);
-                      onCloseMobile?.();
-                      onOpenCreateProjectModal();
-                    }}
-                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800 cursor-pointer"
-                  >
-                    <PlusCircle className="w-[18px] h-[18px] text-slate-600" />
-                    <span>+ Tạo Dự Án Kịch Bản Mới</span>
-                  </button>
-                )}
-                {onOpenManageMembersModal && (
-                  <button
-                    onClick={() => {
-                      setIsGroupDropdownOpen(false);
-                      onCloseMobile?.();
-                      onOpenManageMembersModal();
-                    }}
-                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800 cursor-pointer"
-                  >
-                    <Users className="w-[18px] h-[18px] text-slate-600" />
-                    <span>{canManageMembers ? 'Quản lý thành viên…' : 'Xem thành viên…'}</span>
-                  </button>
-                )}
-                {onOpenYouTubeChannel && (
-                  <button
-                    onClick={() => {
-                      setIsGroupDropdownOpen(false);
-                      onCloseMobile?.();
-                      onOpenYouTubeChannel();
-                    }}
-                    className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-50 text-left flex items-center gap-2 text-slate-800 cursor-pointer"
-                  >
-                    <Youtube className="w-[18px] h-[18px] text-slate-600" />
-                    <span>Kênh YouTube...</span>
-                  </button>
-                )}
-              </div>
-            </div>
+        {/* The workspace everything below belongs to, and the list to change it. */}
+        <div className="shrink-0 px-3 pb-3">
+          {loading ? <div aria-hidden="true" className="h-[62px] animate-pulse rounded-lg border border-slate-200 bg-white" /> : (
+            <Menu
+              label={`Không gian làm việc: ${activeGroup.name}`}
+              align="start"
+              triggerClassName="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-left transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+              trigger={(open) => <>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-brand-600 text-white"><Building aria-hidden="true" className="h-[18px] w-[18px]" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium text-brand-700">Không gian làm việc</span>
+                  <span className="line-clamp-2 break-words text-[15px] font-bold leading-snug text-slate-900">{activeGroup.name}</span>
+                  {activeStatus && activeStatus !== 'ACTIVE' && <span className="badge badge-warn mt-1">{WORKSPACE_STATUS_LABELS[activeStatus]}</span>}
+                </span>
+                <Chevron open={open} />
+              </>}
+              items={[
+                groups.length > 0 && { heading: 'Không gian làm việc' },
+                ...visibleGroups.map((group) => ({
+                  id: group.id,
+                  label: group.name,
+                  hint: [group.department, group.status && group.status !== 'ACTIVE' ? WORKSPACE_STATUS_LABELS[group.status] : ''].filter(Boolean).join(' · ') || undefined,
+                  current: isActiveGroup(group.id),
+                  onSelect: go(() => { if (!isActiveGroup(group.id)) onSelectGroup(group.id); }),
+                })),
+                hasArchived && { label: showArchived ? 'Ẩn không gian đã lưu trữ' : 'Hiện cả không gian đã lưu trữ', icon: Archive, keepOpen: true, onSelect: () => setShowArchived((v) => !v) },
+                { heading: 'Thao tác' },
+                accountRole === 'ADMIN' && onCreateWorkspace && { label: 'Tạo không gian làm việc', icon: PlusCircle, onSelect: go(onCreateWorkspace) },
+                currentRole === 'writer' && onOpenCreateProjectModal && { label: 'Tạo kịch bản mới', icon: PlusCircle, onSelect: go(onOpenCreateProjectModal) },
+                onOpenManageMembersModal && { label: canManageMembers ? 'Quản lý thành viên' : 'Xem thành viên', icon: Users, onSelect: go(onOpenManageMembersModal) },
+                onOpenYouTubeChannel && { label: 'Kênh YouTube', icon: Youtube, onSelect: go(onOpenYouTubeChannel) },
+              ]}
+            />
           )}
         </div>
 
         <nav className="flex-1 min-h-0 overflow-y-auto px-3 space-y-5">
-          <div className="space-y-0.5">
+          {!hasNoWorkspace && <div className="space-y-0.5">
             <p className="px-2.5 pb-1 text-[13px] text-slate-600">Sản xuất</p>
             {onNavigateToDashboard && (
               <button
                 onClick={go(onNavigateToDashboard)}
-                title="Quay lại danh sách kịch bản của tổ"
+                title="Danh sách kịch bản của không gian làm việc"
                 aria-current={onBoard ? 'page' : undefined}
                 className={navItem(onBoard)}
               >
@@ -313,7 +202,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             )}
             <button
               onClick={go(() => (isLibraryView ? onNavigateToDashboard?.() : onRoleChange('library')))}
-              title={isLibraryView ? 'Quay lại kho kịch bản' : 'Kho học liệu & tư liệu dùng chung'}
+              title="Video đã xuất bản"
               aria-current={isLibraryView ? 'page' : undefined}
               className={navItem(isLibraryView)}
             >
@@ -323,14 +212,14 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             {onOpenManageMembersModal && (
               <button
                 onClick={go(onOpenManageMembersModal)}
-                title={canManageMembers ? 'Thêm, tạm ngưng hoặc đưa thành viên ra khỏi tổ' : 'Xem thành viên của tổ'}
+                title="Thành viên của không gian làm việc"
                 className={navItem(false)}
               >
                 <Users className="w-[18px] h-[18px] text-slate-600" />
                 <span>Thành viên</span>
               </button>
             )}
-          </div>
+          </div>}
 
           {accountRole === 'ADMIN' && (
             <div className="space-y-0.5">
@@ -349,11 +238,13 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         </nav>
 
         {/* The working role; the account itself (profile, sign-out) is in the top bar's menu. */}
-        <div className="shrink-0 p-3">
-          <p className="rounded-lg bg-white border border-slate-200 px-3 py-2 text-[13px] text-slate-600">
-            Vai trò: <span className="text-slate-800 font-medium">{roleLabel(accountRole, currentRole, isLeader)}</span>
-          </p>
-        </div>
+        {!loading && (
+          <div className="shrink-0 p-3">
+            <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-600">
+              Vai trò: <span className="font-semibold text-slate-900">{roleLabel(accountRole, currentRole, isLeader)}</span>
+            </p>
+          </div>
+        )}
       </aside>
     </>
   );

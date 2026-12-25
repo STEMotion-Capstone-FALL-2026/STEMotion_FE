@@ -47,8 +47,8 @@ export function useEditLease(projectId: string | null | undefined, type: LeaseTy
       } catch (e) {
         if (active) {
           const held = e instanceof ApiError && e.code === 'EDIT_LEASE_HELD';
-          const errMsg = held ? null : e instanceof Error ? e.message : 'Không lấy được quyền chỉnh sửa';
-          if (errMsg) notifyError(e, 'Không lấy được quyền chỉnh sửa');
+          const errMsg = held ? null : e instanceof Error ? e.message : 'Không lấy được quyền chỉnh sửa. Hãy tải lại trang.';
+          if (errMsg) notifyError(e, 'Không lấy được quyền chỉnh sửa. Hãy tải lại trang.');
           setResult({ session, lease: null, heldBy: held ? e.details?.holderName || 'Một thành viên khác' : null,
             error: errMsg });
         }

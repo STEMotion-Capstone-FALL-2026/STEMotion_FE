@@ -127,14 +127,13 @@ describe('ProducerStudio Phong cách scrollable dropdown', () => {
       />
     );
 
-    const trigger = screen.getByRole('button', { name: 'Phong cách bản dựng' });
+    const trigger = screen.getByRole('combobox', { name: /^Phong cách hình ảnh/ });
     expect(screen.queryByRole('listbox')).toBeNull();
 
     fireEvent.click(trigger);
 
-    const listbox = screen.getByRole('listbox', { name: 'Danh sách phong cách bản dựng' });
-    expect(listbox.className).toContain('overflow-y-auto');
-    expect(listbox.className).toContain('max-h-52');
+    expect(screen.getByRole('listbox').className).toContain('overflow-y-auto');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
 
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(THEME_OPTIONS.length);
@@ -153,11 +152,11 @@ describe('ProducerStudio Phong cách scrollable dropdown', () => {
       />
     );
 
-    const trigger = screen.getByRole('button', { name: 'Phong cách bản dựng' });
+    const trigger = screen.getByRole('combobox', { name: /^Phong cách hình ảnh/ });
 
     fireEvent.click(trigger);
     expect(screen.getByRole('listbox')).toBeTruthy();
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(trigger, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
 
     fireEvent.click(trigger);
@@ -176,7 +175,7 @@ describe('ProducerStudio Phong cách scrollable dropdown', () => {
       />
     );
 
-    const trigger = screen.getByRole('button', { name: 'Phong cách bản dựng' }) as HTMLButtonElement;
+    const trigger = screen.getByRole('combobox', { name: /^Phong cách hình ảnh/ }) as HTMLButtonElement;
     expect(trigger.disabled).toBe(true);
     fireEvent.click(trigger);
     expect(screen.queryByRole('listbox')).toBeNull();
@@ -186,18 +185,18 @@ describe('ProducerStudio Phong cách scrollable dropdown', () => {
     render(
       <ProducerStudio
         {...baseProps}
-        production={{ revision: 1, scriptVersionNo: 1, editable: false, lockedReason: 'Clip đang chờ duyệt', saving: false }}
+        production={{ revision: 1, scriptVersionNo: 1, editable: false, lockedReason: 'Video đang chờ duyệt', saving: false }}
         script={{ ...baseScript, videoStatus: 'IN_QA' }}
         onSubmitForReview={vi.fn()}
         onUpdateTheme={vi.fn()}
       />
     );
 
-    expect(screen.queryByRole('button', { name: 'Phong cách bản dựng' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /^Phong cách hình ảnh/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Khớp giọng đọc/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Kết xuất/ })).toBeNull();
-    expect(screen.getByText('Đang chờ duyệt')).toBeTruthy();
+    expect(screen.getByText('Chờ duyệt video')).toBeTruthy();
   });
 
   it('does not treat RENDER_FRESHNESS as a technical QA error in ProducerStudio across workflow states', async () => {

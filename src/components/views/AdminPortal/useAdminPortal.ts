@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { roleName } from '../../../lib/roles';
+import { formatTemplateDisplayName } from '../../../lib/sceneTypeLabels';
 import { useActionGuard } from '../../../hooks/useActionGuard';
-import { useDialog } from '../../../hooks/useDialog';
+import { confirmAction } from '../../ui/confirm';
 import { parseTemplateSlots, validateTemplateDraft } from '../../../lib/templateCatalog';
 import { workspaceService, WorkspaceMemberDto, WorkspaceSummary, WORKSPACE_STATUS_LABELS } from '../../../services/workspaceService';
 import {
@@ -88,8 +90,6 @@ export function useAdminPortal() {
   });
   const [editingTemplate, setEditingTemplate] = useState<AdminTemplateDto | null>(null);
 
-  const editDialog = useDialog(Boolean(editingTemplate), 'Chỉnh sửa mẫu hoạt họa', () => setEditingTemplate(null), actions.pending);
-
   // Workspace Video Analytics state (FE-17 Middle Table)
   const [workspaceStats, setWorkspaceStats] = useState<WorkspaceVideoStat[]>([]);
   const [loadingWorkspaceStats, setLoadingWorkspaceStats] = useState(false);
@@ -114,16 +114,6 @@ export function useAdminPortal() {
       setLoadingPreviewUrl(false);
     }
   }, [previewVideo]);
-
-  const wsVideosDialog = useDialog(
-    Boolean(selectedWsForVideos),
-    'Danh sách video bài giảng',
-    () => {
-      setSelectedWsForVideos(null);
-      setPreviewVideo(null);
-    },
-    actions.pending
-  );
 
   // AI Usage Drill-down state (GET /api/v1/admin/ai-usage)
   const [aiUsagePage, setAiUsagePage] = useState<AiUsagePage | null>(null);
@@ -159,7 +149,7 @@ export function useAdminPortal() {
         const res = await apiClient.get<STEMScript[]>('/workspaces/' + w.workspaceId + '/scripts');
         setWsVideosList(Array.isArray(res) ? res : []);
       } catch (err: any) {
-        notify('Không thể tải danh sách video: ' + (err?.message || 'lỗi máy chủ'), 'error');
+        notifyError(err, 'Không tải được danh sách video. Hãy thử lại.');
       } finally {
         setLoadingWsVideos(false);
       }
@@ -180,7 +170,7 @@ export function useAdminPortal() {
       if (request === publishRequest.current) setPublishTarget(detail);
     } catch (err: any) {
       if (request === publishRequest.current) {
-        notify('Không mở được video để xuất bản: ' + (err?.message || 'lỗi máy chủ'), 'error');
+        notifyError(err, 'Không mở được video để xuất bản. Hãy thử lại.');
       }
     } finally {
       if (request === publishRequest.current) setLoadingPublishId(null);
@@ -220,7 +210,7 @@ export function useAdminPortal() {
       }
     } catch (err: any) {
       if (request === previewRequest.current) {
-        notify('Không thể tải liên kết video: ' + (err?.message || 'lỗi máy chủ'), 'error');
+        notifyError(err, 'Không tải được video. Hãy thử lại.');
       }
     } finally {
       if (request === previewRequest.current) setLoadingPreviewUrl(false);
@@ -385,17 +375,19 @@ export function useAdminPortal() {
   // Handlers for FE-15 (Users & Roles)
   const handleRoleChange = actions.wrap(async (user: AdminUserDto, newRole: SystemUserRole) => {
     if (newRole === user.systemRole) return;
-    const question =
-      newRole === 'ADMIN'
-        ? `Cấp quyền Quản trị viên hệ thống cho ${user.fullName}? Họ sẽ quản lý được mọi tài khoản, không gian làm việc và cấu hình.`
-        : `Thu hồi quyền Quản trị viên của ${user.fullName}? Họ trở thành Thành viên thường.`;
-    if (!window.confirm(question)) return;
+    const admin = newRole === 'ADMIN';
+    const yes = await confirmAction({
+      title: admin ? `Cấp quyền Quản trị viên cho "${user.fullName}"?` : `Thu hồi quyền Quản trị viên của "${user.fullName}"?`,
+      message: admin ? 'Người này sẽ quản lý được mọi tài khoản, không gian làm việc và cấu hình.' : 'Người này trở thành thành viên thường.',
+      confirmLabel: admin ? 'Cấp quyền' : 'Thu hồi quyền', danger: true,
+    });
+    if (!yes) return;
     try {
       const updated = await adminService.updateUser(user.id, { systemRole: newRole }, user.version);
       setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
-      notify(`Đã chuyển ${user.fullName} thành ${newRole === 'ADMIN' ? 'Quản trị viên' : 'Thành viên'}.`);
+      notify(`Đã chuyển "${user.fullName}" thành ${roleName(newRole).toLowerCase()}.`);
     } catch (err: any) {
-      notifyError(err, 'Không thể đổi vai trò người dùng.');
+      notifyError(err, 'Không đổi được vai trò của người dùng. Hãy thử lại.');
     }
   });
 
@@ -408,11 +400,11 @@ export function useAdminPortal() {
     if (!curWs || !statusChange) return;
     try {
       await workspaceService.updateWorkspaceStatus(curWs.id, statusChange.to, statusChange.reason);
-      notify(`"${curWs.name}" chuyển sang: ${WORKSPACE_STATUS_LABELS[statusChange.to]}`);
+      notify(`Đã chuyển "${curWs.name}" sang trạng thái ${WORKSPACE_STATUS_LABELS[statusChange.to].toLowerCase()}.`);
       setStatusChange(null);
       await loadUsersAndMembers();
     } catch (err: any) {
-      notifyError(err, 'Không thể đổi trạng thái Không gian làm việc.');
+      notifyError(err, 'Không đổi được trạng thái không gian làm việc. Hãy thử lại.');
     }
   });
 
@@ -424,35 +416,42 @@ export function useAdminPortal() {
     const label = user.username || user.googleEmail || user.email || user.id;
     if (nextStatus === 'INACTIVE') {
       if (isSelf(user)) {
-        notify('Không thể vô hiệu hóa tài khoản bạn đang đăng nhập.', 'error');
+        notify('Bạn không tự khóa tài khoản của mình được.', 'warn');
         return;
       }
-      if (!window.confirm(`Vô hiệu hóa tài khoản ${label}? Người này sẽ không đăng nhập được cho tới khi được bật lại.`)) return;
+      const yes = await confirmAction({
+        title: `Khóa tài khoản "${label}"?`, message: 'Người này không đăng nhập được cho tới khi được mở khóa.', confirmLabel: 'Khóa tài khoản', danger: true,
+      });
+      if (!yes) return;
     }
     try {
       const updated = await adminService.updateUser(user.id, { status: nextStatus }, user.version);
       setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
-      notify(`Đã chuyển trạng thái tài khoản ${user.username || user.googleEmail || user.email || user.id} sang ${nextStatus}`);
+      notify(`Đã ${nextStatus === 'ACTIVE' ? 'mở khóa' : 'khóa'} tài khoản "${label}".`);
     } catch (err: any) {
-      notifyError(err, 'Không thể cập nhật trạng thái tài khoản.');
+      notifyError(err, 'Không đổi được trạng thái tài khoản. Hãy thử lại.');
     }
   });
 
   const handleDeleteUser = actions.wrap(async (user: AdminUserDto) => {
     if (isSelf(user)) {
-      notify('Không thể xóa tài khoản bạn đang đăng nhập.', 'error');
+      notify('Bạn không tự xóa tài khoản của mình được.', 'warn');
       return;
     }
-    if (!window.confirm(`Xác nhận xóa tài khoản ${user.fullName} (${user.username || user.googleEmail || user.email || user.id})?`)) return;
+    const label = user.username || user.googleEmail || user.email || user.id;
+    const yes = await confirmAction({
+      title: `Xóa tài khoản "${label}"?`, message: `Tài khoản của ${user.fullName} bị xóa hẳn. Nếu chỉ muốn ngăn đăng nhập, hãy khóa tài khoản.`, confirmLabel: 'Xóa tài khoản', danger: true,
+    });
+    if (!yes) return;
     try {
       await adminService.deleteUser(user.id, user.version);
       setUsers((prev) => prev.filter((u) => u.id !== user.id));
-      notify(`Đã xóa tài khoản ${user.username || user.googleEmail || user.email || user.id}`);
+      notify(`Đã xóa tài khoản "${label}".`);
     } catch (err: any) {
       if (err?.code === 'CONCURRENT_UPDATE') {
-        notify('Không thể xóa tài khoản đã tham gia nhóm hoặc có dữ liệu hoạt động. Hãy khóa tài khoản thay vì xóa.', 'error');
+        notify('Không xóa được tài khoản đã thuộc không gian làm việc hoặc có dữ liệu. Hãy khóa tài khoản thay vì xóa.', 'error');
       } else {
-        notifyError(err, 'Không thể xóa tài khoản đang có dữ liệu liên kết.');
+        notifyError(err, 'Không xóa được tài khoản. Hãy thử lại.');
       }
     }
   });
@@ -471,9 +470,9 @@ export function useAdminPortal() {
         defaultVisualTheme: tpl.defaultVisualTheme ?? undefined,
       });
       setTemplates((prev) => prev.map((t) => (t.id === tpl.id ? updated : t)));
-      notify(`Đã ${updated.isActive ? 'bật' : 'tắt'} mẫu hoạt họa "${tpl.name}"`);
+      notify(`Đã ${updated.isActive ? 'bật' : 'tắt'} mẫu "${formatTemplateDisplayName(tpl.name)}".`);
     } catch (err: any) {
-      notifyError(err, 'Không thể cập nhật trạng thái mẫu hoạt họa.');
+      notifyError(err, 'Không bật hoặc tắt được mẫu. Hãy thử lại.');
     }
   });
 
@@ -488,7 +487,7 @@ export function useAdminPortal() {
       description: parsedSlots.description,
     });
     if (!check.valid) {
-      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.', 'error');
+      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.', 'warn');
       return;
     }
     try {
@@ -509,9 +508,9 @@ export function useAdminPortal() {
         defaultVisualTheme: '',
       });
       setShowNewTemplateForm(false);
-      notify(`Đã thêm mẫu "${created.name}" vào kho mẫu.`);
+      notify(`Đã thêm mẫu "${formatTemplateDisplayName(created.name)}".`);
     } catch (err: any) {
-      notifyError(err, 'Không thể tạo mẫu hoạt họa mới.');
+      notifyError(err, 'Không thêm được mẫu. Hãy thử lại.');
     }
   });
 
@@ -527,7 +526,7 @@ export function useAdminPortal() {
       description: parsedSlots.description,
     });
     if (!check.valid) {
-      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.', 'error');
+      notify(check.errors[0] || 'Cấu hình mẫu chưa hợp lệ.', 'warn');
       return;
     }
     try {
@@ -543,20 +542,23 @@ export function useAdminPortal() {
       });
       setTemplates((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
       setEditingTemplate(null);
-      notify(`Đã cập nhật mẫu "${updated.name}"!`);
+      notify(`Đã lưu mẫu "${formatTemplateDisplayName(updated.name)}".`);
     } catch (err: any) {
-      notifyError(err, 'Không thể cập nhật mẫu hoạt họa.');
+      notifyError(err, 'Không lưu được mẫu. Hãy thử lại.');
     }
   });
 
   const handleDeleteTemplate = actions.wrap(async (tpl: AdminTemplateDto) => {
-    if (!window.confirm(`Xác nhận xóa mẫu "${tpl.name}" khỏi thư viện?`)) return;
+    const yes = await confirmAction({
+      title: `Xóa mẫu "${formatTemplateDisplayName(tpl.name)}"?`, message: 'Writer không chèn được mẫu này nữa. Các cảnh đã tạo từ mẫu vẫn giữ nguyên.', confirmLabel: 'Xóa mẫu', danger: true,
+    });
+    if (!yes) return;
     try {
       await adminService.deleteTemplate(tpl.id);
       setTemplates((prev) => prev.filter((t) => t.id !== tpl.id));
-      notify(`Đã xóa mẫu "${tpl.name}"`);
+      notify(`Đã xóa mẫu "${formatTemplateDisplayName(tpl.name)}".`);
     } catch (err: any) {
-      notifyError(err, 'Không thể xóa mẫu hoạt họa.');
+      notifyError(err, 'Không xóa được mẫu. Hãy thử lại.');
     }
   });
 
@@ -763,7 +765,6 @@ export function useAdminPortal() {
     setNewTemplate,
     editingTemplate,
     setEditingTemplate,
-    editDialog,
     templateSortField,
     templateSortOrder,
     templatePage,
@@ -810,7 +811,6 @@ export function useAdminPortal() {
     previewVideo,
     setPreviewVideo,
     loadingPreviewUrl,
-    wsVideosDialog,
     aiUsagePage,
     loadingAiUsage,
     aiUsageFilter,

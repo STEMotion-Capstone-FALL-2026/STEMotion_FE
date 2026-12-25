@@ -93,11 +93,11 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
     );
 
     // Wait for brief load & checklist bar to appear
-    const jumpBtn = await screen.findByRole('button', { name: 'Tới mục thiếu tiếp theo →' });
+    const jumpBtn = await screen.findByRole('button', { name: 'Tới mục thiếu tiếp theo' });
 
     // Jump from OVERVIEW -> CONTEXT
     fireEvent.click(jumpBtn);
-    expect(await screen.findByText(/Chiếu chung trong lớp/i)).toBeTruthy();
+    expect(await screen.findByRole('combobox', { name: /Bối cảnh học tập chính/ })).toBeTruthy();
 
     // Go straight to EVIDENCE tab
     fireEvent.click(screen.getByRole('button', { name: 'Minh chứng STEM' }));
@@ -105,7 +105,7 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
 
     // Should auto-create M (MATH_FORMULA) and T (ALGORITHM_WALKTHROUGH) evidence with inline scene narration
     await waitFor(() => {
-      expect(screen.getAllByText(/Nội dung cảnh:/i).length).toBe(2);
+      expect(screen.getAllByText(/Lời thoại của cảnh:/).length).toBe(2);
     });
     expect(screen.getByText(/Cường độ dòng điện tỉ lệ thuận với hiệu điện thế/i)).toBeTruthy();
   });
@@ -115,7 +115,7 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
       vi.mocked(scriptService.getWorkspaceStemSettings).mockResolvedValue({ workspaceId: 'ws-1', modeRevision: 1, mode, policyVersionIds: [], defaultPolicyVersionId: null });
       vi.mocked(scriptService.getStemBrief).mockResolvedValue({ ...emptyView(), effectiveMode: mode });
       const { container } = render(<StemBriefPanel projectId="proj-1" versionId="ver-1" scriptRevision={1} scenes={scenes} isWriter workspaceId="ws-1" effectiveMode={mode} showToast={vi.fn()} />);
-      await waitFor(() => expect(screen.getByLabelText('Phạm vi clip').hasAttribute('disabled')).toBe(false));
+      await waitFor(() => expect(screen.getByLabelText('Phạm vi video').hasAttribute('disabled')).toBe(false));
       const count = [...container.querySelectorAll('span')].filter((el) => el.textContent === '*').length;
       cleanup();
       return count;
@@ -142,7 +142,6 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
         setActiveSceneId={vi.fn()}
         updateSceneProperty={vi.fn()}
         handleDeleteScene={vi.fn()}
-        handleMoveScene={vi.fn()}
         handleReorderScenes={vi.fn()}
         onOpenVersionDiffModal={vi.fn()}
         onOpenTemplateCatalog={vi.fn()}
@@ -154,12 +153,12 @@ describe('StemBrief & WriterStudio UX Enhancements', () => {
       />
     );
 
-    const splitBtn = await screen.findByRole('button', { name: /Song song/i });
+    const splitBtn = await screen.findByRole('tab', { name: /Song song/ });
     fireEvent.click(splitBtn);
 
-    // Both scene sidebar and StemBriefPanel are visible (not hidden) at the same time
-    expect(screen.getByText(/Phân Cảnh \(2\)/i)).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Tới mục thiếu tiếp theo →' })).toBeTruthy();
+    // The scene list (numbers only, to leave room) and the STEM brief are visible at the same time.
+    expect(screen.getByRole('list', { name: 'Các cảnh' }).querySelectorAll('button')).toHaveLength(2);
+    expect(await screen.findByRole('button', { name: 'Tới mục thiếu tiếp theo' })).toBeTruthy();
     expect(container.querySelector('.studio-columns')?.hasAttribute('hidden')).toBe(false);
   });
 });

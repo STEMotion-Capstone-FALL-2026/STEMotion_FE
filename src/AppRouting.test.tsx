@@ -149,6 +149,6 @@ describe('React Router integration (AppRoutes)', () => {
     );
 
     expect(await screen.findByText('Đã kết nối: Kênh STEM Router Test')).toBeTruthy();
-    expect(await screen.findByText('Đã kết nối kênh YouTube: Kênh STEM Router Test.')).toBeTruthy();
+    expect(await screen.findByText('Đã kết nối kênh YouTube "Kênh STEM Router Test".')).toBeTruthy();
   });
 });

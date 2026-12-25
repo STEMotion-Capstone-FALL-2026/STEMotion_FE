@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { buildAppRoute, parseAppRoute } from './lib/appRoutes';
 import { dismissAppToast, notifyError, notifySuccess, showAppToast } from './lib/toast';
+import { formatErrorForUser } from './lib/errorMessages';
 import { useToasts } from './hooks/useToasts';
 import { useCompositionEditor } from './hooks/useCompositionEditor';
 import { useRenderJobController } from './hooks/useRenderJobController';
@@ -12,7 +13,6 @@ import { LoginScreen } from './components/LoginScreen';
 import { WorkspaceApplicationForm } from './components/WorkspaceApplicationForm';
 import { CurriculumOutcome, gradeLabel, lessonTopic } from './services/curriculumService';
 import type { WorkspaceSummary } from './services/workspaceService';
-import { WORKSPACE_STATUS_LABELS } from './services/workspaceService';
 import {
   apiClient,
   authService,
@@ -25,7 +25,9 @@ import {
 
 // Layout Components
 import { HeaderNav } from './components/layout/HeaderNav';
-import { roleLabel } from './components/layout/roleLabel';
+import { roleHint, roleLabel } from './components/layout/roleLabel';
+import { confirmAction } from './components/ui/confirm';
+import { Notice } from './components/ui/Notice';
 import { AppTopBar } from './components/layout/AppTopBar';
 import { AppToaster } from './components/layout/ToastContainer';
 import { SessionModals } from './components/layout/SessionModals';
@@ -147,7 +149,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   // Multi-workspace state
   const [workspaces, setWorkspaces] = useState<any[]>([]);
   const [activeGroup, setActiveGroup] = useState<{ id?: string; name: string; code: string }>({
-    name: 'Đang tải nhóm…',
+    name: '',
     code: '',
   });
   const [isLeader, setIsLeader] = useState(false);
@@ -333,7 +335,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         if (returned) {
           clearYouTubeReturn();
           if (active.id === returned) setYoutubeModal({ workspaceId: returned, announce: true });
-          else showToast('Bạn không thuộc tổ vừa kết nối kênh YouTube.', 'warn');
+          else showToast('Bạn không thuộc không gian làm việc vừa kết nối kênh YouTube.', 'warn');
         }
 
         if (profile.systemRole !== 'ADMIN' && myWorkspaces.length > 1 && !remembered) {
@@ -368,7 +370,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         setHasNoWorkspace(true);
         hasBootstrappedWorkspace.current = true;
         setWorkspaces([]);
-        setActiveGroup({ name: 'Chưa có nhóm', code: '------' });
+        setActiveGroup({ name: 'Chưa có không gian làm việc', code: '------' });
         setIsLeader(false);
         setWorkspaceRole(null);
         setScript(EMPTY_SCRIPT);
@@ -376,16 +378,14 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         setActiveSceneId('');
         if (profile.systemRole === 'ADMIN') {
           setCurrentRole('admin');
-          showToast('Hệ thống chưa có không gian làm việc nào. Vui lòng tạo nhóm đầu tiên.', 'info');
-        } else {
-          showToast('Tài khoản của bạn chưa được phân vào không gian làm việc nào.', 'warn');
+          showToast('Chưa có không gian làm việc nào. Hãy tạo ở tab Người dùng.', 'warn');
         }
       }
     } catch (error: any) {
       if (request !== bootstrapRequest.current) return;
       console.error('[bootstrap] Không tải được dữ liệu từ backend:', error);
       if (error?.status === 401) {
-        showToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'info');
+        showToast('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.', 'warn');
       } else {
         showToast('Không tải được dữ liệu. Hãy kiểm tra mạng rồi tải lại trang.', 'error');
       }
@@ -451,10 +451,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       if (activeProjectId.current !== projectId) return true;
       setComments((prev) => [...prev, newC]);
       setNewCommentInput('');
-      showToast('Máy chủ đã lưu nhận xét.', 'info');
+      showToast('Đã thêm nhận xét.', 'success');
       return true;
     } catch (error: any) {
-      showToast(error.message || 'Chưa lưu được nhận xét. Nội dung vẫn được giữ để thử lại.', 'error');
+      showToast(formatErrorForUser(error, 'Không gửi được nhận xét. Nội dung vẫn còn, hãy thử lại.'), 'error');
       return false;
     } finally {
       commentPending.current = false;
@@ -467,7 +467,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     try {
       await scriptService.decideAiRequest(requestId, decision);
     } catch {
-      showToast('Đã tạo dự án; chưa lưu được quyết định với gợi ý AI.', 'warn');
+      showToast('Đã tạo dự án, nhưng chưa ghi lại được lựa chọn với gợi ý AI.', 'warn');
     }
   };
 
@@ -481,7 +481,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       if (request === projectListRequest.current) setProjectsList(list);
     } catch (e: any) {
       if (request === projectListRequest.current) {
-        showToast('Không làm mới được danh sách: ' + (e?.message || 'lỗi máy chủ'), 'error');
+        showToast(formatErrorForUser(e, 'Không làm mới được danh sách. Hãy thử lại.'), 'error');
       }
     } finally {
       if (request === projectListRequest.current) setIsFetchingProjects(false);
@@ -500,19 +500,18 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     (Boolean(project.ownerName) && project.ownerName === currentUser.name);
 
   const archiveProject = async (project: STEMScript) => {
-    if (
-      !window.confirm(
-        `Lưu trữ dự án "${project.title}"? Dự án sẽ rời khỏi kho kịch bản của cả nhóm; lịch sử trạng thái vẫn được giữ.`
-      )
-    ) {
-      return;
-    }
+    if (!(await confirmAction({
+      title: `Lưu trữ dự án "${project.title}"?`,
+      message: 'Dự án sẽ rời khỏi kho kịch bản của mọi thành viên. Lịch sử trạng thái vẫn được giữ.',
+      confirmLabel: 'Lưu trữ dự án',
+      danger: true,
+    }))) return;
     try {
       await projectService.deleteProject(project.id);
       notifySuccess(`Đã lưu trữ dự án "${project.title}".`);
       await refreshProjectsList();
     } catch (e) {
-      notifyError(e, 'Không lưu trữ được dự án.');
+      notifyError(e, 'Không lưu trữ được dự án. Hãy thử lại.');
     }
   };
 
@@ -564,7 +563,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         navigate(targetUrl);
       }
     } catch (err: any) {
-      showToast('Không mở được dự án: ' + (err?.message || 'lỗi máy chủ'), 'warn');
+      showToast(formatErrorForUser(err, 'Không mở được dự án. Hãy thử lại.'), 'error');
     }
   }, [currentRole, editor, navigate, showToast, workspaceRole]);
 
@@ -670,7 +669,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     setPendingDraft(null);
     openNewProject(newScript);
     showToast(
-      `Đã dùng bản nháp AI (${newScript.scenes.length} cảnh). Hãy chỉnh lại trước khi gửi duyệt.`,
+      `Đã tạo dự án "${newScript.title}" từ bản nháp AI. Hãy đọc và chỉnh lại trước khi gửi duyệt.`,
       'success'
     );
   };
@@ -685,9 +684,9 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       await recordDraftDecision(pendingDraft.requestId, 'IGNORED');
       setPendingDraft(null);
       openNewProject(newScript);
-      showToast('Đã bỏ qua bản nháp AI. Dự án trống đã sẵn sàng để bạn tự viết.', 'info');
+      showToast(`Đã tạo dự án "${newScript.title}", không dùng bản nháp AI.`, 'success');
     } catch (err: any) {
-      showToast('Không tạo được dự án: ' + (err?.message || 'lỗi máy chủ'), 'warn');
+      showToast(formatErrorForUser(err, 'Không tạo được dự án. Hãy thử lại.'), 'error');
     }
   };
 
@@ -703,7 +702,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         throw new Error('Chưa lưu được dự án đang mở. Hãy lưu lại trước khi tạo dự án khác.');
       }
       if (useAi) {
-        showToast(`AI đang soạn bản nháp gợi ý cho "${title}"...`, 'info');
+        showToast(`AI đang soạn bản nháp cho "${title}"…`, 'info');
         const aiDraft = await scriptService.generateScriptWithAI(lessonTopic(title, outcome), outcome.subject, gradeLabel(outcome), targetDurationSec, approach);
         setPendingDraft({
           title,
@@ -726,7 +725,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       lastAutoLoadedProjectRef.current = newScript.id;
       navigate(buildAppRoute('writer', newScript.id));
       void refreshProjectsList();
-      showToast(`Đã tạo dự án mới: "${title}".`);
+      showToast(`Đã tạo dự án "${title}".`);
     } catch (err: any) {
       console.error('Error creating project:', err);
       throw err;
@@ -751,22 +750,22 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     if (editor.saveError) {
       showAppToast(editor.saveError, 'error', {
         id: AUTOSAVE_TOAST_ID,
-        title: editor.saveConflict ? 'Xung đột phiên bản' : 'Lưu thất bại',
+        title: editor.saveConflict ? 'Có bản mới hơn' : 'Chưa lưu được',
         duration: Infinity,
         action: editor.saveConflict
           ? {
               label: editor.inProduction ? 'Tải bản dựng mới nhất' : 'Tải bản nháp mới nhất',
               onClick: () => {
-                if (
-                  window.confirm(
-                    editor.inProduction
-                      ? 'Tải bản mới sẽ thay thế phần đang chỉnh trên màn hình. Bạn đã sao lưu nội dung cần giữ chưa?'
-                      : 'Tải bản nháp mới sẽ thay thế các chỉnh sửa chưa lưu trên màn hình. Bạn có chắc chắn muốn tải lại không?'
-                  )
-                ) {
+                void confirmAction({
+                  title: editor.inProduction ? 'Tải bản dựng mới nhất?' : 'Tải bản nháp mới nhất?',
+                  message: 'Phần bạn đang sửa mà chưa lưu được sẽ bị thay bằng bản mới. Hãy chép lại nội dung cần giữ trước.',
+                  confirmLabel: 'Tải bản mới',
+                  danger: true,
+                }).then((yes) => {
+                  if (!yes) return;
                   if (editor.inProduction) void editorActionsRef.current.loadComposition(script.id);
                   else void editorActionsRef.current.handleReloadScript(script.id);
-                }
+                });
               },
             }
           : {
@@ -781,7 +780,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     if (isSaving) {
       showAppToast('Đang lưu thay đổi…', 'info', {
         id: AUTOSAVE_TOAST_ID,
-        title: 'Đồng bộ tự động',
         loading: true,
         duration: Infinity,
       });
@@ -817,19 +815,13 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         currentRole={currentRole}
         accountRole={currentUser.systemRole}
         isLeader={isLeader}
-        userName={currentUser.name}
-        userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
-        onOpenProfile={() => setProfileOpen(true)}
         mobileOpen={isNavOpen}
         onCloseMobile={() => setIsNavOpen(false)}
         collapsed={studioOpen}
         onOpenMobile={() => setIsNavOpen(true)}
-        onLogout={async () => {
-          if (!(await editor.saveBeforeLeave())) return;
-          onLogout();
-        }}
         onRoleChange={handleRoleChange}
         activeGroup={activeGroup}
+        hasNoWorkspace={hasNoWorkspace}
         groups={workspaces}
         onSelectGroup={async (workspaceId) => {
           if (!workspaces.some((workspace) => workspace.id === workspaceId) || isBootstrapping) return;
@@ -845,7 +837,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           navigate('/dashboard', { replace: true });
           void bootstrapFromApi();
         }}
-        onOpenManageMembersModal={async () => {
+        onOpenManageMembersModal={hasNoWorkspace ? undefined : async () => {
           if (await editor.saveBeforeLeave()) setIsManageMembersModalOpen(true);
         }}
         onOpenYouTubeChannel={
@@ -856,7 +848,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
               }
             : undefined
         }
-        onOpenCreateProjectModal={!isWorkspaceReadOnly ? () => openCreateProject() : undefined}
+        onOpenCreateProjectModal={!isWorkspaceReadOnly && !hasNoWorkspace ? () => openCreateProject() : undefined}
         onCreateWorkspace={async () => {
           if (await editor.saveBeforeLeave()) setIsCreateWorkspaceModalOpen(true);
         }}
@@ -882,10 +874,11 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         projectTitle={isInStudio && !isLibraryView && currentRole !== 'admin' ? script.title || undefined : undefined}
         onOpenNav={() => setIsNavOpen(true)}
         navCollapsed={studioOpen}
-        onCreateProject={!isWorkspaceReadOnly && currentRole === 'writer' && !isLibraryView && !hasNoWorkspace ? () => openCreateProject() : undefined}
+        onCreateProject={!isWorkspaceReadOnly && currentRole === 'writer' && !isLibraryView && !isInStudio && !hasNoWorkspace ? () => openCreateProject() : undefined}
         userName={currentUser.name}
         userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
         roleText={roleLabel(currentUser.systemRole, currentRole, isLeader)}
+        roleHint={roleHint(currentUser.systemRole, currentRole)}
         notificationsPaused={Boolean(currentUser.requiresPasswordChange)}
         onOpenProfile={() => setProfileOpen(true)}
         onLogout={async () => {
@@ -904,10 +897,9 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         const ws = workspaces.find((w) => w.id === activeGroup.id);
         if (!ws || !ws.status || ws.status === 'ACTIVE') return null;
         return (
-          <div role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-900">
-            Không gian làm việc "{ws.name}" {ws.status === 'ARCHIVED' ? 'đã lưu trữ' : 'đang tạm ngưng'}: chỉ xem được, không tạo, sửa, duyệt, kết xuất hay xuất bản.{ws.statusReason ? ` Lý do: ${ws.statusReason}.` : ''}
-            {' '}({WORKSPACE_STATUS_LABELS[ws.status as keyof typeof WORKSPACE_STATUS_LABELS]})
-          </div>
+          <Notice tone="warn" bar title={`Không gian làm việc "${ws.name}" ${ws.status === 'ARCHIVED' ? 'đã lưu trữ' : 'đang tạm ngưng'}.`}>
+            Chỉ xem được, không tạo, sửa, duyệt hay xuất bản.{ws.statusReason ? ` Lý do: ${ws.statusReason}.` : ''}
+          </Notice>
         );
       })()}
 
@@ -920,27 +912,27 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
             setScript((prev) => (prev.id === result.projectId ? { ...prev, videoStatus: 'WITHDRAWN' } : prev));
             void refreshProjectsList();
             const summary = describeWithdrawal(result);
-            showToast(summary.text, summary.warn ? 'warn' : 'info');
+            showToast(summary.text, summary.warn ? 'warn' : 'success');
           }}
         />
       )}
 
       {hasNoWorkspace && currentUser.systemRole !== 'ADMIN' && (
-        <main className="flex-1 bg-slate-50 flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 text-center space-y-4">
-            <div className="text-4xl">🏢</div>
-            <h2 className="text-base font-extrabold text-slate-900">Chưa Được Phân Vào Không Gian Làm Việc</h2>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Tài khoản của bạn chưa được phân vào không gian làm việc nào. Vui lòng liên hệ Quản trị viên để được gán
-              vào nhóm sản xuất.
-            </p>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors"
-            >
-              Đăng xuất
-            </button>
+        <main className="flex flex-1 items-center justify-center overflow-y-auto bg-slate-50 p-6 text-sm text-slate-800">
+          <div className="card w-full max-w-lg space-y-4 !p-6">
+            <h2 className="heading-page">Bạn chưa ở trong không gian làm việc nào</h2>
+            <div className="panel space-y-1">
+              <h3 className="heading-section">Trường của bạn đã dùng STEMotion</h3>
+              <p>Nhờ Trưởng nhóm thêm tài khoản <b className="break-all font-semibold">{currentUser.googleEmail || currentUser.username || currentUser.email}</b> vào không gian làm việc, rồi bấm "Kiểm tra lại".</p>
+            </div>
+            <div className="panel space-y-1">
+              <h3 className="heading-section">Trường của bạn chưa dùng</h3>
+              <p>Gửi đơn đăng ký cho tổ chức. Đơn gửi được khi đã đăng xuất.</p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" className="btn btn-secondary" onClick={() => { onLogout(); navigate('/dang-ky-to-chuc'); }}>Đăng xuất và đăng ký</button>
+              <button type="button" className="btn btn-primary" disabled={isBootstrapping} onClick={() => void bootstrapFromApi()}>Kiểm tra lại</button>
+            </div>
           </div>
         </main>
       )}
@@ -1010,11 +1002,9 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           setActiveSceneId={setActiveSceneId}
           updateSceneProperty={editor.updateSceneProperty}
           handleDeleteScene={editor.handleDeleteScene}
-          handleMoveScene={editor.handleMoveScene}
           handleReorderScenes={editor.handleReorderScenes}
           handleDuplicateScene={editor.handleDuplicateScene}
           handleChangeDuration={editor.handleChangeDuration}
-          handleUpdateSceneTitle={editor.handleUpdateSceneTitle}
           onOpenTemplateCatalog={() => setIsSwapAssetModalOpen(true)}
           isRendering={renderJob.isRendering}
           renderProgress={renderJob.renderProgress}
@@ -1067,7 +1057,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           setActiveSceneId={setActiveSceneId}
           updateSceneProperty={editor.updateSceneProperty}
           handleDeleteScene={editor.handleDeleteScene}
-          handleMoveScene={editor.handleMoveScene}
           handleReorderScenes={editor.handleReorderScenes}
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenTemplateCatalog={() => setIsSwapAssetModalOpen(true)}

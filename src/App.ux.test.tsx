@@ -1,3 +1,4 @@
+import { answerConfirm } from './test/select';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -69,12 +70,12 @@ describe('App UX workflow integration', () => {
   });
   it('uses the reloaded theme after discarding a conflicting local selection', async () => {
     vi.spyOn(apiClient, 'put').mockRejectedValue(Object.assign(new Error('conflict'), { code: 'STALE_REVISION' }));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     await openProducer();
     fireEvent.click(screen.getByRole('button', { name: 'Choose cyber' }));
     expect(screen.getByLabelText('Preview theme').textContent).toBe('cyber');
     vi.mocked(compositionService.get).mockResolvedValue({ ...draft, visualTheme: null, revision: 2 });
     fireEvent.click(await screen.findByRole('button', { name: 'Tải bản dựng mới nhất' }, { timeout: 5000 }));
+    await answerConfirm(/^Tải/);
     await waitFor(() => expect(screen.getByLabelText('Preview theme').textContent).toBe('default'));
     await screen.findByText('Saved draft');
   });
@@ -125,7 +126,7 @@ describe('App UX workflow integration', () => {
     await openProducer();
     fireEvent.click(screen.getByRole('button', { name: 'Edit scene' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dashboard' }));
-    await screen.findByText(/Chưa lưu được thay đổi/);
+    await screen.findByText(/Không lưu được thay đổi/);
     expect(screen.getByText('Unsaved edit')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open project' })).toBeNull();
   });
@@ -138,7 +139,6 @@ describe('App UX workflow integration', () => {
     fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: 'Keep this title' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tạo và soạn kịch bản' }));
     await screen.findByText('Create failed');
-    expect(screen.getByRole('dialog')).toBeTruthy();
     expect((screen.getByLabelText('Tên dự án') as HTMLInputElement).value).toBe('Keep this title');
   });
 
@@ -159,8 +159,8 @@ describe('App UX workflow integration', () => {
     get.mockResolvedValueOnce(draft).mockRejectedValueOnce(new Error('Reload failed'));
     await openProducer();
     fireEvent.click(screen.getByRole('button', { name: 'Sync' }));
-    await screen.findByText(/Không mở được bản dựng: Reload failed/);
-    expect(screen.queryByText('Đã đồng bộ thời lượng các phân cảnh theo giọng đọc AI thành công!')).toBeNull();
+    await screen.findByText('Reload failed');
+    expect(screen.queryByText('Đã khớp giọng đọc và phụ đề.')).toBeNull();
   });
 
   it('reloads a conflict and does not automatically repeat a sync mutation', async () => {

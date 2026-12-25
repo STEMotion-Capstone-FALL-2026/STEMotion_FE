@@ -12,7 +12,7 @@ export function youtubeStateOf(rows: PublicationResponse[]): PublicationResponse
 }
 
 const MB = 1024 * 1024;
-const mb = (bytes: number) => (bytes / MB).toFixed(1);
+const mb = (bytes: number) => (bytes / MB).toFixed(1).replace('.', ',');
 const sizeOf = (progress: YouTubeUploadProgress) =>
   progress.bytesTotal ? `${mb(progress.bytesDone)}/${mb(progress.bytesTotal)} MB` : `${mb(progress.bytesDone)} MB`;
 
@@ -46,11 +46,11 @@ function UploadProgressBar({ progress }: { progress: YouTubeUploadProgress }) {
   const label = progressLabel(progress);
   return (
     <div className="space-y-1">
-      <p className="text-[13px] text-slate-600">{label}</p>
+      <p className="text-[13px] tabular-nums text-slate-600">{label}</p>
       <div role="progressbar" aria-label="Tiến độ tải lên YouTube" aria-valuemin={0} aria-valuemax={100}
         aria-valuenow={value ?? undefined} aria-valuetext={label}
         className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-        <div className={`h-full rounded-full bg-rose-500 transition-[width] duration-500 ${value == null || progress.phase === 'PROCESSING' ? 'animate-pulse' : ''}`}
+        <div className={`h-full rounded-full bg-brand-600 transition-[width] duration-500 ${value == null || progress.phase === 'PROCESSING' ? 'animate-pulse' : ''}`}
           style={{ width: `${value ?? 100}%` }} />
       </div>
     </div>
@@ -93,7 +93,7 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
       } catch {
         if (!current) return;
         setReadError(true);
-        notifyError('Chưa đọc được trạng thái tải lên YouTube. Hệ thống đang thử lại.');
+        notifyError('Không đọc được trạng thái tải lên YouTube. Hệ thống đang thử lại.');
         timer = setTimeout(poll, POLL_INTERVAL_MS);
       }
     };
@@ -103,18 +103,18 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
   }, [projectId, initial]);
 
   if (!state?.uploadStatus) {
-    if (readError) return <p className="text-[13px] text-amber-700">Chưa đọc được trạng thái YouTube, đang thử lại…</p>;
+    if (readError) return <p className="text-[13px] text-amber-800">Chưa đọc được trạng thái YouTube, đang thử lại…</p>;
     if (loaded && onFirstUpload) return (
-      <div aria-label="Trạng thái YouTube" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-[15px]">
-        <p>YouTube: clip này chưa được đăng lên YouTube.</p>
-        <button type="button" onClick={onFirstUpload} disabled={retryDisabled} className="rounded-lg border border-rose-300 px-3 py-1.5 text-rose-700 disabled:opacity-50">Đăng lên YouTube</button>
+      <div aria-label="Trạng thái YouTube" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+        <p>YouTube: video này chưa được đăng lên YouTube.</p>
+        <button type="button" onClick={onFirstUpload} disabled={retryDisabled} className="btn btn-secondary btn-sm">Đăng lên YouTube</button>
       </div>
     );
     return null;
   }
   const status = state.uploadStatus;
   return (
-    <div aria-label="Trạng thái YouTube" aria-live="polite" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-[15px]">
+    <div aria-label="Trạng thái YouTube" aria-live="polite" className="space-y-1 rounded-lg border border-slate-200 px-3 py-2 text-sm">
       {status === 'PENDING' && <p>YouTube: đang chờ tải lên…</p>}
       {status === 'UPLOADING' && <p>YouTube: đang tải lên…</p>}
       {ACTIVE.includes(status) && state.uploadProgress && <UploadProgressBar progress={state.uploadProgress} />}
@@ -123,13 +123,13 @@ export function YouTubeUploadStatus({ projectId, initial = null, onRetry, retryD
       </p>}
       {status === 'FAILED' && <>
         <p role="alert" className="text-rose-700">YouTube: tải lên thất bại{state.uploadError ? `: ${translateYouTubeUploadError(state.uploadError)}` : '.'}</p>
-        {onRetry && <button type="button" onClick={onRetry} disabled={retryDisabled} className="rounded-lg border border-rose-300 px-3 py-1.5 text-rose-700 disabled:opacity-50">Đăng lại lên YouTube</button>}
+        {onRetry && <button type="button" onClick={onRetry} disabled={retryDisabled} className="btn btn-secondary btn-sm">Đăng lại lên YouTube</button>}
       </>}
-      {status === 'WITHDRAW_MANUAL_REQUIRED' && <p role="alert" className="text-rose-700">YouTube: clip đã bị gỡ xuất bản nhưng video trên kênh vẫn công khai (chưa chuyển được sang riêng tư); thử lại từ thanh gỡ xuất bản hoặc gỡ thủ công trên kênh.{' '}
+      {status === 'WITHDRAW_MANUAL_REQUIRED' && <p role="alert" className="text-rose-700">YouTube: video đã bị gỡ xuất bản nhưng video trên kênh vẫn công khai (chưa chuyển được sang riêng tư); thử lại từ thanh gỡ xuất bản hoặc gỡ thủ công trên kênh.{' '}
         {state.youtubeUrl && /^https:\/\//.test(state.youtubeUrl) && <a href={state.youtubeUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Mở video trên YouTube</a>}
       </p>}
-      {status === 'WITHDRAWN' && <p className="text-slate-600">YouTube: clip đã bị gỡ xuất bản; video trên kênh đã chuyển sang riêng tư (hoặc không có trên kênh).</p>}
-      {readError && <p className="text-[13px] text-amber-700">Mất kết nối khi đọc trạng thái, đang thử lại…</p>}
+      {status === 'WITHDRAWN' && <p className="text-slate-600">YouTube: video đã bị gỡ xuất bản; video trên kênh đã chuyển sang riêng tư (hoặc không có trên kênh).</p>}
+      {readError && <p className="text-[13px] text-amber-800">Mất kết nối khi đọc trạng thái, đang thử lại…</p>}
     </div>
   );
 }

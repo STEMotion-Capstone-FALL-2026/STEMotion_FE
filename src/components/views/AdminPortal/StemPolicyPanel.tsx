@@ -6,7 +6,13 @@ import {
   type WorkspaceSummary,
 } from '../../../services/workspaceService';
 import { StemWorkspaceSettings } from '../../stem/StemWorkspaceSettings';
-import { notifyError, notifySuccess } from '../../../lib/toast';
+import { notifyError, notifySuccess, notifyWarn } from '../../../lib/toast';
+import { Plus } from 'lucide-react';
+import { Chevron } from '../../ui/Chevron';
+import { Dialog } from '../../ui/Dialog';
+import { Disclosure } from '../../ui/Disclosure';
+import { Select } from '../../ui/Select';
+import { Empty } from '../../ui/States';
 
 interface CatalogEntry {
   id: string;
@@ -17,6 +23,18 @@ interface CatalogEntry {
   verificationStatus: string;
   data?: any;
 }
+
+/** What an entry is called on screen; its key is only for the import files. */
+const entryName = (e: CatalogEntry): string => {
+  const d = e.data ?? {};
+  if (e.kind === 'OUTCOME') return [d.code, d.text].filter(Boolean).join(' · ') || e.logicalKey;
+  return [d.docNumber, d.title || d.name].filter(Boolean).join(' · ') || e.logicalKey;
+};
+const ENTRY_STATUS: Record<string, string> = { DRAFT: 'Bản nháp', ACTIVE: 'Đang dùng', PUBLISHED: 'Đang dùng', RETIRED: 'Ngừng dùng', ARCHIVED: 'Ngừng dùng' };
+const VERIFICATION: Record<string, { label: string; look: string }> = {
+  UNVERIFIED: { label: 'Chưa xác minh', look: 'badge badge-warn' },
+  VERIFIED: { label: 'Đã xác minh', look: 'badge badge-success' },
+};
 
 const KINDS: { value: string; label: string }[] = [
   { value: 'POLICY', label: 'Hướng dẫn STEM' },
@@ -34,8 +52,8 @@ const GRADE_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
 
 const SUBJECT_KEY_OPTIONS = [
   { value: 'Math', label: 'Toán học' },
-  { value: 'NatureAndSociety', label: 'Tự nhiên & Xã hội (Lớp 1–3)' },
-  { value: 'Science', label: 'Khoa học (Lớp 4–5 / KHTN)' },
+  { value: 'NatureAndSociety', label: 'Tự nhiên và Xã hội (lớp 1–3)' },
+  { value: 'Science', label: 'Khoa học (lớp 4–5), Khoa học tự nhiên' },
   { value: 'Physics', label: 'Vật lí' },
   { value: 'Chemistry', label: 'Hóa học' },
   { value: 'Biology', label: 'Sinh học' },
@@ -89,7 +107,7 @@ export const StemPolicyPanel: React.FC = () => {
       setEntries(await apiClient.get<CatalogEntry[]>(`/stem/catalog?kind=${encodeURIComponent(kind)}&page=0&size=100`));
     } catch (e) {
       setEntries([]);
-      notifyError(e, 'Không tải được danh mục STEM (STEM có thể đang tắt)');
+      notifyError(e, 'Không tải được danh mục STEM. STEM có thể đang tắt trên máy chủ.');
     }
   }, [kind]);
 
@@ -124,7 +142,7 @@ export const StemPolicyPanel: React.FC = () => {
       } catch (err) {
         if (!active) return;
         setWorkspaces([]);
-        notifyError(err, 'Không tải được danh sách nhóm làm việc.');
+        notifyError(err, 'Không tải được danh sách không gian làm việc. Hãy tải lại trang.');
       }
     };
     void loadWorkspaces();
@@ -145,7 +163,7 @@ export const StemPolicyPanel: React.FC = () => {
       notifySuccess(`Đã nhập gói: ${result.created} mục mới, ${result.skipped} mục đã có.`);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (e) {
-      notifyError(e, 'Không nhập được gói danh mục');
+      notifyError(e, 'Không nhập được gói danh mục. Hãy kiểm tra mã gói.');
     } finally {
       setBusy(false);
     }
@@ -168,7 +186,7 @@ export const StemPolicyPanel: React.FC = () => {
         idempotencyKey: `admin-file-${Date.now()}`,
         items,
       });
-      notifySuccess(`Đã nhập từ file ${file.name}: ${result.created} mục mới, ${result.skipped} mục đã có.`);
+      notifySuccess(`Đã nhập tệp "${file.name}": ${result.created} mục mới, ${result.skipped} mục đã có.`);
       await Promise.all([load(), loadReferenceLists()]);
     } catch (err) {
       notifyError(err, 'Không đọc được tệp JSON.');
@@ -183,14 +201,14 @@ export const StemPolicyPanel: React.FC = () => {
     const code = outcomeForm.code.trim();
     const text = outcomeForm.text.trim();
     if (!code || !text) {
-      notifyError('Vui lòng nhập đầy đủ Mã YCCĐ và Nội dung YCCĐ.');
+      notifyWarn('Hãy nhập mã và nội dung yêu cầu cần đạt.');
       return;
     }
     const resolvedKey =
       slugifyKey(outcomeForm.logicalKey) ||
       slugifyKey(`stem-outcome-${outcomeForm.gradeKey}-${outcomeForm.subjectKey}-${code}`);
     if (!resolvedKey) {
-      notifyError('Mã định danh không hợp lệ.');
+      notifyWarn('Mã chỉ dùng chữ không dấu, số và dấu gạch ngang.');
       return;
     }
 
@@ -231,8 +249,8 @@ export const StemPolicyPanel: React.FC = () => {
       });
       notifySuccess(
         result.created > 0
-          ? `Đã thêm YCCĐ "${code}" (${resolvedKey} v${item.versionNo}) vào danh mục, chưa xác minh.`
-          : `YCCĐ "${resolvedKey} v${item.versionNo}" đã tồn tại và không có thay đổi.`
+          ? `Đã thêm yêu cầu cần đạt "${code}".`
+          : `Yêu cầu cần đạt "${code}" đã có sẵn, không có gì thay đổi.`
       );
       setOutcomeForm((prev) => ({
         ...prev,
@@ -247,7 +265,7 @@ export const StemPolicyPanel: React.FC = () => {
       if (kind !== 'OUTCOME') setKind('OUTCOME');
       else await load();
     } catch (err) {
-      notifyError(err, 'Không thêm được YCCĐ mới.');
+      notifyError(err, 'Không thêm được yêu cầu cần đạt. Hãy thử lại.');
     } finally {
       setBusy(false);
     }
@@ -255,340 +273,128 @@ export const StemPolicyPanel: React.FC = () => {
 
   const selectedWorkspace = workspaces.find((w) => w.id === selectedWorkspaceId) ?? null;
 
+  const set = (patch: Partial<typeof outcomeForm>) => setOutcomeForm((f) => ({ ...f, ...patch }));
+
   return (
-    <div className="space-y-4">
-      {/* Workspace-level STEM Policy Assignment & Mode Configuration */}
-      <section
-        className="bg-white rounded-xl border border-slate-200 p-6 space-y-3 text-[13px]"
-        aria-label="Cấu hình hướng dẫn STEM theo nhóm"
-      >
+    <div className="space-y-4 text-sm text-slate-800">
+      <section className="card space-y-3" aria-labelledby="stem-mode-title">
         <div>
-          <h3 className="font-extrabold text-[15px] text-slate-900">
-            Mức kiểm tra và hướng dẫn STEM của từng tổ
-          </h3>
-          <p className="text-slate-600 mt-0.5">
-            Chọn một tổ để đặt mức kiểm tra hồ sơ STEM (tắt, khuyến nghị, bắt buộc) và các hướng dẫn STEM mà Writer trong tổ được chọn.
-          </p>
+          <h2 id="stem-mode-title" className="heading-section">Mức kiểm tra hồ sơ STEM</h2>
+          <p className="text-slate-600">Tắt, khuyến nghị hoặc bắt buộc, đặt riêng cho từng không gian làm việc.</p>
         </div>
-
-        {workspaces.length > 0 ? (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 font-bold text-slate-700">
-                <span>Nhóm làm việc:</span>
-                <select
-                  aria-label="Chọn nhóm làm việc cấu hình STEM"
-                  value={selectedWorkspaceId}
-                  onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-                  className="border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold text-slate-800 min-w-[240px]"
-                >
-                  {workspaces.map((ws) => (
-                    <option key={ws.id} value={ws.id}>
-                      {ws.name} ({ws.id.slice(0, 6)})
-                      {ws.status !== 'ACTIVE' ? ` — ${WORKSPACE_STATUS_LABELS[ws.status]}` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {selectedWorkspace && selectedWorkspace.status !== 'ACTIVE' && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-[13px]">
-                  {WORKSPACE_STATUS_LABELS[selectedWorkspace.status]} (chỉ đọc)
-                </span>
-              )}
+        {workspaces.length === 0 ? <Empty title="Chưa có không gian làm việc nào." /> : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="field-label !mb-0">Không gian làm việc</span>
+              <Select aria-label="Không gian làm việc" value={selectedWorkspaceId} onChange={(e) => setSelectedWorkspaceId(e.target.value)} className="w-72">
+                {workspaces.map((ws) => <option key={ws.id} value={ws.id} data-hint={ws.status !== 'ACTIVE' ? WORKSPACE_STATUS_LABELS[ws.status] : undefined}>{ws.name}</option>)}
+              </Select>
+              {selectedWorkspace && selectedWorkspace.status !== 'ACTIVE' && <span className="badge badge-warn">{WORKSPACE_STATUS_LABELS[selectedWorkspace.status]}, chỉ xem được</span>}
             </div>
-
-            {selectedWorkspaceId && (
-              <div className="rounded-xl border border-slate-200 overflow-hidden">
-                <StemWorkspaceSettings
-                  key={selectedWorkspaceId}
-                  workspaceId={selectedWorkspaceId}
-                  canChange
-                />
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className="text-slate-500">Chưa có tổ nào để đặt mức kiểm tra STEM.</p>
+            {selectedWorkspaceId && <StemWorkspaceSettings key={selectedWorkspaceId} workspaceId={selectedWorkspaceId} canChange />}
+          </>
         )}
       </section>
 
-      <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-4 text-[13px]" aria-label="Danh mục STEM">
-      <div>
-        <h3 className="font-extrabold text-[15px] text-slate-900">Danh mục STEM</h3>
-        <p className="text-slate-600">
-          Nhập gói danh mục có sẵn, tải tệp JSON từ máy, hoặc thêm yêu cầu cần đạt mới. Mục mới ở trạng thái chưa xác minh.
-        </p>
-      </div>
+      <section className="card space-y-4" aria-labelledby="stem-catalog-title">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="stem-catalog-title" className="heading-section">Danh mục STEM</h2>
+            <p className="text-slate-600">Hướng dẫn, bảng chấm và yêu cầu cần đạt mà hồ sơ STEM dùng. Mục mới ở trạng thái chưa xác minh.</p>
+          </div>
+          <button type="button" onClick={() => setShowAddOutcome(true)} disabled={busy} className="btn btn-primary"><Plus aria-hidden="true" className="h-4 w-4" /> Thêm yêu cầu cần đạt</button>
+        </div>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="space-y-1">
-          <span className="font-bold text-slate-700 block">Gói danh mục</span>
-          <input
-            value={pack}
-            onChange={(e) => setPack(e.target.value)}
-            className="border border-slate-300 rounded-lg px-3 py-2 w-60"
-          />
-        </label>
-        <button
-          type="button"
-          onClick={() => void importPack()}
-          disabled={busy || !pack.trim()}
-          className="px-3 py-2 rounded-lg bg-slate-900 text-white font-bold disabled:opacity-50"
-        >
-          {busy ? 'Đang xử lý…' : 'Nhập gói'}
-        </button>
+        <div className="tabs" role="tablist" aria-label="Loại mục">
+          {KINDS.map((k) => <button key={k.value} type="button" role="tab" aria-selected={kind === k.value} onClick={() => setKind(k.value)} className="tab">{k.label}</button>)}
+        </div>
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,application/json"
-          aria-label="Chọn tệp JSON"
-          onChange={(e) => void handleUploadJsonFile(e)}
-          className="hidden"
-        />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={busy}
-          className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold border border-slate-300 disabled:opacity-50"
-        >
-          Tải tệp JSON
-        </button>
+        {entries.length === 0 ? <Empty title="Chưa có mục nào." /> : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead><tr><th>Tên</th><th>Phiên bản</th><th>Trạng thái</th><th>Xác minh</th><th className="text-right">Chi tiết</th></tr></thead>
+              <tbody>
+                {entries.map((e) => {
+                  const verified = VERIFICATION[e.verificationStatus];
+                  return (
+                    <React.Fragment key={e.id}>
+                      <tr>
+                        <td className="min-w-64 font-medium text-slate-900">{entryName(e)}</td>
+                        <td className="tabular-nums">{e.version}</td>
+                        <td className="whitespace-nowrap">{ENTRY_STATUS[e.status] ?? e.status}</td>
+                        <td><span className={verified?.look ?? 'badge badge-neutral'}>{verified?.label ?? e.verificationStatus}</span></td>
+                        <td className="text-right"><button type="button" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)} className="btn btn-ghost btn-sm">{open === e.id ? 'Ẩn' : 'Xem'} <Chevron open={open === e.id} /></button></td>
+                      </tr>
+                      {open === e.id && (
+                        <tr>
+                          <td colSpan={5}>
+                            <p className="mb-2 text-[13px] text-slate-600">Khóa dùng trong tệp nhập: <code className="font-mono">{e.logicalKey}</code></p>
+                            <pre className="max-h-64 overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-[13px]">{JSON.stringify(e.data, null, 2)}</pre>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-        <button
-          type="button"
-          onClick={() => setShowAddOutcome((v) => !v)}
-          disabled={busy}
-          className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold disabled:opacity-50"
-        >
-          {showAddOutcome ? 'Đóng form YCCĐ' : '+ Thêm YCCĐ mới'}
-        </button>
-      </div>
+        <Disclosure summary="Nhập nhiều mục một lần" className="border-t border-slate-200 pt-4">
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="block"><span className="field-label">Mã gói có sẵn trên máy chủ</span>
+              <input value={pack} onChange={(e) => setPack(e.target.value)} className="field w-64" />
+            </label>
+            <button type="button" onClick={() => void importPack()} disabled={busy || !pack.trim()} className="btn btn-secondary">{busy ? 'Đang nhập…' : 'Nhập gói'}</button>
+            <input ref={fileInputRef} type="file" accept=".json,application/json" aria-label="Chọn tệp JSON" onChange={(e) => void handleUploadJsonFile(e)} className="hidden" />
+            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={busy} className="btn btn-secondary">Nhập từ tệp JSON</button>
+          </div>
+        </Disclosure>
+      </section>
 
       {showAddOutcome && (
-        <form onSubmit={(e) => void handleCreateOutcome(e)} className="p-4 rounded-xl border border-brand-200 bg-brand-50/40 space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="font-extrabold text-brand-950 text-[13px]">Thêm Yêu cầu cần đạt (YCCĐ) trực tiếp</h4>
-            <span className="text-[13px] text-brand-700">Lưu ở trạng thái chưa xác minh</span>
+        <Dialog title="Thêm yêu cầu cần đạt" size="lg" onClose={() => setShowAddOutcome(false)} busy={busy} onSubmit={(e) => void handleCreateOutcome(e)}
+          footer={<>
+            <button type="button" onClick={() => setShowAddOutcome(false)} className="btn btn-secondary">Hủy</button>
+            <button type="submit" disabled={busy} className="btn btn-primary">{busy ? 'Đang lưu…' : 'Lưu vào danh mục'}</button>
+          </>}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div><span className="field-label">Lớp</span>
+              <Select aria-label="Lớp" value={outcomeForm.gradeKey} onChange={(e) => set({ gradeKey: e.target.value })}>{GRADE_OPTIONS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</Select></div>
+            <div><span className="field-label">Môn học</span>
+              <Select aria-label="Môn học" value={outcomeForm.subjectKey} onChange={(e) => set({ subjectKey: e.target.value })}>{SUBJECT_KEY_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</Select></div>
+            <label className="block"><span className="field-label field-required">Mã</span>
+              <input required value={outcomeForm.code} onChange={(e) => set({ code: e.target.value })} placeholder="Ví dụ: SCI4-WATER-01" className="field" /></label>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Khối lớp</span>
-              <select
-                value={outcomeForm.gradeKey}
-                onChange={(e) => setOutcomeForm((f) => ({ ...f, gradeKey: e.target.value }))}
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-              >
-                {GRADE_OPTIONS.map((g) => (
-                  <option key={g.value} value={g.value}>{g.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Môn học (GDPT 2018)</span>
-              <select
-                value={outcomeForm.subjectKey}
-                onChange={(e) => setOutcomeForm((f) => ({ ...f, subjectKey: e.target.value }))}
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-              >
-                {SUBJECT_KEY_OPTIONS.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Mã YCCĐ *</span>
-              <input
-                required
-                value={outcomeForm.code}
-                onChange={(e) => setOutcomeForm((f) => ({ ...f, code: e.target.value }))}
-                placeholder="VD: SCI4-WATER-01"
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-mono"
-              />
-            </label>
+          <label className="block"><span className="field-label field-required">Nội dung</span>
+            <textarea required rows={3} value={outcomeForm.text} onChange={(e) => set({ text: e.target.value })} placeholder="Ví dụ: Vận dụng được kiến thức về tính chất của nước để giải quyết vấn đề lọc nước đơn giản." className="field" /></label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><span className="field-label">Hồ sơ cấp học</span>
+              <Select aria-label="Hồ sơ cấp học" value={outcomeForm.parentId} onChange={(e) => set({ parentId: e.target.value })}>
+                <option value="">Không gắn</option>
+                {profiles.map((p) => <option key={p.id} value={p.id}>{p.data?.name || p.logicalKey}</option>)}
+              </Select></div>
+            <div><span className="field-label">Văn bản nguồn</span>
+              <Select aria-label="Văn bản nguồn" value={outcomeForm.sourceId} onChange={(e) => set({ sourceId: e.target.value })}>
+                <option value="">Không gắn</option>
+                {sources.map((s) => <option key={s.id} value={s.id}>{s.data?.docNumber ? `${s.data.docNumber} · ${s.data.title}` : s.logicalKey}</option>)}
+              </Select></div>
+            <label className="block"><span className="field-label">Mục hoặc chủ đề trong văn bản</span>
+              <input value={outcomeForm.section} onChange={(e) => set({ section: e.target.value })} placeholder="Ví dụ: Chủ đề Năng lượng" className="field" /></label>
+            <label className="block"><span className="field-label">Trang</span>
+              <input type="number" min={1} value={outcomeForm.page} onChange={(e) => set({ page: e.target.value })} className="field" /></label>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Hồ sơ cấp học</span>
-              <select
-                value={outcomeForm.parentId}
-                onChange={(e) => setOutcomeForm((f) => ({ ...f, parentId: e.target.value }))}
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-              >
-                <option value="">— Không gắn (tùy chọn) —</option>
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.data?.name || p.logicalKey}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Văn bản nguồn</span>
-              <select
-                value={outcomeForm.sourceId}
-                onChange={(e) => setOutcomeForm((f) => ({ ...f, sourceId: e.target.value }))}
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-              >
-                <option value="">— Không gắn (tùy chọn) —</option>
-                {sources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.data?.docNumber ? `${s.data.docNumber} · ${s.data.title}` : s.logicalKey}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="grid grid-cols-3 gap-1.5">
-              <label className="col-span-2 space-y-1">
-                <span className="font-bold text-slate-700 block">Khóa (tự sinh nếu trống)</span>
-                <input
-                  value={outcomeForm.logicalKey}
-                  onChange={(e) => setOutcomeForm((f) => ({ ...f, logicalKey: e.target.value }))}
-                  placeholder="stem-outcome-..."
-                  className="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-mono"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700 block">Phiên bản</span>
-                <input
-                  type="number"
-                  min={1}
-                  value={outcomeForm.versionNo}
-                  onChange={(e) => setOutcomeForm((f) => ({ ...f, versionNo: Number(e.target.value) || 1 }))}
-                  className="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-center"
-                />
-              </label>
-            </div>
+          <label className="block"><span className="field-label">Tóm tắt cho Writer</span>
+            <input value={outcomeForm.summary} onChange={(e) => set({ summary: e.target.value })} className="field" /></label>
+          <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+            <label className="block"><span className="field-label">Khóa</span>
+              <input value={outcomeForm.logicalKey} onChange={(e) => set({ logicalKey: e.target.value })} className="field" /><span className="field-hint">Để trống, hệ thống tự đặt.</span></label>
+            <label className="block"><span className="field-label">Phiên bản</span>
+              <input type="number" min={1} value={outcomeForm.versionNo} onChange={(e) => set({ versionNo: Number(e.target.value) || 1 })} className="field" /></label>
           </div>
-
-          <label className="space-y-1 block">
-            <span className="font-bold text-slate-700 block">Nội dung Yêu cầu cần đạt *</span>
-            <textarea
-              required
-              rows={2}
-              value={outcomeForm.text}
-              onChange={(e) => setOutcomeForm((f) => ({ ...f, text: e.target.value }))}
-              placeholder="VD: Vận dụng được kiến thức về tính chất của nước để giải quyết vấn đề lọc nước đơn giản."
-              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-            />
-          </label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Tóm tắt ngắn (tùy chọn)</span>
-              <input
-                value={outcomeForm.summary}
-                onChange={(e) => setOutcomeForm((f) => ({ ...f, summary: e.target.value }))}
-                placeholder="Ghi chú tóm tắt cho Writer..."
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Mục / Chủ đề nguồn</span>
-              <input
-                value={outcomeForm.section}
-                onChange={(e) => setOutcomeForm((f) => ({ ...f, section: e.target.value }))}
-                placeholder="VD: Chủ đề Năng lượng - Nhiệt"
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="font-bold text-slate-700 block">Trang tài liệu</span>
-              <input
-                type="number"
-                min={1}
-                value={outcomeForm.page}
-                onChange={(e) => setOutcomeForm((f) => ({ ...f, page: e.target.value }))}
-                placeholder="VD: 11"
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"
-              />
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setShowAddOutcome(false)}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-bold"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold disabled:opacity-50"
-            >
-              {busy ? 'Đang lưu…' : 'Lưu YCCĐ vào danh mục'}
-            </button>
-          </div>
-        </form>
+        </Dialog>
       )}
-
-      <div className="flex flex-wrap gap-2" role="tablist">
-        {KINDS.map((k) => (
-          <button
-            key={k.value}
-            role="tab"
-            aria-selected={kind === k.value}
-            onClick={() => setKind(k.value)}
-            className={`px-3 py-1.5 rounded-lg font-bold ${kind === k.value ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}
-          >
-            {k.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="text-slate-500">
-              <th className="py-1">Khoá</th>
-              <th>Phiên bản</th>
-              <th>Trạng thái</th>
-              <th>Xác minh</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((e) => (
-              <React.Fragment key={e.id}>
-                <tr className="border-t border-slate-100">
-                  <td className="py-1.5 font-mono">{e.logicalKey}</td>
-                  <td>{e.version}</td>
-                  <td>{e.status}</td>
-                  <td>{e.verificationStatus}</td>
-                  <td className="text-right">
-                    <button onClick={() => setOpen(open === e.id ? null : e.id)} className="underline">
-                      {open === e.id ? 'Ẩn' : 'Xem'}
-                    </button>
-                  </td>
-                </tr>
-                {open === e.id && (
-                  <tr>
-                    <td colSpan={5}>
-                      <pre className="bg-slate-50 rounded p-2 overflow-x-auto max-h-64">
-                        {JSON.stringify(e.data, null, 2)}
-                      </pre>
-                    </td>
-                  </tr>
-                )}
-              </React.Fragment>
-            ))}
-            {entries.length === 0 && (
-              <tr>
-                <td colSpan={5} className="py-2 text-slate-500">Chưa có mục nào.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      </section>
     </div>
   );
 };

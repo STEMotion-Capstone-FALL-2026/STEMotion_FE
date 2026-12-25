@@ -1,8 +1,7 @@
 ﻿import { useActionGuard } from '../../hooks/useActionGuard';
-import { pipelineLabel } from '../../lib/pipeline';
-import { useDialog } from '../../hooks/useDialog';
+import { projectStatus } from '../../lib/status';
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Download, X, Youtube, Code } from 'lucide-react';
+import { Download, Send } from 'lucide-react';
 import { STEMScript } from '../../types/stem';
 import { projectService } from '../../services/projectService';
 import { publicationService } from '../../services/publicationService';
@@ -18,15 +17,18 @@ import { YouTubeChannelPanel } from '../youtube/YouTubeChannelPanel';
 import { YouTubeMetadataForm, initialYouTubeForm, toMetadata, youtubeFormProblem, type YouTubeFormState } from '../youtube/YouTubeMetadataForm';
 import { YouTubeUploadStatus } from '../youtube/YouTubeUploadStatus';
 import { isYoutubeUnavailable, youtubeErrorMessage } from '../youtube/youtubeErrors';
-import { notifyError } from '../../lib/toast';
+import { notifyError, type AppToastType } from '../../lib/toast';
 import { ClipFileInfo, useClipFile } from '../files/ClipFileInfo';
 import { clipDownloadUrl } from '../../utils/fileInfo';
+import { Dialog } from '../ui/Dialog';
+import { Notice } from '../ui/Notice';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface PublishModalProps {
   isOpen: boolean;
   onClose: () => void;
   script: STEMScript;
-  onNotify: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  onNotify: (message: string, type?: AppToastType) => void;
   selectedScene?: any;
   canPublish?: boolean;
   onPublished?: () => Promise<void>;
@@ -87,8 +89,6 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
     setYoutubeOn(false); setYtForm(initialYouTubeForm(script.title)); setYtError(null); setYtResult(null); setYtRetrying(false); setYtFirstSend(false);
   }, [script.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const workspaceId = script.workspaceId || workspaceService.getCachedWorkspaceId() || '';
-  const dialog = useDialog(isOpen, 'Xuất bản video', onClose, busy);
-
   const clipFile = useClipFile(script.id, script.videoUrl, isOpen);
 
   if (!isOpen) return null;
@@ -142,9 +142,9 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
         if (withYoutube) setYtResult(result);
       }
       if (activeProject.current !== projectId) return;
-      onNotify(withYoutube ? 'Đã xuất bản vào thư viện; video đang được gửi lên YouTube.' : 'Đã xuất bản video vào thư viện nội bộ.', 'success');
+      onNotify(withYoutube ? `Đã xuất bản "${script.title}" vào thư viện. Video đang được gửi lên YouTube.` : `Đã xuất bản "${script.title}" vào thư viện.`, 'success');
       try { await onPublished?.(); }
-      catch { onNotify('Đã xuất bản; hãy tải lại trang để cập nhật trạng thái.', 'info'); }
+      catch { onNotify('Đã xuất bản nhưng chưa cập nhật được trạng thái. Hãy tải lại trang.', 'warn'); }
     } catch (error: any) {
       const youtubeMsg = youtubeOn ? youtubeErrorMessage(error) : null;
       if (youtubeMsg) {
@@ -153,10 +153,10 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
           setYtError(youtubeMsg);
           if (isYoutubeUnavailable(error)) { setYtUnavailable(true); setYoutubeOn(false); }
         }
-        onNotify(youtubeMsg, 'warn');
+        onNotify(youtubeMsg, 'error');
         return;
       }
-      const msg = error.message || 'Không xuất bản được video.';
+      const msg = error.message || 'Không xuất bản được video. Hãy thử lại.';
       if (activeProject.current === projectId) {
         if (msg.includes('qa-report') || msg.includes('Kiểm tra tự động chưa đạt')) {
           void reviewService.getQaReport(projectId).then((rep) => {
@@ -165,7 +165,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
         }
         if(error instanceof ApiError)setPublicationError(error);else setInlineError(msg);
       }
-      onNotify(msg, 'warn');
+      onNotify(msg, 'error');
     } finally { setBusy(false); }
   });
 
@@ -187,7 +187,7 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
     } catch (error: any) {
       const msg = youtubeErrorMessage(error) ?? error.message ?? (ytFirstSend ? 'Không gửi được lên YouTube.' : 'Không gửi lại được lên YouTube.');
       if (activeProject.current === projectId) setYtError(msg);
-      onNotify(msg, 'warn');
+      onNotify(msg, 'error');
     } finally { setBusy(false); }
   });
 
@@ -216,109 +216,102 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
       document.body.appendChild(link);
       link.click();
       link.remove();
-      onNotify('Đã mở video trên máy chủ. Trình duyệt có thể yêu cầu chọn Lưu video.', 'info');
+      onNotify('Trình duyệt đang tải video. Có thể cần chọn Lưu video.', 'info');
     } catch (error: any) {
       const msg = error.message || 'Không tải được video.';
       setInlineError(msg);
-      onNotify(msg, 'warn');
+      onNotify(msg, 'error');
     } finally { setBusy(false); }
   });
 
+  const needsAck = Boolean(artifact?.publishEligibility.requiresLegacyAcknowledgement);
+  const retryNeedsAck = Boolean(retryArtifact?.publishEligibility.requiresLegacyAcknowledgement);
+  const done = published || script.videoStatus === 'PUBLISHED';
+  /** Why the main button cannot be pressed yet; shown next to it. */
+  const blocked = done ? null
+    : !script.videoUrl && script.videoStatus !== 'APPROVED' ? 'Chưa có video. Hãy kết xuất ở màn dựng video trước.'
+    : script.videoStatus !== 'APPROVED' ? 'Video cần được Reviewer duyệt trước khi xuất bản.'
+    : !canPublish ? 'Producer hoặc Quản trị viên xuất bản được video đã duyệt.'
+    : artifact?.integrity === 'MISMATCH' || artifact?.publishEligibility.route === 'BLOCKED' ? 'Tệp video không khớp nội dung đã duyệt.'
+    : publicationError ? 'Hãy xử lý lỗi phía trên trước.'
+    : needsAck && !acknowledged ? 'Cần tích ô xác nhận nội dung chưa thẩm định.'
+    : youtubeOn ? youtubeFormProblem(ytForm) : null;
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <div ref={dialog} className="bg-white rounded-xl shadow-xl max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold text-xl">Video: {script.title}</h2>
-          <button onClick={onClose} disabled={busy} aria-label="Đóng"><X size={20} /></button>
-        </div>
-        <p className="text-[15px] text-slate-600">{pipelineLabel(script)}</p>
-        {artifact&&<div className="text-[15px] space-y-1"><p>Trạng thái video: {integrityLabel(artifact.integrity)} · {freshnessLabel(artifact.freshness)}</p>
+    <Dialog title={`Video: ${script.title}`} label="Xuất bản video" size="lg" onClose={onClose} busy={busy}
+      footer={<>
+        {blocked && <p role="status" className="mr-auto min-w-0 flex-1 basis-48 text-[13px] text-slate-600">{blocked}</p>}
+        <button type="button" disabled={!script.videoUrl} onClick={download} className="btn btn-secondary">
+          <Download aria-hidden="true" className="h-4 w-4" /> Tải video MP4
+        </button>
+        {!done && (
+          <button type="button" disabled={Boolean(blocked)} onClick={publish} className="btn btn-primary">
+            <Send aria-hidden="true" className="h-4 w-4" /> {busy ? 'Đang xử lý…' : 'Xuất bản vào thư viện'}
+          </button>
+        )}
+      </>}>
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={projectStatus(published ? { ...script, videoStatus: 'PUBLISHED' } : script)} />
+        {artifact && <span className="text-slate-600">{integrityLabel(artifact.integrity)} · {freshnessLabel(artifact.freshness)}</span>}
+      </div>
+      {clipFile && <ClipFileInfo file={clipFile} />}
+
+      {/* Automated pre-publish checks: the concrete findings, where they are needed. */}
+      {qaReport && !qaReport.passed && (
+        <Notice tone="error" title={`Kiểm định kỹ thuật tự động chưa đạt (${qaReport.failCount} lỗi). Hãy sửa rồi kết xuất lại trước khi xuất bản:`}>
+          <ul className="mt-1 list-disc space-y-1 pl-4">
+            {(qaReport.findings || []).filter((f) => f.severity === 'FAIL').map((f, idx) => <li key={idx}>{f.message}</li>)}
+          </ul>
+        </Notice>
+      )}
+      <StemErrorNotice error={publicationError} onReload={() => {
+        void getArtifactStatus(script.id).then(result => { setArtifact(result); setAcknowledged(false); setPublicationError(null); }).catch(error => setPublicationError(error));
+      }} onRetryReady={() => setPublicationError(null)} />
+      {inlineError && <Notice tone="error">{inlineError}</Notice>}
+
+      {artifact && (artifact.verificationStatus === 'UNVERIFIED' || artifact.verificationStatus === 'LEGACY_UNMAPPED' || artifact.reasons.length > 0) && (
+        <Notice tone="warn">
           {artifact.verificationStatus === 'UNVERIFIED' && <p>Hồ sơ STEM chưa được thẩm định chuyên môn.</p>}
           {artifact.verificationStatus === 'LEGACY_UNMAPPED' && <p>Video cũ chưa có liên kết với hồ sơ STEM.</p>}
-          {artifact.reasons.map(reason=><p key={reason}>{reasonLabel(reason)}</p>)}
-          {artifact.publishEligibility.requiresLegacyAcknowledgement&&artifact.integrity!=='MISMATCH'&&<label><input type="checkbox" checked={acknowledged} onChange={event=>setAcknowledged(event.target.checked)}/>Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM.</label>}
-        </div>}
+          {artifact.reasons.map(reason => <p key={reason}>{reasonLabel(reason)}</p>)}
+        </Notice>
+      )}
+      {needsAck && artifact?.integrity !== 'MISMATCH' && !done && (
+        <label className="check-row items-start"><input type="checkbox" className="check mt-0.5" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
+          Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM.</label>
+      )}
 
-        {/* Automated Pre-publish QA Failures — show concrete findings directly inside PublishModal */}
-        {qaReport && !qaReport.passed && (
-          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 space-y-2 text-[13px] text-rose-900">
-            <div className="font-bold flex items-center gap-1.5">
-              <AlertTriangle className="w-[18px] h-[18px] text-rose-600 shrink-0" />
-              <span>Kiểm định kỹ thuật tự động chưa đạt ({qaReport.failCount} lỗi)</span>
-            </div>
-            <ul className="space-y-1.5 list-disc pl-4">
-              {(qaReport.findings || [])
-                .filter((f) => f.severity === 'FAIL')
-                .map((f, idx) => (
-                  <li key={idx} className="leading-snug">
-                    <span>{f.message}</span>
-                  </li>
-                ))}
-            </ul>
-            <p className="text-[13px] text-rose-700">
-              Hãy sửa các lỗi trên rồi kết xuất lại trước khi xuất bản.
-            </p>
-          </div>
-        )}
-
-        {/* Inline error banner — shown directly inside the modal on failure */}
-        <StemErrorNotice error={publicationError} onReload={()=>{
-          void getArtifactStatus(script.id).then(result=>{setArtifact(result);setAcknowledged(false);setPublicationError(null);}).catch(error=>setPublicationError(error));
-        }} onRetryReady={()=>setPublicationError(null)}/>
-        {inlineError && (
-          <div role="alert" className="flex items-start gap-2.5 rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-[15px] text-rose-800">
-            <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-rose-500" />
-            <span>{inlineError}</span>
-          </div>
-        )}
-
-        {clipFile && <ClipFileInfo file={clipFile} />}
-        <button disabled={busy || !script.videoUrl} onClick={download}
-          className="bg-brand-600 text-white rounded-lg px-4 py-2 flex items-center gap-2 disabled:opacity-50">
-          <Download size={18} /> {busy ? 'Đang lấy video…' : 'Mở / tải video MP4'}
-        </button>
-        {!script.videoUrl && <p className="text-[15px] text-amber-700">Chưa có video. Dịch vụ kết xuất phải được cấu hình trước.</p>}
-        <div className="border-t pt-4 text-[15px] text-slate-600 space-y-3">
-          {canPublish && script.videoStatus === 'APPROVED' && !published && (ytUnavailable
-            ? <p className="flex items-center gap-2"><Youtube size={18} /> YouTube đang tắt trên máy chủ; chỉ xuất bản vào thư viện.</p>
-            : <div className="space-y-3 rounded-lg border border-slate-200 p-3">
-                <button type="button" aria-pressed={youtubeOn} disabled={busy} onClick={() => { setYoutubeOn(on => !on); setYtError(null); }}
-                  className="flex items-center gap-2 font-semibold text-rose-700 disabled:opacity-50">
-                  <Youtube size={18} /> {youtubeOn ? 'Bỏ đăng kèm YouTube' : 'Đăng kèm lên YouTube'}
-                </button>
-                {youtubeOn && <>
-                  {workspaceId && <YouTubeChannelPanel workspaceId={workspaceId} canManage={canPublish} onNotify={onNotify} />}
-                  <YouTubeMetadataForm value={ytForm} onChange={setYtForm} disabled={busy} />
-                  <p className="text-[13px] text-slate-500">Bấm xuất bản thì video vào thư viện và được gửi lên YouTube cùng lúc.</p>
-                </>}
-              </div>)}
-          {ytError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">{ytError}</p>}
-          {(published || script.videoStatus === 'PUBLISHED') && <YouTubeUploadStatus projectId={script.id} initial={ytResult}
-            onRetry={canPublish ? () => openYoutubeSend(false) : undefined}
-            onFirstUpload={canPublish ? () => openYoutubeSend(true) : undefined}
-            retryDisabled={busy || ytRetrying} />}
-          {ytRetrying && <div className="space-y-2 rounded-lg border border-slate-200 p-3">
-            {ytFirstSend && workspaceId && <YouTubeChannelPanel workspaceId={workspaceId} canManage={canPublish} onNotify={onNotify} />}
-            <YouTubeMetadataForm value={ytForm} onChange={setYtForm} disabled={busy} />
-            {retryArtifact?.publishEligibility.requiresLegacyAcknowledgement && <label className="flex items-center gap-2">
-              <input type="checkbox" checked={retryAck} onChange={event => setRetryAck(event.target.checked)} />
-              {ytFirstSend ? 'Tôi xác nhận đăng nội dung chưa được thẩm định STEM lên YouTube.' : 'Tôi xác nhận đăng lại nội dung chưa được thẩm định STEM.'}
-            </label>}
-            <div className="flex gap-2">
-              <button type="button" onClick={retryYoutube} disabled={busy || Boolean(retryArtifact?.publishEligibility.requiresLegacyAcknowledgement && !retryAck)} className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">{ytFirstSend ? 'Gửi lên YouTube' : 'Gửi lại lên YouTube'}</button>
-              <button type="button" onClick={() => setYtRetrying(false)} disabled={busy} className="rounded-lg border px-3 py-1.5">Hủy</button>
-            </div>
-          </div>}
-          <button disabled={busy || published || !canPublish || script.videoStatus !== 'APPROVED' || Boolean(publicationError) || artifact?.integrity==='MISMATCH' || artifact?.publishEligibility.route==='BLOCKED' || Boolean(artifact?.publishEligibility.requiresLegacyAcknowledgement&&!acknowledged) || Boolean(youtubeOn && youtubeFormProblem(ytForm))} onClick={publish}
-            className="bg-emerald-600 text-white rounded-lg px-4 py-2 disabled:opacity-50">
-            {published || script.videoStatus === 'PUBLISHED' ? 'Đã xuất bản vào thư viện' : 'Xuất bản vào thư viện & lấy mã nhúng LMS'}
-          </button>
-          {!canPublish && <p>Producer hoặc Admin có quyền xuất bản video đã duyệt.</p>}
-          {embedCode && <label className="block"><span className="flex items-center gap-2"><Code size={18} /> Mã nhúng LMS</span>
-            <textarea readOnly value={embedCode} aria-label="Mã nhúng LMS" className="w-full border rounded p-2 mt-2" />
-          </label>}
+      {canPublish && script.videoStatus === 'APPROVED' && !published && (ytUnavailable
+        ? <Notice tone="info">YouTube đang tắt trên máy chủ nên chỉ xuất bản vào thư viện.</Notice>
+        : <div className="space-y-3 rounded-lg border border-slate-200 p-3">
+            <label className="check-row font-semibold"><input type="checkbox" className="check" checked={youtubeOn} disabled={busy} onChange={event => { setYoutubeOn(event.target.checked); setYtError(null); }} />
+              Đăng kèm lên YouTube</label>
+            {youtubeOn && <>
+              {workspaceId && <YouTubeChannelPanel workspaceId={workspaceId} canManage={canPublish} onNotify={onNotify} />}
+              <YouTubeMetadataForm value={ytForm} onChange={setYtForm} disabled={busy} />
+            </>}
+          </div>)}
+      {ytError && <Notice tone="error">{ytError}</Notice>}
+      {done && <YouTubeUploadStatus projectId={script.id} initial={ytResult}
+        onRetry={canPublish ? () => openYoutubeSend(false) : undefined}
+        onFirstUpload={canPublish ? () => openYoutubeSend(true) : undefined}
+        retryDisabled={busy || ytRetrying} />}
+      {ytRetrying && <div className="space-y-3 rounded-lg border border-slate-200 p-3">
+        {ytFirstSend && workspaceId && <YouTubeChannelPanel workspaceId={workspaceId} canManage={canPublish} onNotify={onNotify} />}
+        <YouTubeMetadataForm value={ytForm} onChange={setYtForm} disabled={busy} />
+        {retryNeedsAck && <label className="check-row items-start">
+          <input type="checkbox" className="check mt-0.5" checked={retryAck} onChange={event => setRetryAck(event.target.checked)} />
+          {ytFirstSend ? 'Tôi xác nhận đăng nội dung chưa được thẩm định STEM lên YouTube.' : 'Tôi xác nhận đăng lại nội dung chưa được thẩm định STEM.'}
+        </label>}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={() => setYtRetrying(false)} disabled={busy} className="btn btn-secondary btn-sm">Hủy</button>
+          <button type="button" onClick={retryYoutube} disabled={busy || (retryNeedsAck && !retryAck)} className="btn btn-primary btn-sm">{ytFirstSend ? 'Gửi lên YouTube' : 'Gửi lại lên YouTube'}</button>
         </div>
-      </div>
-    </div>
+      </div>}
+      {embedCode && <label className="block"><span className="field-label">Mã nhúng LMS</span>
+        <textarea readOnly rows={3} value={embedCode} aria-label="Mã nhúng LMS" onFocus={event => event.currentTarget.select()} className="field font-mono text-[13px]" />
+        <span className="field-hint">Sao chép mã này rồi dán vào trang bài học của trường.</span>
+      </label>}
+    </Dialog>
   );
 };

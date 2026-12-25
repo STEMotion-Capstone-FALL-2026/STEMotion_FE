@@ -1,29 +1,18 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  Plus,
-  ChevronUp,
-  ChevronDown,
-  Copy,
-  Trash2,
-  Edit2,
-  Check,
-  Library,
-  GripVertical,
-  Lock,
-} from 'lucide-react';
+import React from 'react';
+import { Copy, Library, Trash2 } from 'lucide-react';
 import { SceneData } from '../../../types/stem';
-import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
+import { formatSeconds } from '../../../lib/format';
+import { SceneList } from '../../scenes/SceneList';
+import { Select } from '../../ui/Select';
 
 interface SceneListColumnProps {
   scenes: SceneData[];
   activeSceneId: string;
   onSelectScene: (id: string) => void;
   onDeleteScene: (id: string) => void;
-  onMoveScene: (index: number, direction: 'up' | 'down') => void;
   onReorderScenes: (fromIndex: number, toIndex: number) => void;
   onDuplicateScene: (scene: SceneData) => void;
   onChangeDuration: (sceneId: string, seconds: number) => void;
-  onUpdateSceneTitle: (sceneId: string, newTitle: string) => void;
   onOpenTemplateCatalog: () => void;
   disabled?: boolean;
   /**
@@ -33,319 +22,33 @@ interface SceneListColumnProps {
   structureLocked?: boolean;
 }
 
+const LENGTHS = [3, 4, 5, 6, 7, 8, 10, 12, 15, 20];
+
 export const SceneListColumn: React.FC<SceneListColumnProps> = ({
-  scenes,
-  activeSceneId,
-  onSelectScene,
-  onDeleteScene,
-  onMoveScene,
-  onReorderScenes,
-  onDuplicateScene,
-  onChangeDuration,
-  onUpdateSceneTitle,
-  onOpenTemplateCatalog,
-  disabled = false,
-  structureLocked = false,
+  scenes, activeSceneId, onSelectScene, onDeleteScene, onReorderScenes, onDuplicateScene, onChangeDuration, onOpenTemplateCatalog,
+  disabled = false, structureLocked = false,
 }) => {
   const canRestructure = !disabled && !structureLocked;
-  const [editingSceneTitleId, setEditingSceneTitleId] = useState<string | null>(null);
-  const [inlineTitleValue, setInlineTitleValue] = useState<string>('');
-  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
-  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const didMountRef = useRef(false);
-
-  useEffect(() => {
-    if (!didMountRef.current) {
-      didMountRef.current = true;
-      return;
-    }
-    const listEl = listRef.current;
-    if (!listEl || !activeSceneId) return;
-    const activeCard = listEl.querySelector<HTMLElement>(`[data-scene-card-id="${activeSceneId.replace(/"/g, '\\"')}"]`);
-    activeCard?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-  }, [activeSceneId]);
-
-  const handleStartEditTitle = (e: React.MouseEvent, sceneId: string, currentTitle: string) => {
-    e.stopPropagation();
-    setEditingSceneTitleId(sceneId);
-    setInlineTitleValue(currentTitle);
-  };
-
-  const handleSaveInlineTitle = (sceneId: string) => {
-    if (inlineTitleValue.trim()) {
-      onUpdateSceneTitle(sceneId, inlineTitleValue.trim());
-    }
-    setEditingSceneTitleId(null);
-  };
-
   return (
-    <aside className="w-72 bg-white border-r border-slate-200 flex flex-col p-4 h-full min-h-0 overflow-hidden shrink-0">
-      <div className="flex items-center justify-between mb-3 text-[13px]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-bold text-slate-500 whitespace-nowrap">
-            Phân cảnh ({scenes.length})
-          </span>
-          {!disabled && structureLocked && (
-            <span
-              data-testid="scene-order-locked"
-              className="text-xs text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded font-medium"
-              title="Danh sách và thứ tự cảnh giữ theo kịch bản đã duyệt. Producer chỉnh thuộc tính, tên và thời lượng từng cảnh."
-            >
-              Thứ tự theo kịch bản đã duyệt
-            </span>
-          )}
-          {disabled && (
-            <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5">
-              <Lock className="w-3 h-3" /> Khóa
-            </span>
-          )}
-        </div>
-        {canRestructure && (
-          <button
-            type="button"
-            onClick={onOpenTemplateCatalog}
-            className="text-brand-600 hover:text-brand-700 font-bold flex items-center gap-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" /> Thêm Cảnh
-          </button>
-        )}
+    <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white p-4 text-sm">
+      <div className="mb-3">
+        <h2 className="heading-section">Phân cảnh ({scenes.length})</h2>
+        {structureLocked && <p data-testid="scene-order-locked" className="text-[13px] text-slate-600">Thứ tự theo kịch bản đã duyệt</p>}
       </div>
-
-      <div ref={listRef} className="space-y-2 flex-1 overflow-y-auto custom-scrollbar pr-1">
-        {scenes.map((sc, idx) => {
-          const isActive = sc.id === activeSceneId;
-          const isEditingTitle = editingSceneTitleId === sc.id;
-          const isDragging = draggedIdx === idx;
-          const isOver = dragOverIdx === idx && draggedIdx !== idx;
-
+      <SceneList scenes={scenes} activeId={activeSceneId} onSelect={onSelectScene} onReorder={canRestructure ? onReorderScenes : undefined}
+        menuOf={canRestructure ? (scene) => [
+          { label: 'Nhân bản cảnh', icon: Copy, onSelect: () => onDuplicateScene(scene) },
+          { label: 'Xóa cảnh', icon: Trash2, danger: true, onSelect: () => onDeleteScene(scene.id) },
+        ] : undefined}
+        lengthOf={(scene) => {
+          const seconds = Math.round((scene.durationInFrames || 150) / 30);
           return (
-            <div
-              key={sc.id}
-              data-scene-card-id={sc.id}
-              draggable={canRestructure && !isEditingTitle}
-              onDragStart={(e) => {
-                if (!canRestructure) return;
-                setDraggedIdx(idx);
-                e.dataTransfer.effectAllowed = 'move';
-              }}
-              onDragOver={(e) => {
-                if (!canRestructure) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
-                if (dragOverIdx !== idx) setDragOverIdx(idx);
-              }}
-              onDragEnd={() => {
-                setDraggedIdx(null);
-                setDragOverIdx(null);
-              }}
-              onDrop={(e) => {
-                if (!canRestructure) return;
-                e.preventDefault();
-                if (draggedIdx !== null && draggedIdx !== idx) {
-                  onReorderScenes(draggedIdx, idx);
-                }
-                setDraggedIdx(null);
-                setDragOverIdx(null);
-              }}
-              onClick={() => onSelectScene(sc.id)}
-              className={`p-3 rounded-xl border text-left cursor-pointer transition-all select-none ${
-                isDragging
-                  ? 'opacity-40 border-dashed border-brand-400 scale-[0.98]'
-                  : isOver
-                  ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-400 scale-[1.01]'
-                  : isActive
-                  ? 'bg-brand-50/90 border-brand-500 ring-2 ring-brand-500/20'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              {/* Top Header of Card: Index, Reorder arrows, Duration select, Duplicate & Delete */}
-              <div className="flex items-center justify-between gap-1 mb-1.5 text-[13px]">
-                <div className="flex items-center gap-1 shrink-0">
-                  {canRestructure && (
-                    <span
-                      className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 transition-colors p-0.5"
-                      title="Kéo thả chuột để di chuyển thứ tự phân cảnh"
-                    >
-                      <GripVertical className="w-4 h-4" />
-                    </span>
-                  )}
-                  <span
-                    className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded ${
-                      isActive ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-
-                  {/* Reorder Up / Down */}
-                  {canRestructure && (
-                    <div className="flex items-center">
-                      {idx > 0 && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onMoveScene(idx, 'up');
-                          }}
-                          className="text-slate-400 hover:text-brand-600 p-0.5 transition-colors cursor-pointer"
-                          title="Di chuyển phân cảnh lên trước"
-                        >
-                          <ChevronUp className="w-4 h-4" />
-                        </button>
-                      )}
-                      {idx < scenes.length - 1 && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onMoveScene(idx, 'down');
-                          }}
-                          className="text-slate-400 hover:text-brand-600 p-0.5 transition-colors cursor-pointer"
-                          title="Di chuyển phân cảnh xuống sau"
-                        >
-                          <ChevronDown className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-0.5 shrink-0">
-                  {/* Sửa Thời Lượng Nhanh (Duration) */}
-                  {(() => {
-                    const currentSec = Math.round((sc.durationInFrames || 150) / 30);
-                    const standardOptions = [3, 4, 5, 6, 7, 8, 10, 12, 15, 20];
-                    return (
-                      <select
-                        disabled={disabled}
-                        value={currentSec}
-                        onChange={(e) => {
-                          e.stopPropagation();
-                          onChangeDuration(sc.id, parseInt(e.target.value));
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        className={`text-xs font-mono font-bold text-slate-600 bg-white border border-slate-200 rounded px-1 py-0.5 shadow-2xs ${
-                          disabled ? 'cursor-not-allowed opacity-75' : 'hover:border-brand-400 cursor-pointer focus:outline-none'
-                        }`}
-                        title={disabled ? 'Bản dựng đang khóa' : 'Thời lượng phân cảnh'}
-                      >
-                        {!standardOptions.includes(currentSec) && (
-                          <option value={currentSec}>{currentSec}s</option>
-                        )}
-                        {standardOptions.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}s
-                          </option>
-                        ))}
-                      </select>
-                    );
-                  })()}
-
-                  {/* Nhân bản & Xóa Scene */}
-                  {canRestructure && (
-                    <>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDuplicateScene(sc);
-                        }}
-                        className="text-slate-400 hover:text-brand-600 transition-colors p-1 cursor-pointer"
-                        title="Nhân bản phân cảnh này"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteScene(sc.id);
-                        }}
-                        className="text-slate-300 hover:text-rose-600 transition-colors p-1 cursor-pointer"
-                        title="Xóa phân cảnh này"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Tiêu đề Phân Cảnh (Hỗ trợ nhấp đúp hoặc bấm bút để sửa trực tiếp) */}
-              {isEditingTitle ? (
-                <div className="flex items-center gap-1 mt-1" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="text"
-                    value={inlineTitleValue}
-                    onChange={(e) => setInlineTitleValue(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSaveInlineTitle(sc.id);
-                      if (e.key === 'Escape') setEditingSceneTitleId(null);
-                    }}
-                    autoFocus
-                    placeholder="Nhập tên cảnh..."
-                    className="w-full px-2 py-1 text-[13px] font-bold border border-brand-500 rounded-lg bg-white focus:outline-none shadow-inner"
-                  />
-                  <button
-                    onClick={() => handleSaveInlineTitle(sc.id)}
-                    className="p-1.5 bg-brand-600 text-white rounded-lg hover:bg-brand-700 shadow-2xs shrink-0"
-                    title="Lưu tên mới"
-                  >
-                    <Check className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between group/title mt-1">
-                  <h4
-                    onDoubleClick={(e) => {
-                      if (disabled) return;
-                      handleStartEditTitle(e, sc.id, sc.title);
-                    }}
-                    className={`text-[13px] font-bold text-slate-800 line-clamp-1 flex-1 pr-1 ${
-                      disabled ? 'cursor-default' : 'hover:text-brand-600 transition-colors cursor-text'
-                    }`}
-                    title={disabled ? sc.title : 'Nhấp đúp chuột để đổi tên nhanh phân cảnh này'}
-                  >
-                    {sc.title}
-                  </h4>
-                  {!disabled && (
-                    <button
-                      onClick={(e) => handleStartEditTitle(e, sc.id, sc.title)}
-                      className="text-slate-300 hover:text-brand-600 transition-colors opacity-0 group-hover/title:opacity-100 p-0.5 shrink-0 cursor-pointer"
-                      title="Sửa tên cảnh trực tiếp"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Loại template và chỉ dẫn */}
-              <div className="flex items-center justify-between gap-2 mt-1.5 pt-1 border-t border-slate-100/80 min-w-0">
-                <span className="text-xs text-brand-600 font-bold truncate min-w-0">
-                  {getSceneTypeLabel(sc.type)}
-                </span>
-                {isActive && (
-                  <span className="text-[11px] text-brand-600 bg-brand-100/80 px-1.5 py-0.5 rounded font-semibold shrink-0 whitespace-nowrap">
-                    Đang chọn
-                  </span>
-                )}
-              </div>
-            </div>
+            <Select size="sm" search={false} className="w-24" value={seconds} disabled={disabled} aria-label={`Thời lượng cảnh ${scene.title}`} title={disabled ? 'Bản dựng đang khóa' : 'Thời lượng cảnh'} onChange={(e) => onChangeDuration(scene.id, Number(e.target.value))}>
+              {[...new Set([...LENGTHS, seconds])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{formatSeconds(n)}</option>)}
+            </Select>
           );
-        })}
-      </div>
-
-      {canRestructure && (
-        <div className="pt-3 border-t border-slate-100 space-y-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenTemplateCatalog}
-            className="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg border border-brand-200 flex items-center justify-center gap-1.5 shadow-2xs text-[13px] cursor-pointer"
-          >
-            <Library className="w-4 h-4 text-brand-600" />
-            <span>+ Thêm cảnh từ mẫu</span>
-          </button>
-        </div>
-      )}
+        }} />
+      {canRestructure && <button type="button" onClick={onOpenTemplateCatalog} className="btn btn-secondary mt-3 w-full"><Library aria-hidden="true" className="h-4 w-4" /> Thêm cảnh từ mẫu</button>}
     </aside>
   );
 };
