@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   API_URL, CHANGED_PASSWORD, authHeader, clipInReview, getJson, getProject, outsider, post, runId, setupWorkspace,
 } from './support/api';
-import { openProject, signInReady } from './support/ui';
+import { openProject, openVideoReview, signInReady } from './support/ui';
 
 /**
  * WF-04, the parts WF-04 itself does not walk: the thread of a clip note (reply, resolve, reopen,
@@ -16,15 +16,9 @@ async function notes(request: Parameters<typeof getJson>[0], token: string, proj
   return (Array.isArray(body) ? body : body.content) as Note[];
 }
 
-async function openVideoReview(page: Page) {
-  await page.getByRole('button', { name: /2\. Duyệt video/ }).click();
-  await page.getByRole('button', { name: /Xem trước bản dựng/ }).click();
-}
-
-/** The innermost block holding the note's text and its own buttons. */
+/** The card holding the note's text and its own buttons. */
 const noteCard = (page: Page, text: string) =>
-  page.locator('div').filter({ has: page.getByText(text, { exact: true }) })
-    .filter({ has: page.getByRole('button', { name: 'Trả lời' }) }).last();
+  page.getByRole('article').filter({ has: page.getByText(text, { exact: true }) });
 
 test.describe.serial('WF-04 notes, library and withdrawal', () => {
   const run = runId();
@@ -42,16 +36,16 @@ test.describe.serial('WF-04 notes, library and withdrawal', () => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, title);
     await openVideoReview(page);
-    await page.getByPlaceholder('Nhập điều cần sửa ở giây này…').fill(text);
+    await page.getByPlaceholder('Nhập điều cần sửa ở giây này').fill(text);
     await page.getByRole('button', { name: 'Ghim nhận xét' }).click();
     await expect.poll(async () => (await notes(request, ws.tokens.REVIEWER, projectId)).filter((n) => n.content === text).length).toBe(1);
     const noteId = (await notes(request, ws.tokens.REVIEWER, projectId)).find((n) => n.content === text)!.id;
 
     const card = noteCard(page, text);
     await card.getByRole('button', { name: 'Trả lời' }).click();
-    await page.getByPlaceholder('Nhập câu trả lời cho nhận xét này...').fill('Đã ghi nhận, sẽ sửa.');
-    await page.getByRole('button', { name: 'Gửi Phản Hồi' }).click();
-    await expect(page.getByText('Đã gửi phản hồi nhận xét.')).toBeVisible();
+    await page.getByPlaceholder('Nhập câu trả lời').fill('Đã ghi nhận, sẽ sửa.');
+    await page.getByRole('button', { name: 'Gửi trả lời' }).click();
+    await expect(page.getByText('Đã gửi trả lời.')).toBeVisible();
     await expect(card.getByText('Đã ghi nhận, sẽ sửa.')).toBeVisible();
 
     // The producer answers in the thread but may neither reopen nor delete the reviewer's note.
@@ -66,7 +60,7 @@ test.describe.serial('WF-04 notes, library and withdrawal', () => {
     await expect.poll(async () => (await notes(request, ws.tokens.REVIEWER, projectId)).find((n) => n.id === noteId)?.status).not.toBe('RESOLVED');
 
     // The reviewer deletes their own reply, then the note.
-    await card.getByTitle('Xóa phản hồi').first().click();
+    await card.getByTitle('Xóa câu trả lời').first().click();
     await expect(card.getByText('Đã ghi nhận, sẽ sửa.')).toBeHidden();
     await card.getByTitle('Xóa nhận xét').click();
     await expect(page.getByText('Đã xóa nhận xét.')).toBeVisible();
@@ -116,7 +110,7 @@ test.describe.serial('WF-04 notes, library and withdrawal', () => {
     await expect(confirm).toBeDisabled();
     await page.getByLabel('Lý do gỡ xuất bản').fill('Sai công thức ở cảnh 2');
     await confirm.click();
-    await expect(page.getByText('Đã gỡ xuất bản.')).toBeVisible();
+    await expect(page.getByText('Đã gỡ xuất bản.').first()).toBeVisible();
     await expect(page.getByText('Sai công thức ở cảnh 2')).toBeVisible();
     await expect.poll(async () => (await getProject(request, ws.tokens.REVIEWER, projectId)).videoStatus).toBe('WITHDRAWN');
 

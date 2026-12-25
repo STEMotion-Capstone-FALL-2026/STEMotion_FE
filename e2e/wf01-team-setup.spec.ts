@@ -1,14 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { API_URL, ADMIN, CHANGED_PASSWORD, INITIAL_PASSWORD, googleSignIn, login, provision, provisionTeam, runId } from './support/api';
-import { changeFirstPassword, signIn } from './support/ui';
+import { changeFirstPassword, confirmWith, pick, pickMenu, signIn } from './support/ui';
 import type { Page } from '@playwright/test';
 
-/** The form pre-fills two members once three users exist; start every team from the leader alone. */
+/** The dialog pre-fills two members once three users exist; start every team from the leader alone. */
 async function openWorkspaceForm(page: Page) {
   await signIn(page, ADMIN.username, ADMIN.password);
-  await page.getByRole('button', { name: /Người Dùng & Phân Quyền/ }).click();
-  await expect(page.getByLabel('Chỉ định Trưởng nhóm *')).toBeEnabled();
-  const remove = page.getByRole('button', { name: /^Xóa thành viên bổ sung/ });
+  await page.getByRole('button', { name: 'Người dùng', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo không gian làm việc' }).click();
+  await expect(page.getByRole('combobox', { name: 'Trưởng nhóm', exact: true })).toBeEnabled();
+  const remove = page.getByRole('button', { name: /^Bỏ thành viên/ });
   while (await remove.count()) await remove.first().click();
 }
 
@@ -31,33 +32,32 @@ test.describe.serial('WF-01 team setup and onboarding', () => {
   test('DS-01b: a team without a PRODUCER cannot be submitted', async ({ page }) => {
     await openWorkspaceForm(page);
 
-    await page.getByLabel('Tên Không gian làm việc *').fill(`${workspaceName} (thiếu Producer)`);
-    await page.getByLabel('Chỉ định Trưởng nhóm *').selectOption(team.writer.id);
-    await page.getByLabel('Vai trò chuyên môn của Leader *').selectOption('WRITER');
+    await page.getByLabel('Tên không gian làm việc').fill(`${workspaceName} (thiếu Producer)`);
+    await pick(page.getByRole('combobox', { name: 'Trưởng nhóm', exact: true }), { value: team.writer.id });
+    await pick(page.getByRole('combobox', { name: 'Vai trò của Trưởng nhóm', exact: true }), { value: 'WRITER' });
     await page.getByRole('button', { name: 'Thêm thành viên' }).click();
-    await page.getByLabel('Thành viên bổ sung 1', { exact: true }).selectOption(team.reviewer.id);
-    await page.getByLabel('Vai trò thành viên bổ sung 1').selectOption('REVIEWER');
+    await pick(page.getByRole('combobox', { name: 'Thành viên 2', exact: true }), { value: team.reviewer.id });
+    await pick(page.getByRole('combobox', { name: 'Vai trò của thành viên 2', exact: true }), { value: 'REVIEWER' });
 
-    await expect(page.getByText('Nhóm còn thiếu vai trò:')).toContainText('PRODUCER');
-    await expect(page.getByRole('button', { name: 'Tạo không gian làm việc' })).toBeDisabled();
+    await expect(page.getByText('Còn thiếu vai trò Producer.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tạo không gian làm việc' }).last()).toBeDisabled();
   });
 
   test('DS-01a: Admin creates a workspace covering WRITER, REVIEWER and PRODUCER', async ({ page }) => {
     await openWorkspaceForm(page);
 
-    await page.getByLabel('Tên Không gian làm việc *').fill(workspaceName);
-    await page.getByLabel('Bộ môn / Lĩnh vực').fill('Vật Lý');
-    await page.getByLabel('Chỉ định Trưởng nhóm *').selectOption(team.writer.id);
-    await page.getByLabel('Vai trò chuyên môn của Leader *').selectOption('WRITER');
+    await page.getByLabel('Tên không gian làm việc').fill(workspaceName);
+    await page.getByLabel('Bộ môn, lĩnh vực').fill('Vật Lý');
+    await pick(page.getByRole('combobox', { name: 'Trưởng nhóm', exact: true }), { value: team.writer.id });
+    await pick(page.getByRole('combobox', { name: 'Vai trò của Trưởng nhóm', exact: true }), { value: 'WRITER' });
     await page.getByRole('button', { name: 'Thêm thành viên' }).click();
-    await page.getByLabel('Thành viên bổ sung 1', { exact: true }).selectOption(team.reviewer.id);
-    await page.getByLabel('Vai trò thành viên bổ sung 1').selectOption('REVIEWER');
+    await pick(page.getByRole('combobox', { name: 'Thành viên 2', exact: true }), { value: team.reviewer.id });
+    await pick(page.getByRole('combobox', { name: 'Vai trò của thành viên 2', exact: true }), { value: 'REVIEWER' });
     await page.getByRole('button', { name: 'Thêm thành viên' }).click();
-    await page.getByLabel('Thành viên bổ sung 2', { exact: true }).selectOption(team.producer.id);
-    await page.getByLabel('Vai trò thành viên bổ sung 2').selectOption('PRODUCER');
+    await pick(page.getByRole('combobox', { name: 'Thành viên 3', exact: true }), { value: team.producer.id });
+    await pick(page.getByRole('combobox', { name: 'Vai trò của thành viên 3', exact: true }), { value: 'PRODUCER' });
 
-    await expect(page.getByText(/Đội ngũ hợp lệ/)).toBeVisible();
-    await page.getByRole('button', { name: 'Tạo không gian làm việc' }).click();
+    await page.getByRole('button', { name: 'Tạo không gian làm việc' }).last().click();
     await expect(page.getByRole('status').filter({ hasText: workspaceName })).toBeVisible();
   });
 
@@ -82,7 +82,7 @@ test.describe.serial('WF-01 team setup and onboarding', () => {
     // BR-NEW-A: the role is shown with a lock, never as a choice.
     const producerRole = page.getByLabel(`Vai trò của ${team.producer.fullName}`);
     await expect(producerRole).toBeVisible();
-    await expect(producerRole).toHaveAttribute('title', 'Vai trò cố định từ lúc vào tổ');
+    await expect(producerRole).toHaveAttribute('title', 'Vai trò cố định từ lúc được thêm');
     await expect(page.getByRole('combobox', { name: `Vai trò của ${team.producer.fullName}` })).toHaveCount(0);
 
     // The Leader adds an existing account by its name, then a Gmail that has never signed in.
@@ -90,13 +90,13 @@ test.describe.serial('WF-01 team setup and onboarding', () => {
     const extra = await provision(request, admin, `E2E Thêm ${run}`, `e2e-them-${run}`, 'PRODUCER');
     const add = page.getByRole('form', { name: 'Thêm thành viên' });
     await add.getByLabel('Gmail hoặc tên tài khoản').fill(extra.username);
-    await add.getByLabel('Vai trò').selectOption('PRODUCER');
-    await add.getByRole('button', { name: 'Thêm vào tổ' }).click();
+    await pick(add.getByRole('combobox', { name: 'Vai trò', exact: true }), { value: 'PRODUCER' });
+    await add.getByRole('button', { name: 'Thêm', exact: true }).click();
     await expect(page.getByLabel(`Vai trò của ${extra.fullName}`)).toBeVisible();
     const gmail = `moi.${run}@gmail.com`;
     await add.getByLabel('Gmail hoặc tên tài khoản').fill(gmail);
-    await add.getByLabel('Vai trò').selectOption('REVIEWER');
-    await add.getByRole('button', { name: 'Thêm vào tổ' }).click();
+    await pick(add.getByRole('combobox', { name: 'Vai trò', exact: true }), { value: 'REVIEWER' });
+    await add.getByRole('button', { name: 'Thêm', exact: true }).click();
     const waiting = page.getByRole('region', { name: 'Chờ đăng nhập lần đầu' });
     await expect(waiting).toContainText(gmail);
 
@@ -112,10 +112,14 @@ test.describe.serial('WF-01 team setup and onboarding', () => {
     expect(theirs[0]).toMatchObject({ id: workspace.id, myRole: 'REVIEWER', isLeader: false });
 
     // With a second PRODUCER in place, the Leader takes the first one out.
-    await page.getByRole('button', { name: `Xóa thành viên ${extra.fullName}` }).click();
-    await page.getByRole('button', { name: 'Đưa ra khỏi tổ' }).click();
+    await pickMenu(page, `Thao tác với ${extra.fullName}`, 'Đưa ra khỏi không gian làm việc');
+    await confirmWith(page, 'Đưa ra');
     await expect(page.getByLabel(`Vai trò của ${extra.fullName}`)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: `Xóa thành viên ${team.producer.fullName}` })).toBeDisabled();
+    await page.getByRole('button', { name: `Thao tác với ${team.producer.fullName}` }).click();
+    const lastProducer = page.getByRole('menuitem', { name: /^Đưa ra khỏi không gian làm việc/ });
+    await expect(lastProducer).toHaveAttribute('aria-disabled', 'true');
+    await expect(lastProducer).toContainText('là Producer duy nhất đang hoạt động');
+    await page.keyboard.press('Escape');
 
     // Hiding the buttons is not the control (BR-20): the API refuses the Admin and the last PRODUCER's removal.
     const members = await (await request.get(`${API_URL}/workspaces/${workspace.id}/members`, { headers: auth })).json();

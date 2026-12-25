@@ -1,8 +1,8 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 import { CURRICULUM_CODE,
   API_URL, CHANGED_PASSWORD, INITIAL_PASSWORD, authHeader, changePassword, getJson, login, post, provisionTeam, runId,
 } from './support/api';
-import { signInReady } from './support/ui';
+import { confirmWith, signInReady } from './support/ui';
 
 // UC-29..UC-34: a writer proposes projects, the Leader decides them, workspace members ask to
 // join a project, the Leader approves, revokes and refuses, frees an edit lock, and everyone sees
@@ -26,8 +26,6 @@ async function leaderIsReviewer(request: APIRequestContext, run: string) {
   return { ...team, workspaceId, tokens };
 }
 
-const acceptConfirm = (page: Page) => page.once('dialog', (d) => void d.accept());
-
 test('a proposal becomes a project; members join, are revoked and refused; the Leader frees an edit lock', async ({ page, request }) => {
   const run = runId();
   const ws = await leaderIsReviewer(request, run);
@@ -42,7 +40,7 @@ test('a proposal becomes a project; members join, are revoked and refused; the L
   await form.getByRole('group', { name: 'Yêu cầu cần đạt tìm được' }).getByRole('button').first().click();
   await form.getByLabel('Tên dự án').fill(approved);
   await form.getByRole('button', { name: 'Gửi đề xuất' }).click();
-  await expect(page.getByText('Đã gửi đề xuất dự án; Trưởng nhóm sẽ duyệt trong Bảng điều phối.')).toBeVisible();
+  await expect(page.getByText('Đã gửi đề xuất dự án cho Trưởng nhóm.')).toBeVisible();
   await post(request, ws.tokens.WRITER, `/workspaces/${ws.workspaceId}/proposals`, { title: refused, curriculumCode: CURRICULUM_CODE });
 
   // Only a writer proposes, and only the Leader decides.
@@ -62,17 +60,17 @@ test('a proposal becomes a project; members join, are revoked and refused; the L
   await page.evaluate(() => localStorage.clear());
   await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
   await page.getByRole('button', { name: 'Bảng điều phối' }).click();
-  const board = page.getByRole('dialog', { name: 'Bảng điều phối của Leader' });
+  const board = page.getByRole('dialog', { name: 'Bảng điều phối của Trưởng nhóm' });
   await expect(board.getByText('Đề xuất dự án chờ duyệt (2)')).toBeVisible();
-  const approvedCard = board.locator('div.bg-slate-50', { hasText: approved });
-  acceptConfirm(page);
+  const approvedCard = board.locator('div.rounded-lg', { hasText: approved }).first();
   await approvedCard.getByRole('button', { name: 'Duyệt' }).click();
+  await confirmWith(page, 'Duyệt đề xuất');
   await expect(page.getByText(`Đã duyệt đề xuất và tạo dự án "${approved}".`)).toBeVisible();
-  const refusedCard = board.locator('div.bg-slate-50', { hasText: refused });
+  const refusedCard = board.locator('div.rounded-lg', { hasText: refused }).first();
   await refusedCard.getByRole('button', { name: 'Từ chối' }).click();
-  await expect(refusedCard.getByRole('button', { name: 'Gửi' })).toBeDisabled();
+  await expect(refusedCard.getByRole('button', { name: 'Từ chối' })).toBeDisabled();
   await refusedCard.getByLabel('Lý do từ chối').fill('Trùng nội dung với dự án Đòn bẩy');
-  await refusedCard.getByRole('button', { name: 'Gửi' }).click();
+  await refusedCard.getByRole('button', { name: 'Từ chối' }).click();
   await expect(board.getByText('Đề xuất dự án chờ duyệt (0)')).toBeVisible();
   const decided = await getJson(request, ws.tokens.WRITER, `/workspaces/${ws.workspaceId}/proposals`);
   expect(decided.find((p: { title: string }) => p.title === refused)).toMatchObject({ status: 'REJECTED', decisionReason: 'Trùng nội dung với dự án Đòn bẩy' });
@@ -93,23 +91,23 @@ test('a proposal becomes a project; members join, are revoked and refused; the L
 
   // The Leader approves from the project's team window.
   await page.getByRole('button', { name: 'Làm mới danh sách' }).click();
-  await page.getByRole('button', { name: `Thành viên dự án ${approved}` }).click();
+  await page.getByRole('button', { name: `Thành viên dự án: ${approved}` }).click();
   const teamWindow = page.getByRole('dialog', { name: 'Thành viên dự án' });
   await expect(teamWindow.getByText('Yêu cầu tham gia đang chờ')).toBeVisible();
   await teamWindow.locator('div', { hasText: new RegExp(`^${ws.producer.fullName}: `) }).getByRole('button', { name: 'Duyệt' }).click();
   await expect(teamWindow.getByRole('row', { name: new RegExp(ws.producer.fullName) })).toContainText('Đang tham gia');
 
   // Revoked, the producer keeps the history and may ask again; the Leader refuses this time.
-  acceptConfirm(page);
   await teamWindow.getByRole('row', { name: new RegExp(ws.producer.fullName) }).getByRole('button', { name: 'Thu hồi' }).click();
+  await confirmWith(page, 'Thu hồi');
   await expect(teamWindow.getByRole('row', { name: new RegExp(ws.producer.fullName) })).toContainText('Đã thu hồi');
   await post(request, ws.tokens.PRODUCER, `/projects/${projectId}/join-requests`, {});
   await teamWindow.getByRole('button', { name: 'Đóng thành viên dự án' }).click();
   await page.getByRole('button', { name: 'Bảng điều phối' }).click();
-  const joinCard = board.locator('div.bg-slate-50', { hasText: `xin làm` });
+  const joinCard = board.locator('div.rounded-lg', { hasText: 'xin làm' }).first();
   await joinCard.getByRole('button', { name: 'Từ chối' }).click();
   await joinCard.getByLabel('Lý do từ chối yêu cầu tham gia').fill('Dự án đã đủ người dựng');
-  await joinCard.getByRole('button', { name: 'Gửi' }).click();
+  await joinCard.getByRole('button', { name: 'Từ chối' }).click();
   await expect(page.getByText('Đã từ chối yêu cầu tham gia.')).toBeVisible();
   await expect(board.getByText('Yêu cầu tham gia dự án (0)')).toBeVisible();
   const mine = await getJson(request, ws.tokens.PRODUCER, `/projects/${projectId}/join-requests`);
@@ -121,11 +119,11 @@ test('a proposal becomes a project; members join, are revoked and refused; the L
   await post(request, ws.tokens.WRITER, `/projects/${projectId}/leases/script-draft`);
   const held = await getJson(request, ws.tokens.REVIEWER, `/projects/${projectId}/leases/script-draft`);
   expect(held).toMatchObject({ held: true, mine: false, holderId: ws.writer.id });
-  await page.getByRole('button', { name: `Thành viên dự án ${approved}` }).click();
+  await page.getByRole('button', { name: `Thành viên dự án: ${approved}` }).click();
   await expect(teamWindow.getByText(/đang giữ quyền chỉnh sửa bản nháp kịch bản/)).toBeVisible();
-  acceptConfirm(page);
-  await teamWindow.getByRole('button', { name: 'Gỡ khoá' }).click();
-  await expect(page.getByText('Đã gỡ khoá chỉnh sửa.')).toBeVisible();
+  await teamWindow.getByRole('button', { name: 'Gỡ khóa' }).click();
+  await confirmWith(page, 'Gỡ khóa');
+  await expect(page.getByText('Đã gỡ khóa chỉnh sửa.')).toBeVisible();
   const freed = await getJson(request, ws.tokens.WRITER, `/projects/${projectId}/leases/script-draft`);
   expect(freed.held).toBe(false);
 

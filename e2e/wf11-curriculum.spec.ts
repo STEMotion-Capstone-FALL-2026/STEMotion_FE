@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { API_URL, CHANGED_PASSWORD, authHeader, getJson, getProject, runId, setupWorkspace } from './support/api';
-import { openProject, signInReady } from './support/ui';
+import { openProject, pick, signInReady } from './support/ui';
 
 /**
  * Defense round 2, package 3: a project teaches one requirement of the 2018 programme. Its grade, subject
@@ -38,7 +38,7 @@ test.describe.serial('WF-11 curriculum requirement', () => {
     await expect(chosen).toContainText('trang 49');
     await dialog.getByLabel('Tên dự án').fill(title);
     await dialog.getByRole('button', { name: 'Tạo và soạn kịch bản' }).click();
-    await expect(page.getByRole('heading', { name: 'Kịch bản chưa có phân cảnh' })).toBeVisible();
+    await expect(page.getByText('Kịch bản chưa có phân cảnh')).toBeVisible();
 
     const mine = await getJson(request, ws.tokens.WRITER, '/scripts/mine');
     projectId = (Array.isArray(mine) ? mine : mine.content).find((p: { title: string }) => p.title === title).id;
@@ -63,9 +63,9 @@ test.describe.serial('WF-11 curriculum requirement', () => {
   test('the STEM brief has its policy, grade and requirement without an Admin', async ({ page, request }) => {
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: /Hồ Sơ STEM/ }).click();
+    await page.getByRole('tab', { name: /^Hồ sơ STEM/ }).click();
     await expect(page.getByRole('region', { name: 'Yêu cầu cần đạt' })).toContainText(requirement);
-    await page.getByLabel('Phạm vi clip').fill('Ba cách truyền nhiệt trong bình giữ nhiệt mini (TEST_ONLY)');
+    await page.getByLabel('Phạm vi video').fill('Ba cách truyền nhiệt trong bình giữ nhiệt mini (TEST_ONLY)');
     await expect(page.getByText(/Hướng dẫn STEM THCS/)).toBeVisible();
 
     const versions = await getJson(request, ws.tokens.WRITER, `/scripts/${projectId}/versions`);
@@ -102,12 +102,12 @@ test.describe.serial('WF-11 curriculum requirement', () => {
   test('the Leader changes how strictly STEM briefs are checked', async ({ page, request }) => {
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
     await page.getByRole('button', { name: 'Bảng điều phối' }).click();
-    const board = page.getByRole('dialog', { name: 'Bảng điều phối của Leader' });
-    await board.getByLabel('Mức kiểm tra hồ sơ STEM').selectOption({ label: 'Bắt buộc' });
+    const board = page.getByRole('dialog', { name: 'Bảng điều phối của Trưởng nhóm' });
+    await pick(board.getByRole('combobox', { name: 'Mức kiểm tra hồ sơ STEM', exact: true }), { label: 'Bắt buộc' });
     await board.getByRole('button', { name: 'Lưu', exact: true }).click();
     await expect(page.getByText('Đã đổi mức kiểm tra hồ sơ STEM thành "Bắt buộc".')).toBeVisible();
     expect((await getJson(request, ws.tokens.WRITER, `/workspaces/${ws.workspaceId}/stem-settings`)).mode).toBe('STRICT');
-    await board.getByLabel('Mức kiểm tra hồ sơ STEM').selectOption({ label: 'Khuyến nghị' });
+    await pick(board.getByRole('combobox', { name: 'Mức kiểm tra hồ sơ STEM', exact: true }), { label: 'Khuyến nghị' });
     await board.getByRole('button', { name: 'Lưu', exact: true }).click();
     await expect(page.getByText('Đã đổi mức kiểm tra hồ sơ STEM thành "Khuyến nghị".')).toBeVisible();
   });

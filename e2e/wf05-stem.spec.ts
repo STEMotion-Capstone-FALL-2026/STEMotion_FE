@@ -14,7 +14,7 @@ import {
   STEM_PRIMARY_RUBRIC_ID,
   rubricCriterionKeys,
 } from './support/api';
-import { signInReady, openProject } from './support/ui';
+import { openProject, openPublish, pick, pickMenu, signInReady } from './support/ui';
 
 /**
  * WF-05 – End-to-End STEM Governance & Strict Mode Verification (T13a):
@@ -44,7 +44,7 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
     await openProject(page, projectTitle);
 
-    await page.getByRole('button', { name: /Hồ Sơ STEM/ }).click();
+    await page.getByRole('tab', { name: /^Hồ sơ STEM/ }).click();
 
     const stepsTab = page.getByRole('button', { name: /Tiến trình bài học/ });
     await expect(stepsTab).toBeVisible();
@@ -66,27 +66,27 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, projectTitle);
 
-    await expect(page.getByText(/Tổ của bạn bắt buộc chấm bảng tiêu chí STEM/)).toBeVisible();
-    await page.getByRole('button', { name: /Mở bảng chấm|Bảng chấm STEM/ }).first().click();
+    await expect(page.getByRole('button', { name: /^Bảng chấm STEM/ })).toContainText('Bắt buộc');
+    await page.getByRole('button', { name: /^Bảng chấm STEM/ }).click();
 
-    const drawer = page.getByRole('complementary', { name: 'Bảng chấm STEM' });
-    await expect(drawer).toBeVisible();
+    const rubric = page.getByRole('dialog', { name: 'Bảng chấm STEM' });
+    await expect(rubric).toBeVisible();
 
-    const rubricSelect = drawer.getByLabel('Bộ tiêu chí', { exact: true });
+    const rubricSelect = rubric.getByRole('combobox', { name: 'Bộ tiêu chí' });
     await expect(rubricSelect).toBeVisible();
-    await rubricSelect.selectOption(STEM_PRIMARY_RUBRIC_ID);
+    await pick(rubricSelect, { value: STEM_PRIMARY_RUBRIC_ID });
 
-    await expect(drawer).toHaveAttribute('data-fingerprint', /.+/);
+    await expect(rubric.locator('[data-fingerprint]')).toHaveAttribute('data-fingerprint', /.+/);
 
-    // The drawer asks the chosen rubric's own criteria.
+    // The dialog asks the chosen rubric's own criteria.
     const scriptCriteria = await rubricCriterionKeys(request, ws.tokens.REVIEWER);
-    await expect(drawer.locator('input[type="radio"][value="ADEQUATE"]')).toHaveCount(scriptCriteria.length);
+    await expect(rubric.locator('input[type="radio"][value="ADEQUATE"]')).toHaveCount(scriptCriteria.length);
     for (const key of scriptCriteria) {
-      await drawer.locator(`input[name="judgment_${key}"][value="ADEQUATE"]`).check();
-      await drawer.locator(`[name="rationale_${key}"]`).fill(`Đạt chuẩn STEM Tiểu học cho ${key} (TEST_ONLY)`);
+      await rubric.locator(`input[name="judgment_${key}"][value="ADEQUATE"]`).check();
+      await rubric.locator(`[name="rationale_${key}"]`).fill(`Đạt chuẩn STEM Tiểu học cho ${key} (TEST_ONLY)`);
     }
 
-    await drawer.getByTitle('Đóng bảng thẩm định').click();
+    await rubric.getByRole('button', { name: /^Đóng/ }).first().click();
     await page.getByRole('button', { name: 'Duyệt kịch bản', exact: true }).click();
 
     await expect.poll(async () => (await getProject(request, ws.tokens.REVIEWER, projectId)).scriptStatus).toBe('APPROVED');
@@ -98,21 +98,20 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
     })).json()).revision;
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, projectTitle);
-    await expect(page.getByText(/Bản dựng (chưa|đã) chỉnh/)).toBeVisible();
+    await expect(page.getByText(/^Từ kịch bản phiên bản/)).toBeVisible();
 
-    await page.getByTitle('Chọn màu và phong cách chung cho cả video').click();
-    await page.getByRole('option', { name: /Nền tối/ }).click();
+    await pick(page.getByRole('combobox', { name: 'Phong cách hình ảnh' }), { value: 'cyber' });
     await expect.poll(revision).toBe(1);
 
     // Sync narration + captions before submitting for video review (required by BE NARRATION_NOT_SYNCED rule).
     // Until then the Producer is told which scenes still lack synced narration.
     const notSynced = page.getByTestId('narration-not-synced');
     await expect(notSynced).toBeVisible();
-    await page.getByRole('button', { name: 'Khớp giọng đọc' }).click();
+    await page.getByRole('button', { name: 'Khớp giọng đọc và phụ đề' }).click();
     await expect.poll(revision).toBe(2);
     await expect(notSynced).toBeHidden();
 
-    await page.getByRole('button', { name: /Kết xuất video/ }).click();
+    await pickMenu(page, 'Thao tác khác với video', /^Kết xuất video/);
 
     // Record the composition review snapshot while the render job is running so STRICT video review has its baseline snapshot.
     await expect.poll(async () => {
@@ -134,29 +133,29 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
   test('DS-05a: Reviewer evaluates Video STEM Rubric with compositionFingerprint and approves the clip', async ({ page, request }) => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, projectTitle);
-    await page.getByRole('button', { name: /2\. Duyệt video/ }).click();
+    await page.getByRole('tab', { name: /^Video/ }).click();
 
     const approveVideoBtn = page.getByRole('button', { name: 'Duyệt video', exact: true });
     await expect(approveVideoBtn).toBeEnabled();
 
-    await page.getByRole('button', { name: /Mở bảng chấm|Bảng chấm STEM/ }).first().click();
-    const drawer = page.getByRole('complementary', { name: 'Bảng chấm STEM' });
-    await expect(drawer).toBeVisible();
+    await page.getByRole('button', { name: /^Bảng chấm STEM/ }).click();
+    const rubric = page.getByRole('dialog', { name: 'Bảng chấm STEM' });
+    await expect(rubric).toBeVisible();
 
-    const rubricSelect = drawer.getByLabel('Bộ tiêu chí', { exact: true });
+    const rubricSelect = rubric.getByRole('combobox', { name: 'Bộ tiêu chí' });
     await expect(rubricSelect).toBeVisible();
-    await rubricSelect.selectOption(STEM_PRIMARY_RUBRIC_ID);
+    await pick(rubricSelect, { value: STEM_PRIMARY_RUBRIC_ID });
 
-    await expect(drawer).toHaveAttribute('data-fingerprint', /.+/);
+    await expect(rubric.locator('[data-fingerprint]')).toHaveAttribute('data-fingerprint', /.+/);
 
     const videoCriteria = await rubricCriterionKeys(request, ws.tokens.REVIEWER);
-    await expect(drawer.locator('input[type="radio"][value="ADEQUATE"]')).toHaveCount(videoCriteria.length);
+    await expect(rubric.locator('input[type="radio"][value="ADEQUATE"]')).toHaveCount(videoCriteria.length);
     for (const key of videoCriteria) {
-      await drawer.locator(`input[name="judgment_${key}"][value="ADEQUATE"]`).check();
-      await drawer.locator(`[name="rationale_${key}"]`).fill(`Video khớp kịch bản đã duyệt cho ${key} (TEST_ONLY)`);
+      await rubric.locator(`input[name="judgment_${key}"][value="ADEQUATE"]`).check();
+      await rubric.locator(`[name="rationale_${key}"]`).fill(`Video khớp kịch bản đã duyệt cho ${key} (TEST_ONLY)`);
     }
 
-    await drawer.getByTitle('Đóng bảng thẩm định').click();
+    await rubric.getByRole('button', { name: /^Đóng/ }).first().click();
     await approveVideoBtn.click();
 
     await expect.poll(async () => (await getProject(request, ws.tokens.REVIEWER, projectId)).videoStatus, { timeout: 30_000 }).toBe('APPROVED');
@@ -165,13 +164,13 @@ test.describe.serial('WF-05 STEM strict governance, 6-step brief, rubric fingerp
   test('DS-05a: Producer acknowledges UNVERIFIED artifact lineage and publishes to library', async ({ page, request }) => {
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, projectTitle);
-    await page.getByRole('button', { name: /Xuất bản \(đã duyệt\)/ }).click();
+    await openPublish(page);
 
     const ackCheckbox = page.getByRole('checkbox', { name: /Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM/ });
     await expect(ackCheckbox).toBeVisible();
     await ackCheckbox.check();
 
-    await page.getByRole('button', { name: 'Xuất bản vào thư viện & lấy mã nhúng LMS' }).click();
+    await page.getByRole('button', { name: 'Xuất bản vào thư viện' }).click();
     await expect(page.getByLabel('Mã nhúng LMS')).toHaveValue(/<iframe|embed/i);
 
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, projectId)).videoStatus).toBe('PUBLISHED');

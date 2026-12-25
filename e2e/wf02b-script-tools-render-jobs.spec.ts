@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   API_URL, CHANGED_PASSWORD, approvedProject, authHeader, createProject, formulaScenes, getJson, getProject, post, runId, setupWorkspace,
 } from './support/api';
-import { openProject, signInReady } from './support/ui';
+import { confirmWith, openProject, pickMenu, signInReady } from './support/ui';
 
 /**
  * The script and render tools around WF-02/WF-03 that those walks do not reach: the AI's lesson
@@ -68,7 +68,7 @@ test.describe.serial('WF-02/03 script tools and render jobs', () => {
     await expect(own.getByText('Đang sửa, chưa gửi duyệt')).toBeVisible();
     await own.getByRole('button', { name: 'Đóng lịch sử phiên bản' }).click();
     await page.getByText('Cảnh 2', { exact: true }).first().click();
-    const narration = page.getByPlaceholder('Nhập lời giảng cho cảnh này...');
+    const narration = page.getByPlaceholder('Nhập lời giảng cho cảnh này');
     await expect(narration).toHaveValue(/cảnh 2/);
     await narration.fill('Đây là lời thoại của cảnh 2 về định luật Ôm, ví dụ bóng đèn.');
     await page.getByRole('button', { name: /Gửi duyệt/ }).click();
@@ -86,8 +86,8 @@ test.describe.serial('WF-02/03 script tools and render jobs', () => {
     await expect(history.getByRole('heading', { name: /^Cảnh \d/ })).toHaveText(['Cảnh 2: Cảnh 2']);
     await expect(history.locator('ins')).toHaveText(', ví dụ bóng đèn');
     await expect(history.getByText('Lời thoại', { exact: true })).toHaveCount(1);
-    await expect(history.getByText(/^Gửi .* · Yêu cầu sửa$/)).toBeVisible();
-    await expect(history.getByText(/^Gửi .* · Đang chờ duyệt$/)).toBeVisible();
+    await expect(history.getByText(/^Gửi .* · Cần sửa$/)).toBeVisible();
+    await expect(history.getByText(/^Gửi .* · Chờ duyệt$/)).toBeVisible();
     await reviewer.context().close();
   });
 
@@ -102,7 +102,7 @@ test.describe.serial('WF-02/03 script tools and render jobs', () => {
   });
 
   test('a render is cancelled; a project cannot be archived while it renders; the retry of a failed job is bounded', async ({ request }) => {
-    const id = await approvedProject(request, ws, `Huỷ render ${run}`);
+    const id = await approvedProject(request, ws, `Hủy render ${run}`);
     const job = await post(request, ws.tokens.PRODUCER, `/render/projects/${id}/start`);
     const archive = await request.delete(`${API_URL}/scripts/${id}`, { headers: authHeader(ws.tokens.WRITER) });
     expect(archive.status()).toBe(409);
@@ -138,10 +138,10 @@ test.describe.serial('WF-02/03 script tools and render jobs', () => {
     expect((await request.delete(`${API_URL}/scripts/${id}`, { headers: authHeader(ws.tokens.PRODUCER) })).status()).toBe(403);
 
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
-    page.once('dialog', (d) => void d.accept());
-    await page.getByRole('button', { name: `Lưu trữ dự án ${title}` }).click();
+    await pickMenu(page, `Thao tác khác với dự án ${title}`, /^Lưu trữ dự án/);
+    await confirmWith(page, 'Lưu trữ dự án');
     await expect(page.getByText(`Đã lưu trữ dự án "${title}".`)).toBeVisible();
-    await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('article', { name: title, exact: true })).toHaveCount(0);
     const list = await getJson(request, ws.tokens.REVIEWER, `/workspaces/${ws.workspaceId}/scripts`);
     expect(JSON.stringify(list)).not.toContain(id);
   });

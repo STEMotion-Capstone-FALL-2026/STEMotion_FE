@@ -1,6 +1,6 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_URL, CHANGED_PASSWORD, approvedProject, getProject, post, runId, setupWorkspace, syncedFormulaScenes } from './support/api';
-import { openProject, signInReady } from './support/ui';
+import { openProject, openPublish, openVideoReview, pick, signInReady } from './support/ui';
 
 /**
  * WF-04 Clip review and publishing (owner: Phan Thế Trung).
@@ -18,15 +18,6 @@ async function clipInReview(request: APIRequestContext, ws: Awaited<ReturnType<t
   await post(request, ws.tokens.PRODUCER, `/render/projects/${id}/start`);
   await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus, { timeout: 30_000 }).toBe('IN_QA');
   return id;
-}
-
-/**
- * Opens video review on the Web Player. The E2E render stand-in returns an MP4 URL that never
- * loads, and a note is pinned only once the chosen player is ready (it pins at the player's time).
- */
-async function openVideoReview(page: Page) {
-  await page.getByRole('button', { name: /2\. Duyệt video/ }).click();
-  await page.getByRole('button', { name: /Xem trước bản dựng/ }).click();
 }
 
 async function openNotes(request: APIRequestContext, token: string, projectId: string) {
@@ -51,7 +42,7 @@ test.describe.serial('WF-04 clip review and publishing', () => {
     await openProject(page, title);
     await openVideoReview(page);
 
-    const note = page.getByPlaceholder('Nhập điều cần sửa ở giây này…');
+    const note = page.getByPlaceholder('Nhập điều cần sửa ở giây này');
     for (const text of ['Chữ công thức hơi nhỏ.', 'Cảnh 2 cần nhấn mạnh đơn vị Ôm.']) {
       await note.fill(text);
       await page.getByRole('button', { name: 'Ghim nhận xét' }).click();
@@ -83,7 +74,7 @@ test.describe.serial('WF-04 clip review and publishing', () => {
   test('DS-04a: Reviewer approves the clip', async ({ page, request }) => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: /2\. Duyệt video/ }).click();
+    await page.getByRole('tab', { name: /^Video/ }).click();
     await page.getByRole('button', { name: 'Duyệt video', exact: true }).click();
     // Approving a composition starts its MP4 render (BR-13); the clip is approved once it is done.
     await expect.poll(async () => (await getProject(request, ws.tokens.REVIEWER, projectId)).videoStatus, { timeout: 30_000 })
@@ -93,16 +84,16 @@ test.describe.serial('WF-04 clip review and publishing', () => {
   test('DS-04a: Producer publishes to the library and gets the LMS embed code', async ({ page, request }) => {
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await page.getByRole('button', { name: /Xuất bản \(đã duyệt\)/ }).click();
+    await openPublish(page);
     // A new workspace starts in ADVISORY mode, where publishing an unverified STEM brief is confirmed.
     await page.getByRole('checkbox', { name: /Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM/ }).check();
-    await page.getByRole('button', { name: 'Xuất bản vào thư viện & lấy mã nhúng LMS' }).click();
+    await page.getByRole('button', { name: 'Xuất bản vào thư viện' }).click();
     await expect(page.getByLabel('Mã nhúng LMS')).toHaveValue(/<iframe|embed/i);
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, projectId)).videoStatus).toBe('PUBLISHED');
 
     await page.getByRole('button', { name: 'Đóng', exact: true }).first().click();
     await page.getByRole('button', { name: /Thư viện video/ }).click();
-    await page.getByLabel('Lọc theo môn học').selectOption('Physics');
+    await pick(page.getByRole('combobox', { name: 'Lọc theo môn học', exact: true }), { value: 'Physics' });
     await expect(page.getByText(title).first()).toBeVisible();
   });
 
@@ -112,12 +103,12 @@ test.describe.serial('WF-04 clip review and publishing', () => {
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, blockedTitle);
     await openVideoReview(page);
-    await page.getByPlaceholder('Nhập điều cần sửa ở giây này…').fill('Thiếu đơn vị đo.');
+    await page.getByPlaceholder('Nhập điều cần sửa ở giây này').fill('Thiếu đơn vị đo.');
     await page.getByRole('button', { name: 'Ghim nhận xét' }).click();
     await expect(page.getByText('Thiếu đơn vị đo.').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Duyệt video', exact: true }).click();
-    await expect(page.getByText(/góp ý đang mở/i).first()).toBeVisible();
+    await expect(page.getByText(/nhận xét chưa sửa/i).first()).toBeVisible();
     expect((await getProject(request, ws.tokens.REVIEWER, id)).videoStatus).toBe('IN_QA');
 
     const approve = await request.post(`${API_URL}/scripts/${id}/approve-video`, { ...auth(ws.tokens.REVIEWER), data: {} });

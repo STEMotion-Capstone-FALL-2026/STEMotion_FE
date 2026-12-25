@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL, CHANGED_PASSWORD, approvedProject, getProject, post, runId, setupWorkspace } from './support/api';
-import { openProject, signInReady } from './support/ui';
+import { openProject, openPublish, pickMenu, signInReady } from './support/ui';
 
 /**
  * RF-08 YouTube publishing (BM04, due 29/11/2026), against STEMotion_BE's fake Google endpoints.
@@ -27,12 +27,10 @@ async function approvedClip(request: APIRequestContext, ws: Awaited<ReturnType<t
   return id;
 }
 
-/** Opens the publish dialog and confirms the UNVERIFIED STEM lineage when the dialog asks for it (as in WF-05). */
-async function openPublish(page: Page) {
-  await page.getByRole('button', { name: /Xuất bản \(đã duyệt\)/ }).click();
-  await expect(page.getByText(/Trạng thái video:/)).toBeVisible();
-  const ack = page.getByRole('checkbox', { name: /Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM/ });
-  if (await ack.count()) await ack.check();
+/** Opens the publish dialog and confirms the UNVERIFIED STEM lineage (as in WF-05). */
+async function openAndConfirm(page: Page) {
+  await openPublish(page);
+  await page.getByRole('checkbox', { name: /Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM/ }).check();
 }
 
 async function youtubeState(request: APIRequestContext, token: string, projectId: string) {
@@ -56,14 +54,13 @@ test.describe.serial('RF-08 YouTube publishing', () => {
 
   test('DS-06a: Producer connects the workspace YouTube channel', async ({ page, request }) => {
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
-    await page.getByRole('button', { name: new RegExp(`E2E Workspace ${run}`) }).click();
-    await page.getByRole('button', { name: 'Kênh YouTube...' }).click();
+    await pickMenu(page, new RegExp(`^Không gian làm việc: .*${run}`), 'Kênh YouTube');
     const panel = page.getByRole('region', { name: 'Kênh YouTube' });
     await expect(panel.getByText('Chưa kết nối kênh YouTube.')).toBeVisible();
 
     // Consent page (fake) → API callback → back to /workspaces/{id}/settings, which the app reopens.
     await panel.getByRole('button', { name: 'Kết nối kênh YouTube' }).click();
-    await expect(page.getByText(`Đã kết nối kênh YouTube: ${CHANNEL_TITLE}.`).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(`Đã kết nối kênh YouTube "${CHANNEL_TITLE}".`).first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('region', { name: 'Kênh YouTube' }).getByText(`Đã kết nối: ${CHANNEL_TITLE}`)).toBeVisible();
     await expect(page).not.toHaveURL(/\/workspaces\/.*\/settings/);
     await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/(producer|dashboard|admin|writer|reviewer)?$/);
@@ -79,12 +76,12 @@ test.describe.serial('RF-08 YouTube publishing', () => {
   test('DS-06b: Producer publishes to the library and YouTube in one step', async ({ page, request }) => {
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await openPublish(page);
-    await page.getByRole('button', { name: /Đăng kèm lên YouTube/ }).click();
+    await openAndConfirm(page);
+    await page.getByRole('checkbox', { name: 'Đăng kèm lên YouTube' }).check();
     await expect(page.getByText(`Đã kết nối: ${CHANNEL_TITLE}`)).toBeVisible();
     await page.getByLabel('Tiêu đề YouTube').fill(`Đèn dung nham ${run}`);
     await page.getByLabel('Thẻ (cách nhau bằng dấu phẩy)').fill('STEM, VatLi');
-    await page.getByRole('button', { name: 'Xuất bản vào thư viện & lấy mã nhúng LMS' }).click();
+    await page.getByRole('button', { name: 'Xuất bản vào thư viện' }).click();
 
     await expect(page.getByLabel('Mã nhúng LMS')).toHaveValue(/<iframe|embed/i);
     await expect(page.getByText('YouTube: đã đăng.')).toBeVisible({ timeout: 30_000 });
@@ -99,10 +96,10 @@ test.describe.serial('RF-08 YouTube publishing', () => {
   test('DS-06c: a quota failure is shown and the upload is sent again', async ({ page, request }) => {
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, retryTitle);
-    await openPublish(page);
-    await page.getByRole('button', { name: /Đăng kèm lên YouTube/ }).click();
-    await page.getByLabel('Tiêu đề YouTube').fill(`Clip ${QUOTA_ONCE_MARKER} ${run}`);
-    await page.getByRole('button', { name: 'Xuất bản vào thư viện & lấy mã nhúng LMS' }).click();
+    await openAndConfirm(page);
+    await page.getByRole('checkbox', { name: 'Đăng kèm lên YouTube' }).check();
+    await page.getByLabel('Tiêu đề YouTube').fill(`Video ${QUOTA_ONCE_MARKER} ${run}`);
+    await page.getByRole('button', { name: 'Xuất bản vào thư viện' }).click();
 
     await expect(page.getByText(/YouTube: tải lên thất bại: .*(hạn mức|quota)/i)).toBeVisible({ timeout: 30_000 });
     expect(await youtubeState(request, ws.tokens.PRODUCER, retryProjectId)).toMatchObject({ uploadStatus: 'FAILED' });
