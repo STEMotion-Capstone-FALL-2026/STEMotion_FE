@@ -466,7 +466,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
                   void handleAddComment(mp4Ref.current?.currentTime ?? currentSec, pinFile).then((saved) => { if (saved) setPinFile(null); });
                 }}>
                 <label className="block">
-                  <span className="field-label">Nhận xét tại <span className="font-mono">{formatDuration(Math.floor(currentSec))}</span></span>
+                  <span className="field-label">Nhận xét tại <span className="tabular-nums">{formatDuration(Math.floor(currentSec))}</span></span>
                   <textarea rows={2} value={newCommentInput} disabled={isAddingComment} onChange={(e) => setNewCommentInput(e.target.value)} placeholder="Nhập điều cần sửa ở giây này" className="field" />
                 </label>
                 <AttachmentPicker file={pinFile} onChange={setPinFile} disabled={isAddingComment} />

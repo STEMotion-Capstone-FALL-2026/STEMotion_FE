@@ -54,8 +54,8 @@ export function CommentCard({
     <article className={`space-y-2 rounded-lg border p-3 text-sm text-slate-800 ${resolved ? 'border-slate-200 bg-slate-50' : 'border-slate-300 bg-white'}`}>
       <header className="flex flex-wrap items-center gap-2">
         {atSecond && (onSeek ? (
-          <button type="button" onClick={() => onSeek(comment.timestampSec)} aria-label={`Nhảy tới ${formatDuration(comment.timestampSec)}`} className="btn btn-secondary btn-sm font-mono"><Clock aria-hidden="true" className="h-4 w-4" /> {formatDuration(comment.timestampSec)}</button>
-        ) : <span className="font-mono text-[13px] font-semibold">{formatDuration(comment.timestampSec)}</span>)}
+          <button type="button" onClick={() => onSeek(comment.timestampSec)} aria-label={`Nhảy tới ${formatDuration(comment.timestampSec)}`} className="btn btn-secondary btn-sm tabular-nums"><Clock aria-hidden="true" className="h-4 w-4" /> {formatDuration(comment.timestampSec)}</button>
+        ) : <span className="tabular-nums text-[13px] font-semibold">{formatDuration(comment.timestampSec)}</span>)}
         <StatusBadge status={resolved ? FIXED : OPEN}>{resolved && comment.resolvedByName ? `Đã sửa bởi ${comment.resolvedByName}` : undefined}</StatusBadge>
         {comment.author && <span className="text-[13px] text-slate-600">{comment.author} · {comment.role || 'Reviewer'}</span>}
       </header>

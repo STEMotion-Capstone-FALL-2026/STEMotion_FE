@@ -543,7 +543,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
         <button type="button" onClick={toggleMute} aria-pressed={isMuted} aria-label={isMuted ? 'Bật tiếng' : 'Tắt tiếng'} title={isMuted ? 'Bật tiếng' : 'Tắt tiếng'} className="btn btn-dark btn-sm btn-icon">
           {isMuted ? <VolumeX aria-hidden="true" className="h-4 w-4" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
         </button>
-        <span className="shrink-0 whitespace-nowrap font-mono text-[13px] text-slate-200">{formatTime(currentFrame)} / {formatTime(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150)}</span>
+        <span className="shrink-0 whitespace-nowrap tabular-nums text-[13px] text-slate-200">{formatTime(currentFrame)} / {formatTime(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150)}</span>
         <input
           type="range"
           aria-label="Vị trí trong video"

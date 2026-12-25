@@ -74,7 +74,7 @@ export function ClipNotesBar({ projectId, reason, videoStatus, canResolve, onSee
         <ul className="custom-scrollbar mt-1 max-h-28 divide-y divide-amber-200 overflow-y-auto">
           {open.map((note) => (
             <li key={note.id} className="flex items-center gap-2 py-1">
-              <button type="button" onClick={() => onSeek(note.timestampSec)} aria-label={`Xem đoạn ${formatDuration(note.timestampSec)}`} className="btn btn-secondary btn-sm font-mono">{formatDuration(note.timestampSec)}</button>
+              <button type="button" onClick={() => onSeek(note.timestampSec)} aria-label={`Xem đoạn ${formatDuration(note.timestampSec)}`} className="btn btn-secondary btn-sm tabular-nums">{formatDuration(note.timestampSec)}</button>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="break-words">{note.content}</p>
                 <CommentAttachment comment={note} />
