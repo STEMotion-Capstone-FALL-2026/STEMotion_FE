@@ -93,7 +93,7 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
             {inFlight
               ? 'Video đang được tải lên YouTube. Tải xong, hệ thống tự chuyển sang riêng tư nếu kênh đã cấp quyền; nếu chưa, bạn cần gỡ trên kênh.'
               : reconnect
-                ? 'Video trên YouTube vẫn công khai vì kênh chưa cấp quyền đổi chế độ hiển thị. Trưởng nhóm kết nối lại kênh rồi bấm nút gỡ lại, hoặc gỡ trên kênh.'
+                ? 'Video trên YouTube vẫn công khai vì kênh chưa cấp quyền đổi chế độ hiển thị. Producer hoặc Quản trị viên kết nối lại kênh rồi bấm nút gỡ lại, hoặc gỡ trên kênh.'
                 : 'Video trên YouTube vẫn công khai. Hãy bấm nút gỡ lại hoặc gỡ trên kênh.'}{' '}
             {url && <a href={url} target="_blank" rel="noopener noreferrer" className="btn-link">Mở video trên YouTube</a>}
           </span>

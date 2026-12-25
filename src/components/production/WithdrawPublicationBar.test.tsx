@@ -118,7 +118,7 @@ describe('WithdrawPublicationBar (BR-NEW-E)', () => {
     });
     render(<WithdrawPublicationBar projectId="p" videoStatus="WITHDRAWN" canWithdraw onWithdrawn={vi.fn()} />);
 
-    expect((await screen.findByRole('alert')).textContent).toContain('kết nối lại kênh');
+    expect((await screen.findByRole('alert')).textContent).toContain('Producer hoặc Quản trị viên kết nối lại kênh');
     fireEvent.click(screen.getByRole('button', { name: /Gỡ lại/ }));
 
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('mã nhúng LMS đã dán ở nơi khác không còn phát'));
