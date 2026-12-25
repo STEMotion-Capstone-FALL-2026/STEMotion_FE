@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { publicationService, type PublicationResponse, type VideoFileResult, type WithdrawResponse } from '../../services/publicationService';
-import { describeVideoFiles, needsReconnect } from './withdrawalText';
+import { RETRY_WITHDRAWAL, describeVideoFiles, needsReconnect } from './withdrawalText';
 import { notifyError } from '../../lib/toast';
 import { formatDateTime } from '../../lib/format';
 import { Dialog } from '../ui/Dialog';
@@ -84,7 +84,7 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
     const canRetry = canWithdraw && (!!youtube || !files || !files.settled);
     return (
       <Notice bar tone="warn" title="Đã gỡ xuất bản." action={canRetry && (
-        <button type="button" onClick={retry} disabled={retrying} title="Ẩn video trên YouTube và chặn tệp video trên máy kết xuất" className="btn btn-secondary btn-sm">{retrying && <Spinner />} {retrying ? 'Đang gỡ lại…' : 'Gỡ lại trên YouTube và máy kết xuất'}</button>
+        <button type="button" onClick={retry} disabled={retrying} title="Ẩn video trên YouTube và chặn tệp video trên máy kết xuất" className="btn btn-secondary btn-sm">{retrying && <Spinner />} {retrying ? 'Đang gỡ lại…' : RETRY_WITHDRAWAL}</button>
       )}>
         Video không còn trong thư viện và không kết xuất, duyệt hay xuất bản lại được. Muốn sửa, hãy lưu trữ dự án này và tạo dự án mới.
         {withdrawal && <span className="block">Lý do gỡ: “{withdrawal.reason}”{[withdrawal.byName, formatDateTime(withdrawal.at)].filter(Boolean).map((part) => ` · ${part}`).join('')}</span>}
