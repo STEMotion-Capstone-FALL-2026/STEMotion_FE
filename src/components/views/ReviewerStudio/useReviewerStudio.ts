@@ -278,9 +278,9 @@ export function useReviewerStudio({
     } catch (error: any) {
       if (activeProject.current === projectId) {
         setQaReport(null);
-        const msg = error.message || 'Không tải được kết quả kiểm định. Hãy bấm Quét lại.';
+        const msg = formatErrorForUser(error, 'Không tải được kết quả kiểm tra tự động. Hãy bấm "Kiểm tra lại".');
         setQaError(msg);
-        notifyError(error, 'Không tải được kết quả kiểm định. Hãy bấm Quét lại.');
+        notifyError(error, 'Không tải được kết quả kiểm tra tự động. Hãy bấm "Kiểm tra lại".');
       }
     } finally {
       if (activeProject.current === projectId) setLoadingQa(false);

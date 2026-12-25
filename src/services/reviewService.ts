@@ -115,8 +115,9 @@ export interface ReviewQueueItem {
   updatedAt: string;
 }
 
-/** The server's check results still call a video "clip"; the interface has one word for it. */
-const sayVideo = (text: string) => text.replace(/\bClip\b/g, 'Video').replace(/\bclip\b/g, 'video');
+/** The server's check results still say "clip" and an old button name; the interface has one word for each. */
+const sayVideo = (text: string) => text.replace(/\bClip\b/g, 'Video').replace(/\bclip\b/g, 'video')
+  .replace(/Đồng bộ thời lượng theo giọng đọc( lại)?/g, 'Khớp lại giọng đọc và phụ đề');
 
 /** Only server-confirmed decisions and comments are reflected in the studio. */
 export const reviewService = {
