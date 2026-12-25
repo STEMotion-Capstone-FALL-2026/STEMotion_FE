@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { unsyncedNarrationMessage, unsyncedNarrationScenes, withPreviewAudio } from './narration';
+import { SYNC_NARRATION, unsyncedNarrationMessage, unsyncedNarrationScenes, withPreviewAudio } from './narration';
 
 const words = (...texts: string[]) => texts.map((text) => ({ text, start: 0, end: 0.5 }));
 
@@ -32,6 +32,7 @@ describe('unsyncedNarrationScenes', () => {
   it('names the scenes in the notice', () => {
     expect(unsyncedNarrationMessage([2, 5])).toContain('Còn 2 cảnh');
     expect(unsyncedNarrationMessage([2, 5])).toContain('cảnh 2, 5');
+    expect(unsyncedNarrationMessage([2, 5])).toContain(`"${SYNC_NARRATION}"`);
   });
 });
 

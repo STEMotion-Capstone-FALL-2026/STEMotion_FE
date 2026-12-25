@@ -1,5 +1,5 @@
 import { formatErrorForUser } from '../../../lib/errorMessages';
-import { unsyncedNarrationScenes, withPreviewAudio } from '../../../utils/narration';
+import { SYNC_NARRATION, unsyncedNarrationScenes, withPreviewAudio } from '../../../utils/narration';
 import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { useActionGuard } from '../../../hooks/useActionGuard';
@@ -338,7 +338,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     // Conditional/unclassified visual fields still need semantic review; no P5 proof is claimed.
     return after;
   });
-  const syncLabel = isSyncingDurations ? 'Đang khớp giọng đọc…' : 'Khớp giọng đọc và phụ đề';
+  const syncLabel = isSyncingDurations ? 'Đang khớp giọng đọc…' : SYNC_NARRATION;
   const syncIcon = isSyncingDurations ? <Spinner /> : <AudioLines aria-hidden="true" className="h-4 w-4" />;
   const notSynced = unsyncedScenes.length > 0;
   /** The one step the producer takes next; everything else is quieter or in the "⋯" menu. */

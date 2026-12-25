@@ -36,10 +36,13 @@ export function unsyncedNarrationScenes(scenes: CaptionedScene[]): number[] {
   return unsynced;
 }
 
+/** The button that makes the narration and fits the captions. Messages that ask for it use this name. */
+export const SYNC_NARRATION = 'Khớp giọng đọc và phụ đề';
+
 /** The notice shown to the producer before a review is sent without synced narration. */
 export function unsyncedNarrationMessage(scenes: number[]): string {
   return `Còn ${scenes.length} cảnh chưa có giọng đọc và phụ đề khớp lời thoại (cảnh ${scenes.join(', ')}). ` +
-    'Reviewer sẽ không nghe được giọng đọc và không thấy phụ đề. Bấm "Đồng bộ giọng đọc & phụ đề" rồi gửi duyệt lại.';
+    `Reviewer sẽ không nghe được giọng đọc và không thấy phụ đề. Hãy bấm "${SYNC_NARRATION}" rồi gửi duyệt lại.`;
 }
 
 /**

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { apiClient } from '../../services/apiClient';
 import { publicationService, type WithdrawResponse } from '../../services/publicationService';
 import { WithdrawPublicationBar } from './WithdrawPublicationBar';
-import { describeWithdrawal } from './withdrawalText';
+import { RETRY_WITHDRAWAL, describeWithdrawal } from './withdrawalText';
 import { AppToaster } from '../layout/ToastContainer';
 import { dismissAppToast } from '../../lib/toast';
 
@@ -118,11 +118,11 @@ describe('WithdrawPublicationBar (BR-NEW-E)', () => {
     });
     render(<WithdrawPublicationBar projectId="p" videoStatus="WITHDRAWN" canWithdraw onWithdrawn={vi.fn()} />);
 
-    expect((await screen.findByRole('alert')).textContent).toContain('kết nối lại kênh');
+    expect((await screen.findByRole('alert')).textContent).toContain('Producer hoặc Quản trị viên kết nối lại kênh');
     fireEvent.click(screen.getByRole('button', { name: /Gỡ lại/ }));
 
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('mã nhúng LMS đã dán ở nơi khác không còn phát'));
-    expect(screen.getByRole('status').textContent).toContain('File dùng chung với video khác');
+    expect(screen.getByRole('status').textContent).toContain('Tệp dùng chung với video khác');
     expect(effects).toHaveBeenCalledWith('p');
     expect(list).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
@@ -151,5 +151,7 @@ describe('WithdrawPublicationBar (BR-NEW-E)', () => {
     expect(reconnect.warn).toBe(true);
     expect(reconnect.text).toContain('kết nối lại kênh');
     expect(reconnect.text).toContain('chưa chặn được');
+    // Both sentences name the button that is really on the bar.
+    expect(reconnect.text.split(`"${RETRY_WITHDRAWAL}"`)).toHaveLength(3);
   });
 });

@@ -1,3 +1,4 @@
+import { roleName } from '../lib/roles';
 import { stemAssessmentPayload, stemChangePayload } from './stemClient';
 import { apiClient } from './apiClient';
 import { FeedbackComment, STEMScript, StemAssessment, StemChangeTarget } from '../types/stem';
@@ -9,7 +10,8 @@ function toComment(c: any): FeedbackComment {
     id: c.id,
     author: c.author,
     avatar: c.avatar,
-    role: (c.systemRole === 'ADMIN' ? 'Admin' : 'Thành viên') as FeedbackComment['role'],
+    // The server knows only the account type here; "Thành viên" after every name would say nothing.
+    role: c.systemRole === 'ADMIN' ? roleName('ADMIN') : undefined,
     timestampSec: c.timestampSec ?? 0,
     // A returned script has new scene ids; the server says which current scene the note belongs to.
     sceneId: c.currentSceneId ?? c.sceneId ?? undefined,
@@ -113,8 +115,9 @@ export interface ReviewQueueItem {
   updatedAt: string;
 }
 
-/** The server's check results still call a video "clip"; the interface has one word for it. */
-const sayVideo = (text: string) => text.replace(/\bClip\b/g, 'Video').replace(/\bclip\b/g, 'video');
+/** The server's check results still say "clip" and an old button name; the interface has one word for each. */
+const sayVideo = (text: string) => text.replace(/\bClip\b/g, 'Video').replace(/\bclip\b/g, 'video')
+  .replace(/Đồng bộ thời lượng theo giọng đọc( lại)?/g, 'Khớp lại giọng đọc và phụ đề');
 
 /** Only server-confirmed decisions and comments are reflected in the studio. */
 export const reviewService = {
