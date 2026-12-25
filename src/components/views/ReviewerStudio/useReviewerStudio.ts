@@ -4,8 +4,9 @@ import { useStemTarget } from '../../stem/useStemTarget';
 import { stemMutationKey, hasActiveReviewerSeat, stemError } from '../../../services/stemClient';
 import { scriptService } from '../../../services/scriptService';
 import { authService } from '../../../services';
+import { renderService } from '../../../services/renderService';
 import { formatErrorForUser } from '../../../lib/errorMessages';
-import { notifyError } from '../../../lib/toast';
+import { notifyError, type AppToastType } from '../../../lib/toast';
 import {
   reviewService,
   QaReport,
@@ -16,7 +17,6 @@ import {
   projectService,
 } from '../../../services';
 import { useRenderProgress } from '../../../hooks/useRenderProgress';
-import { useDialog } from '../../../hooks/useDialog';
 import { useStemOverlay } from '../../stem/useStemOverlay';
 
 export interface UseReviewerStudioParams {
@@ -28,7 +28,7 @@ export interface UseReviewerStudioParams {
   setActiveSceneId: (id: string) => void;
   comments: FeedbackComment[];
   onCommentsChange?: React.Dispatch<React.SetStateAction<FeedbackComment[]>>;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }
 
 
@@ -60,6 +60,8 @@ export function useReviewerStudio({
   const [decisionPending, setDecisionPending] = useState(false);
   const decisionPendingRef = useRef(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  /** Finished files of this clip; null until known. Comparing needs two. */
+  const [finishedRenders, setFinishedRenders] = useState<number | null>(null);
   const [reviewNote, setReviewNote] = useState('');
   const [qaReport, setQaReport] = useState<QaReport | null>(null);
   /** QA failures the server gave when it refused a video approval (code QA_FAILED). */
@@ -67,7 +69,6 @@ export function useReviewerStudio({
   const [qaError, setQaError] = useState('');
   const [loadingQa, setLoadingQa] = useState(false);
   const [showQueueModal, setShowQueueModal] = useState(false);
-  const queueDialog = useDialog(showQueueModal, 'Hàng đợi kiểm định', () => setShowQueueModal(false));
   const [queueItems, setQueueItems] = useState<ReviewQueueItem[]>([]);
   const [loadingQueue, setLoadingQueue] = useState(false);
   const [queueError, setQueueError] = useState('');
@@ -116,7 +117,7 @@ export function useReviewerStudio({
     } catch {
       if (request !== compositionRequest.current) return;
       setComposition(null);
-      const msg = 'Không tải được bản dựng Producer. Vui lòng thử lại trước khi duyệt video.';
+      const msg = 'Không tải được bản dựng. Hãy thử lại trước khi duyệt video.';
       setCompositionError(msg);
       notifyError(msg);
     } finally {
@@ -167,9 +168,19 @@ export function useReviewerStudio({
     script.videoStatus === 'APPROVED' && !script.videoUrl,
     (videoUrl) => {
       setScript((prev) => (prev.id === script.id ? { ...prev, videoUrl } : prev));
-      showToast('Kết xuất MP4 nền đã hoàn tất! Video đã sẵn sàng để xuất bản.', 'success');
+      showToast('Đã kết xuất xong video.', 'success');
     }
   );
+
+  useEffect(() => {
+    setFinishedRenders(null);
+    if (reviewerMode !== 'video' || script.videoStatus !== 'IN_QA') return;
+    let current = true;
+    renderService.getHistory(script.id)
+      .then((jobs) => { if (current) setFinishedRenders(jobs.filter((job) => job.status === 'COMPLETED' && job.videoUrl).length); })
+      .catch(() => { /* The dialog reads the list again and says what went wrong. */ });
+    return () => { current = false; };
+  }, [reviewerMode, script.id, script.videoStatus, script.videoUrl]);
 
   const groupedComments = useMemo(() => groupCommentsWithReplies(localComments), [localComments]);
   const sceneComments = useMemo(
@@ -215,9 +226,9 @@ export function useReviewerStudio({
         delete next[sceneId];
         return next;
       });
-      showToast('Đã thêm nhận xét cho phân cảnh.', 'success');
+      showToast('Đã thêm nhận xét.', 'success');
     } catch (err: any) {
-      if (activeProject.current === projectId) showToast(err?.message || 'Không gửi được nhận xét phân cảnh.', 'warn');
+      if (activeProject.current === projectId) showToast(formatErrorForUser(err, 'Không gửi được nhận xét. Nội dung vẫn còn, hãy thử lại.'), 'error');
     } finally {
       sceneCommentPending.current = false;
       setSubmittingSceneComment(false);
@@ -243,9 +254,9 @@ export function useReviewerStudio({
       onCommentsChange?.((prev) => [...prev, replied]);
       setReplyInput('');
       setReplyingToId(null);
-      showToast('Đã gửi phản hồi nhận xét.', 'success');
+      showToast('Đã gửi trả lời.', 'success');
     } catch (err: any) {
-      if (activeProject.current === projectId) showToast(err?.message || 'Không gửi được phản hồi.', 'warn');
+      if (activeProject.current === projectId) showToast(formatErrorForUser(err, 'Không gửi được trả lời. Nội dung vẫn còn, hãy thử lại.'), 'error');
     } finally {
       replyPending.current = false;
       setSubmittingReply(false);
@@ -294,9 +305,9 @@ export function useReviewerStudio({
       setQueueError('');
     } catch (err: any) {
       if (request === queueRequest.current) {
-        const msg = err.message || 'Lỗi khi tải hàng đợi kiểm định.';
+        const msg = err.message || 'Không tải được danh sách chờ duyệt. Hãy thử lại.';
         setQueueError(msg);
-        notifyError(err, 'Lỗi khi tải hàng đợi kiểm định.');
+        notifyError(err, 'Không tải được danh sách chờ duyệt. Hãy thử lại.');
       }
     } finally {
       if (request === queueRequest.current) setLoadingQueue(false);
@@ -308,11 +319,11 @@ export function useReviewerStudio({
     try {
       const saved = await reviewService.resolveComment(script.id, commentId);
       if (activeProject.current !== projectId) return;
-      showToast('Đã đánh dấu đã giải quyết góp ý.', 'success');
+      showToast('Đã đánh dấu nhận xét là đã sửa.', 'success');
       setLocalComments((prev) => prev.map((c) => (c.id === commentId ? { ...c, ...saved } : c)));
       onCommentsChange?.((prev) => prev.map((c) => (c.id === commentId ? { ...c, ...saved } : c)));
     } catch (err: any) {
-      showToast(err.message || 'Lỗi khi giải quyết góp ý.', 'warn');
+      showToast(formatErrorForUser(err, 'Không đánh dấu được nhận xét. Hãy thử lại.'), 'error');
     }
   };
 
@@ -321,11 +332,11 @@ export function useReviewerStudio({
     try {
       const saved = await reviewService.reopenComment(commentId);
       if (activeProject.current !== projectId) return;
-      showToast('Đã mở lại nhận xét.', 'info');
+      showToast('Đã mở lại nhận xét.', 'success');
       setLocalComments((prev) => prev.map((c) => (c.id === commentId ? { ...c, ...saved } : c)));
       onCommentsChange?.((prev) => prev.map((c) => (c.id === commentId ? { ...c, ...saved } : c)));
     } catch (err: any) {
-      showToast(err.message || 'Lỗi khi mở lại nhận xét.', 'warn');
+      showToast(formatErrorForUser(err, 'Không mở lại được nhận xét. Hãy thử lại.'), 'error');
     }
   };
 
@@ -334,11 +345,11 @@ export function useReviewerStudio({
     try {
       await reviewService.deleteComment(commentId);
       if (activeProject.current !== projectId) return;
-      showToast('Đã xóa nhận xét.', 'info');
+      showToast('Đã xóa nhận xét.', 'success');
       setLocalComments((prev) => prev.filter((c) => c.id !== commentId));
       onCommentsChange?.((prev) => prev.filter((c) => c.id !== commentId));
     } catch (err: any) {
-      showToast(err.message || 'Lỗi khi xóa nhận xét.', 'warn');
+      showToast(formatErrorForUser(err, 'Không xóa được nhận xét. Hãy thử lại.'), 'error');
     }
   };
 
@@ -413,7 +424,6 @@ export function useReviewerStudio({
   }, [script.id, stemTarget?.versionId, stemTarget?.workspaceId, reviewerMode]);
 
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
-  const rejectDialog = useDialog(rejectModalOpen, 'Lý do yêu cầu chỉnh sửa', () => setRejectModalOpen(false), decisionPending);
   const [rejectTarget, setRejectTarget] = useState<'SCRIPT' | 'VIDEO' | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -431,7 +441,7 @@ export function useReviewerStudio({
   ) => {
     if (decisionPendingRef.current) return;
     if (decision === 'VIDEO_APPROVED' && videoApprovalBlocked) {
-      showToast('Cần tải bản dựng Producer thành công trước khi duyệt video.', 'warn');
+      showToast('Bản dựng chưa tải xong nên chưa duyệt video được.', 'warn');
       return;
     }
     const noteToSubmit = overrideNote !== undefined ? overrideNote : reviewNote;
@@ -444,7 +454,7 @@ export function useReviewerStudio({
         if (!isReviewerActive) throw new Error('Chỉ Reviewer đang hoạt động trong tổ mới duyệt được.');
         if (!assessment || assessment.criteria.some((c) => !c.rationale.trim() || c.judgment === 'NOT_ASSESSED') || !assessment.rubricVersionId) {
           setIsStemRubricOpen(true);
-          showToast('Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.', 'warn');
+          showToast('Cần chấm đủ bảng tiêu chí STEM trước khi duyệt.', 'warn');
           return false;
         }
       }
@@ -487,13 +497,10 @@ export function useReviewerStudio({
       setActiveSceneId(updated.scenes[0]?.id || '');
       showToast(
         decision.includes('RETURNED') || decision === 'CHANGE_REQUESTED'
-          ? 'Đã lưu yêu cầu chỉnh sửa và chuyển trả thành công.'
-          : 'Đã lưu quyết định phê duyệt.',
+          ? 'Đã gửi yêu cầu sửa.'
+          : decision === 'VIDEO_APPROVED' ? 'Đã duyệt video. Producer sẽ xuất bản vào thư viện.' : 'Đã duyệt kịch bản.',
         'success'
       );
-      if (decision === 'VIDEO_APPROVED' && updated.videoUrl) {
-        showToast('Video đã duyệt. Producer hoặc Admin sẽ xuất bản vào thư viện.', 'info');
-      }
       return true;
     } catch (error: any) {
       if (error?.code === 'STEM_FINGERPRINT_STALE') {
@@ -511,22 +518,22 @@ export function useReviewerStudio({
           setQaRefusal(qaRefusalFindings(error));
           void fetchQaReport();
         }
-        showToast('Clip chưa qua kiểm tra tự động nên chưa duyệt được. Hãy trả về Producer sửa.', 'warn');
+        showToast('Video chưa qua kiểm tra tự động nên chưa duyệt được. Hãy yêu cầu Producer sửa.', 'warn');
         return false;
       }
       if (error?.code === 'RENDER_IN_PROGRESS') {
-        showToast('Đang kết xuất MP4; đợi xong rồi trả về sản xuất.', 'warn');
+        showToast('Video đang được kết xuất. Hãy đợi xong rồi yêu cầu sửa.', 'warn');
         return false;
       }
       setStemDecisionError(error);
       if (error?.code === 'STEM_RUBRIC_REQUIRED') {
         setIsStemRubricOpen(true);
-        showToast('Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.', 'warn');
+        showToast('Cần chấm đủ bảng tiêu chí STEM trước khi duyệt.', 'warn');
       } else if (error?.code === 'STEM_VALIDATION_FAILED') {
         const missing = stemError(error).findings.filter((f) => f.severity === 'ERROR').length;
-        showToast(`Kịch bản chưa thỏa mãn quy tắc kiểm định STEM${missing ? ` (${missing} mục cần bổ sung)` : ''}.`, 'warn');
+        showToast(`Hồ sơ STEM chưa đủ để duyệt${missing ? `, còn thiếu ${missing} mục` : ''}.`, 'warn');
       } else {
-        showToast(error.message || 'Chưa xác nhận được quyết định. Hãy tải lại trạng thái trước khi thử lại.', 'warn');
+        showToast(formatErrorForUser(error, 'Không gửi được quyết định. Hãy tải lại trang rồi thử lại.'), 'error');
       }
       return false;
     } finally {
@@ -592,8 +599,8 @@ export function useReviewerStudio({
       if (activeProject.current !== projectId || reloadLatestSeqRef.current !== seq) return;
       const friendlyReloadErr = err?.message ? formatErrorForUser(err, 'lỗi máy chủ') : '';
       const msg = friendlyReloadErr
-        ? `Không tải được bản mới nhất (${friendlyReloadErr}). Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.`
-        : 'Không tải được bản mới nhất. Nội dung đang xem và nhận xét của bạn vẫn được giữ nguyên — hãy thử lại.';
+        ? `Không tải được bản mới nhất (${friendlyReloadErr}). Nội dung đang xem và nhận xét của bạn vẫn còn, hãy thử lại.`
+        : 'Không tải được bản mới nhất. Nội dung đang xem và nhận xét của bạn vẫn còn, hãy thử lại.';
       setStaleReloadError(msg);
       notifyError(msg);
     } finally {
@@ -606,7 +613,7 @@ export function useReviewerStudio({
 
   const handleConfirmReject = async () => {
     if (!rejectReason.trim()) {
-      showToast('Vui lòng nhập lý do từ chối để chuyển cho tác giả kịch bản / người dựng clip.', 'warn');
+      showToast('Hãy ghi điều cần sửa trước khi gửi.', 'warn');
       return;
     }
     const noteToSend = rejectReason.trim();
@@ -620,6 +627,7 @@ export function useReviewerStudio({
   return {
     decisionPending,
     compareOpen,
+    finishedRenders,
     setCompareOpen,
     reviewNote,
     setReviewNote,
@@ -630,7 +638,6 @@ export function useReviewerStudio({
     fetchQaReport,
     showQueueModal,
     setShowQueueModal,
-    queueDialog,
     queueItems,
     loadingQueue,
     queueError,
@@ -702,7 +709,6 @@ export function useReviewerStudio({
     setAttachAssessment,
     rejectModalOpen,
     setRejectModalOpen,
-    rejectDialog,
     rejectTarget,
     rejectReason,
     setRejectReason,

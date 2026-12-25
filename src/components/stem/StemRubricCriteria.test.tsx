@@ -1,3 +1,4 @@
+import { choose, optionsOf } from '../../test/select';
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -77,22 +78,22 @@ describe('StemRubricPanel questions', () => {
 
   it('asks the chosen rubric\'s criteria and follows a change of rubric', async () => {
     render(<Drawer />);
-    expect(await screen.findByText('Tiến trình thiết kế kỹ thuật')).toBeTruthy();
-    expect(screen.queryByText(DEFAULT_CRITERIA_KEYS[0].label)).toBeNull();
-    expect(screen.getByText('Tiêu chí (3)')).toBeTruthy();
+    expect(await screen.findByText(/Tiến trình thiết kế kỹ thuật/)).toBeTruthy();
+    expect(screen.queryByText(new RegExp(DEFAULT_CRITERIA_KEYS[0].label.replace(/[()]/g, '.')))).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Tiêu chí (3)' })).toBeTruthy();
     await waitFor(() => expect(sent().criteria.map((c) => c.key))
       .toEqual(['CRIT_OUTCOME_ALIGNMENT', 'CRIT_ENGINEERING_DESIGN', 'CRIT_SAFETY_PROTOCOL']));
 
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Bám sát YCCĐ lớp 8' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Bộ tiêu chí' }), { target: { value: 'rubric-primary' } });
+    choose(screen.getByRole('combobox', { name: /Bộ tiêu chí/ }), 'rubric-primary');
 
-    expect(await screen.findByText('Chính xác khoa học')).toBeTruthy();
-    expect(screen.queryByText('Tiến trình thiết kế kỹ thuật')).toBeNull();
+    expect(await screen.findByText(/Chính xác khoa học/)).toBeTruthy();
+    expect(screen.queryByText(/Tiến trình thiết kế kỹ thuật/)).toBeNull();
     expect(sent().rubricVersionId).toBe('rubric-primary');
     expect(sent().criteria.map((c) => [c.key, c.rationale])).toEqual([
       ['CRIT_OUTCOME_ALIGNMENT', 'Bám sát YCCĐ lớp 8'],
       ['CRIT_SCIENTIFIC_ACCURACY', ''],
     ]);
-    expect(screen.getByRole('option', { name: 'Tiêu chí đánh giá STEM cấp THCS' })).toBeTruthy();
+    expect(optionsOf(screen.getByRole('combobox', { name: /Bộ tiêu chí/ }))).toContain('rubric-thcs');
   });
 });

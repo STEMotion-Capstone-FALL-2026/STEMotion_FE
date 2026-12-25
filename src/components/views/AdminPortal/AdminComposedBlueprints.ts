@@ -4,7 +4,6 @@ import { createScene } from '../../../lib/createScene';
 export interface AdminComposedBlueprint {
   id: string;
   label: string;
-  badge: string;
   hint: string;
   frame: ComposedFrame;
   ambience: FlatAmbience;
@@ -21,8 +20,7 @@ export interface AdminComposedBlueprint {
 export const ADMIN_COMPOSED_BLUEPRINTS: AdminComposedBlueprint[] = [
   {
     id: 'mindmap-quad',
-    label: 'Bản đồ 4 Góc (Grid 2×2)',
-    badge: '4 Ô + Mũi tên',
+    label: 'Bốn góc',
     hint: 'Chia màn hình thành 4 góc kiến thức độc lập kèm mũi tên liên kết',
     frame: 'grid',
     ambience: 'space',
@@ -72,8 +70,7 @@ export const ADMIN_COMPOSED_BLUEPRINTS: AdminComposedBlueprint[] = [
   },
   {
     id: 'formula-spotlight',
-    label: 'Bảng Công thức + Số Đếm + Trợ giảng',
-    badge: 'Sidebar',
+    label: 'Công thức, số đếm, người dẫn',
     hint: 'Khung công thức trọng tâm bên trái, chỉ số nhảy đếm và nhân vật dẫn bài bên phải',
     frame: 'sidebar',
     ambience: 'lab',
@@ -122,9 +119,8 @@ export const ADMIN_COMPOSED_BLUEPRINTS: AdminComposedBlueprint[] = [
   },
   {
     id: 'experiment-dashboard',
-    label: 'Dashboard Thí nghiệm 3 Cột',
-    badge: '3 Cột ngang',
-    hint: 'Mẫu thử bên trái ➔ Biểu đồ số liệu ở giữa ➔ Nhận xét kết luận bên phải',
+    label: 'Thí nghiệm ba cột',
+    hint: 'Mẫu thử bên trái, Biểu đồ số liệu ở giữa, Nhận xét kết luận bên phải',
     frame: 'thirds',
     ambience: 'ocean',
     blocks: [
@@ -168,8 +164,7 @@ export const ADMIN_COMPOSED_BLUEPRINTS: AdminComposedBlueprint[] = [
   },
   {
     id: 'quiz-interactive',
-    label: 'Minh họa Trực quan + Câu hỏi Nhanh',
-    badge: 'Split 2 Cột',
+    label: 'Hình minh họa và câu hỏi',
     hint: 'Bên trái là mô hình trực quan gợi mở, bên phải là câu hỏi kiểm tra tức thì',
     frame: 'split',
     ambience: 'cell',
@@ -199,8 +194,7 @@ export const ADMIN_COMPOSED_BLUEPRINTS: AdminComposedBlueprint[] = [
   },
   {
     id: 'step-cascade',
-    label: 'Sơ đồ Nhân – Quả Tự do (Canvas Tự định vị)',
-    badge: 'Tọa độ tự do',
+    label: 'Sơ đồ nhân quả',
     hint: 'Bố cục bậc thang chéo từ góc trên-trái xuống dưới-phải kèm mũi tên nối',
     frame: 'center',
     ambience: 'lab',
@@ -260,8 +254,7 @@ export const ADMIN_COMPOSED_BLUEPRINTS: AdminComposedBlueprint[] = [
   },
   {
     id: 'hero-metric',
-    label: 'Poster Chỉ Số Khoa Học Ấn Tượng',
-    badge: 'Tâm điểm số lớn',
+    label: 'Một con số nổi bật',
     hint: 'Mở màn hoặc nhấn mạnh một hằng số / kỷ lục khoa học cực lớn ở trung tâm',
     frame: 'center',
     ambience: 'lilac',

@@ -116,7 +116,7 @@ describe('useTtsPreview', () => {
 
     expect(speakMock).not.toHaveBeenCalled();
     expect(result.current.speakingSceneId).toBeNull();
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining('Máy tạo giọng đọc'), 'warn');
+    expect(toast).toHaveBeenCalledWith('Không tạo được giọng đọc. Hãy thử lại sau.', 'error');
   });
 
   it('preloads all narrated scenes and stops early if TTS server fails', async () => {

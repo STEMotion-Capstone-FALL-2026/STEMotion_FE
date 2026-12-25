@@ -30,22 +30,22 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
     });
 
   return (
-    <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5">
+    <div className="panel !p-3 space-y-2.5">
       <div className="flex items-center justify-between">
-        <span className="font-bold text-emerald-950 block text-[13px] flex items-center gap-1">
+        <span className="heading-group flex items-center gap-1.5">
           <BarChart2 className="w-4 h-4 text-emerald-600" />
-          <span>Thông Số Trục & Dữ Liệu Biểu Đồ:</span>
+          <span>Số liệu biểu đồ</span>
         </span>
       </div>
 
       {/* Chọn dạng biểu đồ: Cột / Đường */}
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-1">Dạng Biểu Đồ:</span>
-        <div className="grid grid-cols-2 gap-1.5 text-xs">
+        <span className="field-label field-label-sm">Dạng biểu đồ</span>
+        <div className="grid grid-cols-2 gap-1.5 text-[13px]">
           {(
             [
-              { id: 'bar', label: 'Biểu đồ Cột', Icon: BarChart2 },
-              { id: 'line', label: 'Biểu đồ Đường', Icon: TrendingUp },
+              { id: 'bar', label: 'Biểu đồ cột', Icon: BarChart2 },
+              { id: 'line', label: 'Biểu đồ đường', Icon: TrendingUp },
             ] as const
           ).map(({ id, label, Icon }) => (
             <button
@@ -56,11 +56,7 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
                   s.type === 'DATA_CHART' ? { ...s, chartType: id, motionVersion: 1 } : s
                 )
               }
-              className={`py-1.5 px-2 rounded-lg font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                activeChartType === id
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-              }`}
+              aria-pressed={activeChartType === id} className="choice"
             >
               <Icon className="w-3 h-3" />
               <span>{label}</span>
@@ -71,22 +67,22 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <span className="text-xs text-slate-600 font-bold block mb-0.5">Nhãn Trục Y:</span>
+          <span className="field-label field-label-sm">Tên trục dọc</span>
           <input
             type="text"
             value={scene.yAxisLabel || ''}
             onChange={(e) => updateSceneProperty((s) => ({ ...s, yAxisLabel: e.target.value } as SceneData))}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+            className="field field-sm"
             placeholder="Ví dụ: Chu kỳ T (s)"
           />
         </div>
         <div>
-          <span className="text-xs text-slate-600 font-bold block mb-0.5">Nhãn Trục X:</span>
+          <span className="field-label field-label-sm">Tên trục ngang</span>
           <input
             type="text"
             value={scene.xAxisLabel || ''}
             onChange={(e) => updateSceneProperty((s) => ({ ...s, xAxisLabel: e.target.value } as SceneData))}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+            className="field field-sm"
             placeholder="Ví dụ: Chiều dài l (m)"
           />
         </div>
@@ -94,8 +90,8 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
 
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-700">
-            {activeChartType === 'line' ? 'Các Điểm Dữ Liệu:' : 'Các Cột Biểu Đồ:'}
+          <span className="field-label field-label-sm !mb-0">
+            {activeChartType === 'line' ? 'Các điểm dữ liệu' : 'Các cột'}
           </span>
           <button
             type="button"
@@ -117,24 +113,24 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
                 };
               });
             }}
-            className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer"
+            className="btn btn-secondary btn-sm"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{activeChartType === 'line' ? 'Thêm Điểm' : 'Thêm Cột'}</span>
+            <span>{activeChartType === 'line' ? 'Thêm điểm' : 'Thêm cột'}</span>
           </button>
         </div>
 
         {dataPoints.map((pt, pIdx) => {
           const displayedValue = draftValues[pIdx] !== undefined ? draftValues[pIdx] : String(pt.value ?? 0);
           return (
-            <div key={pIdx} className="p-2 border border-emerald-200 rounded-lg bg-white space-y-1">
+            <div key={pIdx} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1">
               <div className="flex items-center justify-between gap-1.5">
-                <span className="text-xs font-mono font-bold text-emerald-700 shrink-0">#{pIdx + 1}</span>
+                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-slate-600">#{pIdx + 1}</span>
                 <input
                   type="text"
                   value={pt.label}
                   onChange={(e) => updateChartPoint(pIdx, { label: e.target.value })}
-                  className="flex-1 p-1 border border-slate-200 rounded text-[13px] font-medium"
+                  className="field field-sm flex-1"
                   placeholder="Nhãn (ví dụ l = 0.25m)"
                 />
                 <input
@@ -162,7 +158,7 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
                       return next;
                     });
                   }}
-                  className="w-16 p-1 border border-slate-200 rounded text-[13px] font-bold text-center text-emerald-700 font-mono"
+                  className="field field-sm w-16 text-center"
                   placeholder="Giá trị"
                 />
                 {dataPoints.length > 1 && (
@@ -175,7 +171,7 @@ export const DataChartInspector: React.FC<Props> = ({ scene, updateSceneProperty
                           : s
                       );
                     }}
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                    className="btn btn-ghost !text-rose-700 btn-sm btn-icon"
                     title="Xóa điểm dữ liệu này"
                   >
                     <Trash2 className="w-4 h-4" />

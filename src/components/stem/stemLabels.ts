@@ -38,7 +38,7 @@ const CONTEXT: Record<string, string> = {
   IN_CLASS_SCREEN: 'Chiếu chung trong lớp',
   GROUP_PRACTICE: 'Thực hành nhóm',
 };
-const CHANNEL: Record<string, string> = { DEPARTMENT_LIBRARY: 'Kho học liệu tổ chuyên môn' };
+const CHANNEL: Record<string, string> = { DEPARTMENT_LIBRARY: 'Thư viện video' };
 const COMPONENT: Record<string, string> = {
   S: 'Khoa học (S)', T: 'Công nghệ (T)', E: 'Kỹ thuật (E)', M: 'Toán học (M)',
 };
@@ -65,7 +65,7 @@ const RULE: Record<string, string> = {
   'TECH-BRIEF': 'Chế độ Bắt buộc cần có hồ sơ STEM.',
   'TECH-CATALOG': 'Chưa chọn đủ cấp học, lớp hoặc yêu cầu cần đạt.',
   'TECH-PROVENANCE': 'Dữ liệu STEM là bản nháp, chưa được thẩm định khoa học.',
-  'TECH-SCOPE': 'Chưa ghi đủ phạm vi clip và lưu ý an toàn.',
+  'TECH-SCOPE': 'Chưa ghi đủ phạm vi video và lưu ý an toàn.',
   'TECH-CONTEXT': 'Bối cảnh sử dụng chưa đủ hoặc bị trùng.',
   'TECH-CONTRIBUTION': 'Đóng góp S/T/E/M cần người duyệt xem xét.',
   'TECH-OBJECTIVE': 'Mục tiêu học tập chưa đủ (hành động của học sinh và minh chứng).',
@@ -162,7 +162,7 @@ export const isVietnameseText = (text?: string | null) => Boolean(text && /[À-�
 
 const ERROR_TITLE: Record<string, string> = {
   STEM_VALIDATION_FAILED: 'Hồ sơ STEM chưa đủ điều kiện để gửi duyệt.',
-  STEM_RUBRIC_REQUIRED: 'Tổ của bạn bắt buộc chấm đủ bảng tiêu chí STEM trước khi duyệt.',
+  STEM_RUBRIC_REQUIRED: 'Cần chấm đủ bảng tiêu chí STEM trước khi duyệt.',
   STEM_INVALID_FIELD: 'Dữ liệu STEM chưa hợp lệ.',
   STEM_STALE_TARGET: 'Dữ liệu STEM vừa được cập nhật ở nơi khác.',
   STALE_REVISION: 'Dữ liệu vừa được cập nhật ở nơi khác.',

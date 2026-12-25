@@ -148,7 +148,7 @@ export function createCompositionSaver(
     }
     return chain.then(() => {
       if (saveError) throw saveError;
-      if (disposed) throw new Error('Bản dựng đã thay đổi. Vui lòng thử lại trên bản mới nhất.');
+      if (disposed) throw new Error('Bản dựng đã thay đổi. Hãy thử lại trên bản mới nhất.');
       if (savedGeneration !== generation) return flush();
       return revision;
     });

@@ -18,10 +18,14 @@ export function useDialog(open: boolean, label: string, onClose?: () => void, bu
     const elements = () => Array.from(dialog.querySelectorAll<HTMLElement>(focusable))
       .filter(el => !el.matches(':disabled') && el.tabIndex >= 0 && !el.closest('[hidden], [aria-hidden="true"]')
         && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
-    (elements()[0] ?? dialog).focus();
+    // A form starts in its first text field; anything else starts at the first control.
+    const items = elements();
+    (items.find(el => el.matches('textarea, input:not([type]), input[type="text"], input[type="email"], input[type="password"]')) ?? items[0] ?? dialog).focus();
     const handleKey = (event: KeyboardEvent) => {
       const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
       if (dialogs[dialogs.length - 1] !== dialog) return;
+      // An open dropdown or menu answers the keyboard first: Escape closes the list, not the dialog.
+      if (document.querySelector('[data-popover="open"]')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();

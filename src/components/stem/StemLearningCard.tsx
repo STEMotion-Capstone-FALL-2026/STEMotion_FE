@@ -5,6 +5,8 @@ import { formatSubjectByGrade } from '../../lib/stemCurriculum';
 import { CurriculumCard } from '../curriculum/CurriculumCard';
 import { contextLabel } from './stemLabels';
 import { DEFAULT_CRITERIA_KEYS } from './StemRubricPanel';
+import { formatDate } from '../../lib/format';
+import { Notice } from '../ui/Notice';
 
 const EDUCATION_LEVEL_LABELS: Record<string, string> = {
   PRIMARY: 'Tiểu học',
@@ -61,12 +63,12 @@ export function StemLearningSummaryBadge({ item, onOpenDetail }: { item: Library
       type="button"
       onClick={() => onOpenDetail(item)}
       aria-label={`Xem video ${item.title}`}
-      className="w-full text-left rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 hover:border-emerald-300 px-3 py-2.5 transition-colors cursor-pointer min-h-[60px]"
+      className="card-link"
     >
       <span className="block text-[13px] text-slate-800 line-clamp-2">
         {teaches ? <><b>Học sinh sẽ:</b> {teaches}</> : 'Chưa có hồ sơ STEM, chỉ xem và tải video.'}
       </span>
-      <span className="mt-1 inline-flex items-center gap-0.5 text-[13px] font-semibold text-emerald-700">
+      <span className="mt-1 inline-flex items-center gap-0.5 text-[13px] font-semibold text-brand-700">
         Xem video và hồ sơ <ChevronRight className="w-4 h-4" aria-hidden="true" />
       </span>
     </button>
@@ -83,8 +85,8 @@ const Row = ({ label, children }: { label: string; children?: React.ReactNode })
 
 const Part = ({ number, title, children }: { number: number; title: string; children: React.ReactNode }) => (
   <section aria-label={title} className="space-y-2">
-    <h3 className="flex items-center gap-2 font-bold text-[15px] text-slate-900">
-      <span aria-hidden="true" className="w-6 h-6 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center">{number}</span>
+    <h3 className="heading-section flex items-center gap-2">
+      <span aria-hidden="true" className="w-6 h-6 rounded-full bg-brand-600 text-white text-[13px] flex items-center justify-center">{number}</span>
       {title}
     </h3>
     {children}
@@ -102,7 +104,7 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
   const approval = item.approval;
 
   return (
-    <div className="space-y-5 text-[13px] text-slate-700 leading-relaxed">
+    <div className="space-y-5 text-sm leading-relaxed text-slate-800">
       <Part number={1} title="Dạy đúng yêu cầu của chương trình">
         {item.curriculum ? (
           <CurriculumCard outcome={item.curriculum} />
@@ -129,7 +131,7 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
           <>
             <Row label="Vấn đề thực tế">{card.openingProblem}</Row>
             {card.studentTasks.map((t, i) => (
-              <div key={t.key} className="rounded-lg border border-slate-200 p-3 space-y-1">
+              <div key={t.key} className="panel space-y-1">
                 <p className="font-semibold text-slate-900">Nhiệm vụ {i + 1}: {t.learnerAction || 'chưa ghi'}</p>
                 <Row label="Vật liệu">{t.materials}</Row>
                 <Row label="An toàn">{t.safety}</Row>
@@ -138,11 +140,9 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
               </div>
             ))}
             {card.safetyNotes && (
-              <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-amber-900">
-                <b>Lưu ý an toàn: </b>{card.safetyNotes}
-              </p>
+              <Notice tone="warn" title="Lưu ý an toàn:">{card.safetyNotes}</Notice>
             )}
-            <Row label="Clip dạy phần">{card.scopeOfClip}</Row>
+            <Row label="Video dạy phần">{card.scopeOfClip}</Row>
             {contexts.map((c, i) => (
               <Row key={i} label={i === 0 ? 'Dùng khi' : 'Cũng dùng được khi'}>
                 {[contextLabel(c.key).toLowerCase(), c.condition, c.adaptations].filter(Boolean).join('; ')}
@@ -158,7 +158,7 @@ export function StemLearningCard({ item }: { item: LibraryItem }) {
         {approval ? (
           <>
             <p>
-              Reviewer <b>{approval.reviewerName}</b> đã duyệt video ngày {new Date(approval.approvedAt).toLocaleDateString('vi-VN')}.
+              Reviewer <b>{approval.reviewerName}</b> đã duyệt video ngày {formatDate(approval.approvedAt)}.
               {' '}Hệ thống không cho người dựng video tự duyệt video của mình.
             </p>
             {approval.criteria.length > 0 && (

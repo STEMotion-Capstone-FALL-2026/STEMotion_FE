@@ -14,7 +14,7 @@ export function describeWithdrawal(result: WithdrawResponse): { text: string; wa
   const hidden = youtube.some((p) => p.uploadStatus === 'WITHDRAWN');
   const filesPending = result.videoFilesSettled !== true;
 
-  const parts = ['Đã gỡ xuất bản: clip rời thư viện.'];
+  const parts = ['Đã gỡ xuất bản: video rời thư viện.'];
   if (reconnect) parts.push('Video YouTube vẫn công khai: cần kết nối lại kênh rồi bấm "Thử lại", hoặc gỡ thủ công.');
   else if (manual) parts.push('Video YouTube chưa chuyển được sang riêng tư: bấm "Thử lại" hoặc gỡ thủ công trên kênh.');
   else if (hidden) parts.push('Video YouTube đã chuyển sang riêng tư.');
@@ -30,7 +30,7 @@ export function describeVideoFiles(settled: boolean, files: VideoFileResult[]): 
     return 'Máy kết xuất chưa chặn được tệp video: mã nhúng LMS đã dán ở nơi khác có thể vẫn phát. Bấm "Thử lại".';
   }
   const notes = ['File video đã bị chặn: mã nhúng LMS đã dán ở nơi khác không còn phát.'];
-  if (files.some((f) => f.outcome === 'SHARED')) notes.push('File dùng chung với clip khác chưa bị gỡ được giữ lại.');
+  if (files.some((f) => f.outcome === 'SHARED')) notes.push('File dùng chung với video khác chưa bị gỡ được giữ lại.');
   if (files.some((f) => f.outcome === 'EXTERNAL')) notes.push('File trên kho lưu trữ ngoài chỉ hết hạn theo đường dẫn có thời hạn.');
   return notes.join(' ');
 }

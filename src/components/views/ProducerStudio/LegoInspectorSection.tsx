@@ -1,17 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Puzzle,
   Eye,
   EyeOff,
   RotateCcw,
   Plus,
   Trash2,
-  Move,
-  Maximize2,
-  Type,
-  Clock,
-  ChevronDown,
-  ChevronRight,
 } from 'lucide-react';
 import type {
   ComposedBlock,
@@ -29,6 +22,10 @@ import {
   type LegoPieceDescriptor,
 } from '../../../remotion/lego/catalog';
 import { LegoColorPicker } from '../../canva/LegoColorPicker';
+import { formatSeconds } from '../../../lib/format';
+import { Chevron } from '../../ui/Chevron';
+import { Notice } from '../../ui/Notice';
+import { Select } from '../../ui/Select';
 
 interface LegoInspectorSectionProps {
   selectedScene: SceneData;
@@ -361,32 +358,30 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
   };
 
   return (
-    <div className="p-3 bg-slate-50 border border-brand-200 rounded-xl space-y-2.5">
+    <div className="space-y-2.5 border-t border-slate-200 pt-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <span className="font-bold text-slate-900 text-[13px] flex items-center gap-1.5">
-          <Puzzle className="w-4 h-4 text-brand-600" />
-          <span>Các khối trong cảnh ({pieces.length})</span>
-        </span>
+        <h3 className="field-label !mb-0">Các khối trong cảnh ({pieces.length})</h3>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setIsAddingBlock((v) => !v)}
-            className="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-0.5 cursor-pointer shadow-2xs"
+            aria-expanded={isAddingBlock}
+            className="btn btn-secondary btn-sm"
             title="Thêm một khối vào cảnh này"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Thêm Khối</span>
+            <span>Thêm khối</span>
           </button>
         </div>
       </div>
 
       {/* Add Block Preset Drawer */}
       {isAddingBlock && (
-        <div className="p-2 bg-white border border-emerald-200 rounded-lg space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
-            <span>Chọn khối STEM muốn gắn thêm vào video:</span>
-            <span className={isComposedFull ? 'text-amber-600' : 'text-slate-400'}>
+        <div className="panel !p-2 space-y-2">
+          <div className="flex items-center justify-between text-[13px] font-bold text-slate-600">
+            <span>Chọn khối cần thêm</span>
+            <span className={isComposedFull ? 'text-amber-800' : 'text-slate-600'}>
               {composedBlockCount}/{MAX_COMPOSED_BLOCKS}
             </span>
           </div>
@@ -420,11 +415,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                 setIsAddingBlock(false);
                 onSelectLegoPiece?.(`icon-${nextIdx}`);
               }}
-              className={`w-full px-2 py-1.5 rounded border text-left text-xs font-bold transition-colors ${
-                isStageIconsFull
-                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 cursor-pointer'
-              }`}
+              className="choice w-full"
             >
               {isStageIconsFull
                 ? `Đã đủ biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`
@@ -432,9 +423,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
             </button>
           )}
           {isComposedFull && (
-            <div className="px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
-              Cảnh đã đủ {MAX_COMPOSED_BLOCKS} khối, không thêm được nữa.
-            </div>
+            <Notice tone="warn">Cảnh đã đủ {MAX_COMPOSED_BLOCKS} khối, không thêm được nữa.</Notice>
           )}
           <div className="grid grid-cols-2 gap-1">
             {LEGO_BLOCK_PRESET_CATALOG.map((item) => (
@@ -443,11 +432,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                 type="button"
                 disabled={isComposedFull}
                 onClick={() => handleAddPreset(item.id)}
-                className={`px-2 py-1 rounded border text-left text-xs font-semibold transition-colors truncate ${
-                  isComposedFull
-                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                    : 'bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 border-slate-200 cursor-pointer'
-                }`}
+                className="choice !justify-start text-left"
                 title={item.label}
               >
                 {item.label}
@@ -479,13 +464,10 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectLegoPiece?.(isSelected ? null : piece.id)}
-                  className="flex-1 flex items-center gap-1.5 text-left min-w-0 cursor-pointer"
+                  aria-expanded={isSelected}
+                  className="btn btn-ghost btn-sm min-w-0 flex-1 !justify-start !px-2 text-left"
                 >
-                  {isSelected ? (
-                    <ChevronDown className="w-4 h-4 text-brand-600 shrink-0" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                  )}
+                  <Chevron open={isSelected} />
                   <span className="font-semibold text-[13px] text-slate-800 truncate">
                     {piece.label}
                   </span>
@@ -495,11 +477,8 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => updatePieceLayout(piece, { hidden: !hidden })}
-                    className={`p-1 rounded transition-colors cursor-pointer ${
-                      hidden
-                        ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
-                        : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
-                    }`}
+                    className={`btn btn-ghost btn-sm btn-icon ${hidden ? '!text-amber-700' : ''}`}
+                    aria-pressed={hidden}
                     title={hidden ? 'Hiện lại khối này' : 'Ẩn khối này khỏi video'}
                   >
                     {hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -508,8 +487,8 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => resetPiece(piece)}
-                    className="p-1 rounded text-slate-400 hover:text-brand-600 hover:bg-brand-50 cursor-pointer"
-                    title="Đặt lại vị trí & kích thước mặc định"
+                    className="btn btn-ghost btn-sm btn-icon"
+                    title="Đặt lại vị trí và kích thước"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
@@ -518,7 +497,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => deletePiece(piece)}
-                      className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      className="btn btn-ghost !text-rose-700 btn-sm btn-icon"
                       title="Xóa khối này"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -533,9 +512,8 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                   {/* Position X / Y */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-0.5">
-                        <Move className="w-3 h-3 text-brand-500" />
-                        <span>{isFreeform ? 'Tọa độ X (px):' : 'Dịch ngang ΔX (px):'}</span>
+                      <label className="field-label field-label-sm">
+                        <span>{isFreeform ? 'Vị trí ngang (px)' : 'Dịch ngang (px)'}</span>
                       </label>
                       <input
                         type="number"
@@ -544,13 +522,12 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                         onChange={(e) =>
                           updatePieceLayout(piece, { dx: Number(e.target.value) || 0 })
                         }
-                        className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-[13px] font-mono"
+                        className="field field-sm"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-0.5">
-                        <Move className="w-3 h-3 text-brand-500" />
-                        <span>{isFreeform ? 'Tọa độ Y (px):' : 'Dịch dọc ΔY (px):'}</span>
+                      <label className="field-label field-label-sm">
+                        <span>{isFreeform ? 'Vị trí dọc (px)' : 'Dịch dọc (px)'}</span>
                       </label>
                       <input
                         type="number"
@@ -559,7 +536,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                         onChange={(e) =>
                           updatePieceLayout(piece, { dy: Number(e.target.value) || 0 })
                         }
-                        className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-[13px] font-mono"
+                        className="field field-sm"
                       />
                     </div>
                   </div>
@@ -567,9 +544,8 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                   {/* Scale & FontSize */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-0.5">
-                        <Maximize2 className="w-3 h-3 text-brand-500" />
-                        <span>Tỉ lệ ({Math.round((layout.scale ?? 1) * 100)}%):</span>
+                      <label className="field-label field-label-sm">
+                        <span>Tỉ lệ ({Math.round((layout.scale ?? 1) * 100)}%)</span>
                       </label>
                       <input
                         type="range"
@@ -580,13 +556,12 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                         onChange={(e) =>
                           updatePieceLayout(piece, { scale: Number(e.target.value) })
                         }
-                        className="w-full h-1.5 bg-brand-200 rounded-lg accent-brand-600 cursor-pointer"
+                        className="w-full cursor-pointer accent-brand-600"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-0.5">
-                        <Type className="w-3 h-3 text-brand-500" />
-                        <span>Cỡ chữ riêng (px):</span>
+                      <label className="field-label field-label-sm">
+                        <span>Cỡ chữ (px)</span>
                       </label>
                       <input
                         type="number"
@@ -601,7 +576,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                             fontSize: v === '' ? undefined : Number(v),
                           });
                         }}
-                        className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-[13px] font-mono"
+                        className="field field-sm"
                       />
                     </div>
                   </div>
@@ -625,11 +600,10 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                       return (
                         <div className="pt-1.5 border-t border-slate-200/70 space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Nhịp xuất hiện & Chuyển động:</span>
+                            <span className="field-label field-label-sm !mb-0">
+                              <span>Lúc xuất hiện và chuyển động</span>
                             </span>
-                            <span className="text-xs font-mono text-emerald-700 font-bold">
+                            <span className="text-[13px] tabular-nums text-slate-700">
                               {freeBlock.at ? freeBlock.at : 'Tự động'}
                             </span>
                           </div>
@@ -649,7 +623,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                                   return next;
                                 });
                               }}
-                              className="w-full h-1.5 bg-emerald-200 rounded-lg accent-emerald-600 cursor-pointer"
+                              className="w-full cursor-pointer accent-brand-600"
                               title="Kéo chọn giây xuất hiện trong cảnh"
                             />
                             <input
@@ -665,12 +639,12 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                                   return next;
                                 });
                               }}
-                              className="w-full px-2 py-0.5 bg-white border border-slate-200 rounded text-xs font-mono"
-                              title="Gõ từ khóa trong lời thoại (VD: bóng đèn) hoặc mốc giây (VD: 2.5s)"
+                              className="field field-sm"
+                              title="Gõ từ khóa trong lời thoại (ví dụ: bóng đèn) hoặc mốc giây (ví dụ: 2.5s)"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-1.5">
-                            <select
+                            <Select size="sm"
                               aria-label="Hiệu ứng vào khối"
                               value={freeBlock.motion || 'pop'}
                               onChange={(e) =>
@@ -679,7 +653,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                                   motion: e.target.value as ComposedMotion,
                                 }))
                               }
-                              className="w-full p-1 bg-white border border-slate-200 rounded text-xs font-medium"
+                             
                             >
                               <option value="pop">Bật nảy</option>
                               <option value="rise">Trồi lên</option>
@@ -687,8 +661,8 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                               <option value="draw">Vẽ nét</option>
                               <option value="type">Gõ chữ</option>
                               <option value="count">Đếm số</option>
-                            </select>
-                            <select
+                            </Select>
+                            <Select size="sm"
                               aria-label="Hiệu ứng nhấn mạnh"
                               value={freeBlock.emphasis || 'none'}
                               onChange={(e) =>
@@ -697,13 +671,13 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                                   emphasis: e.target.value as ComposedEmphasis,
                                 }))
                               }
-                              className="w-full p-1 bg-white border border-slate-200 rounded text-xs font-medium"
+                             
                             >
                               <option value="none">Không lặp</option>
                               <option value="pulse">Nhịp đập</option>
                               <option value="float">Lơ lửng</option>
                               <option value="shake">Rung nhấn</option>
-                            </select>
+                            </Select>
                           </div>
                         </div>
                       );
@@ -713,12 +687,11 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                     return (
                       <div className="pt-1.5 border-t border-slate-200/70 space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>Hẹn giờ xuất hiện & Hiệu ứng:</span>
+                          <span className="field-label field-label-sm !mb-0">
+                            <span>Lúc xuất hiện và hiệu ứng</span>
                           </span>
-                          <span className="text-xs font-mono text-emerald-700 font-bold">
-                            {delayVal > 0 ? `+${delayVal.toFixed(1)}s` : 'Ngay đầu cảnh'}
+                          <span className="text-[13px] tabular-nums text-slate-700">
+                            {delayVal > 0 ? `Sau ${formatSeconds(delayVal)}` : 'Ngay đầu cảnh'}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 items-center">
@@ -733,9 +706,9 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                                 enterDelaySec: Number(e.target.value) || undefined,
                               })
                             }
-                            className="w-full h-1.5 bg-emerald-200 rounded-lg accent-emerald-600 cursor-pointer"
+                            className="w-full cursor-pointer accent-brand-600"
                           />
-                          <select
+                          <Select size="sm"
                             aria-label="Hiệu ứng khối mẫu"
                             value={layout.motionPreset || 'default'}
                             onChange={(e) =>
@@ -743,7 +716,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                                 motionPreset: e.target.value as LegoMotionPreset,
                               })
                             }
-                            className="w-full p-1 bg-white border border-slate-200 rounded text-xs font-medium"
+                           
                           >
                             <option value="default">Mặc định mẫu</option>
                             <option value="pop">Bật nảy</option>
@@ -751,7 +724,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                             <option value="slide">Trượt ngang</option>
                             <option value="pulse">Nhịp đập</option>
                             <option value="float">Lơ lửng</option>
-                          </select>
+                          </Select>
                         </div>
                       </div>
                     );
@@ -761,10 +734,10 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                   {piece.buildTextPatch && piece.textValue !== undefined && (
                     <div className="pt-1 border-t border-slate-200/70 space-y-1.5">
                       <div>
-                        <label className="text-xs font-semibold text-slate-600 block mb-0.5">
+                        <label className="field-label field-label-sm">
                           {piece.id.startsWith('icon-') || piece.id.includes('__icon-')
-                            ? 'Nhãn hiển thị (VD: Electron, Nguyên tử):'
-                            : 'Nội dung khối:'}
+                            ? 'Nhãn hiển thị'
+                            : 'Nội dung khối'}
                         </label>
                         <input
                           type="text"
@@ -776,16 +749,16 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                             );
                             updateSceneProperty((s: SceneData) => ({ ...s, ...patch }));
                           }}
-                          className="w-full px-2 py-1 bg-white border border-slate-200 focus:border-brand-500 rounded text-[13px] outline-hidden"
+                          className="field field-sm"
                         />
                       </div>
 
                       {piece.subTextValue !== undefined && (
                         <div>
-                          <label className="text-xs font-semibold text-slate-600 block mb-0.5">
+                          <label className="field-label field-label-sm">
                             {piece.id.startsWith('icon-') || piece.id.includes('__icon-')
-                              ? 'Biểu tượng 3D (atom, lightning, dna, flask...):'
-                              : 'Nội dung phụ / Công thức:'}
+                              ? 'Tên biểu tượng (atom, lightning, dna, flask…)'
+                              : 'Nội dung phụ hoặc công thức'}
                           </label>
                           <input
                             type="text"
@@ -797,7 +770,7 @@ export const LegoInspectorSection: React.FC<LegoInspectorSectionProps> = ({
                               );
                               updateSceneProperty((s: SceneData) => ({ ...s, ...patch }));
                             }}
-                            className="w-full px-2 py-1 bg-white border border-slate-200 focus:border-brand-500 rounded text-[13px] font-mono outline-hidden"
+                            className="field field-sm"
                           />
                         </div>
                       )}

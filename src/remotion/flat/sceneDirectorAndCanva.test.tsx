@@ -1,3 +1,4 @@
+import { choose } from '../../test/select';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type {
@@ -323,7 +324,7 @@ describe('Package 1 & 2: SceneDirector, Layout Variants, Snap Guides & Cue Timin
       />
     );
 
-    fireEvent.click(screen.getByText('Bảng biến đổi 2 cột'));
+    fireEvent.click(screen.getByText('Bảng biến đổi hai cột'));
     expect(resolveLayoutVariant(current)).toBe('sidebar-derivation');
 
     rerender(
@@ -334,7 +335,7 @@ describe('Package 1 & 2: SceneDirector, Layout Variants, Snap Guides & Cue Timin
         }}
       />
     );
-    fireEvent.change(screen.getByLabelText('Họa tiết lớp học'), { target: { value: 'grid' } });
+    choose(screen.getByRole('combobox', { name: 'Họa tiết nền' }), 'grid');
     expect(getSceneDirector(current).backdropPattern).toBe('grid');
   });
 });

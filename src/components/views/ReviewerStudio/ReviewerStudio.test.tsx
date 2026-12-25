@@ -155,7 +155,7 @@ describe('reviewing the producer composition', () => {
     expect(button.textContent).toContain('Đang lưu quyết định');
     await act(async () => { fail(new Error('Offline')); });
     expect(button.disabled).toBe(false);
-    expect(input.showToast).toHaveBeenCalledWith('Offline', 'warn');
+    expect(input.showToast).toHaveBeenCalledWith('Offline', 'error');
   });
 });
 it('seeks the open MP4 even when the same comment is clicked twice', async () => {
@@ -187,11 +187,11 @@ describe('an approved clip that cannot be published', () => {
     vi.spyOn(compositionService, 'get').mockResolvedValue(composition());
     const send = vi.spyOn(reviewService, 'sendBackVideo').mockResolvedValue({} as any);
     render(<ReviewerStudio {...approvedProps()} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Trả về sản xuất' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yêu cầu Producer sửa' }));
     const confirm = screen.getByRole('button', { name: 'Gửi yêu cầu sửa' });
-    fireEvent.change(screen.getByPlaceholderText(/Phụ đề từ giây/), { target: { value: 'Clip dài 184 giây, cần rút ngắn' } });
+    fireEvent.change(screen.getByPlaceholderText(/Phụ đề từ giây/), { target: { value: 'Video dài 184 giây, cần rút ngắn' } });
     await act(async () => { fireEvent.click(confirm); });
-    expect(send).toHaveBeenCalledWith('p', 'Clip dài 184 giây, cần rút ngắn');
+    expect(send).toHaveBeenCalledWith('p', 'Video dài 184 giây, cần rút ngắn');
   });
 
   it('offers no send-back once the clip is published or withdrawn', async () => {
@@ -199,7 +199,7 @@ describe('an approved clip that cannot be published', () => {
     for (const status of ['PUBLISHED', 'WITHDRAWN']) {
       const view = render(<ReviewerStudio {...approvedProps(status)} />);
       await waitFor(() => expect(reviewService.getQaReport).toHaveBeenCalled());
-      expect(screen.queryByRole('button', { name: 'Trả về sản xuất' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Yêu cầu Producer sửa' })).toBeNull();
       view.unmount();
     }
   });
@@ -207,9 +207,9 @@ describe('an approved clip that cannot be published', () => {
   it('waits for the MP4 render before the send-back', async () => {
     vi.spyOn(compositionService, 'get').mockResolvedValue(composition());
     render(<ReviewerStudio {...approvedProps()} isRendering />);
-    const button = await screen.findByRole('button', { name: 'Trả về sản xuất' }) as HTMLButtonElement;
+    const button = await screen.findByRole('button', { name: 'Yêu cầu Producer sửa' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(screen.getAllByText('Đợi kết xuất MP4 xong để trả về').length).toBeGreaterThan(0);
+    expect(button.title).toBe('Đợi kết xuất MP4 xong rồi mới trả lại được');
   });
 
   it('lists the QA failures when the server refuses the approval, without internal codes', async () => {
@@ -217,17 +217,17 @@ describe('an approved clip that cannot be published', () => {
     const { ApiError } = await import('../../../services/apiClient');
     vi.spyOn(reviewService, 'approveVideo').mockRejectedValue(new ApiError(
       'Kiểm tra tự động chưa đạt (1 lỗi).', 'QA_FAILED', 400,
-      { failCount: 1, findings: [{ check: 'DURATION_BOUNDS', sceneId: null, message: 'Clip chỉ dài 12s, ngắn hơn mức tối thiểu 20s.', suggestion: 'Kéo dài các phân cảnh.' }] }));
+      { failCount: 1, findings: [{ check: 'DURATION_BOUNDS', sceneId: null, message: 'Video chỉ dài 12s, ngắn hơn mức tối thiểu 20s.', suggestion: 'Kéo dài các phân cảnh.' }] }));
     const input = props();
     render(<ReviewerStudio {...input} />);
     await screen.findByTestId('review-player');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Duyệt video' })); });
-    const alert = await screen.findByRole('alert', { name: 'Clip chưa qua kiểm tra tự động' });
-    expect(alert.textContent).toContain('Clip chỉ dài 12s, ngắn hơn mức tối thiểu 20s.');
-    expect(alert.textContent).toContain('Gợi ý: Kéo dài các phân cảnh.');
+    const alert = (await screen.findByText('Video chưa qua kiểm tra tự động.')).closest<HTMLElement>('[role="alert"]')!;
+    expect(alert.textContent).toContain('Video chỉ dài 12s, ngắn hơn mức tối thiểu 20s.');
+    expect(alert.textContent).toContain('Cách sửa: Kéo dài các phân cảnh.');
     expect(alert.textContent).not.toContain('DURATION_BOUNDS');
     expect(input.showToast).toHaveBeenCalledWith(expect.stringContaining('chưa qua kiểm tra tự động'), 'warn');
-    expect(screen.getAllByRole('button', { name: 'Trả về sản xuất' }).length).toBe(1);
+    expect(screen.getAllByRole('button', { name: 'Yêu cầu Producer sửa' }).length).toBe(1);
   });
 });
 
@@ -316,7 +316,7 @@ describe('decision buttons follow the state the server accepts', () => {
     await waitFor(() => expect(reviewService.getQaReport).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Duyệt video' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Yêu cầu Producer sửa' })).toBeNull();
-    expect(screen.getByTestId('video-no-decision').textContent).toContain('Clip đã gỡ xuất bản');
+    expect(screen.getByTestId('video-no-decision').textContent).toContain('Video đã gỡ xuất bản');
   });
 
   it('ignores RENDER_FRESHNESS in script review and web-first video review without MP4', async () => {
@@ -350,7 +350,7 @@ describe('decision buttons follow the state the server accepts', () => {
     videoReview.script.videoStatus = 'IN_QA' as any;
     videoReview.script.videoUrl = undefined;
     const videoView = render(<ReviewerStudio {...videoReview} />);
-    expect(await screen.findByText('✓ Không có lỗi')).toBeTruthy();
+    expect(await screen.findByText('Không có lỗi')).toBeTruthy();
     expect(screen.queryByText('Dự án chưa có video đã kết xuất.')).toBeNull();
     videoView.unmount();
   });

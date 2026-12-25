@@ -48,7 +48,7 @@ describe('an approved clip whose MP4 is rendered in the background', () => {
     vi.spyOn(renderService, 'getHistory').mockResolvedValue([{ jobId: 'j', status: 'FAILED', errorMessage: 'Chromium died' }]);
     const props = show('APPROVED');
     const again = await screen.findByRole('button', { name: 'Kết xuất lại' });
-    expect(screen.queryByRole('button', { name: /Xuất bản \(đã duyệt\)/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Xuất bản' })).toBeNull();
     expect((await screen.findByRole('alert')).textContent).toContain('không cần duyệt lại');
     fireEvent.click(again);
     expect(props.startRender).toHaveBeenCalledOnce();
@@ -58,14 +58,14 @@ describe('an approved clip whose MP4 is rendered in the background', () => {
     vi.spyOn(renderService, 'getHistory').mockResolvedValue([{ jobId: 'j', status: 'PROCESSING' }]);
     show('APPROVED');
     await waitFor(() => expect(renderService.getHistory).toHaveBeenCalled());
-    expect((screen.getByRole('button', { name: 'Đang kết xuất MP4…' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: /Xuất bản/ })).toBeNull();
+    expect(await screen.findByText(/Đang kết xuất/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Xuất bản' })).toBeNull();
   });
 
   it('publishes once it is rendered', async () => {
     vi.spyOn(renderService, 'getHistory').mockResolvedValue([{ jobId: 'j', status: 'COMPLETED', videoUrl: 'https://x/v.mp4' }]);
     const props = show('APPROVED');
-    fireEvent.click(await screen.findByRole('button', { name: 'Xuất bản (đã duyệt)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Xuất bản' }));
     expect(props.onOpenPublishModal).toHaveBeenCalledOnce();
     expect(props.onVideoReady).toHaveBeenCalledWith('https://x/v.mp4');
   });
@@ -93,12 +93,12 @@ describe('a clip in production', () => {
     ]);
     const resolve = vi.spyOn(reviewService, 'resolveComment').mockResolvedValue(note('Chữ nhỏ', { status: 'RESOLVED' }));
     show('NOT_RENDERED');
-    const list = await screen.findByRole('region', { name: 'Ghi chú của người duyệt trên video' });
+    const list = await screen.findByRole('region', { name: 'Nhận xét của Reviewer trên video' });
     expect(list.querySelectorAll('li')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Xem đoạn 1:05' }));
     expect(screen.getByTestId('player').textContent).toBe('65');
     fireEvent.click(screen.getByRole('button', { name: 'Đã sửa' }));
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Ghi chú của người duyệt trên video' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Nhận xét của Reviewer trên video' })).toBeNull());
     expect(resolve).toHaveBeenCalledWith('p1', 'Chữ nhỏ');
   });
 });

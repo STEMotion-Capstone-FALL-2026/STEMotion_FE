@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Search, Sparkles } from 'lucide-react';
+import { Search, Sparkles } from 'lucide-react';
 import {
   CurriculumOutcome,
   CurriculumSearchResult,
@@ -9,6 +9,8 @@ import {
 } from '../../services/curriculumService';
 import { formatErrorForUser } from '../../lib/errorMessages';
 import { CurriculumCard } from './CurriculumCard';
+import { Notice } from '../ui/Notice';
+import { Spinner } from '../ui/States';
 
 const MIN_QUERY = 2;
 const MAX_QUERY = 120;
@@ -53,7 +55,7 @@ export const CurriculumPicker: React.FC<{
       curriculumService
         .search(phrase)
         .then((result) => current && setFound({ query: phrase, result }))
-        .catch((err) => current && setError(formatErrorForUser(err, 'Chưa tra được chương trình. Hãy thử lại.')));
+        .catch((err) => current && setError(formatErrorForUser(err, 'Không tra được chương trình. Hãy thử lại.')));
     }, TYPING_PAUSE_MS);
     return () => {
       current = false;
@@ -78,7 +80,7 @@ export const CurriculumPicker: React.FC<{
         outcome={value}
         hint="Lớp, môn và hướng dẫn STEM của dự án theo yêu cầu này và không đổi được sau khi tạo."
         action={
-          <button type="button" onClick={() => onChange(null)} className="shrink-0 font-semibold text-emerald-800 underline">
+          <button type="button" onClick={() => onChange(null)} className="btn btn-link">
             Chọn lại
           </button>
         }
@@ -92,9 +94,9 @@ export const CurriculumPicker: React.FC<{
   const shownGroup = only?.query === phrase ? only.group : null;
   return (
     <div className="space-y-2">
-      <label htmlFor="curriculum-query" className="block font-bold text-slate-700">Kiến thức cần dạy</label>
+      <label htmlFor="curriculum-query" className="field-label field-required">Kiến thức cần dạy</label>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
+        <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-600" aria-hidden="true" />
         <input
           id="curriculum-query"
           type="search"
@@ -107,15 +109,15 @@ export const CurriculumPicker: React.FC<{
             if (e.key === 'Enter') e.preventDefault();
           }}
           placeholder="Ví dụ: dẫn nhiệt"
-          className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 focus:border-brand-500 focus:outline-none"
+          className="field pl-9"
         />
       </div>
 
       {phrase.length < MIN_QUERY && (
-        <p className="text-slate-500">Gõ tên kiến thức, hệ thống tìm trong Chương trình giáo dục phổ thông 2018. Bạn chọn một yêu cầu cần đạt để tạo dự án.</p>
+        <p className="field-hint">Gõ tên kiến thức, hệ thống tìm trong Chương trình giáo dục phổ thông 2018. Bạn chọn một yêu cầu cần đạt để tạo dự án.</p>
       )}
-      {searching && <p role="status" className="flex items-center gap-1.5 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Đang tra chương trình…</p>}
-      {error && <p role="alert" className="text-rose-700">{error}</p>}
+      {searching && <p role="status" className="flex items-center gap-1.5 text-slate-600"><Spinner /> Đang tra chương trình…</p>}
+      {error && <p role="alert" className="field-error">{error}</p>}
 
       {groups.length > 1 && (
         <div role="group" aria-label="Lớp có dạy kiến thức này" className="flex flex-wrap items-center gap-1.5">
@@ -126,9 +128,7 @@ export const CurriculumPicker: React.FC<{
               type="button"
               aria-pressed={shownGroup === group}
               onClick={() => setOnly(shownGroup === group ? null : { query: phrase, group })}
-              className={`rounded-full border px-2.5 py-0.5 font-semibold ${
-                shownGroup === group ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-brand-50'
-              }`}
+              className="tab h-8 border border-slate-300"
             >
               {group}
             </button>
@@ -139,16 +139,16 @@ export const CurriculumPicker: React.FC<{
         <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200" role="group" aria-label="Yêu cầu cần đạt tìm được">
           {groups.filter(([group]) => !shownGroup || group === shownGroup).map(([group, outcomes]) => (
             <div key={group}>
-              <p className="sticky top-0 border-b border-slate-200 bg-slate-100 px-3 py-1.5 font-bold text-slate-800">{group}</p>
+              <p className="sticky top-0 border-b border-slate-200 bg-slate-100 px-3 py-1.5 font-semibold text-slate-800">{group}</p>
               {outcomes.map((o) => (
                 <button
                   key={o.code}
                   type="button"
                   onClick={() => onChange(o)}
-                  className="block w-full border-b border-slate-100 px-3 py-2 text-left hover:bg-brand-50 focus-visible:bg-brand-50"
+                  className="menu-item !block rounded-none border-b border-slate-100 !px-3 last:border-b-0"
                 >
                   <span className="block whitespace-pre-line text-slate-900">{o.text}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{[o.topic || o.section, `trang ${o.page}`].filter(Boolean).join(' · ')}</span>
+                  <span className="mt-0.5 block text-[13px] text-slate-600">{[o.topic || o.section, `trang ${o.page}`].filter(Boolean).join(' · ')}</span>
                 </button>
               ))}
             </div>
@@ -156,37 +156,30 @@ export const CurriculumPicker: React.FC<{
         </div>
       )}
       {result && result.total > result.outcomes.length && (
-        <p className="text-slate-500">Đang hiện {result.outcomes.length} trong {result.total} yêu cầu. Gõ cụ thể hơn để thu hẹp.</p>
+        <p className="field-hint">Đang hiện {result.outcomes.length} trong {result.total} yêu cầu. Gõ cụ thể hơn để thu hẹp.</p>
       )}
 
       {result && result.total === 0 && (
-        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">
-          <p>Chương trình không có cụm từ “{phrase}”. Nếu đây là tên sản phẩm, hãy gõ kiến thức mà sản phẩm đó minh hoạ.</p>
-          {!terms && (
-            <button
-              type="button"
-              onClick={() => void suggest()}
-              disabled={isSuggesting}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-2.5 py-1 font-bold text-white hover:bg-amber-700 disabled:opacity-60"
-            >
-              {isSuggesting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-              Nhờ AI gợi ý kiến thức
-            </button>
-          )}
+        <Notice tone="warn" action={!terms && (
+          <button type="button" onClick={() => void suggest()} disabled={isSuggesting} className="btn btn-secondary btn-sm">
+            {isSuggesting ? <Spinner /> : <Sparkles className="h-4 w-4" aria-hidden="true" />} Nhờ AI gợi ý kiến thức
+          </button>
+        )}>
+          <p>Chương trình không có cụm từ “{phrase}”. Nếu đây là tên sản phẩm, hãy gõ kiến thức mà sản phẩm đó minh họa.</p>
           {terms && terms.length === 0 && <p>AI chưa gợi ý được. Bạn vẫn tìm được bằng cách gõ tên kiến thức.</p>}
           {terms && terms.length > 0 && (
             <div>
               <p>AI gợi ý, chọn một kiến thức để tra chương trình:</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {terms.map((t) => (
-                  <button key={t.term} type="button" onClick={() => onQueryChange(t.term)} className="rounded-full border border-amber-300 bg-white px-2.5 py-1 font-semibold hover:bg-amber-100">
+                  <button key={t.term} type="button" onClick={() => onQueryChange(t.term)} className="btn btn-secondary btn-sm">
                     {t.term}
                   </button>
                 ))}
               </div>
             </div>
           )}
-        </div>
+        </Notice>
       )}
     </div>
   );

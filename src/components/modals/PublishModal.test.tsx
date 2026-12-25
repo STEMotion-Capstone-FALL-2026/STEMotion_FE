@@ -33,7 +33,7 @@ describe('existing video export', () => {
     render(<PublishModal isOpen canPublish onClose={() => {}} script={{...script,videoStatus:'APPROVED'}}
       onNotify={notify} onPublished={refreshed} />);
     fireEvent.click(screen.getByRole('button', {name: /Xuất bản vào thư viện/}));
-    await waitFor(() => expect(notify).toHaveBeenCalledWith('Đã xuất bản video vào thư viện nội bộ.', 'success'));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Đã xuất bản "STEM" vào thư viện.', 'success'));
     expect(publish).toHaveBeenCalledWith(script.id,script.title);
     expect((screen.getByLabelText('Mã nhúng LMS') as HTMLTextAreaElement).value).toContain('https://storage.example/clip.mp4');
     expect(refreshed).toHaveBeenCalled();
@@ -44,7 +44,7 @@ describe('existing video export', () => {
     vi.spyOn(publicationService,'publishInternal').mockRejectedValue(new Error('QA failed'));
     render(<PublishModal isOpen canPublish onClose={() => {}} script={{...script,videoStatus:'APPROVED'}} onNotify={notify} />);
     fireEvent.click(screen.getByRole('button', {name: /Xuất bản vào thư viện/}));
-    await waitFor(() => expect(notify).toHaveBeenCalledWith('QA failed','warn'));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('QA failed', 'error'));
     expect(screen.queryByLabelText('Mã nhúng LMS')).toBeNull();
     expect(screen.queryByRole('button',{name:'Đã xuất bản vào thư viện'})).toBeNull();
   });
@@ -54,7 +54,7 @@ describe('existing video export', () => {
     // A clip still in QA, opened without publish rights: no YouTube link, no "posted" claim, no YouTube option.
     expect(screen.queryByRole('link', { name: /YouTube/ })).toBeNull();
     expect(screen.queryByText(/YouTube: đã đăng/)).toBeNull();
-    expect(screen.queryByRole('button', { name: /Đăng kèm lên YouTube/ })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Đăng kèm lên YouTube/ })).toBeNull();
   });
 
   it('shows the file before the download and saves it under that name', async () => {
@@ -81,7 +81,7 @@ describe('existing video export', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 404 }));
     render(<PublishModal isOpen onClose={() => {}} script={script} onNotify={notify} />);
     fireEvent.click(screen.getByRole('button', { name: /tải video MP4/i }));
-    await waitFor(() => expect(notify).toHaveBeenCalledWith('Forbidden', 'warn'));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Forbidden', 'error'));
     // Only the file details are read; the MP4 itself is not fetched by the page.
     expect(fetch.mock.calls.filter(([url]) => !String(url).endsWith('/video-metadata'))).toEqual([]);
   });

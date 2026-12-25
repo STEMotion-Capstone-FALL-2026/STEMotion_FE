@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { formatErrorForUser } from '../../../lib/errorMessages';
+import { formatDuration } from '../../../utils/fileInfo';
 import { getContextualTemplateSuggestion } from './suggestTemplate';
 import { useActiveTemplates } from '../../../hooks/useActiveTemplates';
 import { applyTemplateToExistingScene } from '../../../lib/templateCatalog';
+import { formatTemplateDisplayName } from '../../../lib/sceneTypeLabels';
 import { countNarrationWords, estimateNarrationSeconds } from '../../../utils/narration';
+import { confirmAction } from '../../ui/confirm';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useEditLease } from '../../../hooks/useEditLease';
 import { STEMScript, SceneData, FeedbackComment, StemEvidence } from '../../../types/stem';
@@ -13,7 +17,7 @@ import {
   groupCommentsWithReplies,
 } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
-import { notifyError } from '../../../lib/toast';
+import { notifyError, type AppToastType } from '../../../lib/toast';
 import { useStemTarget } from '../../stem/useStemTarget';
 import type { StemBriefHandle } from '../../stem/StemBriefPanel';
 
@@ -24,7 +28,7 @@ export interface UseWriterStudioParams {
   updateSceneProperty: (updater: (s: any) => any, sceneId?: string) => void;
   handleDeleteScene: (sceneId: string) => void;
   workspaceReadOnly?: boolean;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }
 
 export function useWriterStudio({
@@ -53,18 +57,15 @@ export function useWriterStudio({
     []
   );
 
-  const handleDeleteSceneWithStemCheck = (sceneId: string) => {
-    if (briefEvidenceScenes.includes(sceneId)) {
-      const ok = window.confirm(
-        'Hồ sơ STEM đang dùng cảnh này làm minh chứng. Nếu xóa, minh chứng vẫn còn trong hồ sơ nhưng không trỏ tới cảnh nào, bạn cần chọn lại cảnh khác. Vẫn xóa cảnh này?'
-      );
-      if (!ok) return;
-    }
+  const handleDeleteSceneWithStemCheck = async (sceneId: string) => {
+    if (briefEvidenceScenes.includes(sceneId) && !(await confirmAction({
+      title: 'Xóa cảnh đang làm minh chứng STEM?',
+      message: 'Minh chứng vẫn còn trong hồ sơ STEM nhưng không trỏ tới cảnh nào. Bạn sẽ phải chọn cảnh khác cho minh chứng đó.',
+      confirmLabel: 'Xóa cảnh', danger: true,
+    }))) return;
     handleDeleteScene(sceneId);
   };
 
-  const [draggedSceneIdx, setDraggedSceneIdx] = useState<number | null>(null);
-  const [dragOverSceneIdx, setDragOverSceneIdx] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const mutations = useActionGuard();
   const activeProject = React.useRef(script.id);
@@ -89,9 +90,9 @@ export function useWriterStudio({
       setCommentsError('');
     } catch (error: any) {
       if (activeProject.current === script.id) {
-        const msg = error.message || 'Không tải được góp ý của Reviewer.';
+        const msg = error.message || 'Không tải được nhận xét của Reviewer. Hãy tải lại trang.';
         setCommentsError(msg);
-        notifyError(error, 'Không tải được góp ý của Reviewer.');
+        notifyError(error, 'Không tải được nhận xét của Reviewer. Hãy tải lại trang.');
       }
     }
   }, [script.id]);
@@ -116,7 +117,7 @@ export function useWriterStudio({
         setComments((rows) => rows.map((row) => (row.id === id ? { ...row, ...saved } : row)));
       }
     } catch (error: any) {
-      showToast(error.message || 'Chưa giải quyết được góp ý.', 'warn');
+      showToast(formatErrorForUser(error, 'Không đánh dấu được nhận xét. Hãy thử lại.'), 'error');
     }
   });
 
@@ -130,9 +131,9 @@ export function useWriterStudio({
       setComments((prev) => [...prev, replied]);
       setReplyInput('');
       setReplyingToId(null);
-      showToast('Đã gửi phản hồi cho Reviewer.', 'success');
+      showToast('Đã gửi trả lời.', 'success');
     } catch (err: any) {
-      showToast(err?.message || 'Không gửi được phản hồi.', 'warn');
+      showToast(formatErrorForUser(err, 'Không gửi được trả lời. Nội dung vẫn còn, hãy thử lại.'), 'error');
     } finally {
       setSubmittingReply(false);
     }
@@ -195,7 +196,7 @@ export function useWriterStudio({
           narration: scene.narration || applied.narration,
         } as SceneData;
       });
-      showToast(`Đã đổi cảnh sang mẫu ${tpl.name}.`, 'success');
+      showToast(`Đã đổi cảnh sang mẫu "${formatTemplateDisplayName(tpl.name, tpl.sceneType)}".`, 'success');
       return;
     }
     updateSceneProperty(({ visualPlan, ...scene }: SceneData) => ({
@@ -203,7 +204,7 @@ export function useWriterStudio({
       type: suggestion.type,
       ...suggestion.defaultProps,
     }));
-    showToast(`Đã đổi cảnh sang mẫu ${suggestion.title}.`, 'success');
+    showToast(`Đã đổi cảnh sang mẫu "${suggestion.title}".`, 'success');
   };
 
   const handleAutoFitDuration = (narrationText: string) => {
@@ -214,8 +215,8 @@ export function useWriterStudio({
       durationInFrames: estSeconds * 30,
     }));
     showToast(
-      `Đã đặt cảnh dài ${estSeconds}s theo số từ. Muốn đúng từng giây, bấm "Khớp thời lượng theo giọng đọc".`,
-      'info'
+      `Đã đặt cảnh dài ${estSeconds} giây theo số từ.`,
+      'success'
     );
   };
 
@@ -263,15 +264,15 @@ export function useWriterStudio({
         if (typeof res.revision === 'number') {
           sceneSaveQueue.setDraftRevision(projectId, res.revision);
         }
-        showToast(`Đã khớp thời lượng các cảnh theo giọng đọc (cả clip ${res.totalDurationSeconds}s).`, 'success');
+        showToast(`Đã khớp thời lượng các cảnh theo giọng đọc. Cả video dài ${formatDuration(res.totalDurationSeconds)}.`, 'success');
       } else {
         throw new Error('Máy chủ chưa trả về thời lượng hợp lệ. Thời lượng hiện tại được giữ nguyên.');
       }
     } catch (err: any) {
       if (err?.status === 409) {
-        showToast('Bản nháp vừa được lưu ở nơi khác. Vui lòng tải lại bản mới nhất trước khi đồng bộ.', 'warn');
+        showToast('Bản nháp vừa được lưu ở nơi khác. Hãy tải bản mới nhất rồi khớp lại.', 'warn');
       } else {
-        showToast(err?.message || 'Chưa đồng bộ được giọng đọc. Thời lượng hiện tại được giữ nguyên.', 'warn');
+        showToast(formatErrorForUser(err, 'Không khớp được thời lượng. Thời lượng cũ vẫn giữ nguyên, hãy thử lại.'), 'error');
       }
     } finally {
       setIsSyncingDurations(false);
@@ -302,7 +303,7 @@ export function useWriterStudio({
     rawSuggestedTemplate && matchedActiveTemplate
       ? {
           ...rawSuggestedTemplate,
-          title: matchedActiveTemplate.name,
+          title: formatTemplateDisplayName(matchedActiveTemplate.name, matchedActiveTemplate.sceneType),
           activeTemplate: matchedActiveTemplate,
         }
       : null;
@@ -318,10 +319,6 @@ export function useWriterStudio({
     setStemSubmitError,
     onEvidenceChange,
     handleDeleteSceneWithStemCheck,
-    draggedSceneIdx,
-    setDraggedSceneIdx,
-    dragOverSceneIdx,
-    setDragOverSceneIdx,
     isSubmitting,
     setIsSubmitting,
     mutations,

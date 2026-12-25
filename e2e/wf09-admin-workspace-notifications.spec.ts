@@ -137,7 +137,7 @@ test.describe.serial('Admin tools, workspace lifecycle and notifications', () =>
   test('the AI budget is saved from the Admin screen; a stale save is refused', async ({ page, request }) => {
     const before = await getJson(request, admin, '/admin/ai-settings');
     await signIn(page, ADMIN.username, ADMIN.password);
-    await page.getByRole('button', { name: /AI & Ngân Sách/ }).click();
+    await page.getByRole('button', { name: 'Cấu hình AI', exact: true }).click();
     const budget = page.getByLabel('Ngân sách mỗi tháng (USD)');
     await budget.fill(String(Number(before.monthlyBudgetUsd) + 1));
     await page.getByRole('button', { name: 'Lưu cấu hình' }).click();

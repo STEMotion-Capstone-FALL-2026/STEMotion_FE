@@ -84,13 +84,13 @@ describe('LegoColorPicker (16.7M text colors + 16.7M frame colors across all 13 
     expect(onChange).toHaveBeenCalledWith({ textColor: undefined, frameColor: undefined, theme: undefined });
   });
 
-  it('opens a solid dark popover dialog above toolbar and closes on Escape in popover-up mode', () => {
+  it('opens a dark panel above the toolbar and closes on Escape in popover-up mode', () => {
     const onChange = vi.fn();
     render(<LegoColorPicker variant="popover-up" onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở bảng màu chữ và khung' }));
     const dialog = screen.getByRole('dialog', { name: 'Bảng chọn màu' }) as HTMLElement;
-    expect(dialog.style.backgroundColor).toBe('rgb(15, 23, 42)');
+    expect(dialog.className).toContain('bg-slate-900');
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Bảng chọn màu' })).toBeNull();

@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { StemotionMark } from './brand/StemotionLogo';
 import { TitleCard } from './brand/TitleCard';
-import { Loader2, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
+import { Spinner } from './ui/States';
 import { authService, UserProfile } from '../services';
-import { notifyError } from '../lib/toast';
+import { formatErrorForUser } from '../lib/errorMessages';
 import './LoginScreen.css';
 
 interface LoginScreenProps {
@@ -15,22 +16,23 @@ interface LoginScreenProps {
 /**
  * Gate in front of the studio. The backend issues a JWT that every later
  * request carries, so nothing else in the app can run until this succeeds.
- * Local accounts are admin-provisioned; Google identities require the Gmail whitelist.
+ * An account comes from the workspace's Leader, an approved application or an administrator; Google
+ * identities must have been added to the system first.
  */
 /** The production flow, as the login screen tells it. */
 const PIPELINE = [
-  { title: 'Soạn kịch bản theo bài học', who: 'Biên kịch, có AI gợi ý cảnh' },
+  { title: 'Soạn kịch bản theo bài học', who: 'Writer, có AI gợi ý cảnh' },
   { title: 'Thẩm định kịch bản', who: 'Reviewer duyệt hoặc yêu cầu sửa' },
   { title: 'Dựng và kết xuất video', who: 'Producer chọn mẫu và kết xuất' },
   { title: 'Duyệt video thành phẩm', who: 'Reviewer kiểm tra nội dung STEM' },
-  { title: 'Đăng lên kênh YouTube', who: 'Theo kênh của từng tổ' },
+  { title: 'Đăng lên kênh YouTube', who: 'Theo kênh của từng không gian làm việc' },
 ];
 
 /** Lesson videos of the kind STEMotion makes, one per subject, drawn as title cards. */
 const SAMPLE_CARDS = [
   { subject: 'Physics', label: 'KHTN 9', title: 'Định luật Ohm cho đoạn mạch', scenes: 5 },
   { subject: 'Biology', label: 'Sinh học 11', title: 'Quang hợp ở thực vật', scenes: 6 },
-  { subject: 'Chemistry', label: 'Hoá học 10', title: 'Phản ứng oxi hoá – khử', scenes: 4 },
+  { subject: 'Chemistry', label: 'Hóa học 10', title: 'Phản ứng oxi hóa – khử', scenes: 4 },
   { subject: 'Math', label: 'Toán 8', title: 'Định lí Pythagore', scenes: 5 },
   { subject: 'ComputerScience', label: 'Tin học 11', title: 'Thuật toán sắp xếp', scenes: 7 },
   { subject: 'Physics', label: 'KHTN 7', title: 'Tốc độ chuyển động', scenes: 4 },
@@ -40,6 +42,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** Shown beside what was just tried: the password, or the Google button. */
+  const [error, setError] = useState<{ at: 'password' | 'google'; text: string } | null>(null);
   const busy = useRef(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -47,13 +51,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
     if (busy.current) return;
     busy.current = true;
     setIsSubmitting(true);
+    setError(null);
 
     try {
       const user = await authService.login(username, password);
       onAuthenticated(user);
     } catch (err: any) {
       // Invalid credentials have a generic message, without revealing account existence.
-      notifyError(err, 'Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.');
+      setError({ at: 'password', text: formatErrorForUser(err, 'Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.') });
     } finally {
       busy.current = false;
       setIsSubmitting(false);
@@ -70,77 +75,43 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
         <div className="flex-1 flex items-center justify-center py-10">
         <div className="w-full max-w-md">
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <h1 className="text-[40px] leading-tight tracking-tight font-semibold text-slate-900">
-                Đăng nhập
-              </h1>
-              <p className="text-base text-slate-600 mt-2">
-                Nền tảng sản xuất video giáo dục STEM có hỗ trợ AI
-              </p>
-            </div>
+          <h1 className="text-[40px] leading-tight tracking-tight font-semibold text-slate-900">Đăng nhập</h1>
+          <p className="mt-2 text-base text-slate-600">Nền tảng sản xuất video giáo dục STEM có hỗ trợ AI</p>
 
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <label className="block">
-              <span className="text-[15px] font-medium text-slate-700">Tài khoản</span>
-              <input
-                type="text"
-                autoComplete="username"
-                maxLength={254}
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Tên tài khoản do quản trị viên cấp"
-                className="mt-1.5 w-full h-12 rounded-lg border border-slate-300 bg-white px-3.5 text-base placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
-              />
+              <span className="field-label">Tài khoản</span>
+              <input type="text" autoComplete="username" maxLength={254} required value={username} onChange={(e) => setUsername(e.target.value)} className="field field-lg" />
             </label>
-
             <label className="block">
-              <span className="text-[15px] font-medium text-slate-700">Mật khẩu</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Tối thiểu 8 ký tự"
-                className="mt-1.5 w-full h-12 rounded-lg border border-slate-300 bg-white px-3.5 text-base placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
-              />
+              <span className="field-label">Mật khẩu</span>
+              <input type="password" autoComplete="current-password" required minLength={8} value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }}
+                aria-invalid={error?.at === 'password' || undefined} aria-describedby={error?.at === 'password' ? 'login-error' : undefined} className="field field-lg" />
+              {error?.at === 'password' && <span id="login-error" role="alert" className="field-error block">{error.text}</span>}
             </label>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full h-12 flex items-center justify-center gap-2 rounded-lg bg-brand-600 text-white font-medium text-base hover:bg-brand-700 active:bg-brand-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-            >
-              {isSubmitting ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <LogIn className="w-[18px] h-[18px]" />}
-              <span>Đăng nhập</span>
+            <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg w-full">
+              {isSubmitting ? <Spinner className="h-[18px] w-[18px]" /> : <LogIn aria-hidden="true" className="h-[18px] w-[18px]" />} Đăng nhập
             </button>
-
-            <p className="text-[15px] text-slate-600">
-              Tài khoản do quản trị viên cấp. Liên hệ quản trị viên nếu bạn chưa có tài khoản.
-            </p>
-            <p className="text-[15px] text-slate-600">
-              Trường hoặc tổ chuyên môn chưa có không gian làm việc?{' '}
-              <Link to="/dang-ky-to-chuc" className="font-medium text-brand-700 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 rounded">
-                Đăng ký cho tổ chức
-              </Link>
-            </p>
           </form>
 
-          <div className="mt-8 pt-8 border-t border-slate-200 space-y-3">
-            <GoogleSignInButton disabled={isSubmitting} onCredential={async body => {
-              if (busy.current) return;
-              busy.current = true; setIsSubmitting(true);
-              try { onAuthenticated(await authService.loginWithGoogle(body)); }
-              catch (err: any) { notifyError(err, 'Không thể đăng nhập bằng Google.'); throw err; }
-              finally { busy.current = false; setIsSubmitting(false); }
-            }} />
-            <p className="text-[13px] text-slate-600">Chỉ Gmail trong whitelist được đăng nhập. Nếu đã có tài khoản thường, hãy đăng nhập bằng mật khẩu và liên kết Google trong Cài đặt hồ sơ trước.</p>
+          <p className="my-4 flex items-center gap-3 text-[13px] text-slate-600 before:h-px before:flex-1 before:bg-slate-200 after:h-px after:flex-1 after:bg-slate-200">hoặc</p>
+          <GoogleSignInButton disabled={isSubmitting} onCredential={async body => {
+            if (busy.current) return;
+            busy.current = true; setIsSubmitting(true); setError(null);
+            try { onAuthenticated(await authService.loginWithGoogle(body)); }
+            catch (err: any) { setError({ at: 'google', text: formatErrorForUser(err, 'Không đăng nhập được bằng Google. Hãy thử lại.') }); throw err; }
+            finally { busy.current = false; setIsSubmitting(false); }
+          }} />
+          {error?.at === 'google' && <p role="alert" className="field-error text-center">{error.text}</p>}
+          <p className="mt-2 text-center text-[13px] text-slate-600">Dùng Gmail đã được thêm vào không gian làm việc.</p>
+
+          <div className="mt-6 space-y-2 border-t border-slate-200 pt-5 text-sm text-slate-700">
+            <p><b className="font-semibold text-slate-900">Chưa có tài khoản?</b> Nhờ Trưởng nhóm thêm Gmail của bạn vào không gian làm việc.</p>
+            <p>Trường chưa có không gian làm việc? <Link to="/dang-ky-to-chuc" className="btn-link">Đăng ký cho tổ chức</Link></p>
           </div>
         </div>
         </div>
-        <p className="text-[13px] text-slate-600">Chương trình GDPT 2018 · Vật lý, Hóa học, Sinh học, Tin học, Toán học</p>
+        <p className="text-[13px] text-slate-600">Chương trình GDPT 2018 · Vật lí, Hóa học, Sinh học, Tin học, Toán học</p>
       </main>
 
       {/* What STEMotion makes: lesson videos, shown as the title cards the dashboard uses,

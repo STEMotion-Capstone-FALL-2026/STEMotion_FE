@@ -1,181 +1,40 @@
 import React from 'react';
-import { Edit3, X } from 'lucide-react';
-import { ADMIN_VISUAL_THEME_OPTIONS, SCENE_TYPE_OPTIONS } from './adminConstants';
-import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import { Pencil } from 'lucide-react';
 import type { AdminPortalState } from './useAdminPortal';
-import { TemplateConfigEditor } from './TemplateConfigEditor';
 import { parseTemplateSlots, validateTemplateDraft } from '../../../lib/templateCatalog';
+import { formatTemplateDisplayName } from '../../../lib/sceneTypeLabels';
+import { Dialog } from '../../ui/Dialog';
+import { TemplateForm, type TemplateDraft } from './TemplateForm';
+
+export const templateErrors = (draft: Pick<TemplateDraft, 'name' | 'previewUrl' | 'propsSchema' | 'slots'>) => {
+  const parsed = parseTemplateSlots(draft.slots);
+  return validateTemplateDraft({ name: draft.name, previewUrl: draft.previewUrl, propsSchema: draft.propsSchema, defaultProps: parsed.defaultProps, description: parsed.description }).errors;
+};
 
 export const EditTemplateModal: React.FC<{ portal: AdminPortalState }> = ({ portal }) => {
-  const { editingTemplate, setEditingTemplate, editDialog, handleUpdateTemplateSubmit } = portal;
+  const { editingTemplate, setEditingTemplate, handleUpdateTemplateSubmit, actions } = portal;
   if (!editingTemplate) return null;
 
-  const parsedSlots = parseTemplateSlots(editingTemplate.slots);
-  const validation = validateTemplateDraft({
+  const draft: TemplateDraft = {
     name: editingTemplate.name,
+    category: editingTemplate.category,
     previewUrl: editingTemplate.previewUrl || '',
-    propsSchema: editingTemplate.propsSchema,
-    defaultProps: parsedSlots.defaultProps,
-    description: parsedSlots.description,
-  });
-
+    propsSchema: editingTemplate.propsSchema || '',
+    defaultVisualTheme: editingTemplate.defaultVisualTheme || '',
+    recommendedSubjects: editingTemplate.recommendedSubjects || [],
+    slots: editingTemplate.slots || '',
+  };
+  const errors = templateErrors(draft);
+  const close = () => setEditingTemplate(null);
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <div ref={editDialog} className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
-          <div className="flex items-center gap-2">
-            <Edit3 className="w-[18px] h-[18px] text-brand-600" />
-            <h2 className="text-[15px] font-bold text-slate-900">Sửa mẫu cảnh</h2>
-          </div>
-          <button
-            onClick={() => setEditingTemplate(null)}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleUpdateTemplateSubmit} className="p-6 space-y-4 text-[13px] overflow-y-auto">
-          <div>
-            <label className="font-bold text-slate-700 block mb-1">Tên Mẫu</label>
-            <input
-              required
-              value={editingTemplate.name}
-              onChange={(e) => setEditingTemplate({ ...editingTemplate, name: e.target.value })}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">Môn STEM Chính</label>
-              <select
-                value={editingTemplate.category}
-                onChange={(e) => setEditingTemplate({ ...editingTemplate, category: e.target.value })}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
-              >
-                <option value="Physics">Vật lí</option>
-                <option value="Chemistry">Hóa học</option>
-                <option value="Biology">Sinh học</option>
-                <option value="ComputerScience">Tin học</option>
-                <option value="Math">Toán học</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">Theme Mặc Định</label>
-              <select
-                value={editingTemplate.defaultVisualTheme || ''}
-                onChange={(e) => setEditingTemplate({ ...editingTemplate, defaultVisualTheme: e.target.value })}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
-              >
-                {ADMIN_VISUAL_THEME_OPTIONS.map((th) => (
-                  <option key={th.value || 'none'} value={th.value}>
-                    {th.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="font-bold text-slate-700 block mb-1">Loại cảnh</label>
-            <select
-              value={editingTemplate.previewUrl || ''}
-              onChange={(e) => {
-                const selectedVal = e.target.value;
-                const matched = SCENE_TYPE_OPTIONS.find((opt) => opt.value === selectedVal);
-                setEditingTemplate({
-                  ...editingTemplate,
-                  previewUrl: selectedVal,
-                  propsSchema: matched ? matched.defaultSchema : editingTemplate.propsSchema,
-                  category: matched ? matched.category : editingTemplate.category,
-                  defaultVisualTheme: matched?.theme || editingTemplate.defaultVisualTheme,
-                });
-              }}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold"
-            >
-              {SCENE_TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="font-bold text-slate-700">Cấu trúc dữ liệu (JSON)</label>
-              <span className="text-xs text-slate-400">Tùy biến tham số AI sinh</span>
-            </div>
-            <input
-              value={editingTemplate.propsSchema || ''}
-              onChange={(e) => setEditingTemplate({ ...editingTemplate, propsSchema: e.target.value })}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono text-[13px]"
-            />
-          </div>
-
-          <div>
-            <label className="font-bold text-slate-700 block mb-1">
-              Môn phù hợp
-            </label>
-            <div className="flex flex-wrap gap-4 pt-1">
-              {['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'].map((subj) => {
-                const cur = editingTemplate.recommendedSubjects || [];
-                const checked = cur.includes(subj);
-                return (
-                  <label key={subj} className="flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) => {
-                        const next = e.target.checked
-                          ? [...cur, subj]
-                          : cur.filter((s) => s !== subj);
-                        setEditingTemplate({ ...editingTemplate, recommendedSubjects: next });
-                      }}
-                      className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                    />
-                    <span>{formatSubjectByGrade(subj)}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-
-          <TemplateConfigEditor
-            name={editingTemplate.name}
-            category={editingTemplate.category}
-            sceneType={editingTemplate.previewUrl || ''}
-            defaultVisualTheme={editingTemplate.defaultVisualTheme}
-            propsSchema={editingTemplate.propsSchema || ''}
-            slots={editingTemplate.slots}
-            onChangeSlots={(slots) => setEditingTemplate({ ...editingTemplate, slots })}
-            validationErrors={validation.errors}
-          />
-
-          <p className="text-[13px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-            Thay đổi tên, cấu hình hoặc trạng thái bật/tắt chỉ áp dụng cho các cảnh tạo mới sau này. Các dự án và phân cảnh đã lưu trước đó vẫn giữ nguyên cấu hình của chúng.
-          </p>
-
-          <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditingTemplate(null)}
-              className="px-4 py-2 border border-slate-300 text-slate-600 font-bold rounded-xl cursor-pointer"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={!validation.valid}
-              className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              Lưu Thay Đổi
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Dialog title={`Sửa mẫu cảnh "${formatTemplateDisplayName(editingTemplate.name)}"`} label="Sửa mẫu cảnh" icon={Pencil} size="full" onClose={close} busy={actions.pending} onSubmit={handleUpdateTemplateSubmit}
+      description="Thay đổi chỉ áp dụng cho cảnh tạo sau này. Các cảnh đã có giữ nguyên."
+      footer={<>
+        {errors.length > 0 && <p className="mr-auto min-w-0 flex-1 text-[13px] text-rose-700">{errors[0]}</p>}
+        <button type="button" onClick={close} className="btn btn-secondary">Hủy</button>
+        <button type="submit" disabled={errors.length > 0} className="btn btn-primary">Lưu thay đổi</button>
+      </>}>
+      <TemplateForm draft={draft} errors={errors} onChange={(patch) => setEditingTemplate({ ...editingTemplate, ...patch })} />
+    </Dialog>
   );
 };

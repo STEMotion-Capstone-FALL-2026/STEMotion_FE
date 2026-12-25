@@ -128,7 +128,7 @@ export const TitleCard: React.FC<TitleCardProps> = ({ subject, subjectLabel, tit
         <Motif subject={subject} color={field.tick} />
       </svg>
       <div aria-hidden="true" className="absolute inset-0 flex flex-col justify-end p-4 pb-5">
-        <span className="text-xs font-medium" style={{ color: field.sub }}>
+        <span className="text-[13px] font-medium" style={{ color: field.sub }}>
           {subjectLabel}
         </span>
         <span className="mt-1 text-lg font-semibold leading-snug line-clamp-2" style={{ color: field.ink }}>

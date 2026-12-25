@@ -1,0 +1,116 @@
+/*
+ * STEMotion UI template. Every repeated element has one look, defined here or in src/components/ui.
+ * Change it here and it changes on every screen; do not restyle one copy inside a screen.
+ */
+@layer components {
+  /* Buttons. One .btn-primary per screen or dialog, at the right end of its row. */
+  .btn {
+    @apply inline-flex h-10 shrink-0 cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-4 text-sm font-semibold transition-colors;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-1;
+  }
+  .btn-sm { @apply h-8 px-3; }
+  .btn-lg { @apply h-12 px-5 text-base; }
+  .btn-icon { @apply w-10 px-0; }
+  .btn-sm.btn-icon { @apply w-8 px-0; }
+  .btn-primary { @apply bg-brand-600 text-white hover:bg-brand-700; }
+  .btn-secondary { @apply border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50; }
+  .btn-ghost { @apply text-slate-700 hover:bg-slate-100 hover:text-slate-900; }
+  .btn-danger { @apply border-rose-300 bg-white text-rose-700 hover:bg-rose-50; }
+  /* Only for sending work back to be changed. */
+  .btn-warn { @apply border-amber-400 bg-white text-amber-800 hover:bg-amber-50; }
+  .btn-danger-solid { @apply bg-rose-700 text-white hover:bg-rose-800; }
+  .btn-link { @apply h-auto cursor-pointer px-0 text-sm font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900; }
+  /* On the dark video stage. */
+  .btn-dark { @apply border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700; }
+
+  /* Form fields. A dropdown trigger (ui/Select) is a .field too, so they line up in one row. */
+  .field {
+    @apply h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 transition-colors placeholder:text-slate-500;
+    @apply hover:border-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100;
+  }
+  textarea.field { @apply h-auto py-2 leading-relaxed; }
+  .field-sm { @apply h-8 px-2.5; }
+  .field-lg { @apply h-12 px-3.5 text-base; }
+  .field[aria-invalid='true'] { @apply border-rose-500; }
+  .field-label { @apply mb-1 block text-sm font-semibold text-slate-800; }
+  .field-label-sm { @apply text-[13px]; }
+  .field-required::after { content: ' *'; @apply text-rose-600; }
+  .field-hint { @apply mt-1 text-[13px] text-slate-600; }
+  .field-error { @apply mt-1 text-[13px] font-medium text-rose-700; }
+  .check { @apply h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-brand-600; }
+  .check-row { @apply inline-flex cursor-pointer items-center gap-2 text-sm text-slate-800; }
+
+  /* Status labels. The colour of a status comes from lib/status, never from the screen. */
+  .badge { @apply inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-[13px] font-medium; }
+  .badge-neutral { @apply border-slate-200 bg-slate-100 text-slate-700; }
+  .badge-brand { @apply border-brand-200 bg-brand-50 text-brand-800; }
+  .badge-success { @apply border-emerald-200 bg-emerald-50 text-emerald-800; }
+  .badge-warn { @apply border-amber-200 bg-amber-50 text-amber-800; }
+  .badge-danger { @apply border-rose-200 bg-rose-50 text-rose-800; }
+
+  /* Tabs and view switches: the chosen one is teal, by aria-selected / aria-pressed / aria-current. */
+  .tabs { @apply flex flex-wrap items-center gap-1; }
+  .tab {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400;
+  }
+  .tab[aria-selected='true'],
+  .tab[aria-pressed='true'],
+  .tab[aria-current='page'],
+  .tab[aria-current='true'] { @apply bg-brand-100 font-semibold text-brand-800; }
+  /* One choice among a few, shown side by side: a size, a chart kind, a card surface. */
+  .choice {
+    @apply inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[13px] font-medium text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-50;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400;
+  }
+  .choice[aria-pressed='true'] { @apply border-brand-600 bg-brand-100 font-semibold text-brand-900; }
+  .tabs-dark .tab { @apply h-8 text-slate-300 hover:bg-slate-800; }
+  .tabs-dark .tab[aria-pressed='true'],
+  .tabs-dark .tab[aria-selected='true'] { @apply bg-brand-600 text-white; }
+
+  /* Menus and dropdown lists. */
+  .menu { @apply rounded-xl border border-slate-200 bg-white p-1.5 text-sm text-slate-800 shadow-lg; }
+  .menu-title { @apply px-2 pb-1 pt-1.5 text-sm font-semibold text-slate-900; }
+  .menu-item { @apply flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-slate-800; }
+  .menu-item:hover:not(:disabled),
+  .menu-item[data-active='true'] { @apply bg-slate-100; }
+  .menu-item[aria-selected='true'],
+  .menu-item[aria-current='true'] { @apply bg-brand-50 font-semibold text-brand-900; }
+  .menu-item[aria-selected='true'][data-active='true'] { @apply bg-brand-100; }
+  .menu-item[aria-disabled='true'] { @apply cursor-not-allowed text-slate-500; }
+
+  /* Tables. */
+  .data-table { @apply w-full border-collapse text-left text-sm text-slate-800; }
+  .data-table th { @apply h-10 whitespace-nowrap border-b border-slate-200 px-3 text-[13px] font-semibold text-slate-600; }
+  .data-table td { @apply border-b border-slate-100 px-3 py-2.5 align-middle; }
+  .data-table tbody tr:last-child td { @apply border-b-0; }
+
+  /* A white block of a page. */
+  .card { @apply rounded-xl border border-slate-200 bg-white p-4; }
+  /* A whole block that opens something when clicked. */
+  .card-link {
+    @apply block w-full cursor-pointer rounded-lg border border-slate-200 bg-white p-3 text-left text-sm text-slate-800 transition-colors hover:border-brand-500 hover:bg-brand-50/40;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400;
+  }
+  .card-link[aria-current='true'] { @apply border-brand-600 bg-brand-50; }
+  /* A group of fields or facts inside a page or dialog. */
+  .panel { @apply rounded-lg border border-slate-200 bg-slate-50 p-4; }
+
+  /*
+   * The video preview. Its picture is always 16:9 and takes the height that is left, so the play
+   * button stays on screen. On a phone, where the columns stack, it takes the full width instead.
+   */
+  .player { @apply flex shrink-0 flex-col; }
+  .player-area { container-type: size; @apply grid aspect-video w-full place-items-center bg-black; }
+  .player-stage { width: min(100cqw, calc(100cqh * 16 / 9)); @apply relative aspect-video overflow-hidden; }
+  .player-full .player-area { @apply aspect-auto min-h-0 flex-1; }
+  @media (min-width: 1024px) {
+    .player-fill > .player { @apply min-h-[20rem] shrink grow basis-0; }
+    .player-fill > .player > .player-area { @apply aspect-auto min-h-0 flex-1; }
+  }
+
+  /* Headings inside the app. */
+  .heading-page { @apply text-xl font-bold text-slate-900; }
+  .heading-section { @apply text-base font-bold text-slate-900; }
+  .heading-group { @apply text-sm font-bold text-slate-900; }
+}

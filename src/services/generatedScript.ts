@@ -223,7 +223,7 @@ export function readGeneratedScript(
   const payload = res?.result ?? res;
   const rawScenes: any[] = payload?.scenes || [];
   if (!Array.isArray(rawScenes) || rawScenes.length === 0) {
-    throw new Error('AI không trả về phân cảnh hợp lệ; vui lòng thử lại.');
+    throw new Error('AI không trả về phân cảnh hợp lệ. Hãy thử lại.');
   }
   rawScenes.forEach(validateGeneratedScene);
   const scenes = rawScenes.map((scene, index) => readGeneratedScene(scene, index, subject, gradeLevel));

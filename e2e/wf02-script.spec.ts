@@ -22,7 +22,7 @@ test.describe.serial('WF-02 script authoring and approval', () => {
 
   test('DS-02a: Writer drafts the script with AI and submits it for review', async ({ page, request }) => {
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
-    await page.getByRole('button', { name: 'Tạo Kịch Bản Mới' }).click();
+    await page.getByRole('button', { name: 'Tạo kịch bản mới' }).click();
     await page.getByRole('dialog').getByLabel('Kiến thức cần dạy').fill('định luật Ôm');
     await page.getByRole('button', { name: /Phát biểu được định luật Ohm cho vật dẫn kim loại/ }).click();
     await page.getByLabel('Tên dự án').fill(title);
@@ -34,7 +34,7 @@ test.describe.serial('WF-02 script authoring and approval', () => {
     await expect(page.getByText('1. Cường độ dòng điện')).toBeVisible();
     await page.getByRole('button', { name: 'Dùng bản nháp này' }).click();
 
-    await expect(page.getByPlaceholder('Nhập lời giảng cho cảnh này...')).toBeVisible();
+    await expect(page.getByPlaceholder('Nhập lời giảng cho cảnh này')).toBeVisible();
     await page.getByRole('button', { name: /Gửi duyệt/ }).click();
 
     // The project keeps the title the Writer typed; wait until the submit has gone through.
@@ -73,7 +73,7 @@ test.describe.serial('WF-02 script authoring and approval', () => {
     await openProject(page, title);
     await expect(page.getByText('Cảnh 2 cần ví dụ thực tế về bóng đèn.').first()).toBeVisible();
 
-    const narration = page.getByPlaceholder('Nhập lời giảng cho cảnh này...');
+    const narration = page.getByPlaceholder('Nhập lời giảng cho cảnh này');
     await narration.fill('Khi hiệu điện thế tăng gấp đôi, bóng đèn sáng hơn vì dòng điện cũng tăng gấp đôi.');
     await expect.poll(async () => JSON.stringify((await getProject(request, ws.tokens.WRITER, projectId)).scenes))
       .toContain('bóng đèn sáng hơn');
@@ -104,7 +104,7 @@ test.describe.serial('WF-02 script authoring and approval', () => {
     await tabB.goto('/');
     await openProject(tabB, conflictTitle);
 
-    const placeholder = 'Nhập lời giảng cho cảnh này...';
+    const placeholder = 'Nhập lời giảng cho cảnh này';
     await tabA.getByPlaceholder(placeholder).fill('Bản sửa từ tab A.');
     await expect.poll(async () => JSON.stringify((await getProject(request, ws.tokens.WRITER, id)).scenes)).toContain('Bản sửa từ tab A.');
 

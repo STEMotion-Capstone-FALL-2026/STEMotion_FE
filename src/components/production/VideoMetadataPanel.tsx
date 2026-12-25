@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { formatSubjectByGrade, parseGradeNumber } from '../../lib/stemCurriculum';
 import { formatBytes, formatDuration } from '../../utils/fileInfo';
+import { formatDateTime } from '../../lib/format';
 import { videoMetadataService, type VideoMetadata } from '../../services/videoMetadataService';
 
 const YOUTUBE_STATUS: Record<string, string> = {
@@ -11,9 +12,6 @@ const YOUTUBE_STATUS: Record<string, string> = {
   WITHDRAW_MANUAL_REQUIRED: 'Đã gỡ, video trên kênh vẫn công khai',
   WITHDRAWN: 'Đã gỡ',
 };
-
-const dateTime = (iso: string) =>
-  new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const minutes = (sec: number) => (sec < 60 ? `${sec} giây` : `${Math.round(sec / 60)} phút`);
 
@@ -34,7 +32,7 @@ function lesson(meta: VideoMetadata): string | null {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3">
-      <dt className="w-28 shrink-0 text-slate-400">{label}</dt>
+      <dt className="w-28 shrink-0 text-slate-300">{label}</dt>
       <dd className="min-w-0 text-slate-100">{children}</dd>
     </div>
   );
@@ -59,7 +57,7 @@ export function VideoMetadataPanel({ projectId }: { projectId: string }) {
     <section aria-labelledby={`video-meta-${projectId}`} className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-[13px]">
       <h3 id={`video-meta-${projectId}`} className="mb-2 text-[15px] font-semibold text-slate-100">Thông tin video</h3>
       {failed && <p role="status" className="text-amber-300">Chưa tải được thông tin video.</p>}
-      {!failed && !meta && <p role="status" className="text-slate-400">Đang tải thông tin video…</p>}
+      {!failed && !meta && <p role="status" className="text-slate-300">Đang tải thông tin video…</p>}
       {meta && (
         <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
           {lesson(meta) && <Row label="Môn · Khối">{lesson(meta)}</Row>}
@@ -76,23 +74,23 @@ export function VideoMetadataPanel({ projectId }: { projectId: string }) {
                 {meta.fileSizeBytes != null ? formatBytes(meta.fileSizeBytes) : <span className="text-amber-300">Chưa đọc được, máy kết xuất có thể đang tắt</span>}
               </Row>
               <Row label="Kết xuất">
-                {dateTime(meta.renderedAt)}
-                <span className="block text-slate-400">
+                {formatDateTime(meta.renderedAt)}
+                <span className="block text-slate-300">
                   {[meta.renderAttempt != null ? `Lượt ${meta.renderAttempt}` : null,
                     meta.renderSeconds != null ? minutes(meta.renderSeconds) : null,
                     meta.renderedByName].filter(Boolean).join(' · ')}
                 </span>
               </Row>
               {meta.scriptVersionNo != null && (
-                <Row label="Phiên bản">{`Kịch bản v${meta.scriptVersionNo}`}</Row>
+                <Row label="Phiên bản">{`Kịch bản phiên bản ${meta.scriptVersionNo}`}</Row>
               )}
             </>
           )}
-          {meta.libraryPublishedAt && <Row label="Thư viện">{`Đã xuất bản ${dateTime(meta.libraryPublishedAt)}`}</Row>}
+          {meta.libraryPublishedAt && <Row label="Thư viện">{`Đã xuất bản ${formatDateTime(meta.libraryPublishedAt)}`}</Row>}
           {meta.youtubeStatus && (
             <Row label="YouTube">
               {YOUTUBE_STATUS[meta.youtubeStatus] ?? meta.youtubeStatus}
-              {meta.youtubePublishedAt && ` · ${dateTime(meta.youtubePublishedAt)}`}
+              {meta.youtubePublishedAt && ` · ${formatDateTime(meta.youtubePublishedAt)}`}
               {meta.youtubeUrl && /^https:\/\//.test(meta.youtubeUrl) && (
                 <>
                   {' · '}

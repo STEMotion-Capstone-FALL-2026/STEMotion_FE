@@ -27,18 +27,18 @@ it.each([
 
 it('requires explicit unverified acknowledgement and sends exact artifact preconditions',async()=>{
  const publish=vi.spyOn(publicationService,'publishInternal').mockResolvedValue({id:'publication',projectId:script.id,lmsEmbedCode:null,youtubeUrl:null,publishedAt:'TEST_ONLY'});
- modal();const ack=await screen.findByRole('checkbox');const button=screen.getByRole('button',{name:/Xuất bản vào thư viện/});
+ modal();const ack=await screen.findByRole('checkbox',{name:/Tôi xác nhận xuất bản/});const button=screen.getByRole('button',{name:/Xuất bản vào thư viện/});
  expect(button.hasAttribute('disabled')).toBe(true);expect(publish).not.toHaveBeenCalled();fireEvent.click(ack);fireEvent.click(button);
  await waitFor(()=>expect(publish).toHaveBeenCalledWith(script.id,script.title,expect.objectContaining({legacyUnverifiedAcknowledged:true,artifactExpectation:{clipId:'clip',jobId:'job',snapshotId:'snapshot',inputHash:'a'.repeat(64)},idempotencyKey:expect.any(String)})));
 });
 it('known mismatch remains blocked and cannot be acknowledged around',async()=>{
  vi.mocked(client.getArtifactStatus).mockResolvedValue(status({integrity:'MISMATCH',freshness:'NEEDS_REVIEW',publishEligibility:{allowed:false,route:'BLOCKED',requiresLegacyAcknowledgement:false},reasons:['ARTIFACT_BINDING_MISMATCH']}));
  const publish=vi.spyOn(publicationService,'publishInternal');modal();await screen.findByText(/Video không khớp nội dung đã duyệt/);
- expect(screen.queryByRole('checkbox')).toBeNull();expect(screen.getByRole('button',{name:/Xuất bản vào thư viện/}).hasAttribute('disabled')).toBe(true);expect(publish).not.toHaveBeenCalled();
+ expect(screen.queryByRole('checkbox',{name:/Tôi xác nhận xuất bản/})).toBeNull();expect(screen.getByRole('button',{name:/Xuất bản vào thư viện/}).hasAttribute('disabled')).toBe(true);expect(publish).not.toHaveBeenCalled();
 });
 it('uncertain publication failure keeps the same retry key and never claims success',async()=>{
  const publish=vi.spyOn(publicationService,'publishInternal').mockRejectedValue(new Error('TEST_ONLY uncertain response'));
- modal();fireEvent.click(await screen.findByRole('checkbox'));const button=screen.getByRole('button',{name:/Xuất bản vào thư viện/});fireEvent.click(button);
+ modal();fireEvent.click(await screen.findByRole('checkbox',{name:/Tôi xác nhận xuất bản/}));const button=screen.getByRole('button',{name:/Xuất bản vào thư viện/});fireEvent.click(button);
  await screen.findByText('TEST_ONLY uncertain response');const first=publish.mock.calls[0][2]?.idempotencyKey;fireEvent.click(button);await waitFor(()=>expect(publish).toHaveBeenCalledTimes(2));
  expect(publish.mock.calls[1][2]?.idempotencyKey).toBe(first);expect(screen.queryByLabelText('Mã nhúng LMS')).toBeNull();
 });
@@ -61,8 +61,8 @@ it('switching project ignores the prior asynchronous artifact status',async()=>{
 
 it.each([400,403,404,409,429])('publication %s keeps acknowledgement and requires explicit recovery',async(code)=>{
  const publish=vi.spyOn(publicationService,'publishInternal').mockRejectedValue(new ApiError('TEST_ONLY operational error','TEST_ONLY_CODE',code,{field:'title'},2));
- modal();fireEvent.click(await screen.findByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:/Xuất bản vào thư viện/}));
+ modal();fireEvent.click(await screen.findByRole('checkbox',{name:/Tôi xác nhận xuất bản/}));fireEvent.click(screen.getByRole('button',{name:/Xuất bản vào thư viện/}));
  await screen.findByText(/TEST_ONLY operational error/);expect(publish).toHaveBeenCalledTimes(1);
  expect(screen.getByRole('button',{name:/Xuất bản vào thư viện/}).hasAttribute('disabled')).toBe(true);
- expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+ expect((screen.getByRole('checkbox',{name:/Tôi xác nhận xuất bản/}) as HTMLInputElement).checked).toBe(true);
 });

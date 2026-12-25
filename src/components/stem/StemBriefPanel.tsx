@@ -1,22 +1,17 @@
+import type { AppToastType } from '../../lib/toast';
 import { useState, useEffect, useCallback, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { getSceneTypeLabel } from '../../lib/sceneTypeLabels';
 import { formatErrorForUser } from '../../lib/errorMessages';
 import {
-  BookOpen,
-  Compass,
-  Target,
-  FileCheck2,
-  AlertTriangle,
-  Info,
   Save,
   Plus,
   Trash2,
-  Clock,
-  Sparkles,
-  ShieldAlert,
   CheckCircle2,
-  ListOrdered,
   ArrowLeft,
+  ArrowRight,
+  Check,
+  ClipboardCheck,
+  ListOrdered,
 } from 'lucide-react';
 import {
   StemBrief,
@@ -45,6 +40,10 @@ import {
 } from './stemLabels';
 import { StemLearningFields, StemCatalogFields } from './StemLearningFields';
 import { ReqStar, StemRequired } from './ReqStar';
+import { Disclosure } from '../ui/Disclosure';
+import { Notice } from '../ui/Notice';
+import { Select } from '../ui/Select';
+import { Empty, Loading, Spinner } from '../ui/States';
 
 export interface StemProgressSummary {
   effectiveMode: string;
@@ -69,7 +68,7 @@ export interface StemBriefPanelProps {
   onBriefSaved?: (brief: StemBrief) => void;
   onProgressChange?: (summary: StemProgressSummary) => void;
   onSaveAndReturnToSubmit?: () => void;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }
 
 const PRIMARY_CONTEXT_OPTIONS: { key: 'IN_CLASS_SCREEN' | 'GROUP_PRACTICE'; label: string; desc: string }[] = [
@@ -86,13 +85,6 @@ export interface StemBriefHandle {
 }
 
 const TAB_ORDER: StemBriefTab[] = ['OVERVIEW', 'CONTEXT', 'OBJECTIVES', 'STEPS', 'EVIDENCE'];
-const TAB_LABELS: Record<StemBriefTab, string> = {
-  OVERVIEW: 'Tổng quan',
-  CONTEXT: 'Bối cảnh',
-  OBJECTIVES: 'Mục tiêu & Nhiệm vụ',
-  STEPS: 'Tiến trình bài học',
-  EVIDENCE: 'Minh chứng STEM',
-};
 
 function suggestStemComponentForScene(scene: SceneData): 'S' | 'T' | 'E' | 'M' {
   switch (scene.type) {
@@ -668,8 +660,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         setEvidence(buildStarterEvidenceFromScenes(scenes));
       }
       showToast(
-        'Đã điền sẵn khung hồ sơ và gợi ý minh chứng từ kịch bản. Hãy rà soát rồi bấm Lưu hồ sơ.',
-        'info'
+        'Đã điền sẵn khung hồ sơ từ kịch bản. Hãy rà soát rồi bấm Lưu hồ sơ.',
+        'success'
       );
     } catch (err) {
       fail(err);
@@ -702,7 +694,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
     setPrefillPending(false);
     void persist()
       .then(()=>{
-        showToast('Đã lưu hồ sơ STEM. Bạn có thể gửi duyệt kịch bản ngay bây giờ.','success');
+        showToast('Đã lưu hồ sơ STEM.','success');
         onSaveAndReturnToSubmit?.();
       })
       .catch(()=>{});
@@ -733,7 +725,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
     const coveredSceneIds = new Set(evidence.map((e) => e.sceneId).filter(Boolean));
     const missingScenes = scenes.filter((sc) => !coveredSceneIds.has(sc.id));
     if (missingScenes.length === 0) {
-      showToast('Tất cả các phân cảnh hiện tại đều đã có minh chứng STEM.', 'info');
+      showToast('Cảnh nào cũng đã có minh chứng STEM.', 'info');
       return;
     }
     const suggestions = buildStarterEvidenceFromScenes(missingScenes);
@@ -752,7 +744,6 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         return raw==='brief'||name===f||name.startsWith(f+'.')||f.startsWith(name+'.');
       });
       control.setAttribute('aria-invalid',String(Boolean(field)));
-      control.classList.toggle('ring-2',Boolean(field));control.classList.toggle('ring-rose-400',Boolean(field));
       if(field)control.title=fieldErrors[field];
     });
   },[fieldErrors,activeTab,brief.objectives.length,brief.studentTasks.length,evidence.length]);
@@ -760,7 +751,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   // Context Management
   const handleAddSecondaryContext = () => {
     if (brief.context.secondary.length >= 4) {
-      showToast('Tối đa 4 bối cảnh phụ', 'warn');
+      showToast('Chỉ thêm được tối đa 4 bối cảnh phụ.', 'warn');
       return;
     }
     const newEntry: ContextEntry = {
@@ -839,168 +830,75 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
   return (
     <StemRequired.Provider value={!isOptional}>
-    <div ref={root} className="flex flex-col bg-white rounded-xl border border-slate-200 text-[13px] text-slate-800 overflow-hidden">
-      {/* Top Header Bar */}
-      <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BookOpen className="w-[18px] h-[18px] text-brand-600" />
-          <h2 className="font-bold text-slate-900 text-[15px]">Hồ sơ STEM</h2>
-        </div>
+    <div ref={root} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-sm text-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 px-4 py-3">
+        <h2 className="heading-section">Hồ sơ STEM</h2>
         {!isLoading && !isOptional && (
           <span className="text-[13px] text-slate-600">
-            {currentMode === 'STRICT' ? 'Phải đủ mục mới gửi duyệt được' : 'Nên điền đủ; thiếu vẫn gửi duyệt được'}
+            {currentMode === 'STRICT' ? 'Phải đủ mục mới gửi duyệt được' : 'Nên điền đủ, thiếu vẫn gửi duyệt được'}
           </span>
         )}
       </div>
 
       {!isLoading && loaded.current && isOptional && (
-        <div role="status" className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[13px] text-slate-700 flex flex-wrap items-center justify-between gap-2">
-          <span>Tổ của bạn không bắt buộc hồ sơ STEM. Bạn có thể bỏ trống và gửi duyệt; phần đã điền vẫn hiện cho Reviewer.</span>
-        </div>
+        <Notice tone="info" bar>Không gian làm việc của bạn không bắt buộc hồ sơ STEM. Bạn có thể bỏ trống và gửi duyệt, phần đã điền vẫn hiện cho Reviewer.</Notice>
       )}
 
-      {/* Legacy Suggestion Banner */}
       {legacySuggestion && (
-        <div className="p-3 bg-brand-50 border-b border-brand-100 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Info className="w-[18px] h-[18px] text-brand-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-[13px] font-semibold text-brand-900">Gợi ý từ dữ liệu cũ của dự án</p>
-              <p className="text-xs text-brand-700">{legacySuggestion.reason}</p>
-              {legacySuggestion.primaryKey && (
-                <p className="text-xs text-brand-800 mt-1">
-                  Bối cảnh đề xuất: <strong>{contextLabel(legacySuggestion.primaryKey)}</strong>
-                </p>
-              )}
-            </div>
-          </div>
-          {isWriter && (
-            <button
-              onClick={handleAcceptLegacy}
-              className="px-2.5 py-1 bg-brand-600 hover:bg-brand-700 text-white rounded font-medium text-xs shrink-0"
-            >
-              Điền gợi ý vào form
-            </button>
-          )}
-        </div>
+        <Notice tone="info" bar title="Gợi ý từ dữ liệu cũ của dự án."
+          action={isWriter && <button type="button" onClick={handleAcceptLegacy} className="btn btn-secondary btn-sm">Điền theo gợi ý</button>}>
+          {legacySuggestion.reason}
+          {legacySuggestion.primaryKey && <> Bối cảnh đề xuất: <strong>{contextLabel(legacySuggestion.primaryKey)}</strong>.</>}
+        </Notice>
       )}
 
-      {/* Smart Prefill & Missing Checklist Helper Bar (Writer only, when fields are still missing) */}
+      {/* Only for the writer, while something is still missing. The tabs say how much is missing in each part. */}
       {isWriter && loaded.current && !isLoading && !isOptional && totalMissingCount > 0 && (() => {
-        const missingTabs = TAB_ORDER.filter((id) => tabMissing[id] > 0);
-        const curPos = TAB_ORDER.indexOf(activeTab);
         const nextMissingTab =
-          TAB_ORDER.slice(curPos + 1).find((id) => tabMissing[id] > 0) ?? missingTabs[0];
+          TAB_ORDER.slice(TAB_ORDER.indexOf(activeTab) + 1).find((id) => tabMissing[id] > 0) ?? TAB_ORDER.find((id) => tabMissing[id] > 0);
         return (
-          <div className="px-4 py-2.5 bg-brand-50/75 border-b border-brand-100 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[13px] text-brand-900">
-                <span className="font-semibold">Còn thiếu {totalMissingCount} mục.</span> Bấm từng mục bên dưới để điền, hoặc lấy gợi ý từ kịch bản.
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {nextMissingTab && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab(nextMissingTab)}
-                    className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[13px] cursor-pointer transition-colors"
-                  >
-                    Tới mục thiếu tiếp theo →
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={isPrefilling || isSaving}
-                  onClick={() => void handleSmartPrefill()}
-                  className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-[13px] flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
-                >
-                  <ListOrdered className="w-4 h-4" />
-                  <span>{isPrefilling ? 'Đang điền…' : 'Điền nhanh từ kịch bản'}</span>
-                </button>
-              </div>
+          <Notice tone="warn" bar title={`Còn thiếu ${totalMissingCount} mục.`} action={
+            <div className="flex flex-wrap items-center gap-2">
+              {nextMissingTab && nextMissingTab !== activeTab && (
+                <button type="button" onClick={() => setActiveTab(nextMissingTab)} className="btn btn-secondary btn-sm">Tới mục thiếu tiếp theo</button>
+              )}
+              <button type="button" disabled={isPrefilling || isSaving} onClick={() => void handleSmartPrefill()} className="btn btn-secondary btn-sm">
+                {isPrefilling ? <Spinner /> : <ListOrdered aria-hidden="true" className="h-4 w-4" />} {isPrefilling ? 'Đang điền…' : 'Điền nhanh từ kịch bản'}
+              </button>
             </div>
-            {missingTabs.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-semibold text-brand-700">Cần điền:</span>
-                {missingTabs.map((tabId) => (
-                  <button
-                    key={tabId}
-                    type="button"
-                    onClick={() => setActiveTab(tabId)}
-                    className={`px-2 py-0.5 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
-                      activeTab === tabId
-                        ? 'bg-amber-600 text-white border-amber-600'
-                        : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'
-                    }`}
-                  >
-                    {TAB_LABELS[tabId]} ({tabMissing[tabId]})
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          } />
         );
       })()}
 
       {prefillPending && (
-        <div role="status" className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-[13px] text-amber-900 flex items-center justify-between gap-2">
-          <span>Đã điền sẵn khung hồ sơ nhưng chưa lưu. Hãy rà soát, bổ sung ô còn trống rồi bấm <strong>Lưu hồ sơ</strong>.</span>
-        </div>
+        <Notice tone="warn" bar title="Chưa lưu.">Khung hồ sơ đã được điền sẵn. Hãy rà soát, bổ sung ô còn trống rồi bấm <strong>Lưu hồ sơ</strong>.</Notice>
       )}
 
       <StemErrorNotice error={error} onReload={()=>void loadBrief()} onRetryReady={()=>{setRateLimitCountdown(null);setError(null);setFieldErrors({});setDirty(false);}} onJumpToFinding={focusFinding} />
-      {isLoading&&<p role="status">Đang tải hồ sơ STEM…</p>}
+      {isLoading && <Loading what="hồ sơ STEM" />}
       {!error && Object.entries(fieldErrors).map(([field,message])=>{
         const label = field === 'request' ? 'Hồ sơ STEM' : fieldLabel(field);
         const friendly = formatErrorForUser(message, 'Dữ liệu chưa hợp lệ.');
         return (
-          <p role="alert" key={field} className="px-4 py-2 text-[13px] text-rose-800 bg-rose-50 border-b border-rose-200">
-            <span className="font-semibold">{label === UNKNOWN_LABEL ? 'Hồ sơ STEM' : label}:</span> {friendly}
-          </p>
+          <Notice key={field} tone="error" bar title={`${label === UNKNOWN_LABEL ? 'Hồ sơ STEM' : label}:`}>{friendly}</Notice>
         );
       })}
-      {/* Navigation Tabs with live progress badges */}
-      <div className="flex flex-wrap border-b border-slate-200 bg-slate-100/60 px-2 pt-2 gap-1">
+      <div className="tabs border-b border-slate-200 px-3 py-2" role="group" aria-label="Các phần của hồ sơ STEM">
         {([
-          { id: 'OVERVIEW' as const, label: 'Tổng quan', Icon: BookOpen },
-          { id: 'CONTEXT' as const, label: 'Bối cảnh', Icon: Compass },
-          { id: 'OBJECTIVES' as const, label: 'Mục tiêu & Nhiệm vụ', Icon: Target },
-          { id: 'STEPS' as const, label: 'Tiến trình bài học', Icon: ListOrdered },
-          { id: 'EVIDENCE' as const, label: 'Minh chứng STEM', Icon: FileCheck2 },
-        ]).map(({ id, label, Icon }) => {
+          { id: 'OVERVIEW' as const, label: 'Tổng quan' },
+          { id: 'CONTEXT' as const, label: 'Bối cảnh' },
+          { id: 'OBJECTIVES' as const, label: 'Mục tiêu và nhiệm vụ' },
+          { id: 'STEPS' as const, label: 'Tiến trình bài học' },
+          { id: 'EVIDENCE' as const, label: 'Minh chứng STEM' },
+        ]).map(({ id, label }) => {
           const missing = isOptional ? 0 : tabMissing[id];
           const isDone = !isOptional && missing === 0 && (id !== 'EVIDENCE' || evidence.length > 0);
           return (
-            <button
-              key={id}
-              type="button"
-              aria-label={label}
-              data-tab-id={id}
-              data-missing-count={missing}
-              title={missing > 0 ? `${label}: thiếu ${missing} mục` : isDone ? `${label}: đã đủ` : label}
-              onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 font-medium rounded-t border-t border-x text-[13px] cursor-pointer ${
-                activeTab === id
-                  ? 'bg-white border-slate-200 text-brand-600 border-b-transparent'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{label}</span>
-              {missing > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="ml-0.5 px-1.5 py-0.2 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"
-                >
-                  thiếu {missing}
-                </span>
-              ) : isDone ? (
-                <span
-                  aria-hidden="true"
-                  className="ml-0.5 px-1.5 py-0.2 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"
-                >
-                  ✓
-                </span>
-              ) : null}
+            <button key={id} type="button" aria-label={label} aria-pressed={activeTab === id} data-tab-id={id} data-missing-count={missing}
+              title={missing > 0 ? `${label}: thiếu ${missing} mục` : isDone ? `${label}: đã đủ` : label} onClick={() => setActiveTab(id)} className="tab">
+              {label}
+              {missing > 0 ? <span aria-hidden="true" className="badge badge-warn">thiếu {missing}</span>
+                : isDone ? <Check aria-hidden="true" className="h-4 w-4 text-emerald-700" /> : null}
             </button>
           );
         })}
@@ -1008,95 +906,57 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
       {/* Main Tab Content */}
       <fieldset disabled={!isWriter||isLoading||!loaded.current} className="contents">
-      <div className={`p-5 space-y-5 ${!isWriter ? '[&_button]:hidden' : ''}`}>
+      <div className={`space-y-5 p-4 ${!isWriter ? '[&_button:not([role=combobox])]:hidden' : ''}`}>
         {activeTab === 'OVERVIEW' && (
           <div className="space-y-4">
             <StemCatalogFields
               brief={brief}
               onChange={setBrief}
-              workspaceId={workspaceId}
               scriptGradeLevel={scriptGradeLevel}
               curriculum={curriculum}
               onCatalogLoaded={handleCatalogLoaded}
             />
             <div>
-              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                Clip dạy phần nào của bài<ReqStar />
-              </label>
+              <span className="field-label">Video dạy phần nào của bài<ReqStar /></span>
               <textarea
-                name="brief.scopeOfClip" aria-label="Phạm vi clip" aria-invalid={Boolean(fieldErrors['brief.scopeOfClip']||fieldErrors['scopeOfClip'])} value={brief.scopeOfClip || ''}
+                name="brief.scopeOfClip" aria-label="Phạm vi video" aria-invalid={Boolean(fieldErrors['brief.scopeOfClip']||fieldErrors['scopeOfClip'])} value={brief.scopeOfClip || ''}
                 onChange={(e) => setBrief({ ...brief, scopeOfClip: e.target.value.slice(0, 4000) })}
                 disabled={!isWriter}
                 rows={3}
-                placeholder="Ví dụ: Clip dạy cách đo nhiệt độ và so sánh hai cốc nước; phần tính toán học sinh làm trên lớp."
-                className={`w-full p-2 text-[13px] border rounded focus:ring-1 focus:ring-brand-500 ${
-                  fieldErrors['scopeOfClip'] ? 'border-rose-400 bg-rose-50' : 'border-slate-300'
-                }`}
+                placeholder="Ví dụ: Video dạy cách đo nhiệt độ và so sánh hai cốc nước; phần tính toán học sinh làm trên lớp."
+                className="field"
               />
               {fieldErrors['scopeOfClip'] && (
-                <p className="text-xs text-rose-600 mt-0.5">{fieldErrors['scopeOfClip']}</p>
+                <p className="field-error">{fieldErrors['scopeOfClip']}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                Lưu ý an toàn khi thực hành<ReqStar />
-              </label>
+              <span className="field-label">Lưu ý an toàn khi thực hành<ReqStar /></span>
               <textarea
                 name="brief.safetyNotes" aria-label="Lưu ý an toàn" aria-invalid={Boolean(fieldErrors['brief.safetyNotes']||fieldErrors['safetyNotes'])} value={brief.safetyNotes || ''}
                 onChange={(e) => setBrief({ ...brief, safetyNotes: e.target.value.slice(0, 4000) })}
                 disabled={!isWriter}
                 rows={2}
                 placeholder="Ví dụ: Nước nóng dưới 60°C, giáo viên là người rót."
-                className="w-full p-2 text-[13px] border border-slate-300 rounded focus:ring-1 focus:ring-brand-500"
+                className="field"
               />
             </div>
 
-            {/* Validation Findings Box */}
-            <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200">
-              <h3 className="text-[13px] font-bold text-slate-800 mb-2 flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-brand-600" /> Kết quả kiểm tra hồ sơ
-              </h3>
+            <section className="panel space-y-2" aria-label="Kết quả kiểm tra hồ sơ">
+              <h3 className="heading-group">Kết quả kiểm tra hồ sơ</h3>
               {findings.length === 0 ? (
-                !isOptional && totalMissingCount > 0 ? (
-                  <p className="text-[13px] text-amber-800">Còn thiếu {totalMissingCount} mục, xem các thẻ có chữ "thiếu" ở trên.</p>
-                ) : (
-                  <p className="text-[13px] text-slate-700">Không có điểm nào cần xem lại. Nội dung khoa học do Reviewer thẩm định.</p>
-                )
-              ) : (
-                <ul className="space-y-1.5">
-                  {findings.map((f, i) => (
-                    <li
-                      key={i}
-                      className={`p-2 rounded text-[13px] flex items-start justify-between gap-2 ${
-                        f.severity === 'ERROR' && currentMode === 'STRICT'
-                          ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                          : 'bg-amber-50 text-amber-800 border border-amber-200'
-                      }`}
-                    >
-                      <div className="flex items-start gap-1.5">
-                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-semibold">{severityLabel(f.severity)}:</span> {findingMessage(f)}
-                          {fieldLabel(f.field) !== UNKNOWN_LABEL && (
-                            <span className="text-xs text-slate-500 block">Ở mục: {fieldLabel(f.field)}</span>
-                          )}
-                        </div>
-                      </div>
-                      {f.severity === 'ERROR' && isWriter && (
-                        <button
-                          type="button"
-                          onClick={() => focusFinding(f)}
-                          className="px-2 py-0.5 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 font-semibold text-xs shrink-0 cursor-pointer"
-                        >
-                          Điền ngay →
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+                !isOptional && totalMissingCount > 0
+                  ? <p>Còn thiếu {totalMissingCount} mục, xem các phần có chữ "thiếu" ở trên.</p>
+                  : <p>Không có điểm nào cần xem lại. Nội dung khoa học do Reviewer thẩm định.</p>
+              ) : findings.map((f, i) => (
+                <Notice key={i} tone={f.severity === 'ERROR' && currentMode === 'STRICT' ? 'error' : 'warn'} title={`${severityLabel(f.severity)}:`}
+                  action={f.severity === 'ERROR' && isWriter && <button type="button" onClick={() => focusFinding(f)} className="btn btn-secondary btn-sm">Tới ô cần điền</button>}>
+                  {findingMessage(f)}
+                  {fieldLabel(f.field) !== UNKNOWN_LABEL && <span className="block text-[13px] text-slate-600">Ở mục {fieldLabel(f.field)}</span>}
+                </Notice>
+              ))}
+            </section>
           </div>
         )}
 
@@ -1104,10 +964,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           <div className="space-y-4">
             {/* Primary Learning Context */}
             <div>
-              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                Bối cảnh học tập chính<ReqStar />
-              </label>
-              <select
+              <span className="field-label">Bối cảnh học tập chính<ReqStar /></span>
+              <Select
                 aria-label="Bối cảnh học tập chính" name="brief.context.primary" value={brief.context.primary?.key || ''}
                 onChange={(e) => {
                   const val = e.target.value as ContextEntry['key'] | '';
@@ -1132,7 +990,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   });
                 }}
                 disabled={!isWriter}
-                className="w-full p-2 text-[13px] border border-slate-300 rounded focus:ring-1 focus:ring-brand-500 bg-white"
+               
               >
                 <option value="">Chọn bối cảnh</option>
                 {PRIMARY_CONTEXT_OPTIONS.map((opt) => (
@@ -1140,15 +998,13 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     {opt.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Distribution Channels */}
             <div>
-              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                Nơi lưu video sau khi xuất bản
-              </label>
-              <div className="flex items-center gap-2">
+              <span className="field-label">Nơi lưu video sau khi xuất bản</span>
+              <label className="check-row">
                 <input
                   type="checkbox"
                   id="chan_dept" name="brief.distributionChannels"
@@ -1160,60 +1016,60 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     setBrief({ ...brief, distributionChannels: next });
                   }}
                   disabled={!isWriter}
-                  className="rounded text-brand-600 focus:ring-brand-500"
+                  className="check"
                 />
-                <label htmlFor="chan_dept" className="text-[13px] text-slate-700">
-                  Kho học liệu tổ chuyên môn
-                </label>
-              </div>
+                Thư viện video
+              </label>
             </div>
 
             {/* Secondary Contexts */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[13px] font-semibold text-slate-700">
-                  Bối cảnh phụ ({brief.context.secondary.length}/4)
-                </label>
+                <h3 className="heading-group">Bối cảnh phụ ({brief.context.secondary.length}/4)</h3>
                 {isWriter && brief.context.secondary.length < 4 && (
                   <button
+                    type="button"
                     onClick={handleAddSecondaryContext}
-                    className="flex items-center gap-1 text-[13px] text-brand-600 hover:text-brand-800 font-medium"
+                    className="btn btn-secondary btn-sm"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Thêm bối cảnh phụ
+                    <Plus aria-hidden="true" className="h-4 w-4" /> Thêm bối cảnh phụ
                   </button>
                 )}
               </div>
               <div className="space-y-2">
                 {brief.context.secondary.map((sec, idx) => (
-                  <div key={idx} className="p-2.5 rounded border border-slate-200 bg-slate-50 space-y-2">
+                  <div key={idx} className="panel space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[13px] text-slate-700">#{idx + 1}</span>
+                      <span className="heading-group">Bối cảnh phụ {idx + 1}</span>
                       {isWriter && (
                         <button
+                          type="button"
+                          aria-label={`Xóa bối cảnh phụ ${idx + 1}`}
+                          title="Xóa bối cảnh phụ"
                           onClick={() => handleRemoveSecondaryContext(idx)}
-                          className="text-slate-400 hover:text-rose-600"
+                          className="btn btn-ghost !text-rose-700 btn-sm btn-icon"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                     </div>
-                    <select
+                    <Select
                       name="brief.context.secondary"
                       aria-label={`Bối cảnh phụ ${idx+1}`}
                       value={sec.key}
                       disabled={!isWriter}
                       onChange={e=>handleUpdateSecondaryContext(idx,{key:e.target.value as ContextEntry['key']})}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[13px] font-medium text-slate-700 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-400"
+                     
                     >
                       {PRIMARY_CONTEXT_OPTIONS.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}
-                    </select>
+                    </Select>
                     <input
                       type="text"
                       placeholder="Dùng khi nào? Ví dụ: lớp có đủ dụng cụ cho 4 nhóm"
                       name="brief.context.secondary.condition" value={sec.condition || ''}
                       onChange={(e) => handleUpdateSecondaryContext(idx, { condition: e.target.value })}
                       disabled={!isWriter}
-                      className="w-full p-1.5 text-[13px] border border-slate-300 rounded bg-white"
+                      className="field"
                     />
                     <input
                       type="text"
@@ -1221,7 +1077,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       name="brief.context.secondary.adaptations" value={sec.adaptations || ''}
                       onChange={(e) => handleUpdateSecondaryContext(idx, { adaptations: e.target.value })}
                       disabled={!isWriter}
-                      className="w-full p-1.5 text-[13px] border border-slate-300 rounded bg-white"
+                      className="field"
                     />
                   </div>
                 ))}
@@ -1232,9 +1088,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
         {activeTab === 'OBJECTIVES' && (
           <div className="space-y-4">
-            <div className="p-3 bg-amber-50 rounded border border-amber-200 text-amber-800 text-[13px]">
-              Mục tiêu học tập và nhiệm vụ của học sinh cần liên kết trực tiếp với yêu cầu cần đạt của bài học.
-            </div>
+            <p className="text-slate-600">Mục tiêu và nhiệm vụ cần bám vào yêu cầu cần đạt của bài.</p>
             <StemLearningFields brief={brief} onChange={setBrief} catalog={catalogEntries} hasCurriculum={Boolean(curriculum)} />
           </div>
         )}
@@ -1245,22 +1099,20 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           const requiredSteps = 'Bước 1 và bước 6 phải gắn với ít nhất một cảnh hoặc một nhiệm vụ.';
           return (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3 pb-2 border-b">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="font-bold text-slate-800 text-[13px]">
-                  Tiến trình bài học STEM: 6 bước
-                </h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="heading-group">Tiến trình bài học STEM: 6 bước</h3>
+                <p className="text-[13px] text-slate-600">
                   {isPrimarySteps
                     ? `Theo quy trình thiết kế kĩ thuật. Công văn 909/BGDĐT-GDTH không quy định số bước cho tiểu học. ${requiredSteps}`
                     : `Mỗi bước ghi rõ thuộc hoạt động nào trong 5 hoạt động của Công văn 3089/BGDĐT-GDTrH, mục III.1.b. ${requiredSteps}`}
                 </p>
               </div>
-              {isWriter && (
+              {isWriter && STANDARD_STEM_STEPS.some((step) => !(brief.steps ?? []).some((added) => added.stepKey === step.key)) && (
                 <button
                   type="button"
                   onClick={handleApplyDefaultSteps}
-                  className="px-2.5 py-1 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded font-semibold text-xs shrink-0 cursor-pointer"
+                  className="btn btn-secondary btn-sm shrink-0"
                 >
                   Thêm đủ 6 bước
                 </button>
@@ -1268,36 +1120,26 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             </div>
 
             {/* Findings cảnh báo chung */}
-            {findings.filter(f => f.ruleId === 'TECH-LESSON-ORDER').map((f, i) => (
-              <div key={i} role="alert" className="p-2 bg-rose-50 border border-rose-300 text-rose-800 rounded font-semibold text-[13px]">
-                {findingMessage(f)}
-              </div>
-            ))}
-            {findings.filter(f => f.ruleId === 'TECH-LESSON-STEPS').map((f, i) => (
-              <div key={i} role="status" className="p-2 bg-amber-50 border border-amber-300 text-amber-800 rounded text-[13px]">
-                {findingMessage(f)}
-              </div>
+            {findings.filter((f) => f.ruleId === 'TECH-LESSON-ORDER' || f.ruleId === 'TECH-LESSON-STEPS').map((f, i) => (
+              <Notice key={i} tone={f.ruleId === 'TECH-LESSON-ORDER' ? 'error' : 'warn'}>{findingMessage(f)}</Notice>
             ))}
 
             {/* Tóm tắt nhanh các phân cảnh để Writer đối chiếu không cần chuyển tab */}
             {scenes.length > 0 && (
-              <details className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-[13px]">
-                <summary className="font-semibold text-slate-700 cursor-pointer select-none">
-                  Xem lại lời thoại của {scenes.length} cảnh
-                </summary>
-                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
+              <Disclosure summary={`Xem lại lời thoại của ${scenes.length} cảnh`} className="panel !py-3">
+                <div className="mt-2 grid max-h-48 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
                   {scenes.map((sc, sIdx) => (
-                    <div key={sc.id} className="p-2 rounded bg-white border border-slate-200">
-                      <div className="font-bold text-slate-800 truncate">
+                    <div key={sc.id} className="rounded-lg border border-slate-200 bg-white p-2">
+                      <div className="truncate font-semibold">
                         {sIdx + 1}. {sc.title || getSceneTypeLabel(sc.type)}
                       </div>
-                      <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
+                      <p className="mt-0.5 line-clamp-2 text-[13px] text-slate-600">
                         {sc.narration?.trim() || 'Chưa có lời thoại.'}
                       </p>
                     </div>
                   ))}
                 </div>
-              </details>
+              </Disclosure>
             )}
 
             {/* Danh sách 6 bước */}
@@ -1317,24 +1159,18 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                   <div
                     key={stdStep.key}
                     data-testid={`lesson-step-${stdStep.key}`}
-                    className={`p-3 rounded-lg border transition-colors ${
-                      stepHasError
-                        ? 'bg-rose-50/50 border-rose-300'
-                        : isStepPresent
-                        ? 'bg-white border-slate-200 shadow-2xs'
-                        : 'bg-slate-50 border-dashed border-slate-300 opacity-75'
-                    }`}
+                    className={`rounded-lg border p-4 ${stepHasError ? 'border-rose-300 bg-rose-50' : isStepPresent ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-bold text-slate-900 text-[13px]">
+                        <span className="heading-group">
                           {stdStep.label}
                           {(stdStep.key === 'OPENING_PROBLEM' || stdStep.key === 'CLOSING_SHARE_REFLECT') && <ReqStar />}
                         </span>
-                        <p className="text-xs text-slate-500">{stdStep.description}</p>
+                        <p className="text-[13px] text-slate-600">{stdStep.description}</p>
                       </div>
                       {!isPrimarySteps && (
-                        <span className="shrink-0 text-xs font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                        <span className="badge badge-neutral">
                           Hoạt động {stdStep.activity}
                         </span>
                       )}
@@ -1342,32 +1178,26 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
 
                     {/* Lỗi cụ thể từng ô */}
                     {openingErr && (
-                      <p role="alert" className="text-rose-600 font-bold text-xs mt-1">
+                      <p role="alert" className="field-error">
                         {findingMessage(openingErr)}
                       </p>
                     )}
                     {closingErr && (
-                      <p role="alert" className="text-rose-600 font-bold text-xs mt-1">
+                      <p role="alert" className="field-error">
                         {findingMessage(closingErr)}
                       </p>
                     )}
 
                     {/* Phân cảnh liên kết */}
                     <div className="mt-2.5 space-y-1.5">
-                      <label className="block text-xs font-semibold text-slate-700">
-                        Cảnh thể hiện bước này:
-                      </label>
+                      <p className="field-label field-label-sm !mb-0">Cảnh thể hiện bước này</p>
                       <div className="flex flex-wrap gap-1.5">
                         {scenes.map((sc) => {
                           const isBound = sceneIds.includes(sc.id);
                           return (
                             <label
                               key={sc.id}
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs cursor-pointer ${
-                                isBound
-                                  ? 'bg-brand-50 border-brand-300 text-brand-900 font-medium'
-                                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                              }`}
+                              className={`check-row min-h-8 max-w-full rounded-lg border px-2 text-[13px] ${isBound ? 'border-brand-600 bg-brand-50 font-semibold' : 'border-slate-300 bg-white'}`}
                             >
                               <input
                                 type="checkbox"
@@ -1381,9 +1211,9 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                                     : sceneIds.filter(id => id !== sc.id);
                                   handleUpdateStep(stdStep.key, { sceneIds: next });
                                 }}
-                                className="w-3 h-3 text-brand-600 rounded"
+                                className="check"
                               />
-                              <span className="truncate max-w-[140px]">{sc.title || getSceneTypeLabel(sc.type)}</span>
+                              <span className="max-w-[14rem] truncate">{sc.title || getSceneTypeLabel(sc.type)}</span>
                             </label>
                           );
                         })}
@@ -1391,33 +1221,29 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     </div>
 
                     {/* Nhiệm vụ học sinh & Mục tiêu */}
-                    <div className="grid grid-cols-2 gap-2 mt-2">
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-0.5">
-                          Nhiệm vụ của học sinh:
-                        </label>
-                        <select
+                        <span className="field-label field-label-sm">Nhiệm vụ của học sinh</span>
+                        <Select
                           name={`step.${stdStep.key}.activityKey`}
                           aria-label={`Nhiệm vụ cho bước ${stdStep.label}`}
                           value={activityKey}
                           disabled={!isWriter}
                           onChange={(e) => handleUpdateStep(stdStep.key, { activityKey: e.target.value || null })}
-                          className="w-full text-xs px-2 py-1 border border-slate-300 rounded bg-white"
+                         
                         >
                           <option value="">Không gắn nhiệm vụ</option>
                           {brief.studentTasks.map((t, tIdx) => (
                             <option key={t.key} value={t.key}>
-                              Nhiệm vụ #{tIdx + 1}: {t.learnerAction?.trim() ? t.learnerAction.slice(0, 45) : t.key}
+                              Nhiệm vụ {tIdx + 1}{t.learnerAction?.trim() ? `: ${t.learnerAction.trim()}` : ''}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-0.5">
-                          Mục tiêu:
-                        </label>
-                        <select
+                        <span className="field-label field-label-sm">Mục tiêu</span>
+                        <Select
                           name={`step.${stdStep.key}.objectiveKeys`}
                           aria-label={`Mục tiêu cho bước ${stdStep.label}`}
                           value={objectiveKeys[0] || ''}
@@ -1426,15 +1252,15 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                             const val = e.target.value;
                             handleUpdateStep(stdStep.key, { objectiveKeys: val ? [val] : [] });
                           }}
-                          className="w-full text-xs px-2 py-1 border border-slate-300 rounded bg-white"
+                         
                         >
                           <option value="">Không chọn mục tiêu</option>
                           {brief.objectives.map((o, oIdx) => (
                             <option key={o.key} value={o.key}>
-                              Mục tiêu #{oIdx + 1}: {o.learnerAction?.trim() ? o.learnerAction.slice(0, 45) : o.key}
+                              Mục tiêu {oIdx + 1}{o.learnerAction?.trim() ? `: ${o.learnerAction.trim()}` : ''}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     </div>
                   </div>
@@ -1448,112 +1274,109 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         {activeTab === 'EVIDENCE' && (
           <fieldset disabled={isSaving} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-[13px] font-semibold text-slate-700">
-                Minh chứng S/T/E/M ({evidence.length})
-              </label>
+              <h3 className="heading-group">Minh chứng S, T, E, M ({evidence.length})</h3>
               {isWriter && (
                 <div className="flex items-center gap-2">
                   {scenes.length > 0 && (
                     <button
                       type="button"
                       onClick={handleSuggestEvidenceFromScenes}
-                      className="flex items-center gap-1 px-2 py-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-[13px] font-semibold cursor-pointer"
+                      className="btn btn-secondary btn-sm"
                     >
-                      <ListOrdered className="w-3.5 h-3.5" /> Gợi ý từ các cảnh
+                      <ListOrdered aria-hidden="true" className="h-4 w-4" /> Gợi ý từ các cảnh
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={handleAddEvidence}
-                    className="flex items-center gap-1 text-[13px] text-brand-600 hover:text-brand-800 font-medium cursor-pointer"
+                    className="btn btn-secondary btn-sm"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Thêm minh chứng
+                    <Plus aria-hidden="true" className="h-4 w-4" /> Thêm minh chứng
                   </button>
                 </div>
               )}
             </div>
 
             {evidence.length === 0 ? (
-              <p className="text-[13px] text-slate-400 italic">Chưa có minh chứng nào.</p>
+              <Empty title="Chưa có minh chứng nào." />
             ) : (
               <div className="space-y-2">
                 {evidence.map((ev, idx) => (
-                  <div key={ev.id || idx} className="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <select
+                  <div key={ev.id || idx} className="panel space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                        <Select
+                          aria-label={`Thành phần của minh chứng ${idx + 1}`}
                           name="evidence.component" value={ev.component}
                           onChange={(e) => handleUpdateEvidence(idx, { component: e.target.value as any })}
                           disabled={!isWriter}
-                          className="px-2.5 py-1 text-[13px] font-bold rounded-lg bg-brand-100 text-brand-900 border border-brand-200 focus:outline-none focus:border-brand-500 cursor-pointer"
+                         
                         >
                           <option value="S">Khoa học (S)</option>
                           <option value="T">Công nghệ (T)</option>
                           <option value="E">Kỹ thuật (E)</option>
                           <option value="M">Toán học (M)</option>
-                        </select>
-                        <select
+                        </Select>
+                        <Select
+                          aria-label={`Cảnh của minh chứng ${idx + 1}`}
                           name="evidence.sceneId" value={ev.sceneId || ''}
                           onChange={(e) => handleUpdateEvidence(idx, { sceneId: e.target.value || null })}
                           disabled={!isWriter}
-                          className="px-2.5 py-1 text-[13px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 cursor-pointer"
+                         
                         >
-                          <option value="">Ngoài clip (hoạt động trên lớp)</option>{ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<option value={ev.sceneId}>Cảnh đã xóa</option>}
+                          <option value="">Ngoài video (hoạt động trên lớp)</option>{ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<option value={ev.sceneId}>Cảnh đã xóa</option>}
                           {scenes.map((s, sIdx) => (
                             <option key={s.id} value={s.id}>
                               Cảnh {sIdx + 1}: {s.title || getSceneTypeLabel(s.type)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                       {isWriter && (
-                        <button onClick={() => handleRemoveEvidence(idx)} className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition cursor-pointer">
+                        <button type="button" aria-label={`Xóa minh chứng ${idx + 1}`} title="Xóa minh chứng" onClick={() => handleRemoveEvidence(idx)} className="btn btn-ghost !text-rose-700 btn-sm btn-icon">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                     </div>
-                    {ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<p role="alert" className="text-[13px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Cảnh của minh chứng này đã bị xóa. Hãy chọn cảnh khác hoặc xóa minh chứng.</p>}
+                    {ev.sceneId&&!scenes.some(scene=>scene.id===ev.sceneId)&&<p role="alert" className="field-error">Cảnh của minh chứng này đã bị xóa. Hãy chọn cảnh khác hoặc xóa minh chứng.</p>}
                     {(() => {
                       const linkedScene = ev.sceneId ? scenes.find((sc) => sc.id === ev.sceneId) : undefined;
                       if (!linkedScene) return null;
                       return (
-                        <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[13px] text-slate-600">
-                          <span className="font-semibold text-slate-700">Nội dung cảnh:</span>{' '}
-                          {linkedScene.narration?.trim() || linkedScene.title || 'Chưa có lời thoại.'}
-                        </div>
+                        <p className="text-[13px] text-slate-600">Lời thoại của cảnh: {linkedScene.narration?.trim() || 'chưa có'}</p>
                       );
                     })()}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <select
+                      <Select
                         name="evidence.taskKey"
                         aria-label={`Nhiệm vụ của minh chứng ${idx+1}`}
                         value={ev.taskKey??''}
                         disabled={!isWriter}
                         onChange={e=>handleUpdateEvidence(idx,{taskKey:e.target.value||null})}
-                        className="w-full px-2.5 py-1.5 text-[13px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
+                       
                       >
                         <option value="">Không gắn nhiệm vụ</option>
                         {brief.studentTasks.map((t, tIdx) => (
                           <option key={t.key} value={t.key}>
-                            Nhiệm vụ #{tIdx + 1}: {t.learnerAction?.trim() ? t.learnerAction.slice(0, 45) : t.key}
+                            Nhiệm vụ {tIdx + 1}{t.learnerAction?.trim() ? `: ${t.learnerAction.trim()}` : ''}
                           </option>
                         ))}
-                      </select>
-                      <select
+                      </Select>
+                      <Select
                         name="evidence.objectiveKey"
                         aria-label={`Mục tiêu minh chứng ${idx+1}`}
                         value={ev.objectiveKey??''}
                         disabled={!isWriter}
                         onChange={e=>handleUpdateEvidence(idx,{objectiveKey:e.target.value||null})}
-                        className="w-full px-2.5 py-1.5 text-[13px] font-medium text-slate-700 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
+                       
                       >
                         <option value="">Không gắn mục tiêu</option>
                         {brief.objectives.map((o, oIdx) => (
                           <option key={o.key} value={o.key}>
-                            Mục tiêu #{oIdx + 1}: {o.learnerAction?.trim() ? o.learnerAction.slice(0, 45) : o.key}
+                            Mục tiêu {oIdx + 1}{o.learnerAction?.trim() ? `: ${o.learnerAction.trim()}` : ''}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <input
                       type="text"
@@ -1561,7 +1384,7 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                       name="evidence.explanation" value={ev.explanation || ''}
                       onChange={(e) => handleUpdateEvidence(idx, { explanation: e.target.value.slice(0, 4000) })}
                       disabled={!isWriter}
-                      className="w-full px-2.5 py-1.5 text-[13px] border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                      className="field"
                     />
                   </div>
                 ))}
@@ -1570,80 +1393,38 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
           </fieldset>
         )}
 
-        {/* Step Navigation Footer inside Tab Content */}
         {(() => {
-          const curIdx = TAB_ORDER.indexOf(activeTab);
-          const prevTab = curIdx > 0 ? TAB_ORDER[curIdx - 1] : null;
-          const nextTab = curIdx < TAB_ORDER.length - 1 ? TAB_ORDER[curIdx + 1] : null;
+          const at = TAB_ORDER.indexOf(activeTab);
+          const next = TAB_ORDER[at + 1];
           return (
-            <div className="pt-3 mt-4 border-t border-slate-200 flex items-center justify-between gap-2">
-              {prevTab ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab(prevTab)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[13px] cursor-pointer"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Quay lại</span>
-                </button>
-              ) : (
-                <span />
-              )}
-              {nextTab ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab(nextTab)}
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[13px] cursor-pointer shadow-2xs"
-                >
-                  <span>Tiếp theo →</span>
-                </button>
-              ) : (
-                isWriter && (
-                  <button
-                    type="button"
-                    onClick={handleSaveAndReturn}
-                    disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[13px] cursor-pointer shadow-2xs"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{isSaving ? 'Đang lưu…' : 'Lưu và quay lại gửi duyệt'}</span>
-                  </button>
-                )
-              )}
+            <div className="flex items-center justify-between gap-2">
+              {at > 0 ? <button type="button" onClick={() => setActiveTab(TAB_ORDER[at - 1])} className="btn btn-ghost btn-sm"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Quay lại</button> : <span />}
+              {next && <button type="button" onClick={() => setActiveTab(next)} className="btn btn-ghost btn-sm">Tiếp theo <ArrowRight aria-hidden="true" className="h-4 w-4" /></button>}
             </div>
           );
         })()}
       </div>
 
       </fieldset>
-      {/* Bottom Action Footer */}
-      {isWriter && (
-        <div className="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-          <button
-            onClick={handleValidate}
-            disabled={isValidating || rateLimitCountdown !== null}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-medium text-[13px] disabled:opacity-50"
-          >
-            {rateLimitCountdown !== null ? (
-              <>
-                <Clock className="w-4 h-4 text-amber-600 animate-spin" /> Đợi {rateLimitCountdown}s
-              </>
-            ) : (
-              <>
-                <ShieldAlert className="w-4 h-4 text-brand-600" /> Kiểm tra hồ sơ
-              </>
+      {isWriter && (() => {
+        const last = activeTab === TAB_ORDER[TAB_ORDER.length - 1];
+        const locked = isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current;
+        return (
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
+            <button type="button" onClick={handleValidate} disabled={isValidating || rateLimitCountdown !== null} className="btn btn-secondary mr-auto">
+              {isValidating || rateLimitCountdown !== null ? <Spinner /> : <ClipboardCheck aria-hidden="true" className="h-4 w-4" />} {rateLimitCountdown !== null ? `Đợi ${rateLimitCountdown} giây` : 'Kiểm tra hồ sơ'}
+            </button>
+            <button type="button" onClick={handleSaveBrief} disabled={locked} className={`btn ${last ? 'btn-secondary' : 'btn-primary'}`}>
+              <Save aria-hidden="true" className="h-4 w-4" /> {isSaving ? 'Đang lưu…' : 'Lưu hồ sơ'}
+            </button>
+            {last && (
+              <button type="button" onClick={handleSaveAndReturn} disabled={locked} className="btn btn-primary">
+                <CheckCircle2 aria-hidden="true" className="h-4 w-4" /> Lưu và quay lại gửi duyệt
+              </button>
             )}
-          </button>
-
-          <button
-            onClick={handleSaveBrief}
-            disabled={isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold text-[13px] disabled:opacity-50 cursor-pointer"
-          >
-            <Save className="w-4 h-4" /> {isSaving ? 'Đang lưu…' : 'Lưu hồ sơ'}
-          </button>
-        </div>
-      )}
+          </div>
+        );
+      })()}
     </div>
     </StemRequired.Provider>
   );

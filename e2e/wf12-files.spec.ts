@@ -25,7 +25,6 @@ test.describe.serial('WF-12 Excel and files', () => {
   });
 
   const openImport = async (page: Page) => {
-    await openProject(page, scriptTitle);
     await page.getByRole('button', { name: 'Nhập từ Excel' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nhập kịch bản từ Excel' });
     await expect(dialog).toContainText('Chỉ nhận .xlsx, tối đa 2 MB');
@@ -34,10 +33,11 @@ test.describe.serial('WF-12 Excel and files', () => {
 
   test('the template is downloaded, compared and applied; a broken file changes nothing', async ({ page, request }) => {
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
+    await openProject(page, scriptTitle);
     let dialog = await openImport(page);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      dialog.getByRole('button', { name: 'Tải file mẫu (.xlsx)' }).click(),
+      dialog.getByRole('button', { name: 'Tải tệp mẫu (.xlsx)' }).click(),
     ]);
     expect(download.suggestedFilename()).toBe(`Kịch bản - ${scriptTitle}.xlsx`);
     const template = await readFile(await download.path());
@@ -46,13 +46,13 @@ test.describe.serial('WF-12 Excel and files', () => {
     const apply = dialog.getByRole('button', { name: 'Áp dụng vào dự án' });
 
     await upload(template);
-    await expect(dialog.getByText('Nội dung trong file giống hệt nội dung trên web, không có gì để áp dụng.')).toBeVisible();
+    await expect(dialog.getByText('Nội dung trong tệp giống hệt nội dung trên web, không có gì để áp dụng.')).toBeVisible();
     await expect(apply).toBeDisabled();
     await upload(Buffer.from('không phải Excel'));
     await expect(dialog.getByRole('alert')).toContainText('Không đọc được tệp Excel');
     await upload(template, 'kich-ban.xls');
     await expect(dialog.getByRole('alert')).toContainText('Chỉ nhận .xlsx');
-    await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
     await expect(dialog).toBeHidden();
 
     // The draft moves on without the second scene; the file still has both.
@@ -63,6 +63,7 @@ test.describe.serial('WF-12 Excel and files', () => {
       data: { baseRevision: project.draftRevision, scenes: [{ ...first, narration: 'Lời thoại viết vội trên web.' }] },
     });
     expect(saved.ok(), await saved.text()).toBeTruthy();
+    // A reload stays on the same script.
     await page.reload();
     dialog = await openImport(page);
     await upload(template);
@@ -74,9 +75,9 @@ test.describe.serial('WF-12 Excel and files', () => {
     expect((await getProject(request, ws.tokens.WRITER, scriptId)).scenes, 'a preview writes nothing').toHaveLength(1);
 
     await dialog.getByRole('button', { name: 'Áp dụng vào dự án' }).click();
-    await expect(page.getByText('Đã áp dụng nội dung từ Excel vào kịch bản.')).toBeVisible();
+    await expect(page.getByText('Đã nhập kịch bản từ Excel.')).toBeVisible();
     await expect(dialog).toBeHidden();
-    await expect(page.getByText('Phân Cảnh (2)')).toBeVisible();
+    await expect(page.getByText('Phân cảnh (2)')).toBeVisible();
     const restored = await getProject(request, ws.tokens.WRITER, scriptId);
     expect(restored.scenes.map((s: { narration: string }) => s.narration)).toEqual(project.scenes.map((s: { narration: string }) => s.narration));
     expect(restored.scenes[0].id, 'the scene that stayed is the same scene').toBe(first.id);
@@ -89,16 +90,16 @@ test.describe.serial('WF-12 Excel and files', () => {
     const pdf = Buffer.from(`%PDF-1.4\n% phiếu góp ý ${run}\n%%EOF\n`);
     await signInReady(page, ws.reviewer.username, CHANGED_PASSWORD);
     await openProject(page, clipTitle);
-    await page.getByRole('button', { name: /2\. Duyệt video/ }).click();
+    await page.getByRole('tab', { name: /^Video/ }).click();
     const info = page.getByRole('region', { name: 'Thông tin video' });
     for (const fact of [`${clipTitle}.mp4`, '0:21', '1920×1080 · 30 fps', '18,4 MB']) await expect(info).toContainText(fact);
-    await page.getByRole('button', { name: /Xem trước bản dựng/ }).click();
+    await page.getByRole('tab', { name: 'Xem trước bản dựng' }).click();
     await expect(page.getByText('.docx, .pdf, .png, .jpg; tối đa 10 MB').first()).toBeVisible();
     const input = page.getByTestId('attachment-input').first();
     await input.setInputFiles({ name: 'chuong-trinh.exe', mimeType: '', buffer: Buffer.from('MZ') });
     await expect(page.getByText(/"chuong-trinh\.exe" không đúng loại/)).toBeVisible();
     await input.setInputFiles({ name: 'Phiếu góp ý.pdf', mimeType: 'application/pdf', buffer: pdf });
-    await page.getByPlaceholder('Nhập điều cần sửa ở giây này…').fill('Xem phiếu góp ý kèm theo.');
+    await page.getByPlaceholder('Nhập điều cần sửa ở giây này').fill('Xem phiếu góp ý kèm theo.');
     await page.getByRole('button', { name: 'Ghim nhận xét' }).click();
     const file = page.getByRole('button', { name: 'Tải tệp Phiếu góp ý.pdf' });
     await expect(file).toContainText('PDF · 1 KB');

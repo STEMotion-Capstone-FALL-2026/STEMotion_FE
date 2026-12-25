@@ -33,11 +33,11 @@ describe('background render polling', () => {
       .mockResolvedValueOnce([{ jobId: 'j', status: 'FAILED' }]);
     const { result } = renderHook(() => useRenderProgress('p', true, vi.fn()));
     await tick();
-    expect(result.current.error).toContain('lỗi kết nối');
+    expect(result.current.error).toContain('Không đọc được tiến độ kết xuất');
     await act(async () => { await vi.advanceTimersByTimeAsync(7999); });
     expect(load).toHaveBeenCalledTimes(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-    expect(result.current.error).toContain('thất bại');
+    expect(result.current.error).toContain('Không kết xuất được video.');
     await act(async () => { await vi.advanceTimersByTimeAsync(60000); });
     expect(load).toHaveBeenCalledTimes(2);
   });

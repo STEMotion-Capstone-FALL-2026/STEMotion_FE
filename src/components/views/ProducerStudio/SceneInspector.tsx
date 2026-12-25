@@ -1,5 +1,4 @@
 import React from 'react';
-import { Lock } from 'lucide-react';
 import { SceneData } from '../../../types/stem';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import { IllustratedExplainerInspector } from './IllustratedExplainerInspector';
@@ -77,33 +76,21 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
 
   return (
     <aside className="w-[22rem] bg-white border-l border-slate-200 p-4 overflow-y-auto overflow-x-hidden custom-scrollbar text-[13px] h-full min-h-0 shrink-0">
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4">
-        <span className="font-bold text-slate-800 text-[13px] whitespace-nowrap shrink-0">
-          Chỉnh cảnh
-        </span>
-        <span
-          className="px-2 py-0.5 rounded bg-brand-100 text-brand-700 text-xs font-bold truncate min-w-0"
-        >
-          {getSceneTypeLabel(selectedScene.type)}
-        </span>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="heading-section">Chỉnh cảnh</h2>
+        <span className="badge badge-neutral">{getSceneTypeLabel(selectedScene.type)}</span>
       </div>
 
-      {disabled && (
-        <div className="mb-4 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[13px] flex items-center gap-2">
-          <Lock className="w-[18px] h-[18px] text-amber-600 shrink-0" />
-          <span className="font-medium">Bản dựng đang khóa. Các thuộc tính ở chế độ chỉ đọc.</span>
-        </div>
-      )}
-
       <div className="space-y-4">
-        <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none space-y-4' : 'space-y-4'}`}>
+        <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none space-y-4' : 'space-y-4'}`}>
           <div>
-            <label className="font-bold text-slate-700 block mb-1">Tiêu đề phân cảnh:</label>
+            <label htmlFor="scene-inspector-title" className="field-label">Tiêu đề cảnh</label>
             <input
+              id="scene-inspector-title"
               type="text"
               value={selectedScene.title}
               onChange={(e) => updateSceneProperty((s) => ({ ...s, title: e.target.value }))}
-              className="w-full p-2 border border-slate-200 rounded-lg text-[13px] font-semibold focus:outline-none focus:border-brand-500"
+              className="field"
             />
           </div>
 
@@ -129,33 +116,26 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
           )}
         </fieldset>
 
-        <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none' : ''}`}>
-          <label className="font-bold text-slate-700 block mb-1">Lời thoại thuyết minh:</label>
+        <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none' : ''}`}>
+          <label htmlFor="scene-inspector-narration" className="field-label">Lời thoại</label>
           <textarea
+            id="scene-inspector-narration"
             rows={3}
             value={selectedScene.narration}
             onChange={(e) => updateSceneProperty((s) => ({ ...s, narration: e.target.value }))}
-            className="w-full p-2 border border-slate-200 rounded-lg text-[13px] leading-relaxed focus:outline-none focus:border-brand-500"
+            className="field"
           />
         </fieldset>
 
         <fieldset
           disabled={disabled}
-          className={`border-none p-0 m-0 ${disabled ? 'opacity-65 pointer-events-none select-none space-y-4' : 'space-y-4'} ${workflowLocked ? '[&_button]:hidden' : ''}`}
+          className={`border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none space-y-4' : 'space-y-4'} ${workflowLocked ? '[&_button:not([role=combobox])]:hidden' : ''}`}
         >
           {renderSceneSpecificInspector()}
 
-          {!workflowLocked && (
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[13px] text-slate-600">
-              Chưa hỗ trợ chọn giọng đọc riêng cho từng cảnh. Thay đổi nội dung lời dẫn được lưu tự động.
-            </div>
-          )}
         </fieldset>
       </div>
 
-      {!workflowLocked && (
-        <p className="pt-3 text-[13px] text-slate-500">Theo dõi trạng thái lưu ở phía trên trước khi gửi duyệt hoặc kết xuất MP4.</p>
-      )}
     </aside>
   );
 };

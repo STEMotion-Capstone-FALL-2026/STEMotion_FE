@@ -7,6 +7,7 @@ import { collabService } from '../../services/collabService';
 import { workspaceService } from '../../services/workspaceService';
 import { ApiError } from '../../services/apiClient';
 import { AppToaster } from '../layout/ToastContainer';
+import { answerConfirm } from '../../test/select';
 import { dismissAppToast } from '../../lib/toast';
 
 afterEach(() => { dismissAppToast(); cleanup(); vi.restoreAllMocks(); });
@@ -47,15 +48,15 @@ describe('Leader dashboard (UC-33)', () => {
       board: { DRAFT: [{ projectId: 'c1', title: 'Mạch điện', workspaceId: 'ws1', stage: 'DRAFT', ownerId: 'u1', ownerName: 'Minh', blockers: ['MISSING_ROLE:REVIEWER', 'OPEN_NOTES:2'] }] },
     });
     const approve = vi.spyOn(collabService, 'approveProposal').mockResolvedValue({} as any);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const changed = vi.fn();
     render(<LeaderDashboardModal isOpen onClose={() => undefined} onChanged={changed} />);
     expect(await screen.findByText('Đòn bẩy')).toBeTruthy();
     expect(screen.getByText('Chưa đối chiếu chương trình')).toBeTruthy();
-    expect(screen.getByText('Thiếu Thẩm định')).toBeTruthy();
-    expect(screen.getByText('2 ghi chú chưa xử lý')).toBeTruthy();
+    expect(screen.getByText('Thiếu Reviewer')).toBeTruthy();
+    expect(screen.getByText('2 nhận xét chưa sửa')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt' }));
-    expect(confirm).toHaveBeenCalled();
+    expect(approve).not.toHaveBeenCalled();
+    await answerConfirm('Duyệt đề xuất');
     await waitFor(() => expect(approve).toHaveBeenCalledWith('p1'));
     await waitFor(() => expect(changed).toHaveBeenCalled());
   });
@@ -65,9 +66,10 @@ describe('Leader dashboard (UC-33)', () => {
       pendingProposals: [{ id: 'p1', title: 'Đòn bẩy', subject: 'Physics', status: 'PENDING' } as any], pendingJoinRequests: [], board: {},
     });
     const approve = vi.spyOn(collabService, 'approveProposal').mockResolvedValue({} as any);
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<LeaderDashboardModal isOpen onClose={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Duyệt' }));
+    await answerConfirm('Hủy');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Duyệt đề xuất' })).toBeNull());
     expect(approve).not.toHaveBeenCalled();
   });
 
@@ -87,7 +89,7 @@ describe('Leader dashboard (UC-33)', () => {
     expect(approves[1].hasAttribute('disabled')).toBe(false);
     fireEvent.click(screen.getAllByRole('button', { name: 'Từ chối' })[1]);
     fireEvent.change(screen.getByLabelText('Lý do từ chối yêu cầu tham gia'), { target: { value: 'Đủ người' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
+    await answerConfirm('Từ chối');
     await waitFor(() => expect(reject).toHaveBeenCalledWith('j2', 'Đủ người'));
   });
 
@@ -98,7 +100,7 @@ describe('Leader dashboard (UC-33)', () => {
     const reject = vi.spyOn(collabService, 'rejectProposal').mockResolvedValue({} as any);
     render(<LeaderDashboardModal isOpen onClose={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Từ chối' }));
-    const send = screen.getByRole('button', { name: 'Gửi' });
+    const send = screen.getByRole('button', { name: 'Từ chối' });
     expect(send.hasAttribute('disabled')).toBe(true);
     fireEvent.change(screen.getByLabelText('Lý do từ chối'), { target: { value: 'Trùng chủ đề' } });
     fireEvent.click(send);
@@ -126,10 +128,10 @@ describe('project team (UC-30, UC-32)', () => {
     vi.spyOn(collabService, 'contributions').mockResolvedValue({ projectId: 'c1', byMember: [], events: [] });
     const revoke = vi.spyOn(collabService, 'revoke').mockResolvedValue({} as any);
     vi.spyOn(collabService, 'lease').mockResolvedValue({ resourceType: 'SCRIPT_DRAFT', projectId: 'c1', held: false, mine: false, required: true });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<ProjectTeamModal isOpen projectId="c1" currentUserId="leader" canManage onClose={() => undefined} />);
-    expect(await screen.findByText('Cần thêm Dựng video trước khi nộp kịch bản.')).toBeTruthy();
+    expect(await screen.findByText('Cần thêm Producer trước khi nộp kịch bản.')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Thu hồi' })[1]);
+    await answerConfirm('Thu hồi');
     await waitFor(() => expect(revoke).toHaveBeenCalledWith('c1', 'u2'));
   });
 
@@ -146,10 +148,10 @@ describe('project team (UC-30, UC-32)', () => {
         : { resourceType: 'COMPOSITION', projectId: 'c1', held: false, mine: false, required: true });
     const release = vi.spyOn(collabService, 'releaseLease').mockResolvedValue({} as any);
     const join = vi.spyOn(collabService, 'requestJoin').mockResolvedValue({} as any);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<ProjectTeamModal isOpen projectId="c1" currentUserId="leader" canManage onClose={() => undefined} />);
     expect(await screen.findByText(/Lan đang giữ quyền chỉnh sửa bản nháp kịch bản/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Gỡ khoá' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gỡ khóa' }));
+    await answerConfirm('Gỡ khóa');
     await waitFor(() => expect(release).toHaveBeenCalledWith('c1', 'script-draft', true));
     fireEvent.click(screen.getByRole('button', { name: 'Tham gia dự án' }));
     await waitFor(() => expect(join).toHaveBeenCalledWith('c1'));
@@ -177,7 +179,7 @@ describe('project team (UC-30, UC-32)', () => {
     expect(screen.queryByText('Thầy Minh')).toBeNull();
 
     // Optional toggle reveals full Workspace members if desired
-    fireEvent.click(screen.getByRole('button', { name: /Xem cả tổ/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Xem cả không gian làm việc/ }));
     expect(screen.getByText('Thầy Minh')).toBeTruthy();
   });
 });

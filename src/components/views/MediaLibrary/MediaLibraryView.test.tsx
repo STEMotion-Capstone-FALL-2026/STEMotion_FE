@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { libraryService, type LibraryItem } from '../../../services/libraryService';
+import { choose } from '../../../test/select';
 import { MediaLibraryView } from './MediaLibraryView';
 
 const clip = (title: string, subject = 'Physics'): LibraryItem => ({
@@ -16,8 +17,8 @@ describe('library loading states', () => {
     vi.spyOn(libraryService, 'getPublishedClips').mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce([clip('Recovered')]);
     render(<MediaLibraryView {...props} />);
     expect((await screen.findByRole('alert')).textContent).toContain('Offline');
-    expect(screen.queryByText('Chưa có video nào')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Thử tải lại' }));
+    expect(screen.queryByText('Chưa có video nào.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
     await screen.findByText('Recovered');
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -29,7 +30,7 @@ describe('library loading states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }));
     await screen.findByRole('alert');
     expect(screen.getByText('Existing')).toBeTruthy();
-    expect(screen.getByText('Đang hiển thị dữ liệu đã tải trước đó.')).toBeTruthy();
+    expect(screen.getByText(/Danh sách bên dưới là bản tải trước đó/)).toBeTruthy();
   });
 
   it('ignores an old subject response and does not refetch unused filter metadata', async () => {
@@ -40,7 +41,7 @@ describe('library loading states', () => {
     const filters = vi.spyOn(libraryService, 'getFilters');
     render(<MediaLibraryView {...props} />);
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText('Lọc theo môn học'), { target: { value: 'Chemistry' } });
+    choose(screen.getByRole('combobox', { name: /^Lọc theo môn học/ }), 'Chemistry');
     await screen.findByText('Chemistry result');
     await act(async () => finishOld([clip('Stale result')]));
     expect(screen.queryByText('Stale result')).toBeNull();
@@ -100,7 +101,7 @@ describe('library loading states', () => {
     // Clicking the compact STEM badge opens the detail modal
     fireEvent.click(screen.getByRole('button', { name: /^Xem video/ }));
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByText(/Lớp 8 · THCS · Khoa học Tự nhiên, Toán học/)).toBeTruthy();
+    expect(screen.getByText(/Lớp 8 · THCS · Khoa học tự nhiên, Toán học/)).toBeTruthy();
     expect(screen.getByText(/CT GDPT 2018 — KHTN 8/)).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Có người chịu trách nhiệm' })).toBeTruthy();
     expect(screen.queryByText(/deadbeef1234567890/)).toBeNull();
@@ -115,13 +116,12 @@ describe('library loading states', () => {
     const approvedScript = { id: 'p1', title: 'Định luật Ôm', videoStatus: 'APPROVED' } as any;
 
     const nonPublisher = render(<MediaLibraryView script={approvedScript} canPublish={false} onOpenPublishModal={vi.fn()} />);
-    await screen.findByText('Chưa có video nào');
+    await screen.findByText('Chưa có video nào.');
     expect(screen.queryByRole('button', { name: /Xuất bản video/ })).toBeNull();
     nonPublisher.unmount();
 
     render(<MediaLibraryView script={approvedScript} canPublish onOpenPublishModal={vi.fn()} />);
-    await screen.findByText('Chưa có video nào');
-    expect(screen.getByRole('button', { name: 'Xuất bản video đang mở' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Xuất bản video đang mở (Định luật Ôm)' })).toBeTruthy();
+    await screen.findByText('Chưa có video nào.');
+    expect(screen.getAllByRole('button', { name: 'Xuất bản video đang mở' })).toHaveLength(1);
   });
 });

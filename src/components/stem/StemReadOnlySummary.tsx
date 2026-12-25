@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, ShieldAlert, CheckCircle2, AlertTriangle, Info } from 'lucide-react';
+import { BookOpen, ShieldAlert, CheckCircle2, AlertTriangle } from 'lucide-react';
 import type { STEMScript, StemViewResponse } from '../../types/stem';
 import { scriptService } from '../../services/scriptService';
+import type { Status } from '../../lib/status';
+import { Dialog } from '../ui/Dialog';
+import { Notice } from '../ui/Notice';
+import { StatusBadge } from '../ui/StatusBadge';
 import { useStemTarget } from './useStemTarget';
 import { StemErrorNotice } from './StemErrorNotice';
 import { getArtifactStatus } from '../../services/stemClient';
@@ -40,6 +44,7 @@ export function StemReadOnlySummary({
   const [view, setView] = useState<StemViewResponse | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [reload, setReload] = useState(0);
+  const [open, setOpen] = useState(false);
   const [artifact, setArtifact] = useState<StemArtifactStatus | null>(null);
   const [artifactError, setArtifactError] = useState(false);
   const [qa, setQa] = useState<Awaited<ReturnType<typeof reviewService.getQaReport>> | null>(null);
@@ -56,7 +61,7 @@ export function StemReadOnlySummary({
       .catch(() => {
         if (current) {
           setArtifactError(true);
-          notifyError('Chưa kiểm tra được trạng thái toàn vẹn của hồ sơ STEM.');
+          notifyError('Không kiểm tra được hồ sơ STEM có bị thay đổi hay không. Hãy tải lại trang.');
         }
       });
     if (script.videoUrl) {
@@ -104,61 +109,21 @@ export function StemReadOnlySummary({
       ? 'border-amber-200 bg-amber-50/90 text-amber-950 border-l-4 border-l-amber-500'
       : 'border-emerald-200 bg-emerald-50/90 text-emerald-950 border-l-4 border-l-emerald-500';
   const brief = view?.brief;
-  const pillTone = blocked
-    ? 'bg-rose-100 text-rose-800 border-rose-200'
-    : stale
-      ? 'bg-amber-100 text-amber-800 border-amber-200'
-      : brief
-        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-        : 'bg-slate-100 text-slate-700 border-slate-200';
+  const status: Status = blocked ? { label: 'Cần kiểm tra', tone: 'danger' }
+    : stale ? { label: 'Cần xem lại', tone: 'warn' }
+    : brief && view ? { label: readinessLabel(view.readiness), tone: 'success' }
+    : { label: 'Chưa có hồ sơ', tone: 'neutral' };
 
-  return (
-    <details
-      className={
-        compact
-          ? 'shrink-0 max-h-[42vh] overflow-y-auto border-b border-slate-200 bg-slate-50/90 px-4 py-2 text-[13px]'
-          : 'rounded-xl border border-slate-200 bg-white p-4 text-[13px] shadow-2xs space-y-3'
-      }
-      open={!compact}
-    >
-      <summary className="cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none">
-        <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-brand-600 shrink-0" />
-          <span className="font-bold text-slate-800">
-            Hồ sơ STEM
-          </span>
-          {compact && view && (
-            <span className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${pillTone}`}>
-              {brief ? readinessLabel(view.readiness) : 'Chưa gắn hồ sơ'}
-            </span>
-          )}
-          {compact && blocked && (
-            <span className="px-2 py-0.5 rounded-full border border-rose-200 bg-rose-100 text-rose-800 text-xs font-semibold">
-              Cần kiểm tra trước khi xuất bản
-            </span>
-          )}
-        </div>
-        {compact && (
-          <span className="text-[13px] font-semibold text-brand-600 hover:underline">
-            Xem / thu gọn hồ sơ ▾
-          </span>
-        )}
-      </summary>
-
-      <div className="mt-3 max-w-5xl space-y-3">
-        {children && (
-          <div className="flex items-start gap-2 rounded-lg bg-sky-50/80 border border-sky-200 px-3 py-2 text-[13px] text-sky-900">
-            <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-            <div>{children}</div>
-          </div>
-        )}
+  const content = (
+      <div className="space-y-3 text-sm">
+        {children && <Notice tone="info">{children}</Notice>}
         <StemErrorNotice error={targetError ?? error} onReload={() => setReload((n) => n + 1)} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {/* Card 1: Tình trạng STEM */}
           <section
             aria-label="Tình trạng STEM"
-            className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5 shadow-2xs"
+            className="space-y-2 rounded-lg border border-slate-200 bg-white p-3"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-slate-800 flex items-center gap-1.5">
@@ -172,7 +137,7 @@ export function StemReadOnlySummary({
                 <span>Tình trạng kiểm định</span>
               </span>
               {view && (
-                <span className="text-[13px] text-slate-500">
+                <span className="text-slate-600">
                   {readinessLabel(view.readiness)} · Mức kiểm tra: <b className="text-slate-700">{modeLabel(view.effectiveMode)}</b>
                 </span>
               )}
@@ -183,36 +148,36 @@ export function StemReadOnlySummary({
                 <p className="font-bold">
                   {routeLabel(artifact.publishEligibility.route)} · {freshnessLabel(artifact.freshness)}
                 </p>
-                <p className="text-[13px]">
+                <p>
                   {integrityLabel(artifact.integrity)}
                   {artifact.publishEligibility.requiresLegacyAcknowledgement && !blocked
                     ? ' · cần xác nhận nội dung chưa thẩm định khi xuất bản'
                     : ''}
                 </p>
                 {modeChanged && (
-                  <p className="text-[13px]">
+                  <p>
                     Mức kiểm tra STEM đã đổi từ {modeLabel(artifact.snapshotOrigin.capturedMode)} (lúc tạo video) sang{' '}
                     {modeLabel(artifact.snapshotOrigin.effectiveMode)}.
                   </p>
                 )}
                 {artifact.reasons.map((reason) => (
-                  <p key={reason} className="text-[13px]">
+                  <p key={reason}>
                     • {reasonLabel(reason)}
                   </p>
                 ))}
               </div>
             ) : artifactError ? (
-              <p className="text-[13px] text-slate-500">
+              <p className="text-slate-600">
                 Chưa đọc được trạng thái video; máy chủ sẽ kiểm tra lại khi duyệt hoặc xuất bản.
               </p>
             ) : (
-              <p className="text-[13px] text-slate-400">Đang đọc trạng thái video…</p>
+              <p className="text-slate-600">Đang đọc trạng thái video…</p>
             )}
 
             {qa && (
               <p
                 aria-label="Kiểm tra kỹ thuật"
-                className={`text-[13px] rounded-lg px-2.5 py-1.5 border ${
+                className={`rounded-lg px-2.5 py-1.5 border ${
                   qa.passed
                     ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800'
                     : 'bg-rose-50/70 border-rose-200 text-rose-800'
@@ -223,34 +188,34 @@ export function StemReadOnlySummary({
             )}
 
             {compositionVersionNo !== undefined && target && compositionVersionNo !== target.versionNo && (
-              <p role="alert" className="text-[13px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+              <p role="alert" className="font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
                 Bản dựng làm từ kịch bản lần {compositionVersionNo}, kịch bản hiện tại là lần {target.versionNo}. Hãy kiểm tra lại trước khi duyệt.
               </p>
             )}
 
-            {!view && <p className="text-[13px] text-slate-500">Chưa tải được hồ sơ STEM.</p>}
+            {!view && <p className="text-slate-600">Chưa tải được hồ sơ STEM.</p>}
           </section>
 
           {/* Card 2: Kiểm tra STEM */}
           {view && (
             <section
               aria-label="Kiểm tra STEM"
-              className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2 shadow-2xs"
+              className="space-y-2 rounded-lg border border-slate-200 bg-white p-3"
             >
               <p className="font-bold text-slate-800 flex items-center gap-1.5">
                 <ShieldAlert className="w-4 h-4 text-brand-600" />
                 <span>Kiểm tra STEM</span>
               </p>
               {view.findings.length === 0 ? (
-                <p className="text-[13px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2">
-                  Không có ghi chú nào.
+                <p className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2">
+                  Không có điều gì cần lưu ý.
                 </p>
               ) : (
                 <ul className={`space-y-1.5 ${view.effectiveMode === 'OFF' ? 'opacity-60' : ''}`}>
                   {view.findings.map((f, i) => (
                     <li
                       key={i}
-                      className={`rounded-lg px-2.5 py-1.5 border text-[13px] leading-snug ${
+                      className={`rounded-lg px-2.5 py-1.5 border leading-snug ${
                         f.severity === 'ERROR'
                           ? 'bg-rose-50/80 border-rose-200 text-rose-900'
                           : 'bg-amber-50/80 border-amber-200 text-amber-900'
@@ -268,7 +233,7 @@ export function StemReadOnlySummary({
                   ))}
                 </ul>
               )}
-              <p className="text-[13px] text-slate-500 pt-1">
+              <p className="text-slate-600 pt-1">
                 Kết quả kiểm tra không phải chứng nhận STEM
                 {view.effectiveMode === 'STRICT' ? '' : ' và không chặn việc duyệt ở chế độ hiện tại'}.
               </p>
@@ -280,15 +245,15 @@ export function StemReadOnlySummary({
         {view && (
           <section
             aria-label="Nội dung bài học"
-            className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2 shadow-2xs"
+            className="space-y-2 rounded-lg border border-slate-200 bg-white p-3"
           >
             <p className="font-bold text-slate-800">Nội dung bài học</p>
             {!brief ? (
-              <p className="text-[13px] text-slate-500">
+              <p className="text-slate-600">
                 Dự án chưa có hồ sơ STEM; hệ thống không tự suy ra bối cảnh từ dữ liệu cũ.
               </p>
             ) : (
-              <div className="space-y-2 text-[13px] text-slate-700 leading-relaxed">
+              <div className="space-y-2 text-slate-700 leading-relaxed">
                 <div className="flex flex-wrap gap-2">
                   <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-medium text-slate-800">
                     Bối cảnh chính: {brief.context.primary ? contextLabel(brief.context.primary.key) : 'Chưa chọn'}
@@ -311,7 +276,7 @@ export function StemReadOnlySummary({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <p className="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1.5">
-                    <span className="font-semibold text-slate-800">Phạm vi clip: </span>
+                    <span className="font-semibold text-slate-800">Phạm vi video: </span>
                     {brief.scopeOfClip || 'Chưa ghi'}
                   </p>
                   <p className="rounded-lg bg-amber-50/60 border border-amber-200/80 px-2.5 py-1.5 text-amber-950">
@@ -346,6 +311,15 @@ export function StemReadOnlySummary({
           </section>
         )}
       </div>
-    </details>
+  );
+
+  if (!compact) return <section aria-label="Hồ sơ STEM" className="rounded-lg border border-slate-200 bg-white p-4 text-sm">{content}</section>;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-secondary btn-sm" title={blocked ? 'Cần kiểm tra trước khi xuất bản' : undefined}>
+        <BookOpen aria-hidden="true" className="h-4 w-4" /> Hồ sơ STEM {view && <StatusBadge status={status} className="h-5" />}
+      </button>
+      {open && <Dialog title="Hồ sơ STEM" icon={BookOpen} size="xl" onClose={() => setOpen(false)}>{content}</Dialog>}
+    </>
   );
 }

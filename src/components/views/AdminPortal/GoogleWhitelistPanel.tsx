@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Mail, Search, RefreshCw, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, RefreshCw, Search } from 'lucide-react';
+import { confirmAction } from '../../ui/confirm';
+import { Pagination } from '../../ui/Pagination';
+import { Empty, Loading, Spinner } from '../../ui/States';
 import { apiClient } from '../../../services/apiClient';
 import { notifyError, notifySuccess } from '../../../lib/toast';
 
@@ -11,12 +14,12 @@ const MAIL_LABELS: Record<string, string> = {
   NONE: 'Chưa gửi thông báo',
   PENDING: 'Email đang chờ gửi',
   SENDING: 'Đang gửi email',
-  ACCEPTED: 'Dịch vụ email đã tiếp nhận',
-  PREVIEW: 'Đã tạo bản xem trước email local',
+  ACCEPTED: 'Đã gửi',
+  PREVIEW: 'Chỉ tạo bản xem trước, chưa gửi thật',
   RETRY: 'Email đang chờ thử lại',
   FAILED: 'Gửi email thất bại',
-  CANCELLED: 'Đã hủy email chờ',
-  UNKNOWN: 'Chưa xác định kết quả gửi email',
+  CANCELLED: 'Đã hủy gửi',
+  UNKNOWN: 'Chưa rõ đã gửi được chưa',
 };
 
 export const GoogleWhitelistPanel: React.FC = () => {
@@ -27,13 +30,6 @@ export const GoogleWhitelistPanel: React.FC = () => {
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const polls = useRef(0);
-  const setError = useCallback((msg: string) => {
-    if (msg) notifyError(msg);
-  }, []);
-  const setNotice = useCallback((msg: string) => {
-    if (msg) notifySuccess(msg, { id: 'admin-whitelist-notice' });
-  }, []);
-
   const load = useCallback(async () => {
     const r = await apiClient.get<Row[]>(
       `/admin/google-whitelist?page=${page}&size=20&query=${encodeURIComponent(search)}`
@@ -45,11 +41,10 @@ export const GoogleWhitelistPanel: React.FC = () => {
     let active = true;
     polls.current = 0;
     setBusy(true);
-    setError('');
     apiClient
       .get<Row[]>(`/admin/google-whitelist?page=${page}&size=20&query=${encodeURIComponent(search)}`)
       .then((r) => active && setRows(r))
-      .catch((e) => active && setError(e.message))
+      .catch((e) => active && notifyError(e))
       .finally(() => active && setBusy(false));
     return () => {
       active = false;
@@ -76,226 +71,91 @@ export const GoogleWhitelistPanel: React.FC = () => {
     };
   }, [rows, page, search]);
 
+  const change = async (work: () => Promise<unknown>, done: string) => {
+    setBusy(true);
+    try {
+      await work();
+      polls.current = 0;
+      await load();
+      notifySuccess(done, { id: 'admin-whitelist-notice' });
+    } catch (e) {
+      notifyError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    const address = email.trim().toLowerCase();
+    void change(async () => {
+      await apiClient.post<Row>('/admin/google-whitelist', { email: address });
+      setEmail('');
+    }, `Đã thêm "${address}".`);
+  };
+
+  const resend = async (r: Row) => {
+    if (r.notification?.status === 'UNKNOWN' && !(await confirmAction({
+      title: 'Gửi lại email thông báo?', message: `Email trước tới ${r.email} có thể đã được gửi.`, confirmLabel: 'Gửi lại',
+    }))) return;
+    void change(() => apiClient.post(`/admin/google-whitelist/${r.id}/notifications/resend`, { version: r.version }), `Đã xếp hàng gửi lại email cho "${r.email}".`);
+  };
+
+  const toggle = async (r: Row) => {
+    const revoke = r.status === 'ACTIVE';
+    if (revoke && !(await confirmAction({
+      title: `Thu hồi "${r.email}"?`, message: 'Người này không đăng nhập được bằng Google nữa. Bạn khôi phục lại được sau.', confirmLabel: 'Thu hồi', danger: true,
+    }))) return;
+    void change(() => apiClient.patch(`/admin/google-whitelist/${r.id}`, { status: revoke ? 'REVOKED' : 'ACTIVE', version: r.version }),
+      `${revoke ? 'Đã thu hồi' : 'Đã khôi phục'} quyền đăng nhập Google của "${r.email}".`);
+  };
+
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 text-[13px]">
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
-        <div className="flex items-start gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-            <Mail className="w-[18px] h-[18px]" />
-          </div>
-          <div>
-            <h2 className="font-extrabold text-[15px] text-slate-900">Gmail được phép</h2>
-            <p className="text-[13px] text-slate-500 mt-0.5 max-w-2xl leading-relaxed">
-              Chỉ Gmail trong danh sách mới được đăng nhập bằng Google. Quản trị viên đưa tài khoản mới vào tổ sau lần đăng nhập đầu tiên.
-            </p>
-          </div>
+    <section aria-labelledby="gmail-title" className="card space-y-4 text-sm text-slate-800">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="gmail-title" className="heading-section">Gmail được phép</h2>
+          <p className="text-slate-600">Chỉ Gmail trong danh sách mới đăng nhập được bằng Google. Trưởng nhóm tự thêm thành viên vào không gian làm việc của mình.</p>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[13px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-          onClick={() => {
-            polls.current = 0;
-            void load().catch((e) => setError(e.message));
-          }}
-        >
-          <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
-          <span>Làm mới danh sách</span>
+        <button type="button" disabled={busy} className="btn btn-ghost btn-sm" onClick={() => { polls.current = 0; void load().catch((e) => notifyError(e)); }}>
+          {busy ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />} Làm mới
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <form
-          className="flex gap-2"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            setError('');
-            setNotice('');
-            try {
-              const row = await apiClient.post<Row>('/admin/google-whitelist', { email: email.trim().toLowerCase() });
-              setEmail('');
-              polls.current = 0;
-              await load();
-              setNotice(
-                row.notification?.status === 'DISABLED'
-                  ? 'Đã thêm Gmail. Chưa bật email thông báo.'
-                  : 'Đã thêm Gmail. Email thông báo đang chờ xử lý.'
-              );
-            } catch (e: any) {
-              setError(e.message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <input
-            aria-label="Gmail được phép"
-            required
-            type="email"
-            pattern="[^@]+@gmail\.com"
-            disabled={busy}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="ten@gmail.com"
-            className="border border-slate-300 rounded-xl px-3 py-2 flex-1 min-w-0 bg-white focus:outline-none focus:border-brand-500"
-          />
-          <button
-            disabled={busy}
-            className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Thêm Gmail</span>
-          </button>
+      <div className="grid gap-3 md:grid-cols-2">
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setPage(0); setSearch(query); }}>
+          <input type="search" aria-label="Tìm Gmail" placeholder="Tìm theo địa chỉ Gmail" className="field min-w-0 flex-1" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <button disabled={busy} className="btn btn-secondary"><Search aria-hidden="true" className="h-4 w-4" /> Tìm</button>
         </form>
-
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setPage(0);
-            setSearch(query);
-          }}
-        >
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              aria-label="Tìm Gmail"
-              placeholder="Tìm theo địa chỉ Gmail..."
-              className="w-full border border-slate-300 rounded-xl pl-8 pr-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:border-brand-500"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <button
-            disabled={busy}
-            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            Tìm
-          </button>
+        <form className="flex gap-2" onSubmit={add}>
+          <input aria-label="Gmail được phép" required type="email" pattern="[^@]+@gmail\.com" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ten@gmail.com" className="field min-w-0 flex-1" />
+          <button disabled={busy} className="btn btn-primary"><Plus aria-hidden="true" className="h-4 w-4" /> Thêm Gmail</button>
         </form>
       </div>
 
-      <ul className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-        {rows.map((r) => (
-          <li key={r.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition-colors">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-slate-900 break-all">{r.email}</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-bold border ${
-                    r.status === 'REVOKED'
-                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                      : r.boundUserId
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-sky-50 text-sky-700 border-sky-200'
-                  }`}
-                >
-                  {r.status === 'REVOKED' ? 'Đã thu hồi' : r.boundUserId ? 'Đã liên kết' : 'Chưa sử dụng'}
-                </span>
-              </div>
-              <p className="text-[13px] text-slate-500">
-                {MAIL_LABELS[r.notification?.status || 'DISABLED'] || 'Chưa có trạng thái email'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {r.status === 'ACTIVE' && r.notification?.canResend && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="px-3 py-1.5 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold text-[13px] cursor-pointer disabled:opacity-50"
-                  onClick={async () => {
-                    if (
-                      r.notification?.status === 'UNKNOWN' &&
-                      !window.confirm('Email trước có thể đã được gửi. Bạn muốn gửi lại thông báo?')
-                    ) {
-                      return;
-                    }
-                    setBusy(true);
-                    setError('');
-                    try {
-                      await apiClient.post(`/admin/google-whitelist/${r.id}/notifications/resend`, {
-                        version: r.version,
-                      });
-                      polls.current = 0;
-                      await load();
-                      setNotice('Email thông báo đang chờ gửi lại.');
-                    } catch (e: any) {
-                      setError(e.message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Gửi thông báo
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={busy}
-                className={`px-3 py-1.5 rounded-lg border font-semibold text-[13px] cursor-pointer disabled:opacity-50 ${
-                  r.status === 'ACTIVE'
-                    ? 'border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700'
-                    : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
-                }`}
-                onClick={async () => {
-                  setBusy(true);
-                  setError('');
-                  setNotice('');
-                  try {
-                    await apiClient.patch(`/admin/google-whitelist/${r.id}`, {
-                      status: r.status === 'ACTIVE' ? 'REVOKED' : 'ACTIVE',
-                      version: r.version,
-                    });
-                    polls.current = 0;
-                    await load();
-                    notifySuccess(
-                      r.status === 'ACTIVE'
-                        ? 'Đã thu hồi quyền đăng nhập Google.'
-                        : 'Đã khôi phục quyền đăng nhập Google.',
-                      { id: 'admin-whitelist-notice' }
-                    );
-                  } catch (e: any) {
-                    setError(e.message);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {r.status === 'ACTIVE' ? 'Thu hồi' : 'Khôi phục'}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {!rows.length && !busy && (
-        <p className="text-[13px] text-slate-500 text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-          Không có Gmail trong trang này.
-        </p>
+      {rows.length === 0 ? (busy ? <Loading what="danh sách Gmail" /> : <Empty title={search ? 'Không có Gmail nào khớp.' : 'Chưa có Gmail nào.'} />) : (
+        <div className="overflow-x-auto">
+          <table className="data-table">
+            <thead><tr><th>Gmail</th><th>Trạng thái</th><th>Email thông báo</th><th className="text-right">Thao tác</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className="break-all font-semibold text-slate-900">{r.email}</td>
+                  <td>{r.status === 'REVOKED' ? <span className="badge badge-danger">Đã thu hồi</span> : r.boundUserId ? <span className="badge badge-success">Đã liên kết</span> : <span className="badge badge-neutral">Chưa đăng nhập</span>}</td>
+                  <td className="text-slate-600">{MAIL_LABELS[r.notification?.status || 'DISABLED'] || 'Chưa có trạng thái email'}</td>
+                  <td>
+                    <div className="flex justify-end gap-2">
+                      {r.status === 'ACTIVE' && r.notification?.canResend && <button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={() => void resend(r)}>Gửi thông báo</button>}
+                      <button type="button" disabled={busy} className={`btn btn-sm ${r.status === 'ACTIVE' ? 'btn-danger' : 'btn-secondary'}`} onClick={() => void toggle(r)}>{r.status === 'ACTIVE' ? 'Thu hồi' : 'Khôi phục'}</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-
-      <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[13px]">
-        <button
-          type="button"
-          disabled={busy || page === 0}
-          onClick={() => setPage((p) => p - 1)}
-          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          <span>Trang trước</span>
-        </button>
-        <span className="font-semibold text-slate-600">Trang {page + 1}</span>
-        <button
-          type="button"
-          disabled={busy || rows.length < 20}
-          onClick={() => setPage((p) => p + 1)}
-          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <span>Trang sau</span>
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
+      {(page > 0 || rows.length >= 20) && <Pagination page={page} pages={rows.length >= 20 ? page + 2 : page + 1} onPage={setPage} disabled={busy} />}
     </section>
   );
 };

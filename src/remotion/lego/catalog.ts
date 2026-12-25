@@ -1422,16 +1422,16 @@ export type LegoBlockPresetId =
   | 'guide';
 
 export const LEGO_BLOCK_PRESET_CATALOG: readonly { id: LegoBlockPresetId; label: string }[] = [
-  { id: 'text', label: '📝 Thẻ Ghi chú / Giải thích' },
-  { id: 'formula', label: '∑ Công thức Toán / KaTeX' },
-  { id: 'safety', label: '⚠️ Hộp Lưu ý An toàn Thí nghiệm' },
-  { id: 'callout', label: '💡 Hộp Kết luận / Mẹo Trọng tâm' },
-  { id: 'number', label: '🔢 Chỉ số Khoa học Nổi bật' },
-  { id: 'chart', label: '📊 Biểu đồ Mini Đối chiếu' },
-  { id: 'choice', label: '❓ Câu hỏi Tương tác Nhanh' },
-  { id: 'icon', label: '⚛️ Biểu tượng STEM Tự do' },
-  { id: 'list', label: '📋 Danh sách Ý chính' },
-  { id: 'guide', label: '🦉 Trợ giảng Cú Mèo' },
+  { id: 'text', label: 'Ghi chú' },
+  { id: 'formula', label: 'Công thức' },
+  { id: 'safety', label: 'Lưu ý an toàn' },
+  { id: 'callout', label: 'Kết luận' },
+  { id: 'number', label: 'Con số nổi bật' },
+  { id: 'chart', label: 'Biểu đồ nhỏ' },
+  { id: 'choice', label: 'Câu hỏi nhanh' },
+  { id: 'icon', label: 'Biểu tượng' },
+  { id: 'list', label: 'Danh sách ý chính' },
+  { id: 'guide', label: 'Người dẫn cú mèo' },
 ] as const;
 
 /**

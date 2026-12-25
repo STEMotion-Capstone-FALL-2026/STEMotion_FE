@@ -11,61 +11,62 @@ import type {
   SceneData,
   TitleHeroProps,
 } from '../../../../types/stem';
+import { Select } from '../../../ui/Select';
 
 export const TitleHeroInspector: React.FC<{
   scene: TitleHeroProps;
   updateSceneProperty: (updater: (s: SceneData) => SceneData) => void;
 }> = ({ scene, updateSceneProperty }) => (
-  <div className="p-3 bg-brand-50/70 border border-brand-200 rounded-xl space-y-2">
-    <span className="font-bold text-brand-950 block text-[13px] uppercase">
-      Thông Số Tiêu Đề Hero & Huy Hiệu:
+  <div className="panel !p-3 space-y-2">
+    <span className="heading-group flex items-center gap-1.5">
+      Tiêu đề mở đầu
     </span>
     <div>
-      <label className="text-xs text-slate-600 font-bold block mb-0.5">Môn học (Màu tiêu đề):</label>
-      <select
+      <label className="field-label field-label-sm">Môn học (đổi màu tiêu đề)</label>
+      <Select size="sm"
         value={scene.subject || 'Physics'}
         onChange={(e) =>
           updateSceneProperty((s) =>
             s.type === 'TITLE_HERO' ? { ...s, subject: e.target.value as STEMSubject } : s
           )
         }
-        className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium cursor-pointer"
+       
       >
         {SUBJECT_OPTIONS.map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
     <div>
-      <label className="text-xs text-slate-600 font-bold block mb-0.5">Mô tả phụ:</label>
+      <label className="field-label field-label-sm">Mô tả phụ</label>
       <textarea
         rows={2}
         value={scene.subtitle || ''}
         onChange={(e) => updateSceneProperty((s) => ({ ...s, subtitle: e.target.value } as SceneData))}
-        className="w-full p-2 border border-slate-200 rounded-lg text-[13px] bg-white"
-        placeholder="Câu tóm lược chủ đề hoặc câu hỏi gợi mở..."
+        className="field"
+        placeholder="Câu tóm lược chủ đề hoặc câu hỏi gợi mở"
       />
     </div>
     <div className="grid grid-cols-2 gap-2">
       <div>
-        <label className="text-xs text-slate-600 font-bold block mb-0.5">Chữ Huy Hiệu:</label>
+        <label className="field-label field-label-sm">Chữ trên huy hiệu</label>
         <input
           type="text"
           value={scene.badgeText || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, badgeText: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium"
+          className="field field-sm"
           placeholder="STEMotion"
         />
       </div>
       <div>
-        <label className="text-xs text-slate-600 font-bold block mb-0.5">Cấp độ / Phân loại:</label>
+        <label className="field-label field-label-sm">Cấp học</label>
         <input
           type="text"
           value={scene.gradeLevel || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, gradeLevel: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium"
+          className="field field-sm"
           placeholder="Tiểu học / THCS / THPT"
         />
       </div>
@@ -123,84 +124,84 @@ export const ComparisonSplitInspector: React.FC<{
     });
 
   return (
-    <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3">
+    <div className="panel !p-3 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="font-bold text-amber-950 block text-[13px]">
-          Thông Số So Sánh Đối Chiếu:
+        <span className="heading-group flex items-center gap-1.5">
+          Hai cột so sánh
         </span>
       </div>
 
-      <div className="p-2 bg-brand-50/60 border border-brand-200 rounded-lg space-y-1.5">
-        <span className="text-xs text-brand-800 font-bold block">Chủ Đề A (Cột Trái):</span>
+      <div className="panel !p-3 space-y-1.5">
+        <span className="heading-group">Cột trái</span>
         <div>
-          <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Nhãn huy hiệu:</span>
+          <span className="field-label field-label-sm">Nhãn huy hiệu</span>
           <input
             type="text"
-            placeholder="VD: Mô Hình 1"
+            placeholder="Ví dụ: mô hình 1"
             value={badgeA}
             onChange={(e) => updateTopicA({ badge: e.target.value })}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+            className="field field-sm"
           />
         </div>
         <div>
-          <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Tiêu đề Cột A:</span>
+          <span className="field-label field-label-sm">Tiêu đề cột trái</span>
           <input
             type="text"
-            placeholder="Tiêu đề Cột A"
+            placeholder="Tiêu đề cột trái"
             value={titleA}
             onChange={(e) => updateTopicA({ title: e.target.value })}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium"
+            className="field field-sm"
           />
         </div>
-        <span className="text-[11px] text-slate-500 font-semibold block">Gạch đầu dòng (Mỗi dòng 1 ý):</span>
+        <span className="field-label field-label-sm">Các ý, mỗi dòng một ý</span>
         <textarea
           rows={3}
-          placeholder="Nhập các đặc trưng, mỗi dòng 1 ý..."
+          placeholder="Mỗi dòng một ý"
           value={pointsA.join('\n')}
           onChange={(e) => updateTopicA({ points: e.target.value.split('\n') })}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white leading-relaxed"
+          className="field"
         />
       </div>
 
-      <div className="p-2 bg-amber-50/60 border border-amber-200 rounded-lg space-y-1.5">
-        <span className="text-xs text-amber-800 font-bold block">Chủ Đề B (Cột Phải):</span>
+      <div className="panel !p-3 space-y-1.5">
+        <span className="heading-group">Cột phải</span>
         <div>
-          <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Nhãn huy hiệu:</span>
+          <span className="field-label field-label-sm">Nhãn huy hiệu</span>
           <input
             type="text"
-            placeholder="VD: Mô Hình 2"
+            placeholder="Ví dụ: mô hình 2"
             value={badgeB}
             onChange={(e) => updateTopicB({ badge: e.target.value })}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+            className="field field-sm"
           />
         </div>
         <div>
-          <span className="text-[11px] text-slate-500 font-semibold block mb-0.5">Tiêu đề Cột B:</span>
+          <span className="field-label field-label-sm">Tiêu đề cột phải</span>
           <input
             type="text"
-            placeholder="Tiêu đề Cột B"
+            placeholder="Tiêu đề cột phải"
             value={titleB}
             onChange={(e) => updateTopicB({ title: e.target.value })}
-            className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium"
+            className="field field-sm"
           />
         </div>
-        <span className="text-[11px] text-slate-500 font-semibold block">Gạch đầu dòng (Mỗi dòng 1 ý):</span>
+        <span className="field-label field-label-sm">Các ý, mỗi dòng một ý</span>
         <textarea
           rows={3}
-          placeholder="Nhập các đặc trưng, mỗi dòng 1 ý..."
+          placeholder="Mỗi dòng một ý"
           value={pointsB.join('\n')}
           onChange={(e) => updateTopicB({ points: e.target.value.split('\n') })}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white leading-relaxed"
+          className="field"
         />
       </div>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Kết Luận Sư Phạm:</span>
+        <span className="field-label field-label-sm">Kết luận</span>
         <textarea
           rows={2}
           value={scene.conclusion || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, conclusion: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+          className="field"
         />
       </div>
     </div>
@@ -259,53 +260,53 @@ export const ProcessTimelineInspector: React.FC<{
     });
 
   return (
-    <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5">
-      <span className="font-bold text-emerald-950 block text-[13px]">
-        Thông Số Chu Trình & Tiến Trình:
+    <div className="panel !p-3 space-y-2.5">
+      <span className="heading-group flex items-center gap-1.5">
+        Quy trình
       </span>
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Tên Chu Trình:</span>
+        <span className="field-label field-label-sm">Tên quy trình</span>
         <input
           type="text"
           value={scene.processTitle || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, processTitle: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+          className="field field-sm"
         />
       </div>
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-700">
-            Các Giai Đoạn / Pha ({stages.length}):
+          <span className="field-label field-label-sm !mb-0">
+            Các Giai Đoạn / Pha ({stages.length})
           </span>
           <button
             type="button"
             onClick={handleAddStage}
-            className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer"
+            className="btn btn-secondary btn-sm"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Thêm Pha</span>
+            <span>Thêm giai đoạn</span>
           </button>
         </div>
 
         {stages.map((stg, sIdx) => (
-          <div key={sIdx} className="p-2 border border-emerald-200 rounded-lg bg-white space-y-1.5">
+          <div key={sIdx} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-xs font-mono font-bold text-emerald-700 shrink-0">
+              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-slate-600">
                 {String(stg.stageNumber || sIdx + 1).padStart(2, '0')}
               </span>
               <input
                 type="text"
                 value={stg.badge || ''}
-                placeholder={`Nhãn (VD: Pha ${sIdx + 1})`}
+                placeholder={`Nhãn (ví dụ: Pha ${sIdx + 1})`}
                 onChange={(e) => updateStage(sIdx, { badge: e.target.value })}
-                className="flex-1 px-1.5 py-0.5 border border-slate-200 rounded text-xs font-mono bg-slate-50 text-slate-700"
+                className="field field-sm flex-1"
               />
               {stages.length > 1 && (
                 <button
                   type="button"
                   onClick={() => handleDeleteStage(sIdx)}
-                  className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
-                  title="Xóa pha này"
+                  className="btn btn-ghost !text-rose-700 btn-sm btn-icon"
+                  title="Xóa giai đoạn này"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -314,16 +315,16 @@ export const ProcessTimelineInspector: React.FC<{
             <input
               type="text"
               value={stg.title}
-              placeholder="Tiêu đề giai đoạn..."
+              placeholder="Tiêu đề giai đoạn"
               onChange={(e) => updateStage(sIdx, { title: e.target.value })}
-              className="w-full p-1 border border-slate-100 rounded text-[13px] font-bold"
+              className="field field-sm"
             />
             <input
               type="text"
               value={stg.description}
-              placeholder="Mô tả chi tiết giai đoạn..."
+              placeholder="Mô tả chi tiết giai đoạn"
               onChange={(e) => updateStage(sIdx, { description: e.target.value })}
-              className="w-full p-1 border border-slate-100 rounded text-[13px]"
+              className="field field-sm"
             />
           </div>
         ))}
@@ -364,36 +365,36 @@ export const StemQuizInspector: React.FC<{
     });
 
   return (
-    <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-3">
-      <span className="font-bold text-rose-950 block text-[13px] flex items-center gap-1">
+    <div className="panel !p-3 space-y-3">
+      <span className="heading-group flex items-center gap-1.5">
         <HelpCircle className="w-4 h-4 text-rose-600" />
-        <span>Thông Số Câu Hỏi &amp; {options.length} Lựa Chọn:</span>
+        <span>Câu hỏi trắc nghiệm</span>
       </span>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Câu Hỏi Nhận Thức:</span>
+        <span className="field-label field-label-sm">Câu hỏi</span>
         <textarea
           rows={3}
           value={scene.question || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, question: e.target.value } as SceneData))}
-          className="w-full p-2 border border-slate-200 rounded text-[13px] bg-white font-medium leading-relaxed"
-          placeholder="Nhập nội dung câu hỏi kiểm tra..."
+          className="field"
+          placeholder="Nhập nội dung câu hỏi kiểm tra"
         />
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-slate-600 font-bold block">
-            Các phương án (chọn đáp án đúng):
+          <span className="field-label field-label-sm">
+            Các phương án (chọn đáp án đúng)
           </span>
           {canAddOption && (
             <button
               type="button"
               onClick={handleAddOption}
-              className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs cursor-pointer"
+              className="btn btn-secondary btn-sm"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Thêm Đáp Án</span>
+              <span>Thêm phương án</span>
             </button>
           )}
         </div>
@@ -404,9 +405,7 @@ export const StemQuizInspector: React.FC<{
           return (
             <div
               key={idx}
-              className={`p-1.5 rounded-lg border flex items-center gap-1.5 bg-white transition-all ${
-                isCorrect ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500/40' : 'border-slate-200'
-              }`}
+              className="flex items-center gap-1.5"
             >
               <button
                 type="button"
@@ -415,10 +414,8 @@ export const StemQuizInspector: React.FC<{
                     s.type === 'STEM_QUIZ' && idx < quizOptions(s.options).length ? { ...s, correctIndex: idx } : s
                   )
                 }
-                className={`w-6 h-6 rounded-md flex items-center justify-center font-mono font-bold text-[13px] shrink-0 transition-colors cursor-pointer ${
-                  isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-                title={isCorrect ? 'Đáp án chính xác' : 'Bấm để chọn làm đáp án đúng'}
+                aria-pressed={isCorrect} className="choice"
+                title={isCorrect ? 'Đáp án đúng' : 'Chọn làm đáp án đúng'}
               >
                 {letter}
               </button>
@@ -433,15 +430,15 @@ export const StemQuizInspector: React.FC<{
                       : s
                   );
                 }}
-                className="flex-1 min-w-0 p-1 border border-slate-100 rounded text-[13px]"
-                placeholder={`Nội dung phương án ${letter}...`}
+                className="field field-sm flex-1 min-w-0"
+                placeholder={`Nội dung phương án ${letter}`}
               />
-              {isCorrect && <span className="text-[11px] font-bold text-emerald-600 font-mono shrink-0">ĐÚNG ✓</span>}
+              {isCorrect && <span className="badge badge-success">Đúng</span>}
               {canDeleteOption && (
                 <button
                   type="button"
                   onClick={() => handleDeleteOption(idx)}
-                  className="p-1 text-slate-400 hover:text-rose-600 rounded shrink-0 cursor-pointer"
+                  className="btn btn-ghost !text-rose-700 btn-sm btn-icon shrink-0"
                   title="Xóa phương án này"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -453,13 +450,13 @@ export const StemQuizInspector: React.FC<{
       </div>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Lời Giải Thích Chi Tiết:</span>
+        <span className="field-label field-label-sm">Lời giải thích</span>
         <textarea
           rows={2}
           value={scene.explanation || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, explanation: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white leading-relaxed"
-          placeholder="Giải thích vì sao đáp án đó là đúng..."
+          className="field"
+          placeholder="Giải thích vì sao đáp án đó là đúng"
         />
       </div>
     </div>
@@ -473,37 +470,37 @@ export const OutroInspector: React.FC<{
   const summaryPoints = scene.summaryPoints || [];
 
   return (
-    <div className="p-3 bg-brand-50/70 border border-brand-200 rounded-xl space-y-2.5">
-      <span className="font-bold text-brand-950 block text-[13px] flex items-center gap-1">
+    <div className="panel !p-3 space-y-2.5">
+      <span className="heading-group flex items-center gap-1.5">
         <Award className="w-4 h-4 text-brand-600" />
-        <span>Thẻ tổng kết và bài tiếp theo:</span>
+        <span>Tổng kết và bài tiếp theo</span>
       </span>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Bài Học Tiếp Theo:</span>
+        <span className="field-label field-label-sm">Bài học tiếp theo</span>
         <input
           type="text"
           value={scene.nextLessonSuggestion || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, nextLessonSuggestion: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white font-medium"
-          placeholder="Tên bài học tiếp theo..."
+          className="field field-sm"
+          placeholder="Tên bài học tiếp theo"
         />
       </div>
 
       <div>
-        <span className="text-xs text-slate-600 font-bold block mb-0.5">Tác Giả / Nhóm Sản Xuất:</span>
+        <span className="field-label field-label-sm">Người thực hiện</span>
         <input
           type="text"
           value={scene.instructorName || ''}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, instructorName: e.target.value } as SceneData))}
-          className="w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white"
+          className="field field-sm"
           placeholder="STEMotion"
         />
       </div>
 
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-700">Điểm Cốt Lõi Cần Nhớ:</span>
+          <span className="field-label field-label-sm !mb-0">Điểm cần nhớ</span>
           <button
             type="button"
             onClick={() => {
@@ -512,16 +509,15 @@ export const OutroInspector: React.FC<{
                 return { ...s, summaryPoints: [...(s.summaryPoints || []), 'Điểm cốt lõi mới cần ghi nhớ'] };
               });
             }}
-            className="px-2 py-0.5 rounded bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs"
+            className="btn btn-secondary btn-sm"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Thêm Ý</span>
+            <span>Thêm ý</span>
           </button>
         </div>
 
         {summaryPoints.map((pt, ptIdx) => (
-          <div key={ptIdx} className="flex items-center gap-1.5 p-1 bg-white border border-brand-200 rounded-lg">
-            <span className="text-brand-600 font-bold font-mono text-[13px] pl-1">✓</span>
+          <div key={ptIdx} className="flex items-center gap-1.5">
             <input
               type="text"
               value={pt}
@@ -533,7 +529,7 @@ export const OutroInspector: React.FC<{
                     : s
                 );
               }}
-              className="flex-1 p-1 border-0 text-[13px] font-medium text-slate-800 outline-hidden"
+              className="field field-sm flex-1"
             />
             {summaryPoints.length > 1 && (
               <button
@@ -545,7 +541,8 @@ export const OutroInspector: React.FC<{
                       : s
                   );
                 }}
-                className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                className="btn btn-ghost !text-rose-700 btn-sm btn-icon"
+                title="Xóa ý này"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

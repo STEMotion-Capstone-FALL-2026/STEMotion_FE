@@ -57,7 +57,7 @@ it('real BE flow: incomplete draft → reference400 → corrected UI save → Su
   expect(draft.readiness).toBe('INCOMPLETE');expect(draft.findings.length).toBeGreaterThan(0);
   await expect(scriptService.saveStemBrief(project.id,target.versionId,{schemaVersion:'stem.v1',baseRevision:draft.revision,expectedScriptRevision:target.scriptRevision,idempotencyKey:stemMutationKey(),brief:{...emptyStemBrief(),policyVersionId:'40000000-0000-4000-8000-999999999999'},evidence:[]})).rejects.toMatchObject({status:400});
   render(<StemBriefPanel projectId={project.id} versionId={target.versionId} scriptRevision={target.scriptRevision} scenes={project.scenes} isWriter workspaceId={workspace} showToast={()=>{}}/>);
-  const input=await screen.findByLabelText('Phạm vi clip');
+  const input=await screen.findByLabelText('Phạm vi video');
   await waitFor(()=>expect(input.closest('fieldset')?.disabled).toBe(false));
   fireEvent.change(input,{target:{value:'TEST_ONLY corrected scope; not expert-reviewed'}});
   const policy=await screen.findByRole('combobox',{name:/Hướng dẫn STEM cho hồ sơ/});

@@ -2,6 +2,8 @@ import React from 'react';
 import { Lock, Puzzle, Plus, RotateCcw } from 'lucide-react';
 import type { SceneData } from '../../types/stem';
 import { LEGO_BLOCK_PRESET_CATALOG, type LegoBlockPresetId } from '../../remotion/lego/catalog';
+import { Chevron } from '../ui/Chevron';
+import { Menu } from '../ui/Menu';
 import { MAX_COMPOSED_BLOCKS, MAX_STAGE_ICONS } from './legoPatchHelpers';
 
 interface LegoTopBarProps {
@@ -9,8 +11,6 @@ interface LegoTopBarProps {
   visibleCount: number;
   disabled: boolean;
   hasToolbarHost: boolean;
-  showAddMenu: boolean;
-  setShowAddMenu: React.Dispatch<React.SetStateAction<boolean>>;
   stageIconCount: number;
   isStageIconsFull: boolean;
   composedBlockCount: number;
@@ -26,8 +26,6 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
   visibleCount,
   disabled,
   hasToolbarHost,
-  showAddMenu,
-  setShowAddMenu,
   stageIconCount,
   isStageIconsFull,
   composedBlockCount,
@@ -40,118 +38,25 @@ export const LegoTopBar: React.FC<LegoTopBarProps> = ({
   const extraCount = scene.type === 'COMPOSED' ? composedBlockCount : (scene.extraBlocks?.length || 0);
   const isBlocksFull = scene.type === 'COMPOSED' ? isComposedFull : extraCount >= MAX_COMPOSED_BLOCKS;
 
+  const full = `Mỗi cảnh có tối đa ${MAX_COMPOSED_BLOCKS} khối`;
+
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
-      className={
-        hasToolbarHost
-          ? 'flex flex-nowrap items-center justify-between gap-2 w-full min-w-0'
-          : 'absolute top-2.5 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none z-40'
-      }
+      className={`flex items-center justify-between gap-2 text-sm text-slate-200 ${hasToolbarHost ? 'w-full min-w-0' : 'absolute left-3 right-3 top-2 z-40 rounded-lg bg-slate-950/90 px-3 py-1'}`}
     >
-      <div
-        className={`flex items-center gap-1.5 min-w-0 overflow-hidden pointer-events-auto rounded-lg px-2 py-0.5 ${
-          hasToolbarHost
-            ? disabled
-              ? 'bg-amber-950/50 border border-amber-500/40 text-amber-200'
-              : 'bg-slate-900/90 border border-brand-500/35'
-            : disabled
-            ? 'bg-slate-950/90 border border-amber-500/40 text-amber-200 px-2.5 py-1 rounded-xl shadow-xl'
-            : 'bg-slate-950/90 border border-brand-500/40 px-2.5 py-1 rounded-xl shadow-xl'
-        }`}
-      >
-        {disabled ? (
-          <Lock className="w-4 h-4 text-amber-400 shrink-0" />
-        ) : (
-          <Puzzle className="w-4 h-4 text-brand-400 shrink-0" />
-        )}
-        <span className="text-[13px] font-bold text-slate-200 whitespace-nowrap shrink-0">
-          {disabled ? `Chỉ đọc (${visibleCount} khối)` : `Sửa trực tiếp trên hình (${visibleCount} khối)`}
-        </span>
-        <span className="text-xs text-slate-400 hidden lg:inline truncate min-w-0">
-          {disabled ? '' : '• Kéo để gióng căn giữa (giữ Alt tắt hút), phím mũi tên dịch chuyển, đúp chuột sửa chữ'}
-        </span>
-      </div>
-
+      <span className="flex min-w-0 items-center gap-2" title={disabled ? undefined : 'Kéo để di chuyển (giữ Alt để không hút vào giữa), phím mũi tên để dịch từng chút, nhấp đúp để sửa chữ'}>
+        {disabled ? <Lock aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Puzzle aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-400" />}
+        <span className="truncate">{disabled ? 'Chỉ xem được' : 'Kéo để di chuyển, nhấp đúp để sửa chữ'}</span>
+      </span>
       {!disabled && (
-        <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
-          {/* Add Freeform Lego Block Button */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowAddMenu((v) => !v)}
-              className="px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[13px] font-bold flex items-center gap-1 border border-emerald-400/40 cursor-pointer transition-all whitespace-nowrap"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Thêm khối</span>
-            </button>
-
-            {showAddMenu && (
-              <div className="absolute right-0 mt-1.5 w-64 max-h-[min(20rem,60vh)] overflow-y-auto bg-slate-950/95 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50 space-y-1">
-                <div className="px-2 py-1 text-xs font-mono uppercase text-slate-400 border-b border-slate-800 flex items-center justify-between">
-                  <span>Chọn loại khối STEM mới</span>
-                  <span className={isBlocksFull ? 'text-amber-400 font-bold' : 'text-slate-400'}>
-                    {extraCount}/{MAX_COMPOSED_BLOCKS}
-                  </span>
-                </div>
-                {scene.type === 'ILLUSTRATED_EXPLAINER' && (
-                  <button
-                    type="button"
-                    disabled={isStageIconsFull}
-                    title={
-                      isStageIconsFull
-                        ? `Mỗi cảnh minh họa có tối đa ${MAX_STAGE_ICONS} biểu tượng phụ`
-                        : `Thêm biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`
-                    }
-                    onClick={onAddStageIcon}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] font-bold border transition-colors ${
-                      isStageIconsFull
-                        ? 'text-slate-500 bg-slate-900/60 border-slate-800 cursor-not-allowed'
-                        : 'text-emerald-300 bg-emerald-950/50 hover:bg-emerald-600/40 hover:text-white border-emerald-500/30 cursor-pointer'
-                    }`}
-                  >
-                    {isStageIconsFull
-                      ? `Đã đủ biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`
-                      : `Thêm biểu tượng phụ (${stageIconCount}/${MAX_STAGE_ICONS})`}
-                  </button>
-                )}
-                {isBlocksFull && (
-                  <div className="px-2 py-1 rounded bg-amber-950/70 border border-amber-500/40 text-amber-300 text-xs">
-                    Đã đạt tối đa {MAX_COMPOSED_BLOCKS}/{MAX_COMPOSED_BLOCKS} khối bổ sung trong một cảnh.
-                  </div>
-                )}
-                {LEGO_BLOCK_PRESET_CATALOG.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={isBlocksFull}
-                    onClick={() => onAddLegoBlock(item.id)}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
-                      isBlocksFull
-                        ? 'text-slate-500 cursor-not-allowed'
-                        : 'text-slate-200 hover:bg-brand-600/30 hover:text-white cursor-pointer'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Reset All Layouts */}
-          {canResetAll && (
-            <button
-              type="button"
-              onClick={onResetAllLayouts}
-              className="px-2 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-300 text-[13px] font-medium flex items-center gap-1 border border-slate-700 cursor-pointer whitespace-nowrap"
-              title="Đặt lại toàn bộ cảnh về đúng trạng thái gốc từ kịch bản"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Reset</span>
-            </button>
-          )}
-        </div>
+        <span className="flex shrink-0 items-center gap-2">
+          <Menu label="Thêm khối vào hình" triggerClassName="btn btn-dark btn-sm" trigger={(open) => <><Plus aria-hidden="true" className="h-4 w-4" /> Thêm khối <Chevron open={open} className="text-slate-300" /></>} items={[
+            scene.type === 'ILLUSTRATED_EXPLAINER' && { label: 'Biểu tượng phụ', disabled: isStageIconsFull, hint: isStageIconsFull ? `Mỗi cảnh có tối đa ${MAX_STAGE_ICONS} biểu tượng phụ` : undefined, onSelect: onAddStageIcon },
+            ...LEGO_BLOCK_PRESET_CATALOG.map((item) => ({ label: item.label, disabled: isBlocksFull, hint: isBlocksFull ? full : undefined, onSelect: () => onAddLegoBlock(item.id) })),
+          ]} />
+          {canResetAll && <button type="button" onClick={onResetAllLayouts} title="Đưa cảnh về đúng như trong kịch bản" className="btn btn-dark btn-sm"><RotateCcw aria-hidden="true" className="h-4 w-4" /> Đặt lại</button>}
+        </span>
       )}
     </div>
   );

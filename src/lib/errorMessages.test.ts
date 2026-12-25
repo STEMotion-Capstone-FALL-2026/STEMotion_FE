@@ -12,13 +12,13 @@ describe('Vietnamese error message localization', () => {
     const msg = formatApiErrorMessage('Policy is not assigned', 'STEM_INVALID_FIELD', 400, {
       field: 'brief.policyVersionId',
     });
-    expect(msg).toContain('Hướng dẫn STEM đã chọn không dùng được cho tổ này');
+    expect(msg).toContain('Hướng dẫn STEM đã chọn không dùng được cho không gian làm việc này');
     expect(msg).not.toMatch(/Policy is not assigned/i);
   });
 
   it('translates browser network errors like Failed to fetch cleanly', () => {
-    expect(formatApiErrorMessage('Failed to fetch', 'NETWORK_ERROR', 0)).toContain('Không thể kết nối đến máy chủ');
-    expect(formatApiErrorMessage('Load failed', 'NETWORK_ERROR', 0)).toContain('Không thể kết nối đến máy chủ');
+    expect(formatApiErrorMessage('Failed to fetch', 'NETWORK_ERROR', 0)).toContain('Không kết nối được máy chủ');
+    expect(formatApiErrorMessage('Load failed', 'NETWORK_ERROR', 0)).toContain('Không kết nối được máy chủ');
   });
 
   it('translates Spring Bean Validation maps into readable Vietnamese', () => {
@@ -41,7 +41,7 @@ describe('Vietnamese error message localization', () => {
         'BAD_REQUEST',
         400
       )
-    ).toContain('thiếu vai trò bắt buộc (Người duyệt)');
+    ).toContain('thiếu vai trò bắt buộc (Reviewer)');
     expect(
       formatApiErrorMessage('Nguyễn Văn A is editing this now; it opens read-only until they finish', 'EDIT_LEASE_HELD', 409)
     ).toContain('Nguyễn Văn A đang chỉnh sửa dự án này');
@@ -50,9 +50,9 @@ describe('Vietnamese error message localization', () => {
     );
     expect(
       formatApiErrorMessage('Resolve the 2 open review note(s) before approving the clip', 'BAD_REQUEST', 400)
-    ).toBe('Vui lòng xử lý hết 2 góp ý đang mở trước khi phê duyệt video.');
+    ).toBe('Hãy xử lý hết 2 nhận xét chưa sửa trước khi duyệt video.');
     expect(formatApiErrorMessage('Template name already exists: Sóng cơ', 'CONFLICT', 409)).toBe(
-      'Tên mẫu phân cảnh "Sóng cơ" đã tồn tại. Vui lòng chọn tên khác.'
+      'Tên mẫu phân cảnh "Sóng cơ" đã tồn tại. Hãy chọn tên khác.'
     );
   });
 
@@ -82,7 +82,7 @@ describe('Vietnamese error message localization', () => {
       translateYouTubeUploadError('RECONNECT_REQUIRED: the channel authorization was revoked or expired')
     ).toContain('kết nối lại kênh YouTube');
     expect(translateKnownBackendMessage('Outcome grade mismatch')).toContain('không khớp với lớp học');
-    expect(formatErrorForUser(new Error('Policy is not assigned'))).toContain('không dùng được cho tổ này');
+    expect(formatErrorForUser(new Error('Policy is not assigned'))).toContain('không dùng được cho không gian làm việc này');
   });
 
   it('tells the publisher the render worker is off when the video cannot be read', () => {

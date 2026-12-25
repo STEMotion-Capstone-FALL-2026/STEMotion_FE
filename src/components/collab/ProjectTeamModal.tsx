@@ -1,10 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Users, X } from 'lucide-react';
+import { Users } from 'lucide-react';
 import {
-  collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, Lease, LeaseType, ProjectMember, ProjectTeam, ROLE_LABELS,
+  collabService, Contributions, CONTRIBUTION_LABELS, JoinRequest, Lease, LeaseType, ProjectMember, ProjectTeam,
 } from '../../services/collabService';
 import { workspaceService } from '../../services/workspaceService';
+import { roleName } from '../../lib/roles';
 import { notifyError, notifySuccess } from '../../lib/toast';
+import { formatDateTime, formatHour } from '../../lib/format';
+import { confirmAction } from '../ui/confirm';
+import { Dialog } from '../ui/Dialog';
+import { Notice } from '../ui/Notice';
+import { Empty } from '../ui/States';
 
 interface Props {
   isOpen: boolean;
@@ -62,7 +68,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
         setWsMembers([]);
       }
     } catch (e) {
-      notifyError(e, 'Không tải được thành viên dự án');
+      notifyError(e, 'Không tải được thành viên dự án. Hãy thử lại.');
     }
   }, [projectId, workspaceId, canManage]);
 
@@ -76,7 +82,7 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
       notifySuccess(done);
       await load();
     } catch (e) {
-      notifyError(e, 'Thao tác không thành công');
+      notifyError(e, 'Không thực hiện được. Hãy thử lại.');
     } finally {
       setBusy(false);
     }
@@ -87,46 +93,29 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
   const pending = requests.filter(r => r.status === 'PENDING');
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-      <div role="dialog" aria-label="Thành viên dự án" className="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-4 text-[13px] max-h-[90vh] flex flex-col">
-        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2 min-w-0">
-            <Users className="w-[18px] h-[18px] text-brand-600" />
-            <h3 className="font-extrabold text-[15px] text-slate-900 truncate">Thành viên dự án{projectTitle ? `: ${projectTitle}` : ''}</h3>
-          </div>
-          <button onClick={onClose} aria-label="Đóng thành viên dự án" className="p-1 rounded hover:bg-slate-100"><X className="w-[18px] h-[18px]" /></button>
-        </div>
-
-        <div className="flex gap-2" role="tablist">
+    <Dialog title={`Thành viên dự án${projectTitle ? `: ${projectTitle}` : ''}`} label="Thành viên dự án" icon={Users} size="lg" onClose={onClose} closeLabel="Đóng thành viên dự án"
+      toolbar={
+        <div className="tabs" role="tablist">
           {(['TEAM', 'CONTRIBUTIONS'] as const).map(t => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} disabled={t === 'CONTRIBUTIONS' && !team}
-              className={`px-3 py-1.5 rounded-lg font-bold ${tab === t ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'} disabled:opacity-40`}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} disabled={t === 'CONTRIBUTIONS' && !team} className="tab">
               {t === 'TEAM' ? 'Thành viên' : 'Đóng góp'}
             </button>
           ))}
         </div>
-
-        <div className="overflow-y-auto space-y-4">
+      }>
           {tab === 'TEAM' && (
             <>
               {team && !team.usesProjectRoles && (
-                <div className="bg-slate-50 p-3 rounded text-slate-700 border border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    Danh sách này chỉ gồm người đã sửa, thẩm định hoặc dựng video cho dự án.
-                  </span>
-                  {wsMembers.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllWorkspace((v) => !v)}
-                      className="text-brand-600 hover:underline font-semibold shrink-0 cursor-pointer"
-                    >
-                      {showAllWorkspace ? 'Chỉ hiện người tham gia dự án' : `Xem cả tổ (${wsMembers.length})`}
-                    </button>
-                  )}
-                </div>
+                <Notice tone="info" action={wsMembers.length > 0 && (
+                  <button type="button" onClick={() => setShowAllWorkspace((v) => !v)} className="btn btn-secondary btn-sm">
+                    {showAllWorkspace ? 'Chỉ hiện người tham gia dự án' : `Xem cả không gian làm việc (${wsMembers.length})`}
+                  </button>
+                )}>
+                  Danh sách này chỉ gồm người đã sửa, thẩm định hoặc dựng video cho dự án.
+                </Notice>
               )}
               {team?.usesProjectRoles && team.missingRoles.length > 0 && (
-                <p className="bg-amber-50 p-3 rounded text-amber-900">Cần thêm {team.missingRoles.map(r => ROLE_LABELS[r] ?? r).join(' và ')} trước khi nộp kịch bản.</p>
+                <Notice tone="warn">Cần thêm {team.missingRoles.map(r => roleName(r)).join(' và ')} trước khi nộp kịch bản.</Notice>
               )}
               {(() => {
                 if (!team) return null;
@@ -163,18 +152,16 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
 
                 if (displayedMembers.length === 0) {
                   return (
-                    <p className="text-slate-500 italic py-2">
-                      Chưa có thành viên nào phát sinh thao tác chỉnh sửa, thẩm định hoặc dựng video trên dự án này.
-                    </p>
+                    <Empty title="Chưa có ai sửa, thẩm định hoặc dựng video cho dự án này." />
                   );
                 }
 
                 return (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left">
+                    <table className="data-table">
                       <thead>
-                        <tr className="text-slate-500">
-                          <th className="py-1">Thành viên</th>
+                        <tr>
+                          <th>Thành viên</th>
                           <th>Vai trò</th>
                           <th>{!team.usesProjectRoles && !showAllWorkspace ? 'Đóng góp' : 'Trạng thái'}</th>
                           {team.usesProjectRoles && canManage && <th />}
@@ -182,9 +169,9 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                       </thead>
                       <tbody>
                         {displayedMembers.map(m => (
-                          <tr key={m.userId} className="border-t border-slate-100">
-                            <td className="py-1.5 font-medium text-slate-900">{m.name ?? m.userId}</td>
-                            <td>{ROLE_LABELS[m.role] ?? m.role}</td>
+                          <tr key={m.userId}>
+                            <td className="font-semibold text-slate-900">{m.name ?? m.userId}</td>
+                            <td>{roleName(m.role)}</td>
                             <td>
                               {typeof m.actionCount === 'number'
                                 ? `${m.actionCount} thao tác`
@@ -196,12 +183,17 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
                               <td className="text-right">
                                 {m.status === 'ACTIVE' && (
                                   <button
+                                    type="button"
                                     disabled={busy}
-                                    onClick={() => {
-                                      if (!window.confirm(`Thu hồi ${m.name ?? m.userId} (${ROLE_LABELS[m.role] ?? m.role}) khỏi dự án? Lịch sử đóng góp vẫn được giữ; họ có thể xin tham gia lại với đúng vai trò này.`)) return;
-                                      void act(() => collabService.revoke(projectId, m.userId), 'Đã thu hồi thành viên; lịch sử đóng góp vẫn được giữ.');
+                                    onClick={async () => {
+                                      const yes = await confirmAction({
+                                        title: `Thu hồi "${m.name ?? m.userId}" (${roleName(m.role)}) khỏi dự án?`,
+                                        message: 'Lịch sử đóng góp vẫn được giữ. Người này có thể xin tham gia lại với đúng vai trò này.',
+                                        confirmLabel: 'Thu hồi', danger: true,
+                                      });
+                                      if (yes) void act(() => collabService.revoke(projectId, m.userId), `Đã thu hồi "${m.name ?? m.userId}" khỏi dự án.`);
                                     }}
-                                    className="text-rose-700 underline"
+                                    className="btn btn-danger btn-sm"
                                   >
                                     Thu hồi
                                   </button>
@@ -217,17 +209,17 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
               })()}
 
               {!team && (
-                <p className="bg-slate-50 p-3 rounded text-slate-700">Bạn chưa thuộc dự án này. Hãy xin tham gia; Trưởng nhóm sẽ duyệt yêu cầu.</p>
+                <Notice tone="info">Bạn chưa thuộc dự án này. Hãy xin tham gia, Trưởng nhóm sẽ duyệt yêu cầu.</Notice>
               )}
               {team?.usesProjectRoles !== false && !isMember && (
                 myPending
-                  ? <p className="text-slate-700">Yêu cầu tham gia với vai trò {ROLE_LABELS[myPending.role]} đang chờ Trưởng nhóm duyệt.</p>
+                  ? <Notice tone="info">Yêu cầu tham gia với vai trò {roleName(myPending.role)} đang chờ Trưởng nhóm duyệt.</Notice>
                   : (
                     <div className="flex items-center gap-2">
-                      <button disabled={busy} onClick={() => void act(() => collabService.requestJoin(projectId), canManage ? 'Bạn đã tham gia dự án.' : 'Đã gửi yêu cầu tham gia.')}
-                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold shrink-0 whitespace-nowrap">{canManage ? 'Tham gia dự án' : 'Xin tham gia'}</button>
-                      <span className="text-slate-500">
-                        Bạn tham gia với đúng vai trò của mình trong tổ.
+                      <button type="button" disabled={busy} onClick={() => void act(() => collabService.requestJoin(projectId), canManage ? 'Bạn đã tham gia dự án.' : 'Đã gửi yêu cầu tham gia.')}
+                        className="btn btn-primary">{canManage ? 'Tham gia dự án' : 'Xin tham gia'}</button>
+                      <span className="text-[13px] text-slate-600">
+                        Bạn tham gia với đúng vai trò của mình trong không gian làm việc.
                         {canManage ? ' Là Trưởng nhóm, bạn vẫn cần là thành viên dự án mới soạn, duyệt hay dựng được.' : ''}
                       </span>
                     </div>
@@ -236,28 +228,25 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
 
               {canManage && leases.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="font-bold text-slate-800">Khoá chỉnh sửa đang giữ</h4>
+                  <h3 className="heading-section">Khóa chỉnh sửa đang giữ</h3>
                   {leases.map(l => {
                     // The back end names the resource SCRIPT_DRAFT or COMPOSITION; the URL uses script-draft or composition.
                     const type: LeaseType = l.resourceType.toUpperCase() === 'COMPOSITION' ? 'composition' : 'script-draft';
                     const what = type === 'composition' ? 'bản dựng video' : 'bản nháp kịch bản';
                     return (
-                      <div key={l.resourceType} className="flex items-center justify-between gap-2 bg-amber-50 rounded p-2 text-amber-900">
-                        <span>
-                          {l.holderName ?? 'Một thành viên'} đang giữ quyền chỉnh sửa {what}
-                          {l.expiresAt ? ` (tự hết hạn lúc ${new Date(l.expiresAt).toLocaleTimeString('vi-VN')} nếu họ rời đi)` : ''}.
-                        </span>
-                        <button
-                          disabled={busy}
-                          onClick={() => {
-                            if (!window.confirm(`Gỡ khoá ${what} của ${l.holderName ?? 'thành viên này'}? Nếu họ vẫn đang mở trình chỉnh sửa, thay đổi chưa lưu của họ có thể không lưu được.`)) return;
-                            void act(() => collabService.releaseLease(projectId, type, true), 'Đã gỡ khoá chỉnh sửa.');
-                          }}
-                          className="text-rose-700 underline shrink-0"
-                        >
-                          Gỡ khoá
-                        </button>
-                      </div>
+                      <Notice key={l.resourceType} tone="warn" action={
+                        <button type="button" disabled={busy} className="btn btn-danger btn-sm" onClick={async () => {
+                          const yes = await confirmAction({
+                            title: `Gỡ khóa ${what} của ${l.holderName ?? 'thành viên này'}?`,
+                            message: 'Nếu người này vẫn đang mở trình chỉnh sửa, thay đổi chưa lưu của họ có thể không lưu được.',
+                            confirmLabel: 'Gỡ khóa', danger: true,
+                          });
+                          if (yes) void act(() => collabService.releaseLease(projectId, type, true), 'Đã gỡ khóa chỉnh sửa.');
+                        }}>Gỡ khóa</button>
+                      }>
+                        {l.holderName ?? 'Một thành viên'} đang giữ quyền chỉnh sửa {what}
+                        {l.expiresAt ? ` (tự hết hạn lúc ${formatHour(l.expiresAt)} nếu họ rời đi)` : ''}.
+                      </Notice>
                     );
                   })}
                 </div>
@@ -265,13 +254,13 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
 
               {canManage && pending.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="font-bold text-slate-800">Yêu cầu tham gia đang chờ</h4>
+                  <h3 className="heading-section">Yêu cầu tham gia đang chờ</h3>
                   {pending.map(r => (
-                    <div key={r.id} className="flex items-center justify-between bg-slate-50 rounded p-2">
-                      <span>{r.userName ?? r.userId}: {ROLE_LABELS[r.role]}</span>
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3">
+                      <span>{r.userName ?? r.userId}: {roleName(r.role)}</span>
                       <span className="flex gap-2">
-                        <button disabled={busy} onClick={() => void act(() => collabService.approveJoin(r.id), 'Đã duyệt yêu cầu tham gia.')} className="text-emerald-700 underline disabled:opacity-40 disabled:no-underline">Duyệt</button>
-                        <button disabled={busy} onClick={() => void act(() => collabService.rejectJoin(r.id), 'Đã từ chối yêu cầu.')} className="text-rose-700 underline">Từ chối</button>
+                        <button type="button" disabled={busy} onClick={() => void act(() => collabService.rejectJoin(r.id), 'Đã từ chối yêu cầu tham gia.')} className="btn btn-danger btn-sm">Từ chối</button>
+                        <button type="button" disabled={busy} onClick={() => void act(() => collabService.approveJoin(r.id), 'Đã duyệt yêu cầu tham gia.')} className="btn btn-primary btn-sm">Duyệt</button>
                       </span>
                     </div>
                   ))}
@@ -284,29 +273,27 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
             <>
               <p className="text-slate-600">Đóng góp chỉ dùng để ghi công và truy vết, không dùng để đánh giá thành viên.</p>
               <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead><tr className="text-slate-500"><th className="py-1">Thành viên</th><th>Tổng</th><th>Chi tiết</th></tr></thead>
+              <table className="data-table">
+                <thead><tr><th>Thành viên</th><th>Tổng</th><th>Chi tiết</th></tr></thead>
                 <tbody>
                   {contributions.byMember.map(m => (
-                    <tr key={m.actorId} className="border-t border-slate-100">
-                      <td className="py-1.5">{m.actorName ?? m.actorId}</td>
+                    <tr key={m.actorId}>
+                      <td className="font-semibold text-slate-900">{m.actorName ?? m.actorId}</td>
                       <td>{m.total}</td>
                       <td>{Object.entries(m.byType).map(([k, v]) => `${CONTRIBUTION_LABELS[k] ?? k}: ${v}`).join(' · ')}</td>
                     </tr>
                   ))}
-                  {contributions.byMember.length === 0 && <tr><td colSpan={3} className="py-2 text-slate-500">Chưa có đóng góp nào.</td></tr>}
+                  {contributions.byMember.length === 0 && <tr><td colSpan={3}><Empty title="Chưa có đóng góp nào." className="py-4" /></td></tr>}
                 </tbody>
               </table>
               </div>
               <ul className="space-y-1">
                 {contributions.events.slice(0, 30).map(e => (
-                  <li key={e.id} className="text-slate-700">{new Date(e.occurredAt).toLocaleString('vi-VN')} · {e.actorName ?? e.actorId} ({ROLE_LABELS[e.projectRole] ?? e.projectRole}) · {CONTRIBUTION_LABELS[e.eventType] ?? e.eventType}</li>
+                  <li key={e.id} className="text-slate-700">{formatDateTime(e.occurredAt)} · {e.actorName ?? e.actorId} ({roleName(e.projectRole)}) · {CONTRIBUTION_LABELS[e.eventType] ?? e.eventType}</li>
                 ))}
               </ul>
             </>
           )}
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };

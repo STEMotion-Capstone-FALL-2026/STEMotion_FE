@@ -49,7 +49,7 @@ describe('buildStemProfile', () => {
     expect(rows[1].detail).toBe('Khoa học 1 cảnh · Công nghệ 1 · Kỹ thuật 1 · Toán học 2');
     expect(rows[2].detail).toBe('2 mục tiêu, đều có bằng chứng quan sát được');
     expect(rows[3].detail).toBe('1 nhiệm vụ cho học sinh, có lưu ý an toàn');
-    expect(rows[4].detail).toBe('Sơ đồ Minh họa, Công thức Toán, Trắc nghiệm STEM');
+    expect(rows[4].detail).toBe('Sơ đồ, mô phỏng, Công thức toán, Câu hỏi trắc nghiệm');
     expect(rows[5].detail).toBe('Mức kiểm tra: bắt buộc · kiểm tra tự động: 0 lỗi, 1 cảnh báo · Reviewer chấm theo tiêu chí STEM');
   });
 
@@ -109,7 +109,7 @@ describe('StemProfilePanel', () => {
 
     render(<StemProfilePanel script={{ id: 'p' } as unknown as STEMScript} />);
 
-    expect(await screen.findByText('Sơ đồ Minh họa, Công thức Toán, Trắc nghiệm STEM')).toBeTruthy();
+    expect(await screen.findByText('Sơ đồ, mô phỏng, Công thức toán, Câu hỏi trắc nghiệm')).toBeTruthy();
     expect(detail).toHaveBeenCalledWith('p');
   });
 

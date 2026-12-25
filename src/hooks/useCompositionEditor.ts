@@ -1,3 +1,5 @@
+import { formatErrorForUser } from '../lib/errorMessages';
+import type { AppToastType } from '../lib/toast';
 import {
   useState,
   useEffect,
@@ -34,7 +36,7 @@ interface UseCompositionEditorArgs {
   setActiveSceneId: Dispatch<SetStateAction<string>>;
   currentRole: AppView;
   systemRole?: string;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }
 
 export function useCompositionEditor({
@@ -116,10 +118,10 @@ export function useCompositionEditor({
       setActiveSceneId(reloaded.scenes[0]?.id || '');
       setSaveConflict(false);
       setSaveError('');
-      showToast('Đã tải lại bản nháp mới nhất từ máy chủ.', 'info');
+      showToast('Đã tải bản mới nhất.', 'success');
     } catch (err: any) {
       if (activeProjectIdRef.current !== scriptId) return;
-      showToast('Không thể tải lại bản nháp: ' + (err?.message || 'lỗi máy chủ'), 'warn');
+      showToast(formatErrorForUser(err, 'Không tải được bản mới nhất. Hãy thử lại.'), 'error');
     }
   };
 
@@ -164,7 +166,7 @@ export function useCompositionEditor({
       } catch (error: any) {
         if (request !== compositionLoad.current || activeProjectIdRef.current !== projectId) return false;
         setComposition(null);
-        showToast('Không mở được bản dựng: ' + (error?.message || 'lỗi máy chủ'), 'warn');
+        showToast(formatErrorForUser(error, 'Không mở được bản dựng. Hãy thử lại.'), 'error');
         return false;
       }
     },
@@ -236,7 +238,7 @@ export function useCompositionEditor({
 
   const saveBeforeLeave = async () => {
     if (producerSubmissionPending.current || syncDurationsPending.current) {
-      showToast('Vui lòng chờ thao tác đang chạy hoàn tất.', 'info');
+      showToast('Hãy đợi thao tác đang chạy xong.', 'warn');
       return false;
     }
     try {
@@ -244,7 +246,7 @@ export function useCompositionEditor({
       else if (script.id) await sceneSaveQueue.flush(script.id);
       return true;
     } catch {
-      showToast('Chưa lưu được thay đổi. Hãy thử lưu lại trước khi rời màn hình.', 'warn');
+      showToast('Không lưu được thay đổi. Hãy lưu lại trước khi rời trang.', 'error');
       return false;
     }
   };
@@ -315,7 +317,7 @@ export function useCompositionEditor({
       warnLocked(
         currentRole === 'producer'
           ? 'Producer chỉ dựng và chỉnh sửa video khi kịch bản chưa khóa xuất bản.'
-          : 'Kịch bản đã gửi duyệt hoặc đã được phê duyệt, Writer không thể chỉnh sửa.'
+          : 'Kịch bản đã gửi duyệt hoặc đã được duyệt nên Writer không sửa được.'
       );
       return false;
     }
@@ -337,7 +339,7 @@ export function useCompositionEditor({
     if (syncDurationsPending.current || producerSubmissionPending.current) return;
     if (!composition?.editable || !compositionSaver.current) {
       showToast(
-        composition?.lockedReason || 'Bản dựng chưa sẵn sàng để đồng bộ. Vui lòng mở lại project rồi thử lại.',
+        composition?.lockedReason || 'Bản dựng chưa tải xong nên chưa khớp giọng đọc được. Hãy mở lại dự án.',
         'warn'
       );
       return;
@@ -368,15 +370,15 @@ export function useCompositionEditor({
       if (inProduction) {
         if (!(await loadComposition(script.id))) return;
       }
-      showToast('Đã đồng bộ thời lượng các phân cảnh theo giọng đọc AI thành công!', 'success');
+      showToast('Đã khớp giọng đọc và phụ đề.', 'success');
     } catch (err: any) {
       if (compositionSaver.current !== saver) return;
       if (err?.status === 409) {
         if (await loadComposition(script.id)) {
-          showToast('Bản dựng đã thay đổi. Đã tải bản mới nhất; hãy kiểm tra rồi đồng bộ lại.', 'warn');
+          showToast('Bản dựng vừa thay đổi ở nơi khác nên đã tải bản mới nhất. Hãy kiểm tra rồi khớp lại.', 'warn');
         }
       } else {
-        showToast(err?.message || 'Không thể đồng bộ thời lượng từ máy chủ. Vui lòng thử lại.', 'warn');
+        showToast(formatErrorForUser(err, 'Không khớp được giọng đọc và phụ đề. Hãy thử lại.'), 'error');
       }
     } finally {
       syncDurationsPending.current = false;
@@ -416,18 +418,17 @@ export function useCompositionEditor({
       if (activeProjectIdRef.current !== script.id) return;
       setScript(updatedScript);
       setActiveSceneId(newScene.id);
-      const label = typeof typeOrTemplate === 'string' ? typeOrTemplate : typeOrTemplate.name;
-      showToast(`Đã thêm cảnh mới (${label}) vào kịch bản!`);
+      showToast(`Đã thêm cảnh "${newScene.title}".`);
     } catch (err) {
       if (activeProjectIdRef.current !== script.id) return;
-      showToast((err as any)?.message || 'Không thêm được phân cảnh.', 'warn');
+      showToast(formatErrorForUser(err, 'Không thêm được cảnh. Hãy thử lại.'), 'error');
     }
   };
 
   const handleDeleteScene = async (sceneId: string) => {
     if (!canEditScript()) return;
     if (script.scenes.length <= 1) {
-      showToast('Video cần có ít nhất 1 phân cảnh!', 'warn');
+      showToast('Kịch bản cần ít nhất một cảnh.', 'warn');
       return;
     }
     try {
@@ -435,10 +436,10 @@ export function useCompositionEditor({
       if (activeProjectIdRef.current !== script.id) return;
       setScript(updatedScript);
       setActiveSceneId(updatedScript.scenes[0].id);
-      showToast('Đã xóa phân cảnh khỏi video.');
+      showToast('Đã xóa cảnh.');
     } catch (err) {
       if (activeProjectIdRef.current !== script.id) return;
-      showToast((err as any)?.message || 'Không xóa được phân cảnh.', 'warn');
+      showToast(formatErrorForUser(err, 'Không xóa được cảnh. Hãy thử lại.'), 'error');
     }
   };
 
@@ -447,12 +448,12 @@ export function useCompositionEditor({
     const source = inProduction && composition ? composition.scenes : script.scenes;
     const current = source.find((scene) => scene.id === sceneId);
     if (!current) {
-      showToast('Không tìm thấy phân cảnh để đổi tên.', 'warn');
+      showToast('Không đổi được tên cảnh. Hãy tải lại trang.', 'error');
       return;
     }
     if (!trimmed || trimmed === current.title) return;
     if (updateSceneProperty((scene) => ({ ...scene, title: trimmed }), sceneId)) {
-      showToast('Đã đổi tên phân cảnh thành công!');
+      showToast(`Đã đổi tên cảnh thành "${trimmed}".`);
     }
   };
 
@@ -465,7 +466,7 @@ export function useCompositionEditor({
       showToast(message);
     } catch (error: any) {
       if (activeProjectIdRef.current !== script.id) return;
-      showToast(error?.message || 'Không lưu được thay đổi phân cảnh.', 'warn');
+      showToast(formatErrorForUser(error, 'Không lưu được thay đổi. Hãy thử lại.'), 'error');
     }
   };
 
@@ -520,7 +521,7 @@ export function useCompositionEditor({
     if (syncDurationsPending.current || producerSubmissionPending.current) return;
     const saver = compositionSaver.current;
     if (!composition?.editable || composition.projectId !== script.id || !saver) {
-      showToast('Bản dựng chưa sẵn sàng để gửi duyệt. Vui lòng tải lại rồi thử lại.', 'warn');
+      showToast('Bản dựng chưa tải xong nên chưa gửi duyệt được. Hãy tải lại trang.', 'warn');
       return;
     }
     // The reviewer watches this composition in the web player: without synced narration it
@@ -540,7 +541,7 @@ export function useCompositionEditor({
       );
       if (!updated || compositionSaver.current !== saver) return;
       setScript((prev) => (prev.id === updated.id ? updated : prev));
-      showToast('Đã gửi video cho Reviewer duyệt.', 'success');
+      showToast('Đã gửi video cho Reviewer.', 'success');
     } catch (err: any) {
       if (compositionSaver.current !== saver) return;
       const scenes = err?.code === 'NARRATION_NOT_SYNCED' && Array.isArray(err?.details?.scenes) ? err.details.scenes : null;
@@ -548,7 +549,7 @@ export function useCompositionEditor({
         showToast(unsyncedNarrationMessage(scenes), 'warn');
         return;
       }
-      showToast(err.message || 'Không thể gửi video duyệt.', 'warn');
+      showToast(formatErrorForUser(err, 'Không gửi duyệt được video. Hãy thử lại.'), 'error');
     } finally {
       producerSubmissionPending.current = false;
       setIsSubmittingVideo(false);

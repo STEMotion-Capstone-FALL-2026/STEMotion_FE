@@ -31,7 +31,7 @@ test.describe('WF-10 recovery in the main flow', () => {
 
     await signInReady(page, ws.writer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    await expect(page.getByText('Góp ý từ Reviewer cho cảnh này')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Nhận xét của Reviewer' })).toBeVisible();
     await expect(page.getByText('Thiếu ví dụ thực tế')).toBeVisible();
 
     // Nobody closes the note; the clip is still approved.
@@ -51,7 +51,7 @@ test.describe('WF-10 recovery in the main flow', () => {
 
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    const notes = page.getByRole('region', { name: 'Ghi chú của người duyệt trên video' });
+    const notes = page.getByRole('region', { name: 'Nhận xét của Reviewer trên video' });
     await expect(notes.getByText('Chữ công thức nhỏ')).toBeVisible();
     await notes.getByRole('button', { name: 'Xem đoạn 0:04' }).click();
     await notes.getByRole('button', { name: 'Đã sửa' }).click();
@@ -69,11 +69,11 @@ test.describe('WF-10 recovery in the main flow', () => {
 
     await signInReady(page, ws.producer.username, CHANGED_PASSWORD);
     await openProject(page, title);
-    const publish = page.getByRole('button', { name: 'Xuất bản (đã duyệt)' });
-    const again = page.getByRole('button', { name: 'Kết xuất lại' });
+    const publish = page.getByRole('button', { name: 'Xuất bản', exact: true });
+    const again = page.getByRole('button', { name: 'Kết xuất lại', exact: true });
     await expect(again).toBeEnabled({ timeout: 20_000 });
     await expect(publish).toHaveCount(0);
-    await expect(page.getByText('không cần duyệt lại video')).toBeVisible();
+    await expect(page.getByText(/không cần duyệt lại video/)).toBeVisible();
     await again.click();
     await expect(publish).toBeEnabled({ timeout: 30_000 });
     expect((await getProject(request, ws.tokens.PRODUCER, id)).videoStatus).toBe('APPROVED');
@@ -82,7 +82,7 @@ test.describe('WF-10 recovery in the main flow', () => {
     await publish.click();
     // A new workspace starts in ADVISORY mode, where publishing an unverified STEM brief is confirmed.
     await page.getByRole('checkbox', { name: /Tôi xác nhận xuất bản nội dung chưa được thẩm định STEM/ }).check();
-    await page.getByRole('button', { name: 'Xuất bản vào thư viện & lấy mã nhúng LMS' }).click();
+    await page.getByRole('button', { name: 'Xuất bản vào thư viện' }).click();
     await expect.poll(async () => (await getProject(request, ws.tokens.PRODUCER, id)).videoStatus).toBe('PUBLISHED');
   });
 
@@ -95,7 +95,7 @@ test.describe('WF-10 recovery in the main flow', () => {
     expect(await all(ws.tokens.REVIEWER, 'approve')).toEqual(ids.map(() => 200));
   });
 
-  test('a finished render tells the Reviewer, and the Writer finds the clip under "Chờ duyệt video"', async ({ page, request }) => {
+  test('a finished render tells the Reviewer, and the Writer finds the video under "Chờ duyệt video"', async ({ page, request }) => {
     const title = `Render trước ${run}`;
     const id = await approvedProject(request, ws, title, syncedFormulaScenes());
     await post(request, ws.tokens.PRODUCER, `/scripts/${id}/sync-durations`, { baseRevision: 0 });

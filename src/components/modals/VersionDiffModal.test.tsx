@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { projectService } from '../../services/projectService';
+import { choose } from '../../test/select';
 import { VersionDiffModal } from './VersionDiffModal';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -34,8 +35,8 @@ it('puts the request first, then the changed scene before and after with the new
   expect(cards[0].querySelector('del')).toBeNull();
   // Only the narration changed, so the title is not repeated as a change.
   expect(within(cards[0]).queryByText('Tiêu đề')).toBeNull();
-  expect(screen.getByText(/20\/12\/2026.*Yêu cầu sửa/)).toBeTruthy();
-  expect(screen.getByText(/20\/12\/2026.*Đang chờ duyệt/)).toBeTruthy();
+  expect(screen.getByText(/20\/12\/2026.*Cần sửa/)).toBeTruthy();
+  expect(screen.getByText(/20\/12\/2026.*Chờ duyệt/)).toBeTruthy();
 });
 
 it('says so when nothing changed, and shows no counters', async () => {
@@ -63,7 +64,7 @@ it('tells an added, a removed and a moved scene apart', async () => {
 it('compares an older version with the one before it', async () => {
   const diff = history([version(3), version(2), version(1)]);
   render(<VersionDiffModal isOpen projectId="p" onClose={vi.fn()} />);
-  fireEvent.change(await screen.findByLabelText('Chọn phiên bản'), { target: { value: 'v2' } });
+  choose(await screen.findByRole('combobox', { name: /Chọn phiên bản/ }), 'v2');
   await vi.waitFor(() => expect(diff).toHaveBeenLastCalledWith('p', 'v1', 'v2'));
 });
 
@@ -73,7 +74,7 @@ it('explains a script that was never returned, and retries a failed request', as
   const diff = vi.spyOn(projectService, 'diffVersions');
   render(<VersionDiffModal isOpen projectId="p" onClose={vi.fn()} />);
   await screen.findByText('Offline');
-  fireEvent.click(screen.getByRole('button', { name: 'Thử tải lại' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
   await screen.findByText(/chưa bị trả về lần nào/);
   expect(diff).not.toHaveBeenCalled();
 });

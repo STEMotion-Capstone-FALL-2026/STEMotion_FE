@@ -67,7 +67,7 @@ describe('Admin-controlled Template Catalog & Variant Isolation', () => {
     expect(screen.queryByText('Biểu đồ Cột thực nghiệm')).toBeNull();
     // Must NOT inject hardcoded fallback templates (only 1 active card from BE)
     expect(screen.getAllByRole('button', { name: /Chèn Vào Video/i })).toHaveLength(1);
-    expect(screen.getByText('Biểu đồ Số liệu')).toBeTruthy();
+    expect(screen.getByText('Biểu đồ số liệu')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Chèn Vào Video/i }));
     expect(onSelect).toHaveBeenCalledWith(
@@ -260,8 +260,8 @@ describe('Admin-controlled Template Catalog & Variant Isolation', () => {
 
     render(<TemplateCatalogModal isOpen={true} onClose={vi.fn()} onSelectTemplate={vi.fn()} />);
 
-    expect(await screen.findByText('Công thức Toán')).toBeTruthy();
-    expect(screen.getByText('Trắc nghiệm STEM')).toBeTruthy();
+    expect(await screen.findByText('Công thức toán')).toBeTruthy();
+    expect(screen.getByText('Câu hỏi trắc nghiệm')).toBeTruthy();
     expect(screen.getByText('Biến Đổi Công Thức KaTeX Từng Bước')).toBeTruthy();
     expect(screen.getByText('Câu Hỏi Thử Thách Tư Duy (GDPT 2018)')).toBeTruthy();
     expect(screen.queryByText('MATH_FORMULA')).toBeNull();

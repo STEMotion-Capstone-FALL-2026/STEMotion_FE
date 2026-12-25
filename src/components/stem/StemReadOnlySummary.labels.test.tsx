@@ -40,7 +40,7 @@ it('labels every code in Vietnamese and shows no raw id', async () => {
   expect(await screen.findByText(/Bối cảnh chính: Chiếu chung trong lớp — Máy chiếu/)).toBeTruthy();
   expect(screen.getByText(/Bước 1 \(mở đầu\) chưa gắn với cảnh/)).toBeTruthy();
   expect(screen.getByText(/Bước mở đầu \(nêu vấn đề\)/)).toBeTruthy();
-  expect(screen.getByText(/Kênh sử dụng: Kho học liệu tổ chuyên môn/)).toBeTruthy();
+  expect(screen.getByText(/Kênh sử dụng: Thư viện video/)).toBeTruthy();
 
   // No id, revision or rule code reaches the reader.
   const readable = container.textContent;

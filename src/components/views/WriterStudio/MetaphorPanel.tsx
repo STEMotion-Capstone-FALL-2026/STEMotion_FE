@@ -1,5 +1,7 @@
+import { formatErrorForUser } from '../../../lib/errorMessages';
+import type { AppToastType } from '../../../lib/toast';
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Lightbulb, Loader2, Undo2 } from 'lucide-react';
+import { Lightbulb, Undo2 } from 'lucide-react';
 import { SceneData, STEMScript } from '../../../types/stem';
 import { scriptService } from '../../../services/scriptService';
 import {
@@ -9,6 +11,8 @@ import {
   describeSceneForMetaphor,
   parseMetaphorOptions,
 } from '../../../services/metaphor';
+import { Disclosure } from '../../ui/Disclosure';
+import { Spinner } from '../../ui/States';
 
 const LAYOUT_NAMES: Record<string, string> = {
   focus: 'Tâm điểm',
@@ -16,7 +20,7 @@ const LAYOUT_NAMES: Record<string, string> = {
   cluster: 'Nhóm',
   swarm: 'Đàn hạt',
   exchange: 'Tương tác',
-  zoom: 'Zoom xuyên tỉ lệ',
+  zoom: 'Phóng to dần',
 };
 
 /**
@@ -28,17 +32,15 @@ export const MetaphorPanel: React.FC<{
   script: STEMScript;
   scene: SceneData;
   updateSceneProperty: (updater: (s: any) => any) => void;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }> = ({ script, scene, updateSceneProperty, showToast }) => {
   const [loading, setLoading] = useState(false);
   const [options, setOptions] = useState<MetaphorOption[]>([]);
-  const [meta, setMeta] = useState('');
   const [previous, setPrevious] = useState<SceneData | null>(null);
 
   // Suggestions belong to one scene; switching scenes clears them.
   useEffect(() => {
     setOptions([]);
-    setMeta('');
     setPrevious(null);
   }, [scene.id]);
 
@@ -47,7 +49,7 @@ export const MetaphorPanel: React.FC<{
   const suggest = async () => {
     if (loading) return;
     if (!scene.narration?.trim() && !scene.title?.trim()) {
-      showToast('Cảnh chưa có tiêu đề hoặc lời thoại để AI gợi ý ẩn dụ.', 'warn');
+      showToast('Cảnh cần có tiêu đề hoặc lời thoại để AI gợi ý ẩn dụ.', 'warn');
       return;
     }
     setLoading(true);
@@ -60,10 +62,9 @@ export const MetaphorPanel: React.FC<{
       );
       const parsed = parseMetaphorOptions(res.result);
       setOptions(parsed);
-      setMeta(`${res.model} · ${(res.elapsedMs / 1000).toFixed(1)}s`);
-      if (parsed.length === 0) showToast('AI chưa đưa ra được ẩn dụ phù hợp, thử lại nhé.', 'warn');
+      if (parsed.length === 0) showToast('AI chưa tìm được ẩn dụ phù hợp. Hãy thử lại.', 'warn');
     } catch (err: any) {
-      showToast('Lỗi AI: ' + (err?.message || 'không gọi được dịch vụ AI'), 'warn');
+      showToast(formatErrorForUser(err, 'Không gọi được AI. Hãy thử lại.'), 'error');
     } finally {
       setLoading(false);
     }
@@ -72,7 +73,7 @@ export const MetaphorPanel: React.FC<{
   const apply = (option: MetaphorOption, withNarration: boolean) => {
     setPrevious(scene);
     updateSceneProperty((s) => applyMetaphor(s, option, withNarration));
-    showToast(`Đã dựng cảnh theo ẩn dụ "${option.name}". Producer có thể chỉnh tiếp hình ảnh.`, 'success');
+    showToast(`Đã dựng cảnh theo ẩn dụ "${option.name}". Producer chỉnh tiếp được hình ảnh.`, 'success');
   };
 
   const undo = () => {
@@ -80,85 +81,38 @@ export const MetaphorPanel: React.FC<{
     const snapshot = previous;
     updateSceneProperty(() => snapshot);
     setPrevious(null);
-    showToast('Đã hoàn tác về cảnh trước khi áp dụng ẩn dụ.', 'info');
+    showToast('Đã trả cảnh về như trước khi dùng ẩn dụ.', 'success');
   };
 
   return (
-    <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/60 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-1.5 text-[13px] font-bold text-amber-950">
-            <Lightbulb className="w-[18px] h-[18px] text-amber-600" />
-            <span>Ẩn dụ hình ảnh cho cảnh này</span>
-          </div>
-          <p className="text-xs text-amber-900/70 mt-0.5">
-            AI đề xuất 3 cách ví von; bạn chọn cách giúp học sinh hiểu đúng nhất.
-          </p>
+    <section aria-label="Ẩn dụ hình ảnh" className="panel space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><Lightbulb aria-hidden="true" className="h-4 w-4 text-brand-600" /> Ẩn dụ hình ảnh cho cảnh này</h3>
+          <p className="text-[13px] text-slate-600">AI đề xuất 3 cách ví von; bạn chọn cách giúp học sinh hiểu đúng nhất.</p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {previous && (
-            <button
-              onClick={undo}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 text-[13px] font-semibold text-amber-900 hover:bg-amber-100"
-            >
-              <Undo2 className="w-4 h-4" /> Hoàn tác
-            </button>
-          )}
-          <button
-            onClick={suggest}
-            disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-[13px] font-bold"
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lightbulb className="w-4 h-4" />}
-            {options.length ? 'Gợi ý lại' : 'Gợi ý ẩn dụ'}
-          </button>
+        <div className="flex gap-2">
+          {previous && <button type="button" onClick={undo} className="btn btn-ghost btn-sm"><Undo2 aria-hidden="true" className="h-4 w-4" /> Hoàn tác</button>}
+          <button type="button" onClick={suggest} disabled={loading} className="btn btn-secondary btn-sm">{loading && <Spinner />} {options.length ? 'Gợi ý lại' : 'Gợi ý ẩn dụ'}</button>
         </div>
       </div>
-
       {options.map((o, i) => (
-        <div key={`${o.name}-${i}`} className="p-3 rounded-xl bg-white border border-amber-200 space-y-1.5">
+        <article key={`${o.name}-${i}`} className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-bold text-slate-900">
-              {String.fromCharCode(65 + i)}. {o.name}
-            </span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800">
-              {LAYOUT_NAMES[o.layout] ?? o.layout}
-            </span>
+            <h4 className="font-semibold text-slate-900">{String.fromCharCode(65 + i)}. {o.name}</h4>
+            <span className="badge badge-neutral">{LAYOUT_NAMES[o.layout] ?? o.layout}</span>
           </div>
-          <p className="text-[13px] text-slate-700">{o.idea}</p>
-          {o.whyItHelps && <p className="text-[13px] text-emerald-800">Vì sao dễ hiểu: {o.whyItHelps}</p>}
-          <p className="text-[13px] text-amber-900 flex gap-1">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-px" />
-            <span>Giới hạn của phép so sánh: {o.limitation}</span>
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {o.icons.map((ic, j) => (
-              <span key={j} className="text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                {ic.label || ic.name}
-              </span>
-            ))}
+          <p>{o.idea}</p>
+          {o.whyItHelps && <p><b>Vì sao dễ hiểu:</b> {o.whyItHelps}</p>}
+          <p><b>Giới hạn của phép so sánh:</b> {o.limitation}</p>
+          <div className="flex flex-wrap gap-1.5">{o.icons.map((ic, j) => <span key={j} className="badge badge-neutral">{ic.label || ic.name}</span>)}</div>
+          <Disclosure summary="Lời thoại theo ẩn dụ này"><p className="mt-1 text-slate-700">{o.narration}</p></Disclosure>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => apply(o, false)} className="btn btn-secondary btn-sm">Chỉ dùng hình ảnh</button>
+            <button type="button" onClick={() => apply(o, true)} className="btn btn-secondary btn-sm">Dùng cả lời thoại</button>
           </div>
-          <details className="text-[13px] text-slate-600">
-            <summary className="cursor-pointer select-none">Lời thoại theo ẩn dụ này</summary>
-            <p className="mt-1 italic">{o.narration}</p>
-          </details>
-          <div className="flex gap-2 pt-1">
-            <button
-              onClick={() => apply(o, false)}
-              className="px-2.5 py-1 rounded-lg border border-slate-300 text-[13px] font-semibold hover:bg-slate-50"
-            >
-              Chỉ dùng hình ảnh
-            </button>
-            <button
-              onClick={() => apply(o, true)}
-              className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[13px] font-semibold hover:bg-slate-700"
-            >
-              Dùng cả lời thoại
-            </button>
-          </div>
-        </div>
+        </article>
       ))}
-      {meta && <p className="text-xs text-amber-900/60 text-right">— {meta}</p>}
-    </div>
+    </section>
   );
 };

@@ -49,19 +49,19 @@ describe('workspace applications panel', () => {
   it('approving opens the workspace, tells the app shell and leaves nothing more to do here', async () => {
     const onWorkspaceCreated = vi.fn();
     await open(detail(), { onWorkspaceCreated });
-    expect(screen.getByText(/3 người chưa có tài khoản nhận email mời và vào tổ ngay khi đăng nhập lần đầu/)).toBeTruthy();
+    expect(screen.getByText(/3 người chưa có tài khoản nhận email mời và vào không gian làm việc ngay khi đăng nhập lần đầu/)).toBeTruthy();
     const approve = vi.spyOn(workspaceApplicationService, 'approve')
       .mockResolvedValue(detail({ status: 'WORKSPACE_CREATED', workspaceId: 'w1', version: 3 }));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt và mở tổ' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt đơn' })));
     expect(approve).toHaveBeenCalledWith('a1', 2);
-    expect(await screen.findByText(/Nguyễn Thị Lan là trưởng nhóm và quản lý thành viên từ đây/)).toBeTruthy();
+    expect(await screen.findByText(/Người đại diện làm Trưởng nhóm và tự quản lý thành viên/)).toBeTruthy();
     expect(onWorkspaceCreated).toHaveBeenCalledWith({ id: 'w1' });
-    expect(screen.queryByRole('button', { name: /Duyệt và mở tổ|Từ chối|Tạo/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Duyệt đơn|Từ chối|Tạo/ })).toBeNull();
   });
 
   it('an application accepted before approving opened the workspace can still be opened', async () => {
     await open(detail({ status: 'APPROVED' }));
-    expect(screen.getByRole('button', { name: 'Duyệt và mở tổ' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Duyệt đơn' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Từ chối' })).toBeNull();
   });
 
@@ -70,7 +70,7 @@ describe('workspace applications panel', () => {
     const reject = vi.spyOn(workspaceApplicationService, 'reject').mockResolvedValue(
       detail({ status: 'REJECTED', rejectReason: 'Chưa xác minh được trường', version: 3 }));
     fireEvent.click(screen.getByRole('button', { name: 'Từ chối' }));
-    const confirm = screen.getByRole('button', { name: 'Xác nhận từ chối' }) as HTMLButtonElement;
+    const confirm = screen.getByRole('button', { name: 'Từ chối đơn' }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Lý do từ chối'), { target: { value: 'Chưa xác minh được trường' } });
     await act(async () => fireEvent.click(confirm));
@@ -92,9 +92,9 @@ describe('workspace applications panel', () => {
       account: i === 1 ? 'INACTIVE' as const : i === 2 ? 'ADMIN' as const : 'READY' as const }));
     await open(d);
     const table = screen.getByRole('table');
-    for (const state of ['Gmail bị thu hồi', 'Tài khoản bị khóa', 'Là quản trị hệ thống']) expect(within(table).getByText(state)).toBeTruthy();
-    expect(screen.getByText(/Chưa duyệt được vì Nguyễn Thị Lan, Trần Văn Bình, Lê Minh Châu không vào tổ được/)).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Duyệt và mở tổ' }) as HTMLButtonElement).disabled).toBe(true);
+    for (const state of ['Gmail bị thu hồi', 'Tài khoản bị khóa', 'Là Quản trị viên']) expect(within(table).getByText(state)).toBeTruthy();
+    expect(screen.getByText(/Nguyễn Thị Lan, Trần Văn Bình, Lê Minh Châu không vào không gian làm việc được/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Duyệt đơn' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Từ chối' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -105,10 +105,10 @@ describe('workspace applications panel', () => {
     const handled = detail({ status: 'REJECTED', rejectReason: 'Trùng đơn', version: 3 });
     const reload = vi.spyOn(workspaceApplicationService, 'detail').mockResolvedValue(handled);
     reload.mockClear();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt và mở tổ' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Duyệt đơn' })));
     await waitFor(() => expect(reload).toHaveBeenCalledWith('a1'));
     expect(await screen.findByText('Trùng đơn')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Duyệt và mở tổ' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Duyệt đơn' })).toBeNull();
   });
 
   it('keeps the address of the refusal email from adding recipients or fields', async () => {

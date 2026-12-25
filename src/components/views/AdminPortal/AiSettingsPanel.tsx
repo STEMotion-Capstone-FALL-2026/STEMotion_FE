@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Cpu, AlertTriangle } from 'lucide-react';
+import { formatUsd } from '../../../lib/format';
+import { RefreshCw } from 'lucide-react';
 import { collabService, AiSettings } from '../../../services/collabService';
+import { notifyError, notifySuccess } from '../../../lib/toast';
+import { Notice } from '../../ui/Notice';
+import { Spinner } from '../../ui/States';
 
 const csv = (values: string[]) => values.join(', ');
 const list = (text: string) => text.split(',').map(v => v.trim()).filter(Boolean);
@@ -8,10 +12,10 @@ const list = (text: string) => text.split(',').map(v => v.trim()).filter(Boolean
 const PROVIDER_PRESETS = ['openai', 'gemini', 'anthropic'];
 const MODEL_PRESETS = ['gpt-4o-mini', 'gpt-4.1', 'gpt-4o', 'gemini-2.5-flash', 'gemini-2.5-pro'];
 const VOICE_PRESETS: Array<{ id: string; label: string }> = [
-  { id: 'vi-VN-HoaiMyNeural', label: 'vi-VN-HoaiMyNeural · Nữ' },
-  { id: 'vi-VN-NamMinhNeural', label: 'vi-VN-NamMinhNeural · Nam' },
-  { id: 'banmai', label: 'banmai · FPT Nữ' },
-  { id: 'leminh', label: 'leminh · FPT Nam' },
+  { id: 'vi-VN-HoaiMyNeural', label: 'Hoài My (nữ)' },
+  { id: 'vi-VN-NamMinhNeural', label: 'Nam Minh (nam)' },
+  { id: 'banmai', label: 'Ban Mai, FPT (nữ)' },
+  { id: 'leminh', label: 'Lê Minh, FPT (nam)' },
 ];
 
 const toggleToken = (currentCsv: string, token: string): string => {
@@ -25,8 +29,6 @@ const toggleToken = (currentCsv: string, token: string): string => {
 
 const hasToken = (currentCsv: string, token: string): boolean =>
   list(currentCsv).some((v) => v.toLowerCase() === token.toLowerCase());
-
-import { notifyError, notifySuccess } from '../../../lib/toast';
 
 /**
  * UC-34: the Admin sets the allowed AI/TTS providers, models and voices with a monthly budget and a
@@ -45,7 +47,7 @@ export const AiSettingsPanel: React.FC = () => {
 
   const load = useCallback(async () => {
     try { fill(await collabService.aiSettings()); }
-    catch (e) { notifyError(e, 'Không tải được cấu hình AI'); }
+    catch (e) { notifyError(e, 'Không tải được cấu hình AI. Hãy tải lại trang.'); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -63,9 +65,9 @@ export const AiSettingsPanel: React.FC = () => {
         perClipCapUsd: Number(form.perClip),
       });
       fill(next);
-      notifySuccess(`Đã lưu cấu hình AI (phiên bản ${next.revision}).`);
+      notifySuccess('Đã lưu cấu hình AI.');
     } catch (err) {
-      notifyError(err, 'Không lưu được cấu hình AI');
+      notifyError(err, 'Không lưu được cấu hình AI. Hãy thử lại.');
     } finally {
       setBusy(false);
     }
@@ -73,141 +75,54 @@ export const AiSettingsPanel: React.FC = () => {
 
   const spentRatio = settings && settings.monthlyBudgetUsd > 0 ? Math.min(1, settings.spentThisMonthUsd / settings.monthlyBudgetUsd) : 0;
 
+  /** A list typed by hand, with the usual values one click away. */
+  const allowed = (key: 'providers' | 'models' | 'voices', label: string, hint: string, presets: { id: string; label: string }[], className = '') => (
+    <div className={className}>
+      <label className="block"><span className="field-label">{label}</span>
+        <input value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className="field" aria-describedby={`${key}-hint`} />
+      </label>
+      <p id={`${key}-hint`} className="field-hint">{hint}</p>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {presets.map((preset) => (
+          <button key={preset.id} type="button" aria-pressed={hasToken(form[key], preset.id)} onClick={() => setForm((f) => ({ ...f, [key]: toggleToken(f[key], preset.id) }))} className="choice" title={preset.id}>{preset.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+  const plain = (ids: string[]) => ids.map((id) => ({ id, label: id }));
+
   return (
-    <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 text-[13px]" aria-label="AI và ngân sách">
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
-        <div className="flex items-start gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
-            <Cpu className="w-[18px] h-[18px]" />
-          </div>
-          <div>
-            <h3 className="font-extrabold text-[15px] text-slate-900">AI, giọng đọc và ngân sách</h3>
-            <p className="text-slate-500 mt-0.5">
-              Khóa bí mật của nhà cung cấp nằm trong biến môi trường máy chủ; tại đây chỉ cấu hình danh sách được phép và hạn mức chi phí.
-            </p>
-          </div>
+    <section className="card space-y-4 text-sm text-slate-800" aria-label="AI và ngân sách">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="heading-section">AI, giọng đọc và ngân sách</h2>
+          <p className="text-slate-600">Chọn dịch vụ được phép dùng và mức chi tối đa. Khóa bí mật của nhà cung cấp nằm trên máy chủ, không hiện ở đây.</p>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void load()}
-          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[13px] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
-          <span>Làm mới</span>
-        </button>
+        <button type="button" disabled={busy} onClick={() => void load()} className="btn btn-ghost btn-sm">{busy ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />} Làm mới</button>
       </div>
       {settings && (
-        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-bold text-slate-800">
-              Đã dùng tháng này: <span className="text-brand-700">${settings.spentThisMonthUsd.toFixed(2)}</span> / ${Number(settings.monthlyBudgetUsd).toFixed(2)} USD
-            </p>
-            <span className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold border ${
-              spentRatio >= 1
-                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                : spentRatio >= 0.8
-                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-            }`}>
-              {spentRatio >= 1 ? 'Đã chạm trần' : spentRatio >= 0.8 ? 'Sắp chạm trần' : `Trong hạn mức (${Math.round(spentRatio * 100)}%)`}
-            </span>
+        <div className="panel space-y-2">
+          <p className="flex flex-wrap items-center justify-between gap-2">
+            <span>Đã dùng tháng này: <b className="tabular-nums">{formatUsd(settings.spentThisMonthUsd)}</b> trên {formatUsd(Number(settings.monthlyBudgetUsd))}</span>
+            <span className={`badge ${spentRatio >= 1 ? 'badge-danger' : spentRatio >= 0.8 ? 'badge-warn' : 'badge-success'}`}>{spentRatio >= 1 ? 'Đã hết ngân sách' : spentRatio >= 0.8 ? 'Sắp hết ngân sách' : `Trong hạn mức (${Math.round(spentRatio * 100)}%)`}</span>
+          </p>
+          <div className="h-1.5 overflow-hidden rounded-full bg-slate-200" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(spentRatio * 100)} aria-label="Tỷ lệ ngân sách đã dùng">
+            <div className={`h-full rounded-full ${spentRatio >= 1 ? 'bg-rose-600' : spentRatio >= 0.8 ? 'bg-amber-500' : 'bg-brand-600'}`} style={{ width: `${spentRatio * 100}%` }} />
           </div>
-          <div className="h-2.5 bg-slate-200/80 rounded-full overflow-hidden" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(spentRatio * 100)} aria-label="Tỉ lệ ngân sách đã dùng">
-            <div className={`h-full rounded-full transition-all ${spentRatio >= 1 ? 'bg-rose-600' : spentRatio >= 0.8 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{ width: `${spentRatio * 100}%` }} />
-          </div>
-          {spentRatio >= 1 && (
-            <p className="text-[13px] text-rose-700 flex items-center gap-1">
-              <AlertTriangle className="w-4 h-4" /> Các lệnh gọi AI mới sẽ bị từ chối cho tới khi tăng ngân sách hoặc sang tháng mới.
-            </p>
-          )}
+          {spentRatio >= 1 && <Notice tone="error">AI không chạy nữa cho tới khi tăng ngân sách hoặc sang tháng mới.</Notice>}
         </div>
       )}
-      <form onSubmit={save} className="grid md:grid-cols-2 gap-4">
+      <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
         <fieldset disabled={busy || !settings} className="contents">
-          <div className="space-y-1.5">
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-700">Nhà cung cấp AI được phép</span>
-              <input value={form.providers} onChange={e => setForm({ ...form, providers: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="openai, gemini" />
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {PROVIDER_PRESETS.map((preset) => {
-                const active = hasToken(form.providers, preset);
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, providers: toggleToken(f.providers, preset) }))}
-                    className={`px-2 py-0.5 rounded-full text-[13px] font-medium border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-brand-600 text-white border-brand-600'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {active ? '✓ ' : '+ '}{preset}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-700">Model được phép (để trống: mọi model)</span>
-              <input value={form.models} onChange={e => setForm({ ...form, models: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="gpt-4o-mini" />
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {MODEL_PRESETS.map((preset) => {
-                const active = hasToken(form.models, preset);
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, models: toggleToken(f.models, preset) }))}
-                    className={`px-2 py-0.5 rounded-full text-[13px] font-medium border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-brand-600 text-white border-brand-600'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {active ? '✓ ' : '+ '}{preset}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1.5 md:col-span-2">
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-700">Giọng đọc được phép (để trống: mọi giọng)</span>
-              <input value={form.voices} onChange={e => setForm({ ...form, voices: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" placeholder="vi-VN-HoaiMyNeural, vi-VN-NamMinhNeural" />
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {VOICE_PRESETS.map((preset) => {
-                const active = hasToken(form.voices, preset.id);
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, voices: toggleToken(f.voices, preset.id) }))}
-                    className={`px-2.5 py-0.5 rounded-full text-[13px] font-medium border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {active ? '✓ ' : '+ '}{preset.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <label className="space-y-1"><span className="font-bold text-slate-700">Ngân sách mỗi tháng (USD)</span>
-            <input type="number" min="0" step="0.01" value={form.monthly} onChange={e => setForm({ ...form, monthly: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" required /></label>
-          <label className="space-y-1"><span className="font-bold text-slate-700">Trần mỗi clip (USD)</span>
-            <input type="number" min="0" step="0.01" value={form.perClip} onChange={e => setForm({ ...form, perClip: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" required /></label>
-          <div className="md:col-span-2 flex justify-end">
-            <button type="submit" className="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold disabled:opacity-50">{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
+          {allowed('providers', 'Nhà cung cấp AI được phép', 'Ngăn cách bằng dấu phẩy.', plain(PROVIDER_PRESETS))}
+          {allowed('models', 'Mô hình được phép', 'Để trống là cho phép mọi mô hình.', plain(MODEL_PRESETS))}
+          {allowed('voices', 'Giọng đọc được phép', 'Để trống là cho phép mọi giọng.', VOICE_PRESETS, 'md:col-span-2')}
+          <label className="block"><span className="field-label field-required">Ngân sách mỗi tháng (USD)</span>
+            <input type="number" min="0" step="0.01" value={form.monthly} onChange={e => setForm({ ...form, monthly: e.target.value })} className="field" required /></label>
+          <label className="block"><span className="field-label field-required">Mức chi tối đa mỗi video (USD)</span>
+            <input type="number" min="0" step="0.01" value={form.perClip} onChange={e => setForm({ ...form, perClip: e.target.value })} className="field" required /></label>
+          <div className="flex justify-end md:col-span-2">
+            <button type="submit" className="btn btn-primary">{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </fieldset>
       </form>

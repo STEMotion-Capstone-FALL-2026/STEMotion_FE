@@ -29,14 +29,14 @@ describe('EmptyScriptView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nhập từ Excel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Áp dụng cho p1' }));
     await waitFor(() => expect(on.onImported).toHaveBeenCalledWith(filled));
-    expect(on.showToast).toHaveBeenCalledWith('Đã áp dụng nội dung từ Excel vào kịch bản.', 'success');
+    expect(on.showToast).toHaveBeenCalledWith('Đã nhập kịch bản từ Excel.', 'success');
     expect(on.onAddScene).not.toHaveBeenCalled();
   });
 
   it('offers nothing to write to someone who only reads', () => {
     view({ canWrite: false });
     expect(screen.queryByRole('button', { name: 'Nhập từ Excel' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '+ Thêm phân cảnh' })).toBeNull();
-    expect(screen.getByText('Kịch bản này chưa có nội dung.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Thêm phân cảnh' })).toBeNull();
+    expect(screen.getByText(/chưa có/)).toBeTruthy();
   });
 });

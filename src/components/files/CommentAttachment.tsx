@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
-import { Download, Loader2, Paperclip, X } from 'lucide-react';
+import { Download, Paperclip, X } from 'lucide-react';
+import { Spinner } from '../ui/States';
 import { reviewService } from '../../services/reviewService';
 import type { FeedbackComment } from '../../types/stem';
 import { ATTACHMENT_EXTENSIONS, fileExtension, formatBytes, saveFile, uploadProblem } from '../../utils/fileInfo';
@@ -20,7 +21,7 @@ export function CommentAttachment({ comment }: { comment: FeedbackComment }) {
     try {
       saveFile(await reviewService.getAttachment(comment.id), file.name);
     } catch (err: any) {
-      setError(err?.message || 'Chưa tải được tệp. Vui lòng thử lại.');
+      setError(err?.message || 'Không tải được tệp. Hãy thử lại.');
     } finally {
       setLoading(false);
     }
@@ -29,15 +30,15 @@ export function CommentAttachment({ comment }: { comment: FeedbackComment }) {
   return (
     <div className="text-[13px]">
       <button type="button" disabled={loading} onClick={() => void open()} aria-label={`Tải tệp ${file.name}`}
-        className="flex max-w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left hover:bg-slate-100 disabled:opacity-60">
-        <Paperclip aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />
+        className="card-link !inline-flex !w-auto max-w-full items-center gap-2 !px-3 !py-2 text-[13px]">
+        <Paperclip aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
         <span className="min-w-0">
           <span className="block truncate font-semibold text-slate-800">{file.name}</span>
-          <span className="block text-slate-500">{describe(file.name, file.size)}</span>
+          <span className="block text-slate-600">{describe(file.name, file.size)}</span>
         </span>
-        {loading ? <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" /> : <Download aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-700" />}
+        {loading ? <Spinner /> : <Download aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-700" />}
       </button>
-      {error && <p role="alert" className="mt-1 text-rose-700">{error}</p>}
+      {error && <p role="alert" className="field-error">{error}</p>}
     </div>
   );
 }
@@ -68,21 +69,21 @@ export function AttachmentPicker({ file, onChange, disabled = false }: Attachmen
         onChange={(e) => choose(e.target.files?.[0])} />
       {file ? (
         <p className="flex items-center gap-2 text-slate-700">
-          <Paperclip aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />
+          <Paperclip aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
           <span className="min-w-0 truncate"><span className="font-semibold">{file.name}</span> · {describe(file.name, file.size)}</span>
           <button type="button" disabled={disabled} onClick={() => onChange(null)} aria-label="Bỏ tệp đính kèm"
-            className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-200 disabled:opacity-50"><X className="h-4 w-4" /></button>
+            className="btn btn-ghost btn-sm btn-icon shrink-0"><X className="h-4 w-4" /></button>
         </p>
       ) : (
         <p className="flex flex-wrap items-center gap-x-2">
           <button type="button" disabled={disabled} onClick={() => input.current?.click()} aria-describedby={hint}
-            className="flex items-center gap-1 font-semibold text-brand-700 hover:underline disabled:opacity-50">
+            className="btn btn-secondary btn-sm">
             <Paperclip aria-hidden="true" className="h-4 w-4" /> Đính kèm tệp
           </button>
-          <span id={hint} className="text-slate-500">.docx, .pdf, .png, .jpg; tối đa 10 MB</span>
+          <span id={hint} className="text-slate-600">.docx, .pdf, .png, .jpg; tối đa 10 MB</span>
         </p>
       )}
-      {problem && <p role="alert" className="text-rose-700">{problem}</p>}
+      {problem && <p role="alert" className="field-error">{problem}</p>}
     </div>
   );
 }

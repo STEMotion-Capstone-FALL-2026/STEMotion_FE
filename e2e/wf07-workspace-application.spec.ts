@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ADMIN, API_URL, getJson, googleSignIn, runId } from './support/api';
-import { signIn } from './support/ui';
+import { pick, signIn } from './support/ui';
 
 // An organisation applies from the login page; the administrator refuses one application with a
 // reason and approves another, which opens its workspace. That is the administrator's last step:
@@ -15,17 +15,17 @@ test('an organisation applies, the administrator approves one application and re
   await page.getByRole('link', { name: 'Đăng ký cho tổ chức' }).click();
   await expect(page.getByRole('heading', { name: 'Đăng ký không gian làm việc cho tổ chức' })).toBeVisible();
   await page.getByLabel('Tên trường hoặc tổ chức').fill(school);
-  await page.getByLabel('Tên tổ').fill('Tổ KHTN');
+  await page.getByLabel('Tên không gian làm việc').fill('Tổ KHTN');
   await page.getByLabel('Họ tên người đại diện').fill('Nguyễn Thị Lan');
   await page.getByLabel('Gmail người đại diện').fill(`lan.${run}@gmail.com`);
   await page.getByLabel('Số điện thoại').fill('0901 234 567');
-  await page.getByLabel('Vai của bạn').selectOption('WRITER');
+  await pick(page.getByRole('combobox', { name: 'Vai trò của bạn', exact: true }), { value: 'WRITER' });
   await page.getByLabel('Họ tên thành viên 1').fill('Trần Văn Bình');
   await page.getByLabel('Gmail thành viên 1').fill(`binh.${run}@gmail.com`);
-  await page.getByLabel('Vai thành viên 1').selectOption('REVIEWER');
+  await pick(page.getByRole('combobox', { name: 'Vai trò thành viên 1', exact: true }), { value: 'REVIEWER' });
   await page.getByLabel('Họ tên thành viên 2').fill('Lê Minh Châu');
   await page.getByLabel('Gmail thành viên 2').fill(`chau.${run}@gmail.com`);
-  await page.getByLabel('Vai thành viên 2').selectOption('PRODUCER');
+  await pick(page.getByRole('combobox', { name: 'Vai trò thành viên 2', exact: true }), { value: 'PRODUCER' });
   await page.getByLabel('Mục đích sử dụng').fill('Làm video bài giảng Vật lí 9');
   await page.getByRole('button', { name: 'Gửi đơn đăng ký' }).click();
   await expect(page.getByRole('heading', { name: 'Đã nhận đơn đăng ký' })).toBeVisible();
@@ -44,19 +44,19 @@ test('an organisation applies, the administrator approves one application and re
 
   await page.getByRole('link', { name: 'Về trang đăng nhập' }).click();
   await signIn(page, ADMIN.username, ADMIN.password);
-  await page.getByRole('button', { name: /^Đơn đăng ký \(\d+\)$/ }).click();
+  await page.getByRole('button', { name: /^Đơn đăng ký/ }).click();
 
   await page.getByRole('button', { name: new RegExp(school) }).click();
   await expect(page.getByRole('heading', { name: `${school} · Tổ KHTN` })).toBeVisible();
   await expect(page.getByText(/3 người chưa có tài khoản nhận email mời/)).toBeVisible();
-  await page.getByRole('button', { name: 'Duyệt và mở tổ' }).click();
-  await expect(page.getByText('Tổ đã mở. Nguyễn Thị Lan là trưởng nhóm và quản lý thành viên từ đây.')).toBeVisible();
+  await page.getByRole('button', { name: 'Duyệt đơn' }).click();
+  await expect(page.getByText('Không gian làm việc đã mở. Nguyễn Thị Lan là Trưởng nhóm và quản lý thành viên từ đây.')).toBeVisible();
 
   await page.getByRole('button', { name: new RegExp(other) }).click();
   await expect(page.getByRole('heading', { name: `${other} · Tổ Toán` })).toBeVisible();
   await page.getByRole('button', { name: 'Từ chối', exact: true }).click();
   await page.getByLabel('Lý do từ chối').fill('Chưa xác minh được trường');
-  await page.getByRole('button', { name: 'Xác nhận từ chối' }).click();
+  await page.getByRole('button', { name: 'Từ chối đơn' }).click();
   await expect(page.getByRole('link', { name: 'Gửi email báo kết quả' })).toBeVisible();
   await expect(page.getByText('Chưa xác minh được trường')).toBeVisible();
 

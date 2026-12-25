@@ -10,6 +10,7 @@ import {
 import { renderSceneComponent } from '../../../remotion/compositions/FullSTEMVideo';
 import type { ComposedProps, DiagramExplainerProps, STEMQuizProps, STEMScript } from '../../../types/stem';
 import { ADMIN_VISUAL_THEME_OPTIONS, SCENE_TYPE_OPTIONS } from './adminConstants';
+import { choose } from '../../../test/select';
 import { TemplateConfigEditor } from './TemplateConfigEditor';
 
 vi.mock('remotion', async (load) => ({
@@ -81,14 +82,14 @@ describe('Admin Visual Template Builder & Full Director Options', () => {
     render(<StatefulAdminEditor sceneType="COMPOSED" />);
 
     // Pick freeform cascade blueprint (with custom x,y,w,h & arrows)
-    fireEvent.click(screen.getByText(/Sơ đồ Nhân – Quả Tự do/i));
+    fireEvent.click(screen.getByText('Sơ đồ nhân quả'));
     let slotsJson = screen.getByTestId('serialized-slots').textContent || '';
     let parsed = parseTemplateSlots(slotsJson);
     expect(Array.isArray(parsed.defaultProps.blocks)).toBe(true);
     expect((parsed.defaultProps.blocks as any[])[0].x).toBe(90);
 
     // Add an extra kinetic number block from the palette
-    fireEvent.click(screen.getByRole('button', { name: /Chỉ số Khoa học Nổi bật/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Con số nổi bật' }));
     slotsJson = screen.getByTestId('serialized-slots').textContent || '';
     parsed = parseTemplateSlots(slotsJson);
     expect((parsed.defaultProps.blocks as any[]).length).toBe(6);
@@ -119,19 +120,13 @@ describe('Admin Visual Template Builder & Full Director Options', () => {
     const quizView = render(<StatefulAdminEditor sceneType="STEM_QUIZ" />);
 
     // Switch layout variant to Kahoot 4-color tiles
-    fireEvent.click(screen.getByText('4 Ô màu Tương tác'));
+    fireEvent.click(screen.getByRole('button', { name: 'Bốn ô màu' }));
     // Configure Director preset: Sound -> sfx-only, Mascot -> corner, Pattern -> blueprint
-    fireEvent.change(screen.getByLabelText('Âm thanh Đa lớp mặc định'), {
-      target: { value: 'sfx-only' },
-    });
-    fireEvent.change(screen.getByLabelText('Trợ lý Robot STEM mặc định'), {
-      target: { value: 'corner' },
-    });
-    fireEvent.change(screen.getByLabelText('Họa tiết lớp học mặc định'), {
-      target: { value: 'blueprint' },
-    });
+    choose(screen.getByRole('combobox', { name: /^Âm thanh/ }), 'sfx-only');
+    choose(screen.getByRole('combobox', { name: /^Robot dẫn chuyện/ }), 'corner');
+    choose(screen.getByRole('combobox', { name: /^Họa tiết nền/ }), 'blueprint');
     // Inject an extra freeform formula block onto the Quiz template!
-    fireEvent.click(screen.getByRole('button', { name: /Công thức Toán \/ KaTeX/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Công thức' }));
 
     const quizSlots = screen.getByTestId('serialized-slots').textContent || '';
     const resolvedQuiz = resolveTemplateFromDto({
@@ -143,7 +138,7 @@ describe('Admin Visual Template Builder & Full Director Options', () => {
       slots: quizSlots,
       isActive: true,
     })!;
-    expect(resolvedQuiz.description).toContain('4 Ô màu Tương tác');
+    expect(resolvedQuiz.description).toContain('Bốn ô màu');
     expect(resolvedQuiz.description).toContain('+1 khối bổ sung');
 
     const quizScene = buildSceneFromTemplate(dummyScript, resolvedQuiz) as STEMQuizProps;
@@ -155,9 +150,7 @@ describe('Admin Visual Template Builder & Full Director Options', () => {
 
     // Verify new 'optics' & 'wave' simulations in DIAGRAM_EXPLAINER Admin editor & validator
     render(<StatefulAdminEditor sceneType="DIAGRAM_EXPLAINER" />);
-    fireEvent.change(screen.getByLabelText('Loại mô hình SVG mặc định'), {
-      target: { value: 'optics' },
-    });
+    choose(screen.getByRole('combobox', { name: /^Mô hình/ }), 'optics');
     const diagSlots = screen.getByTestId('serialized-slots').textContent || '';
     const diagParsed = parseTemplateSlots(diagSlots);
     const val = validateTemplateDraft({

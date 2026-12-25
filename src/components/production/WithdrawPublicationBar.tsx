@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { publicationService, type PublicationResponse, type VideoFileResult, type WithdrawResponse } from '../../services/publicationService';
 import { describeVideoFiles, needsReconnect } from './withdrawalText';
 import { notifyError } from '../../lib/toast';
+import { formatDateTime } from '../../lib/format';
+import { Dialog } from '../ui/Dialog';
+import { Missing } from '../ui/Missing';
+import { Notice } from '../ui/Notice';
+import { Spinner } from '../ui/States';
 
 interface Props {
   projectId: string;
@@ -12,12 +17,6 @@ interface Props {
 }
 
 const safeUrl = (url?: string | null) => (url && /^https:\/\//.test(url) ? url : null);
-
-const formatTime = (iso?: string | null) => {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-};
 
 type Withdrawal = { at?: string | null; byName?: string | null; reason: string };
 type Files = { settled: boolean; files: VideoFileResult[] };
@@ -72,7 +71,7 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
       setFiles({ settled: effects.videoFilesSettled, files: effects.videoFiles });
       setReload((n) => n + 1);
     } catch (e) {
-      notifyError(e, 'Không áp lại được.');
+      notifyError(e, 'Không gỡ lại được. Hãy thử lại sau.');
     } finally {
       setRetrying(false);
     }
@@ -84,39 +83,23 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
     const reconnect = !inFlight && needsReconnect(youtube?.uploadError);
     const canRetry = canWithdraw && (!!youtube || !files || !files.settled);
     return (
-      <div role="status" className="px-4 py-2 bg-rose-50 border-b border-rose-200 text-[13px] text-rose-900 space-y-1">
-        <p>
-          <span className="font-bold">Đã gỡ xuất bản.</span> Clip không còn trong thư viện và không được kết xuất, duyệt hay xuất bản lại. Muốn sửa: lưu trữ dự án này và tạo dự án mới.
-        </p>
-        {withdrawal && (
-          <p>
-            <span className="font-semibold">Lý do gỡ:</span> {withdrawal.reason}
-            {(withdrawal.byName || withdrawal.at) && (
-              <span className="text-rose-700">
-                {' '}({[withdrawal.byName && `bởi ${withdrawal.byName}`, formatTime(withdrawal.at) && `lúc ${formatTime(withdrawal.at)}`]
-                  .filter(Boolean).join(', ')})
-              </span>
-            )}
-          </p>
-        )}
+      <Notice bar tone="warn" title="Đã gỡ xuất bản." action={canRetry && (
+        <button type="button" onClick={retry} disabled={retrying} title="Ẩn video trên YouTube và chặn tệp video trên máy kết xuất" className="btn btn-secondary btn-sm">{retrying && <Spinner />} {retrying ? 'Đang gỡ lại…' : 'Gỡ lại trên YouTube và máy kết xuất'}</button>
+      )}>
+        Video không còn trong thư viện và không kết xuất, duyệt hay xuất bản lại được. Muốn sửa, hãy lưu trữ dự án này và tạo dự án mới.
+        {withdrawal && <span className="block">Lý do gỡ: “{withdrawal.reason}”{[withdrawal.byName, formatDateTime(withdrawal.at)].filter(Boolean).map((part) => ` · ${part}`).join('')}</span>}
         {youtube && (
-          <p role="alert">
+          <span role="alert" className="block">
             {inFlight
-              ? 'Video đang được tải lên YouTube: tải xong sẽ tự chuyển sang riêng tư nếu kênh đã cấp quyền; nếu không, cần gỡ thủ công.'
+              ? 'Video đang được tải lên YouTube. Tải xong, hệ thống tự chuyển sang riêng tư nếu kênh đã cấp quyền; nếu chưa, bạn cần gỡ trên kênh.'
               : reconnect
-                ? 'Video trên YouTube vẫn công khai: kênh được kết nối khi chưa cấp quyền đổi chế độ hiển thị. Leader kết nối lại kênh trong cài đặt không gian làm việc rồi bấm "Thử lại", hoặc gỡ thủ công trên kênh.'
-                : 'Video trên YouTube vẫn công khai: chưa chuyển được sang riêng tư. Bấm "Thử lại" hoặc gỡ thủ công trên kênh.'}{' '}
-            {url && <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Mở video trên YouTube</a>}
-          </p>
+                ? 'Video trên YouTube vẫn công khai vì kênh chưa cấp quyền đổi chế độ hiển thị. Trưởng nhóm kết nối lại kênh rồi bấm nút gỡ lại, hoặc gỡ trên kênh.'
+                : 'Video trên YouTube vẫn công khai. Hãy bấm nút gỡ lại hoặc gỡ trên kênh.'}{' '}
+            {url && <a href={url} target="_blank" rel="noopener noreferrer" className="btn-link">Mở video trên YouTube</a>}
+          </span>
         )}
-        {files && <p role={files.settled ? undefined : 'alert'}>{describeVideoFiles(files.settled, files.files)}</p>}
-        {canRetry && (
-          <button type="button" onClick={retry} disabled={retrying}
-            className="px-3 py-1 rounded-lg border border-rose-300 text-rose-700 font-bold hover:bg-rose-100 disabled:opacity-50">
-            {retrying ? 'Đang áp lại…' : 'Thử lại: ẩn video YouTube và chặn file video'}
-          </button>
-        )}
-      </div>
+        {files && <span role={files.settled ? undefined : 'alert'} className="block">{describeVideoFiles(files.settled, files.files)}</span>}
+      </Notice>
     );
   }
 
@@ -134,43 +117,33 @@ export function WithdrawPublicationBar({ projectId, videoStatus, canWithdraw, on
         : { settled: result.videoFilesSettled, files: result.videoFiles ?? [] });
       onWithdrawn(result);
     } catch (e) {
-      notifyError(e, 'Không gỡ được xuất bản.');
+      notifyError(e, 'Không gỡ được xuất bản. Hãy thử lại.');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-[13px] text-slate-700">
-      {!open ? (
-        <div className="flex items-center justify-between gap-3">
-          <span>Clip đã xuất bản. Nếu phát hiện sai sót, Reviewer, Leader hoặc Admin có thể gỡ xuất bản.</span>
-          <button type="button" onClick={() => setOpen(true)}
-            className="shrink-0 px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 font-bold hover:bg-rose-50">
-            Gỡ xuất bản
-          </button>
-        </div>
-      ) : (
-        <div role="dialog" aria-label="Gỡ xuất bản" className="space-y-2">
-          <p className="font-bold text-rose-800">Gỡ xuất bản là thao tác cuối, không hoàn tác được.</p>
-          <ul className="list-disc pl-5 space-y-0.5">
-            <li>Clip rời thư viện nội bộ ngay; không kết xuất, duyệt hay xuất bản lại được.</li>
-            <li>Video đã đăng YouTube được tự chuyển sang <strong>riêng tư</strong> (không xoá). Nếu kênh chưa cấp quyền đổi chế độ hiển thị, bạn sẽ được nhắc kết nối lại kênh hoặc gỡ thủ công.</li>
-            <li>Tệp video trên máy kết xuất bị chặn: mã nhúng LMS đã dán ở nơi khác <strong>ngừng phát</strong>. Nên gỡ cả khung nhúng khỏi LMS.</li>
+    <>
+      <Notice bar tone="info" action={<button type="button" onClick={() => setOpen(true)} className="btn btn-danger btn-sm">Gỡ xuất bản</button>}>Video đã xuất bản. Nếu phát hiện sai sót, bạn có thể gỡ xuất bản.</Notice>
+      {open && (
+        <Dialog title="Gỡ xuất bản?" label="Gỡ xuất bản" description="Thao tác này không hoàn tác được." onClose={() => setOpen(false)} busy={busy}
+          footer={<>
+            <Missing items={[!reason.trim() && 'lý do']} />
+            <button type="button" onClick={() => setOpen(false)} className="btn btn-secondary">Hủy</button>
+            <button type="button" onClick={submit} disabled={!reason.trim()} className="btn btn-danger-solid">{busy && <Spinner />} {busy ? 'Đang gỡ…' : 'Xác nhận gỡ xuất bản'}</button>
+          </>}>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Video rời thư viện ngay, không kết xuất, duyệt hay xuất bản lại được.</li>
+            <li>Video đã đăng YouTube tự chuyển sang <b>riêng tư</b>, không bị xóa. Nếu kênh chưa cấp quyền, hệ thống sẽ nhắc bạn kết nối lại kênh.</li>
+            <li>Mã nhúng LMS đã dán ở nơi khác <b>ngừng phát</b>. Nên gỡ cả khung nhúng khỏi LMS.</li>
           </ul>
-          <textarea aria-label="Lý do gỡ xuất bản" value={reason} onChange={(e) => setReason(e.target.value)}
-            maxLength={2000} rows={2} placeholder="Lý do (bắt buộc), ví dụ: sai công thức ở cảnh 3"
-            className="w-full rounded-lg border border-slate-300 px-2 py-1.5" />
-          <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setOpen(false)} disabled={busy}
-              className="px-3 py-1.5 rounded-lg border border-slate-300">Huỷ</button>
-            <button type="button" onClick={submit} disabled={busy || !reason.trim()}
-              className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold disabled:opacity-50">
-              {busy ? 'Đang gỡ…' : 'Xác nhận gỡ xuất bản'}
-            </button>
-          </div>
-        </div>
+          <label className="block">
+            <span className="field-label field-required">Lý do gỡ xuất bản</span>
+            <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} rows={3} placeholder="Ví dụ: sai công thức ở cảnh 3" className="field" />
+          </label>
+        </Dialog>
       )}
-    </div>
+    </>
   );
 }

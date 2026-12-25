@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
+import { Empty } from './ui/States';
 import { VIDEO_FONT } from '../lib/videoFont';
 import { Player, PlayerRef } from '@remotion/player';
 import { CaptionTrack } from '../remotion/captions/CaptionTrack';
@@ -6,7 +7,8 @@ import { getSceneDirector } from '../remotion/flat/sceneDirector';
 import { STEMScript, SceneData, StemVideoOverlay } from '../types/stem';
 import { FullSTEMVideo, SceneErrorBoundary, renderSceneComponent, SafeAudio } from '../remotion/compositions/FullSTEMVideo';
 import { SceneSeedContext, VideoSeedContext } from '../remotion/flat/variation';
-import { Play, Pause, RotateCcw, Sparkles, Maximize, Minimize, Volume2, VolumeX, AlertTriangle } from 'lucide-react';
+import { Play, Pause, RotateCcw, Maximize, Minimize, Volume2, VolumeX } from 'lucide-react';
+import { Notice } from './ui/Notice';
 import { CanvaInteractiveOverlay } from './CanvaInteractiveOverlay';
 import { getSceneTypeLabel } from '../lib/sceneTypeLabels';
 
@@ -40,6 +42,8 @@ interface RemotionPlayerWrapperProps {
   disabled?: boolean;
   /** STEM brief text drawn over the full-video preview, as the render draws it (remotion/stem). */
   stem?: StemVideoOverlay | null;
+  /** Buttons to jump to a scene; off where the scene list is already next to the player. */
+  showSceneBar?: boolean;
 }
 
 export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
@@ -55,6 +59,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   onSelectLegoPiece,
   disabled = false,
   stem,
+  showSceneBar = true,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<PlayerRef>(null);
@@ -79,10 +84,6 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   // Calculate total frames & voiceover audio readiness
   const scenes = script.scenes || [];
   const totalFrames = Math.max(1, scenes.reduce((sum, sc) => sum + (sc.durationInFrames || 150), 0));
-  const narrationSceneCount = scenes.filter((sc) => Boolean(sc.narration?.trim())).length;
-  const audioReadyCount = scenes.filter(
-    (sc) => Boolean(sc.narration?.trim()) && Boolean((sc as SceneData & { narrationAudioUrl?: string }).narrationAudioUrl)
-  ).length;
   const [localSceneId, setLocalSceneId] = useState<string>();
   const selectedSceneIndex = Math.max(
     0,
@@ -298,28 +299,10 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   };
 
   const renderPlayerErrorFallback = () => (
-    <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center p-6 text-center text-white select-none">
-      <div className="p-6 rounded-xl bg-slate-900 border border-slate-800 max-w-md shadow-2xl">
-        <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-3">
-          <AlertTriangle className="w-5 h-5" />
-        </div>
-        <h4 className="font-bold text-slate-200 text-sm mb-1">Không thể phát hoạt cảnh này</h4>
-        <p className="text-xs text-slate-400 mb-4">
-          Có lỗi xảy ra khi hiển thị phân cảnh này. Vui lòng thử phát lại từ đầu hoặc kiểm tra lại nội dung phân cảnh.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            if (playerRef.current) {
-              playerRef.current.seekTo(0);
-              setCurrentFrame(0);
-            }
-          }}
-          className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 rounded-lg text-xs font-bold text-white transition-all cursor-pointer"
-        >
-          Phát lại từ đầu
-        </button>
-      </div>
+    <div className="grid h-full w-full place-items-center bg-slate-950 p-4 font-ui">
+      <Notice tone="error" className="max-w-md" action={<button type="button" className="btn btn-secondary btn-sm" onClick={() => { playerRef.current?.seekTo(0); setCurrentFrame(0); }}>Phát lại từ đầu</button>}>
+        Không hiển thị được cảnh này. Hãy thử phát lại hoặc kiểm tra nội dung cảnh.
+      </Notice>
     </div>
   );
 
@@ -421,113 +404,23 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
     onSeekHandled?.();
   }, [seekTimestampSec, fps, totalFrames, viewMode, sceneStart, selectedScene?.durationInFrames, timelineOffset, onSeekHandled]);
 
-  if (!selectedScene) return <div className="p-4 text-slate-500">Chưa có phân cảnh để xem trước.</div>;
+  if (!selectedScene) return <Empty title="Chưa có phân cảnh để xem trước." />;
 
   return (
     <div
       ref={containerRef}
-      className={`transition-all ${
-        isFullscreen
-          ? 'fixed inset-0 z-50 bg-black flex flex-col justify-between'
-          : 'bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl flex flex-col'
-      }`}
+      className={`player text-sm ${isFullscreen ? 'player-full fixed inset-0 z-50 bg-black' : 'overflow-hidden rounded-lg border border-slate-700 bg-slate-950'}`}
     >
-      {/* Player Top Bar */}
-      <div className="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-            <span className="text-xs font-semibold text-slate-300">
-              Xem trước
-            </span>
-          </div>
-          <span
-            className="text-xs text-slate-400 truncate min-w-0 flex-1 font-medium"
-            title={script.title}
-          >
-            {script.title}
-          </span>
-          <button
-            type="button"
-            onClick={toggleMute}
-            className={`hidden 2xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border shrink-0 whitespace-nowrap cursor-pointer transition-colors ${
-              isMuted
-                ? 'bg-rose-950/60 text-rose-400 border-rose-800/60 hover:bg-rose-900/60'
-                : audioReadyCount > 0 && audioReadyCount >= narrationSceneCount
-                  ? 'bg-emerald-950/60 text-emerald-400 border-emerald-800/60 hover:bg-emerald-900/60'
-                  : audioReadyCount > 0
-                    ? 'bg-sky-950/60 text-sky-300 border-sky-800/60 hover:bg-sky-900/60'
-                    : 'bg-slate-900 text-slate-400 border-slate-700 hover:bg-slate-800'
-            }`}
-            title={
-              isMuted
-                ? 'Bật giọng đọc'
-                : audioReadyCount > 0
-                  ? 'Tắt giọng đọc'
-                  : 'Chưa có giọng đọc. Bấm "Tải giọng đọc" trên thanh công cụ.'
-            }
-          >
-            {isMuted || audioReadyCount === 0 ? (
-              <VolumeX className="w-3 h-3 shrink-0" />
-            ) : (
-              <Volume2 className="w-3 h-3 shrink-0" />
-            )}
-            <span>
-              {isMuted
-                ? 'Giọng đọc: tắt'
-                : audioReadyCount > 0 && audioReadyCount >= narrationSceneCount
-                  ? 'Giọng đọc: đủ'
-                  : audioReadyCount > 0
-                    ? `Giọng đọc: ${audioReadyCount}/${narrationSceneCount} cảnh`
-                    : 'Giọng đọc: chưa tải'}
-            </span>
-          </button>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-1.5">
+        <div className="tabs tabs-dark">
+          <button type="button" aria-pressed={viewMode === 'FULL'} onClick={() => setViewMode('FULL')} className="tab">Cả video</button>
+          <button type="button" aria-pressed={viewMode === 'SINGLE'} onClick={() => setViewMode('SINGLE')} title={`Xem riêng cảnh đang chọn (${getSceneTypeLabel(selectedScene?.type)})`} className="tab">Từng cảnh</button>
         </div>
-
-        {/* Switch Full Video vs Single Scene Mode & Canva Mode */}
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {/* Nút Bật/Tắt chế độ tương tác Canva WYSIWYG */}
-          {updateSceneProperty && (
-            <button
-              type="button"
-              onClick={() => setIsCanvaModeEnabled(!isCanvaModeEnabled)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all border shrink-0 whitespace-nowrap cursor-pointer ${
-                isCanvaModeEnabled
-                  ? 'bg-brand-600/20 text-brand-400 border-brand-500/50'
-                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-              }`}
-              title="Bấm thẳng vào hình để sửa chữ, đổi cỡ"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-              <span>Sửa trên hình: {isCanvaModeEnabled ? 'bật' : 'tắt'}</span>
-            </button>
-          )}
-
-          <div className="bg-slate-900 p-0.5 rounded-lg border border-slate-800 flex items-center text-[11px] shrink-0 whitespace-nowrap">
-            <button
-              type="button"
-              onClick={() => setViewMode('FULL')}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all whitespace-nowrap cursor-pointer ${
-                viewMode === 'FULL'
-                  ? 'bg-brand-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Cả video ({Math.round(totalFrames / fps)}s)
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('SINGLE')}
-              title={`Xem riêng cảnh đang chọn (${getSceneTypeLabel(selectedScene?.type)})`}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all whitespace-nowrap cursor-pointer ${
-                viewMode === 'SINGLE'
-                  ? 'bg-brand-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Từng cảnh
-            </button>
-          </div>
-        </div>
+        {updateSceneProperty && (
+          <label className="flex cursor-pointer items-center gap-2 text-slate-200" title="Bấm thẳng vào hình để sửa chữ, đổi cỡ, kéo vị trí">
+            <input type="checkbox" className="check" checked={isCanvaModeEnabled} onChange={() => setIsCanvaModeEnabled(!isCanvaModeEnabled)} /> Sửa trên hình
+          </label>
+        )}
       </div>
 
       {/* Dedicated Lego Mode Bar above the 16:9 canvas — fixed height prevents vertical jump when playing/scrubbing */}
@@ -535,15 +428,13 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
         <div
           ref={setLegoToolbarHost}
           data-testid="lego-toolbar-slot"
-          className="relative z-30 h-10 bg-slate-950/95 border-b border-slate-800/90 px-3 flex items-center"
+          className="relative z-30 flex h-10 shrink-0 items-center border-b border-slate-800 px-3"
         />
       )}
 
       {/* Main Remotion Player Canvas */}
-      <div
-        ref={canvasStageRef}
-        className="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden"
-      >
+      <div className="player-area">
+      <div ref={canvasStageRef} className="player-stage">
         {viewMode === 'FULL' ? (
           <Player
             ref={playerRef}
@@ -608,19 +499,16 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
           />
         )}
       </div>
+      </div>
 
-      {/* Scene Navigation Quick-bar */}
-      <div
-        ref={quickBarRef}
-        className="bg-slate-950/90 border-t border-slate-800 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar-dark text-xs"
-      >
-        <span className="text-slate-500 font-mono text-[11px] uppercase mr-1 whitespace-nowrap shrink-0">Phân cảnh:</span>
-        {script.scenes.map((sc, idx) => {
-          const isActive = selectedScene.id === sc.id;
-          return (
+      {showSceneBar && (
+        <div ref={quickBarRef} role="group" aria-label="Chuyển tới cảnh" className="tabs tabs-dark custom-scrollbar-dark shrink-0 flex-nowrap overflow-x-auto border-t border-slate-800 px-3 py-1.5">
+          {script.scenes.map((sc, idx) => (
             <button
               key={sc.id}
+              type="button"
               data-quickbar-scene-id={sc.id}
+              aria-pressed={selectedScene.id === sc.id}
               onClick={() => {
                 skipAutoSeekSceneIdRef.current = null;
                 setLocalSceneId(sc.id);
@@ -638,102 +526,48 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
                   setIsPlaying(false);
                 }
               }}
-              title={`${idx + 1}. ${sc.title || getSceneTypeLabel(sc.type)}`}
-              className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                isActive
-                  ? 'bg-brand-600/30 text-brand-300 border border-brand-500/50 font-bold'
-                  : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
-              }`}
+              title={sc.title || getSceneTypeLabel(sc.type)}
+              className="tab shrink-0"
             >
-              <span>{idx + 1}.</span>
-              <span>{getSceneTypeLabel(sc.type)}</span>
-              <span className="text-[10px] font-mono opacity-60">({Math.round((sc.durationInFrames || 150) / fps)}s)</span>
+              {idx + 1}. {getSceneTypeLabel(sc.type)}
             </button>
-          );
-        })}
-      </div>
-
-      {/* Playback Control Bar */}
-      <div className="px-4 py-3 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={togglePlay}
-            aria-label={isPlaying ? 'Tạm dừng' : 'Phát video'}
-            title={isPlaying ? 'Tạm dừng để sửa trên hình' : 'Phát video'}
-            className="w-9 h-9 rounded-xl bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center shadow-lg shadow-brand-500/30 transition-transform active:scale-95 shrink-0 cursor-pointer"
-          >
-            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={restartVideo}
-            className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            title="Xem lại từ đầu"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={toggleMute}
-            className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            title={isMuted ? 'Bật giọng đọc' : 'Tắt giọng đọc'}
-          >
-            {isMuted ? (
-              <VolumeX className="w-3.5 h-3.5 text-rose-400" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
-            )}
-          </button>
-
-          {/* Timecode */}
-          <div className="font-mono text-xs text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800 whitespace-nowrap shrink-0">
-            <span className="text-brand-400 font-bold">{formatTime(currentFrame)}</span>
-            <span className="text-slate-600 mx-1">/</span>
-            <span className="text-slate-400">
-              {formatTime(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150)}
-            </span>
-          </div>
+          ))}
         </div>
+      )}
 
-        {/* Timeline Slider / Progress */}
-        <div className="flex-1 min-w-[100px] mx-1">
-          <input
-            type="range"
-            min={0}
-            max={(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150) - 1}
-            value={currentFrame}
-            onPointerDown={() => {
-              lastScrubFrameRef.current = null;
-              setIsScrubbing(true);
-            }}
-            onChange={(e) => {
-              const frame = parseInt(e.target.value, 10);
-              lastScrubFrameRef.current = frame;
-              syncSceneToFrame(frame);
-              if (playerRef.current) {
-                playerRef.current.seekTo(frame);
-              }
-              setCurrentFrame(frame);
-            }}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-500"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0 whitespace-nowrap">
-          <span className="px-2 py-1 bg-slate-900 rounded border border-slate-800 font-mono text-[11px] hidden xl:inline-block">
-            1080p • {fps}fps
-          </span>
-          <button
-            type="button"
-            onClick={handleToggleFullscreen}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg border border-slate-700 font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-            title={isFullscreen ? 'Thu nhỏ màn hình (Esc)' : 'Phóng to toàn màn hình'}
-          >
-            {isFullscreen ? <Minimize className="w-3.5 h-3.5 text-brand-400 shrink-0" /> : <Maximize className="w-3.5 h-3.5 text-brand-400 shrink-0" />}
-            <span>{isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
-          </button>
-        </div>
+      <div className="flex shrink-0 items-center gap-2 border-t border-slate-800 px-3 py-2">
+        <button type="button" onClick={togglePlay} aria-label={isPlaying ? 'Tạm dừng' : 'Phát video'} title={isPlaying ? 'Tạm dừng để sửa trên hình' : 'Phát video'} className="btn btn-primary btn-icon">
+          {isPlaying ? <Pause aria-hidden="true" className="h-5 w-5" /> : <Play aria-hidden="true" className="h-5 w-5 fill-current" />}
+        </button>
+        <button type="button" onClick={restartVideo} aria-label="Xem lại từ đầu" title="Xem lại từ đầu" className="btn btn-dark btn-sm btn-icon"><RotateCcw aria-hidden="true" className="h-4 w-4" /></button>
+        <button type="button" onClick={toggleMute} aria-pressed={isMuted} aria-label={isMuted ? 'Bật tiếng' : 'Tắt tiếng'} title={isMuted ? 'Bật tiếng' : 'Tắt tiếng'} className="btn btn-dark btn-sm btn-icon">
+          {isMuted ? <VolumeX aria-hidden="true" className="h-4 w-4" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
+        </button>
+        <span className="shrink-0 whitespace-nowrap tabular-nums text-[13px] text-slate-200">{formatTime(currentFrame)} / {formatTime(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150)}</span>
+        <input
+          type="range"
+          aria-label="Vị trí trong video"
+          min={0}
+          max={(viewMode === 'FULL' ? totalFrames : selectedScene.durationInFrames || 150) - 1}
+          value={currentFrame}
+          onPointerDown={() => {
+            lastScrubFrameRef.current = null;
+            setIsScrubbing(true);
+          }}
+          onChange={(e) => {
+            const frame = parseInt(e.target.value, 10);
+            lastScrubFrameRef.current = frame;
+            syncSceneToFrame(frame);
+            if (playerRef.current) {
+              playerRef.current.seekTo(frame);
+            }
+            setCurrentFrame(frame);
+          }}
+          className="h-2 min-w-16 flex-1 cursor-pointer appearance-none rounded-lg bg-slate-700 accent-brand-500"
+        />
+        <button type="button" onClick={handleToggleFullscreen} aria-label={isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'} title={isFullscreen ? 'Thu nhỏ (Esc)' : 'Toàn màn hình'} className="btn btn-dark btn-sm btn-icon">
+          {isFullscreen ? <Minimize aria-hidden="true" className="h-4 w-4" /> : <Maximize aria-hidden="true" className="h-4 w-4" />}
+        </button>
       </div>
     </div>
   );

@@ -48,7 +48,7 @@ it('locks sync while saving and preserves durations on a 503 response', async ()
   expect(button.closest('fieldset')?.disabled).toBe(true);
   await act(async () => fail(new Error('503 unavailable')));
   expect(input.setScript).not.toHaveBeenCalled();
-  expect(input.showToast).toHaveBeenCalledWith('503 unavailable', 'warn');
+  expect(input.showToast).toHaveBeenCalledWith('503 unavailable', 'error');
   expect(button.closest('fieldset')?.disabled).toBe(false);
 });
 
@@ -63,8 +63,8 @@ it('P4 keeps untouched OFF legacy submission without creating or validating a mi
   const submit=vi.spyOn(projectService,'submitForReview').mockResolvedValue({...input.script,scriptStatus:'IN_REVIEW'});
   vi.spyOn(projectService,'getProjectById').mockResolvedValue({...input.script,scriptStatus:'IN_REVIEW'});
   render(<WriterStudio {...input}/>);
-  fireEvent.click(screen.getByRole('button',{name:/Hồ Sơ STEM/}));
-  await waitFor(()=>expect(screen.getByLabelText('Phạm vi clip').closest('fieldset')?.disabled).toBe(false));
+  fireEvent.click(screen.getByRole('tab',{name:/Hồ sơ STEM/}));
+  await waitFor(()=>expect(screen.getByLabelText('Phạm vi video').closest('fieldset')?.disabled).toBe(false));
   fireEvent.click(screen.getByRole('button',{name:/Gửi duyệt/}));
   await waitFor(()=>expect(submit).toHaveBeenCalledWith('p'));
   expect(create).not.toHaveBeenCalled();expect(validate).not.toHaveBeenCalled();
@@ -109,12 +109,12 @@ it('shows early QA duration warnings below 20s and above the recommended 180s in
   const shortInput = props();
   shortInput.script.scenes = [{ ...scene, durationInFrames: 360 }] as any;
   const { rerender } = render(<WriterStudio {...shortInput} />);
-  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dưới 20s');
+  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('dưới 20 giây');
 
   const longInput = props();
   longInput.script.scenes = [{ ...scene, durationInFrames: 6000 }] as any;
   rerender(<WriterStudio {...longInput} />);
-  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('Dài hơn 180s');
+  expect(screen.getByTestId('qa-duration-warning').textContent).toContain('nên dài tối đa 3 phút');
 
   const okInput = props();
   okInput.script.scenes = [{ ...scene, durationInFrames: 3600 }] as any;
@@ -213,19 +213,19 @@ it('jumps from STEM_VALIDATION_FAILED finding directly to the matching StemBrief
   fireEvent.click(screen.getByRole('button', { name: /Gửi duyệt/ }));
   const modal = await screen.findByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' });
   expect(modal.getAttribute('aria-modal')).toBe('true');
-  expect(screen.getByText('Cần bổ sung (1 mục bắt buộc)')).toBeTruthy();
+  expect(screen.getByText('Cần bổ sung 1 mục')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Để sau' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Mở Hồ Sơ STEM để bổ sung' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Mở hồ sơ STEM' })).toBeTruthy();
   expect(input.showToast).not.toHaveBeenCalledWith(expect.stringContaining('Kiểm định STEM'), 'warn');
 
   // Escape key closes the popup modal
   fireEvent.keyDown(document, { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
 
-  // Re-trigger and test clicking dark backdrop closes it
+  // Asking again, then putting it off
   fireEvent.click(screen.getByRole('button', { name: /Gửi duyệt/ }));
   await screen.findByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' });
-  fireEvent.click(screen.getByTestId('stem-validation-modal-backdrop'));
+  fireEvent.click(screen.getByRole('button', { name: 'Để sau' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hồ sơ STEM chưa đủ điều kiện gửi duyệt' })).toBeNull());
 
   // Re-trigger and click "Điền ngay →" -> closes modal, switches to STEM_BRIEF, opens CONTEXT sub-tab
@@ -382,7 +382,7 @@ it('imports from Excel: saves pending edits first, then opens the draft and the 
   fireEvent.click(screen.getByRole('button', { name: 'Áp dụng vào dự án' }));
   await waitFor(() => expect(input.setScript).toHaveBeenCalledWith(fresh));
   expect(screen.queryByRole('dialog', { name: 'Nhập kịch bản từ Excel' })).toBeNull();
-  expect(input.showToast).toHaveBeenCalledWith('Đã áp dụng nội dung từ Excel vào kịch bản.', 'success');
+  expect(input.showToast).toHaveBeenCalledWith('Đã nhập kịch bản từ Excel.', 'success');
   await waitFor(() => expect(brief).toHaveBeenCalledTimes(2));
 });
 

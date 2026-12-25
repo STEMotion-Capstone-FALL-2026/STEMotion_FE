@@ -1,36 +1,23 @@
-import { SystemUserRole } from '../../../services';
-
-export const SUBJECT_LABELS: Record<string, { label: string; pillar: string; badgeClass: string }> = {
-  Physics: { label: 'Vật Lý', pillar: 'Khoa học (S)', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
-  Chemistry: { label: 'Hóa Học', pillar: 'Khoa học (S)', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  Biology: { label: 'Sinh Học', pillar: 'Khoa học (S)', badgeClass: 'bg-teal-50 text-teal-700 border-teal-200' },
-  ComputerScience: { label: 'Tin Học', pillar: 'Công nghệ (T)', badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
-  Math: { label: 'Toán Học', pillar: 'Toán học (M)', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
-};
-
-export const ROLE_LABELS: Record<SystemUserRole, { label: string; badge: string }> = {
-  ADMIN: { label: 'Quản trị viên', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
-  USER: { label: 'Người dùng', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-};
+import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 
 export const ADMIN_VISUAL_THEME_OPTIONS = [
-  { value: '', label: 'Theo phong cách của dự án' },
-  { value: 'default', label: '✨ Hiện đại' },
-  { value: 'notebook', label: '📒 Sổ tay STEM (Nền giấy, viền mực)' },
-  { value: 'blueprint', label: '📐 Kỹ thuật & Robotics' },
-  { value: 'cyber', label: '⚡ Nền tối (Tin, Vật lí)' },
-  { value: 'emerald', label: '🌿 Thiên nhiên (Sinh, Hóa)' },
-  { value: 'sunset', label: '🌅 Sáng tạo (Đại chúng)' },
-  { value: 'daylight', label: '☀️ Sáng nhẹ (bài giảng)' },
-  { value: 'chalkboard', label: '🖍️ Bảng phấn (Toán, Vật lí)' },
-  { value: 'solar', label: '🧪 Quang học & Thực nghiệm' },
-  { value: 'academic', label: '📘 Học thuật (Toán học)' },
+  { value: '', label: 'Theo dự án' },
+  { value: 'default', label: 'Hiện đại' },
+  { value: 'notebook', label: 'Sổ tay STEM (nền giấy, viền mực)' },
+  { value: 'blueprint', label: 'Kỹ thuật, robot' },
+  { value: 'cyber', label: 'Nền tối (Tin, Vật lí)' },
+  { value: 'emerald', label: 'Thiên nhiên (Sinh, Hóa)' },
+  { value: 'sunset', label: 'Sáng tạo (Đại chúng)' },
+  { value: 'daylight', label: 'Sáng nhẹ (bài giảng)' },
+  { value: 'chalkboard', label: 'Bảng phấn (Toán, Vật lí)' },
+  { value: 'solar', label: 'Quang học, thực nghiệm' },
+  { value: 'academic', label: 'Học thuật (Toán học)' },
 ];
 
 export const SCENE_TYPE_OPTIONS = [
   {
     value: 'COMPOSED',
-    label: 'Cảnh lắp ghép tự do',
+    label: getSceneTypeLabel('COMPOSED'),
     category: 'Physics',
     theme: 'default',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],
@@ -38,7 +25,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'ILLUSTRATED_EXPLAINER',
-    label: 'Minh họa Khái niệm & Trực quan',
+    label: getSceneTypeLabel('ILLUSTRATED_EXPLAINER'),
     category: 'Physics',
     theme: 'default',
     recommended: ['Physics', 'Biology'],
@@ -46,7 +33,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'MATH_FORMULA',
-    label: 'Công thức & Đồ thị Toán học Động',
+    label: getSceneTypeLabel('MATH_FORMULA'),
     category: 'Math',
     theme: 'blueprint',
     recommended: ['Math', 'Physics'],
@@ -54,7 +41,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'CHEMICAL_REACTION',
-    label: 'Phương trình & Thí nghiệm Hóa học Động',
+    label: getSceneTypeLabel('CHEMICAL_REACTION'),
     category: 'Chemistry',
     theme: 'emerald',
     recommended: ['Chemistry', 'Biology'],
@@ -62,7 +49,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'DIAGRAM_EXPLAINER',
-    label: 'Mô phỏng Vật lí, Sinh học',
+    label: getSceneTypeLabel('DIAGRAM_EXPLAINER'),
     category: 'Physics',
     theme: 'emerald',
     recommended: ['Physics', 'Biology', 'Chemistry'],
@@ -70,7 +57,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'STEM_QUIZ',
-    label: 'Câu hỏi trắc nghiệm',
+    label: getSceneTypeLabel('STEM_QUIZ'),
     category: 'Physics',
     theme: 'sunset',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],
@@ -78,7 +65,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'PROCESS_TIMELINE',
-    label: 'Tiến trình & Chu trình Thiết kế Kỹ thuật',
+    label: getSceneTypeLabel('PROCESS_TIMELINE'),
     category: 'Biology',
     theme: 'emerald',
     recommended: ['Biology', 'Chemistry', 'Physics', 'ComputerScience'],
@@ -86,7 +73,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'COMPARISON_SPLIT',
-    label: 'So sánh Đối chiếu 2 Mô hình / Trước-Sau',
+    label: getSceneTypeLabel('COMPARISON_SPLIT'),
     category: 'Physics',
     theme: 'default',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],
@@ -94,7 +81,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'DATA_CHART',
-    label: 'Biểu đồ & Đồ thị Số liệu Thực nghiệm',
+    label: getSceneTypeLabel('DATA_CHART'),
     category: 'Math',
     theme: 'default',
     recommended: ['Math', 'Physics'],
@@ -102,7 +89,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'GEOMETRY_SPACE',
-    label: 'Hình học Phẳng & Không gian 3D',
+    label: getSceneTypeLabel('GEOMETRY_SPACE'),
     category: 'Math',
     theme: 'blueprint',
     recommended: ['Math'],
@@ -110,7 +97,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'ALGORITHM_WALKTHROUGH',
-    label: 'Thuật toán & Mô phỏng Bộ nhớ Tin học',
+    label: getSceneTypeLabel('ALGORITHM_WALKTHROUGH'),
     category: 'ComputerScience',
     theme: 'cyber',
     recommended: ['ComputerScience', 'Math'],
@@ -118,7 +105,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'TITLE_HERO',
-    label: 'Cảnh mở đầu bài học',
+    label: getSceneTypeLabel('TITLE_HERO'),
     category: 'Physics',
     theme: 'default',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],
@@ -126,7 +113,7 @@ export const SCENE_TYPE_OPTIONS = [
   },
   {
     value: 'OUTRO',
-    label: 'Phân cảnh Tổng kết & Gợi ý Bài mới',
+    label: getSceneTypeLabel('OUTRO'),
     category: 'Physics',
     theme: 'default',
     recommended: ['Math', 'Physics', 'Chemistry', 'Biology', 'ComputerScience'],

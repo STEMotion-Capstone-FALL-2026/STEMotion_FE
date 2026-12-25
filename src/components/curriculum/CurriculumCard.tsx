@@ -30,8 +30,8 @@ export const CurriculumCard: React.FC<{
         {action}
       </div>
       <blockquote className="mt-1.5 whitespace-pre-line text-slate-900">“{outcome.text}”</blockquote>
-      <p className="mt-1.5 text-xs text-slate-600">{outcome.citation}</p>
-      {hint && <p className="mt-1.5 text-xs font-semibold text-emerald-900">{hint}</p>}
+      <p className="mt-1.5 text-[13px] text-slate-600">{outcome.citation}</p>
+      {hint && <p className="mt-1.5 text-[13px] font-semibold text-emerald-900">{hint}</p>}
     </section>
   );
 };

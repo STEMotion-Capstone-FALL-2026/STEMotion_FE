@@ -113,6 +113,9 @@ export interface ReviewQueueItem {
   updatedAt: string;
 }
 
+/** The server's check results still call a video "clip"; the interface has one word for it. */
+const sayVideo = (text: string) => text.replace(/\bClip\b/g, 'Video').replace(/\bclip\b/g, 'video');
+
 /** Only server-confirmed decisions and comments are reflected in the studio. */
 export const reviewService = {
   async getComments(projectId: string): Promise<FeedbackComment[]> {
@@ -202,7 +205,8 @@ export const reviewService = {
   },
 
   async getQaReport(projectId: string): Promise<QaReport> {
-    return apiClient.get<QaReport>(`/scripts/${projectId}/qa-report`);
+    const report = await apiClient.get<QaReport>(`/scripts/${projectId}/qa-report`);
+    return report && { ...report, findings: (report.findings ?? []).map((finding) => ({ ...finding, message: sayVideo(finding.message), suggestion: finding.suggestion && sayVideo(finding.suggestion) })) };
   },
 
   async getReviewQueue(): Promise<ReviewQueueItem[]> {

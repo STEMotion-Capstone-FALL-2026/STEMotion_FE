@@ -63,7 +63,7 @@ export const getContextualTemplateSuggestion = (
     return {
       type: 'MATH_FORMULA' as const,
       title: 'Công thức từng bước',
-      keyword: 'công thức / phương trình',
+      keyword: 'công thức, phương trình',
       defaultProps,
     };
   }
@@ -76,8 +76,8 @@ export const getContextualTemplateSuggestion = (
   ) {
     return {
       type: 'CHEMICAL_REACTION' as const,
-      title: 'Phản Ứng Hóa Học Thực Nghiệm',
-      keyword: 'phản ứng / hóa học',
+      title: 'Phản ứng hóa học',
+      keyword: 'phản ứng, hóa học',
       defaultProps: {
         equation: '2H_2 + O_2 -> 2H_2O',
         reactants: 'H_2 + O_2',
@@ -94,8 +94,8 @@ export const getContextualTemplateSuggestion = (
   ) {
     return {
       type: 'ALGORITHM_WALKTHROUGH' as const,
-      title: 'Mô Phỏng Thuật Toán Lập Trình',
-      keyword: 'thuật toán / lập trình',
+      title: 'Thuật toán từng bước',
+      keyword: 'thuật toán, lập trình',
       defaultProps: {
         language: 'python',
         codeSnippet: 'def binary_search(arr, target):\n    low, high = 0, len(arr) - 1',
@@ -110,8 +110,8 @@ export const getContextualTemplateSuggestion = (
   ) {
     return {
       type: 'DATA_CHART' as const,
-      title: 'Biểu Đồ Thống Kê Dữ Liệu',
-      keyword: 'biểu đồ / thống kê',
+      title: 'Biểu đồ số liệu',
+      keyword: 'biểu đồ, thống kê',
       defaultProps: {
         chartType: 'bar',
         xAxisLabel: 'Trục hoành',
@@ -127,8 +127,8 @@ export const getContextualTemplateSuggestion = (
   ) {
     return {
       type: 'COMPARISON_SPLIT' as const,
-      title: 'So Sánh Đối Chiếu Hai Khái Niệm',
-      keyword: 'so sánh / đối chiếu',
+      title: 'So sánh hai khái niệm',
+      keyword: 'so sánh, đối chiếu',
       defaultProps: {
         topicA: { title: 'Khái niệm A', badge: 'A', points: ['Đặc điểm của A'] },
         topicB: { title: 'Khái niệm B', badge: 'B', points: ['Đặc điểm của B'] },
@@ -143,8 +143,8 @@ export const getContextualTemplateSuggestion = (
   ) {
     return {
       type: 'PROCESS_TIMELINE' as const,
-      title: 'Tiến Trình Chu Trình Khoa Học',
-      keyword: 'quy trình / chu trình',
+      title: 'Quy trình, chu trình',
+      keyword: 'quy trình, chu trình',
       defaultProps: {
         processTitle: 'Chu trình khoa học',
         stages: [{ stageNumber: 1, title: 'Giai đoạn 1', description: 'Bắt đầu' }, { stageNumber: 2, title: 'Giai đoạn 2', description: 'Phát triển' }],

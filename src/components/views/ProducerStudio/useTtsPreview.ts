@@ -1,8 +1,9 @@
+import type { AppToastType } from '../../../lib/toast';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SceneData } from '../../../types/stem';
 import { narrationService } from '../../../services/narrationService';
 
-export type TtsToastFn = (message: string, type?: 'success' | 'info' | 'warn') => void;
+export type TtsToastFn = (message: string, type?: AppToastType) => void;
 
 interface CachedEntry {
   text: string;
@@ -132,7 +133,7 @@ export function useTtsPreview(
     async (scene: SceneData) => {
       const text = scene.narration?.trim();
       if (!text) {
-        showToast?.('Phân cảnh này chưa có lời thoại đọc.', 'info');
+        showToast?.('Cảnh này chưa có lời thoại để đọc.', 'warn');
         return;
       }
       if (speakingSceneId === scene.id) {
@@ -182,7 +183,7 @@ export function useTtsPreview(
         if (!mountedRef.current || requestSeqRef.current !== seq) return;
         setLoadingSceneId(null);
         setSpeakingSceneId(null);
-        showToast?.('Máy tạo giọng đọc chưa phản hồi. Hãy thử lại sau.', 'warn');
+        showToast?.('Không tạo được giọng đọc. Hãy thử lại sau.', 'error');
       }
     },
     [speakingSceneId, stopSpeaking, fetchOrGetCachedTts, showToast]
@@ -199,9 +200,9 @@ export function useTtsPreview(
 
     if (targets.length === 0) {
       if (narrationSceneCount === 0) {
-        showToast?.('Chưa có phân cảnh nào có lời thoại để tải giọng đọc.', 'info');
+        showToast?.('Chưa có cảnh nào có lời thoại để đọc.', 'warn');
       } else {
-        showToast?.('Đã có đủ giọng đọc.', 'success');
+        showToast?.('Đã tải đủ giọng đọc.', 'success');
       }
       return;
     }
@@ -228,13 +229,13 @@ export function useTtsPreview(
     if (failed) {
       if (loaded > 0) {
         showToast?.(
-          `Đã tải ${loaded}/${targets.length} cảnh thì mất kết nối. Hãy thử lại sau.`,
+          `Chỉ tải được giọng đọc của ${loaded} trong ${targets.length} cảnh. Hãy thử lại sau.`,
           'warn'
         );
       } else {
         showToast?.(
-          'Máy tạo giọng đọc không phản hồi nên chưa tải được. Hãy thử lại sau.',
-          'warn'
+          'Không tải được giọng đọc. Hãy thử lại sau.',
+          'error'
         );
       }
       return;

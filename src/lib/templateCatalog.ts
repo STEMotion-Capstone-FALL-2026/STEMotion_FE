@@ -29,11 +29,11 @@ export const SUPPORTED_SCENE_TYPES: readonly SceneType[] = [
 const SUPPORTED_SCENE_TYPE_SET = new Set<string>(SUPPORTED_SCENE_TYPES);
 
 export const CATEGORY_LABELS: Record<string, string> = {
-  Math: 'Toán Học',
-  Physics: 'Vật Lý',
-  Chemistry: 'Hóa Học',
-  Biology: 'Sinh Học',
-  ComputerScience: 'Tin Học',
+  Math: 'Toán học',
+  Physics: 'Vật lí',
+  Chemistry: 'Hóa học',
+  Biology: 'Sinh học',
+  ComputerScience: 'Tin học',
 };
 
 export interface ParsedPropsSchema {
@@ -165,8 +165,8 @@ export function resolveTemplateFromDto(dto: AdminTemplateDto): ResolvedTemplateI
       ? defaultProps.durationInFrames
       : undefined;
   const durationLabel = durationFrames
-    ? `${Math.max(1, Math.round(durationFrames / 30))}s`
-    : componentMeta?.duration ?? '6s';
+    ? `${Math.max(1, Math.round(durationFrames / 30))} giây`
+    : componentMeta?.duration ?? '6 giây';
 
   return {
     id: dto.id,
@@ -221,8 +221,8 @@ export function describeVariantDefaults(
       pendulum: 'Con lắc đơn',
       atom: 'Mô hình nguyên tử',
       cell: 'Mô hình tế bào',
-      optics: 'Thấu kính & Tia Laser',
-      wave: 'Giao thoa Sóng',
+      optics: 'Thấu kính hội tụ',
+      wave: 'Giao thoa sóng',
     };
     if (typeof defaultProps.svgType === 'string' && svgMap[defaultProps.svgType]) {
       parts.push(`Mô hình: ${svgMap[defaultProps.svgType]}`);
@@ -232,7 +232,7 @@ export function describeVariantDefaults(
     }
   } else if (sceneType === 'GEOMETRY_SPACE') {
     const shapeMap: Record<string, string> = {
-      pythagoras_triangle: 'Tam giác Pytago',
+      pythagoras_triangle: 'Tam giác vuông',
       cone_3d: 'Hình nón 3D',
       circle_trig: 'Đường tròn lượng giác',
     };
@@ -341,14 +341,14 @@ export function validateTemplateDraft(input: TemplateDraftValidationInput): {
 
   const sceneType = (input.previewUrl || '').trim();
   if (!isSupportedSceneType(sceneType)) {
-    errors.push(`Component vẽ "${sceneType || '(trống)'}" không nằm trong danh sách Remotion được hỗ trợ.`);
+    errors.push(`Component vẽ "${sceneType || '(trống)'}" không có trong danh sách loại cảnh.`);
   }
 
   if (input.propsSchema && input.propsSchema.trim()) {
     try {
       const parsed = JSON.parse(input.propsSchema);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        errors.push('Cấu trúc dữ liệu phải là một đối tượng JSON hợp lệ (ví dụ: {"sceneType":"...","fields":[...]}).');
+        errors.push('Cấu trúc dữ liệu phải là một đối tượng JSON hợp lệ.');
       }
     } catch {
       errors.push('Cấu trúc dữ liệu không đúng cú pháp JSON.');
@@ -427,7 +427,7 @@ export function validateTemplateDraft(input: TemplateDraftValidationInput): {
 
   const serializedSlots = buildTemplateSlotsJson(dp, input.description);
   if (serializedSlots.length > 20000) {
-    errors.push('Cấu hình mặc định (slots) vượt quá giới hạn 20.000 ký tự của Backend.');
+    errors.push('Cấu hình mặc định (slots) vượt quá giới hạn 20.000 ký tự.');
   }
 
   return { valid: errors.length === 0, errors };

@@ -1,3 +1,4 @@
+import type { AppToastType } from '../lib/toast';
 import { useState, useEffect, useRef, type MutableRefObject } from 'react';
 import { scriptService } from '../services';
 import { ERROR_CODE_MESSAGES, formatErrorForUser } from '../lib/errorMessages';
@@ -125,7 +126,7 @@ interface UseAiScriptAssistantArgs {
   script: STEMScript;
   onSaved: (draft: STEMScript) => void;
   activeProjectIdRef: MutableRefObject<string>;
-  showToast: (message: string, type?: 'success' | 'info' | 'warn') => void;
+  showToast: (message: string, type?: AppToastType) => void;
 }
 
 export function useAiScriptAssistant({
@@ -172,7 +173,7 @@ export function useAiScriptAssistant({
     aiPending.current = true;
     const projectId = script.id;
     setIsAiRunning(true);
-    showToast('Đang gửi kịch bản cho AI…', 'info');
+    showToast('AI đang đọc kịch bản…', 'info');
 
     try {
       await sceneSaveQueue.flush(projectId);
@@ -208,7 +209,7 @@ export function useAiScriptAssistant({
           details: [],
           proposal: { scenes, original: script.scenes, revision },
         });
-        if (segmentationChanged(script.scenes, scenes)) showToast('Đã có đề xuất để bạn xem trước.', 'success');
+        if (segmentationChanged(script.scenes, scenes)) showToast('AI đã đề xuất xong. Hãy xem trước rồi quyết định.', 'success');
       } else if (action === 'grade') {
         const hardSentences = readHardSentences(response?.hardSentences, script.scenes);
         const details: string[] = [];
@@ -247,9 +248,9 @@ export function useAiScriptAssistant({
         err?.code === 'AI_NOT_CONFIGURED'
           ? ERROR_CODE_MESSAGES.AI_NOT_CONFIGURED
           : err?.code === 'AI_BUSY'
-            ? 'Mô hình AI đang quá tải, vui lòng thử lại sau ít phút.'
-            : formatErrorForUser(err, 'Không gọi được dịch vụ AI.');
-      showToast(message, 'warn');
+            ? 'AI đang quá tải. Hãy thử lại sau ít phút.'
+            : formatErrorForUser(err, 'Không gọi được AI. Hãy thử lại.');
+      showToast(message, 'error');
     } finally {
       aiPending.current = false;
       setIsAiRunning(false);
@@ -288,7 +289,7 @@ export function useAiScriptAssistant({
       patch({ decision });
       showToast(scenesSaved ? 'Đã đưa đề xuất vào bản nháp.' : 'Đã ghi lại lựa chọn của bạn.', 'success');
     } catch (error: any) {
-      showToast(scenesSaved ? 'Đã lưu các cảnh, nhưng chưa ghi lại được lựa chọn. Hãy thử lại.' : formatErrorForUser(error, error.message || 'Chưa ghi lại được lựa chọn.'), 'warn');
+      showToast(scenesSaved ? 'Đã lưu các cảnh, nhưng chưa ghi lại được lựa chọn. Hãy thử lại.' : formatErrorForUser(error, 'Không ghi lại được lựa chọn. Hãy thử lại.'), scenesSaved ? 'warn' : 'error');
     } finally {
       aiDecisionPending.current = false;
     }

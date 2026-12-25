@@ -1,3 +1,4 @@
+import { roleName } from '../lib/roles';
 import { apiClient } from './apiClient';
 import type { CurriculumOutcome } from './curriculumService';
 
@@ -171,26 +172,18 @@ export const collabService = {
   },
 };
 
-export const ROLE_LABELS: Record<string, string> = {
-  WRITER: 'Biên kịch',
-  REVIEWER: 'Thẩm định',
-  PRODUCER: 'Dựng video',
-  ADMIN: 'Quản trị',
-  MEMBER: 'Thành viên',
-};
-
 export const CONTRIBUTION_LABELS: Record<string, string> = {
   SCRIPT_SUBMITTED: 'Nộp kịch bản',
   COMPOSITION_REVISED: 'Sửa bản dựng',
   REVIEW_DECIDED: 'Quyết định duyệt',
-  NOTE_RESOLVED: 'Giải quyết ghi chú',
+  NOTE_RESOLVED: 'Sửa theo nhận xét',
   PUBLISHED: 'Xuất bản',
   PUBLICATION_WITHDRAWN: 'Gỡ xuất bản',
 };
 
 export function blockerLabel(code: string): string {
-  if (code.startsWith('OPEN_NOTES:')) return `${code.split(':')[1]} ghi chú chưa xử lý`;
-  if (code.startsWith('MISSING_ROLE:')) return `Thiếu ${ROLE_LABELS[code.split(':')[1]] ?? code.split(':')[1]}`;
+  if (code.startsWith('OPEN_NOTES:')) return `${code.split(':')[1]} nhận xét chưa sửa`;
+  if (code.startsWith('MISSING_ROLE:')) return `Thiếu ${roleName(code.split(':')[1])}`;
   if (code === 'RENDER_FAILED') return 'kết xuất lỗi';
   return code;
 }

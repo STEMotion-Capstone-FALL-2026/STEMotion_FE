@@ -3,6 +3,7 @@ import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import type { ComposedBlock, ComposedProps } from '../../../types/stem';
 import { renderLatexToString } from '../../../utils/latex';
 import { FRAMES, findCue, normalizeWords, resolveSlot } from '../../../remotion/composed/layout';
+import { Select } from '../../ui/Select';
 
 const KIND_LABELS: Record<ComposedBlock['kind'], string> = {
   title: 'Tiêu đề',
@@ -32,7 +33,7 @@ const SLOT_LABELS: Record<string, string> = {
   tl: 'Trên trái', tr: 'Trên phải', bl: 'Dưới trái', br: 'Dưới phải', side: 'Cột bên',
 };
 
-const input = 'w-full p-1.5 border border-slate-200 rounded text-[13px] bg-white';
+const input = 'field field-sm';
 const lines = (v: string) => v.split('\n').map((s) => s.trim()).filter(Boolean);
 
 /**
@@ -66,43 +67,45 @@ export const ComposedBlocksEditor: React.FC<{
     });
 
   return (
-    <div className="p-4 bg-fuchsia-50/70 border border-fuchsia-200 rounded-xl space-y-3">
+    <div className="panel !p-3 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-[13px] font-bold text-fuchsia-950">Cảnh tự do (lắp ghép từ khối):</label>
-        <select
+        <span className="heading-group flex items-center gap-1.5">Cảnh tự lắp từ các khối</span>
+        <Select size="sm"
+          aria-label="Bố cục cảnh"
+          className="w-44"
           value={scene.frame}
           onChange={(e) => updateSceneProperty((s) => ({ ...s, frame: e.target.value }))}
-          className="p-1 border border-fuchsia-200 rounded text-[13px] bg-white"
+         
         >
           {Object.entries(FRAME_LABELS).map(([v, label]) => (
             <option key={v} value={v}>{label}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {blocks.map((b) => {
         const missingCue = [b.at, b.until, b.revealAt, b.strikeAt].some((cue) => cue && findCue(words, cue) < 0);
         return (
-          <div key={b.id} className="p-2.5 rounded-xl bg-white border border-fuchsia-100 space-y-1.5">
+          <div key={b.id} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-fuchsia-800">
-                {KIND_LABELS[b.kind] ?? b.kind} <span className="text-slate-400 normal-case">#{b.id}</span>
+              <span className="field-label field-label-sm !mb-0">
+                {KIND_LABELS[b.kind] ?? b.kind} <span className="text-slate-600 normal-case">#{b.id}</span>
               </span>
               <div className="flex items-center gap-1">
                 {b.kind !== 'arrow' && b.kind !== 'highlight' && (
-                  <select
+                  <Select size="sm"
                     value={resolveSlot(scene.frame, b.slot)}
                     onChange={(e) => update(b.id, { slot: e.target.value as ComposedBlock['slot'] })}
-                    className="p-0.5 border border-slate-200 rounded text-xs bg-white"
-                    title="Vị trí trên màn hình"
+                    aria-label={`Vị trí của khối ${b.id}`}
+                    className="w-32"
                   >
                     {slots.map((s) => (
                       <option key={s} value={s}>{SLOT_LABELS[s] ?? s}</option>
                     ))}
-                  </select>
+                  </Select>
                 )}
                 {!readOnly && (
-                  <button onClick={() => remove(b.id)} className="p-1 text-slate-400 hover:text-rose-600" title="Xoá khối">
+                  <button onClick={() => remove(b.id)} className="btn btn-ghost !text-rose-700 btn-sm btn-icon" title="Xóa khối">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
@@ -113,14 +116,14 @@ export const ComposedBlocksEditor: React.FC<{
               <input
                 className={input}
                 value={b.text ?? ''}
-                placeholder={b.kind === 'guide' ? 'Lời nhân vật nói' : b.kind === 'arrow' ? 'Nhãn trên mũi tên (tuỳ chọn)' : ''}
+                placeholder={b.kind === 'guide' ? 'Lời nhân vật nói' : b.kind === 'arrow' ? 'Nhãn trên mũi tên' : ''}
                 onChange={(e) => update(b.id, { text: e.target.value })}
               />
             )}
             {b.kind === 'list' && (
               <textarea
                 rows={Math.max(2, b.items?.length ?? 2)}
-                className={input}
+                className="field"
                 value={(b.items ?? []).join('\n')}
                 placeholder="Mỗi dòng một ý"
                 onChange={(e) => update(b.id, { items: lines(e.target.value) })}
@@ -128,7 +131,7 @@ export const ComposedBlocksEditor: React.FC<{
             )}
             {b.kind === 'formula' && (
               <>
-                <input className={`${input} font-mono`} value={b.latex ?? ''} onChange={(e) => update(b.id, { latex: e.target.value })} />
+                <input className="field font-mono" value={b.latex ?? ''} onChange={(e) => update(b.id, { latex: e.target.value })} />
                 <div className="p-1.5 rounded border border-slate-100 text-center" dangerouslySetInnerHTML={renderLatexToString(b.latex ?? '')} />
               </>
             )}
@@ -147,7 +150,7 @@ export const ComposedBlocksEditor: React.FC<{
             {b.kind === 'chart' && (
               <textarea
                 rows={Math.max(2, b.points?.length ?? 2)}
-                className={`${input} font-mono`}
+                className="field font-mono"
                 value={(b.points ?? []).map((p) => `${p.label}: ${p.value}`).join('\n')}
                 placeholder="Nhãn: giá trị (mỗi dòng một cột)"
                 onChange={(e) =>
@@ -164,23 +167,23 @@ export const ComposedBlocksEditor: React.FC<{
             )}
             {b.kind === 'choice' && (
               <>
-                <input className={input} value={b.question ?? ''} placeholder="Câu hỏi" onChange={(e) => update(b.id, { question: e.target.value })} />
+                <input className="field" value={b.question ?? ''} placeholder="Câu hỏi" onChange={(e) => update(b.id, { question: e.target.value })} />
                 <textarea
                   rows={Math.max(2, b.options?.length ?? 2)}
-                  className={input}
+                  className="field"
                   value={(b.options ?? []).join('\n')}
                   placeholder="Mỗi dòng một phương án"
                   onChange={(e) => update(b.id, { options: lines(e.target.value).slice(0, 4) })}
                 />
-                <select
-                  className={input}
+                <Select size="sm"
+                  aria-label="Đáp án đúng"
                   value={b.answer ?? 0}
                   onChange={(e) => update(b.id, { answer: Number(e.target.value) })}
                 >
                   {(b.options ?? []).map((o, i) => (
                     <option key={i} value={i}>Đáp án đúng: {String.fromCharCode(65 + i)}. {o}</option>
                   ))}
-                </select>
+                </Select>
               </>
             )}
             {(b.kind === 'icon' || b.kind === 'icons') && (
@@ -188,7 +191,7 @@ export const ComposedBlocksEditor: React.FC<{
                 {(b.kind === 'icon' ? [b.icon ?? { name: 'sparkle' }] : b.icons ?? []).map((ic, i) => (
                   <input
                     key={i}
-                    className="flex-1 min-w-[90px] p-1 border border-slate-200 rounded text-[13px]"
+                    className="field field-sm flex-1 min-w-[90px]"
                     value={ic.label ?? ''}
                     placeholder={ic.name}
                     onChange={(e) =>
@@ -202,16 +205,16 @@ export const ComposedBlocksEditor: React.FC<{
             )}
 
             <div className="flex items-center gap-1.5">
-              <span className="text-xs text-slate-500 shrink-0">Xuất hiện khi đọc tới:</span>
+              <span className="text-[13px] text-slate-600 shrink-0">Xuất hiện khi đọc tới</span>
               <input
-                className="flex-1 p-1 border border-slate-200 rounded text-[13px]"
+                className="field field-sm flex-1"
                 value={b.at ?? ''}
-                placeholder="(theo thứ tự)"
+                placeholder="Theo thứ tự"
                 onChange={(e) => update(b.id, { at: e.target.value || undefined })}
               />
             </div>
             {missingCue && (
-              <p className="text-xs text-amber-700 flex items-center gap-1">
+              <p className="text-[13px] text-amber-800 flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5" /> Cụm từ hẹn giờ không có trong lời thoại; khối sẽ hiện theo thứ tự.
               </p>
             )}
@@ -223,7 +226,7 @@ export const ComposedBlocksEditor: React.FC<{
         <button
           onClick={addText}
           disabled={blocks.length >= 12}
-          className="w-full py-1.5 rounded-lg border border-dashed border-fuchsia-300 text-[13px] font-semibold text-fuchsia-800 hover:bg-fuchsia-100 disabled:opacity-50 flex items-center justify-center gap-1"
+          className="btn btn-secondary btn-sm w-full"
         >
           <Plus className="w-4 h-4" /> Thêm khối chữ
         </button>

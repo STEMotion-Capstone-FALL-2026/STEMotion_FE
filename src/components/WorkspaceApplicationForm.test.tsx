@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceApplicationForm } from './WorkspaceApplicationForm';
 import { workspaceApplicationService } from '../services/workspaceApplicationService';
+import { choose } from '../test/select';
 import { ApiError } from '../services/apiClient';
 
 afterEach(() => {
@@ -13,26 +14,25 @@ afterEach(() => {
 const show = () => render(<MemoryRouter><WorkspaceApplicationForm /></MemoryRouter>);
 const type = (label: string | RegExp, value: string, index = 0) =>
   fireEvent.change(screen.getAllByLabelText(label)[index], { target: { value } });
-const pick = (label: string | RegExp, value: string, index = 0) =>
-  fireEvent.change(screen.getAllByLabelText(label)[index], { target: { value } });
+const pick = (name: string | RegExp, value: string, index = 0) => choose(screen.getAllByRole('combobox', { name })[index], value);
 
 function fillContact() {
   type('Tên trường hoặc tổ chức', 'THPT Nguyễn Du');
-  type('Tên tổ', 'Tổ KHTN');
+  type('Tên không gian làm việc', 'Tổ KHTN');
   type('Họ tên người đại diện', 'Nguyễn Thị Lan');
   type('Gmail người đại diện', ' Lan.Nguyen@Gmail.com ');
   type('Số điện thoại', '0901 234 567');
-  pick('Vai của bạn', 'WRITER');
+  pick(/^Vai trò của bạn/, 'WRITER');
   type('Mục đích sử dụng', 'Làm video bài giảng Vật lí 9');
 }
 
 function fillMembers(second = 'PRODUCER') {
   type(/^Họ tên thành viên/, 'Trần Văn Bình', 0);
   type(/^Gmail thành viên/, 'binh.tran@gmail.com', 0);
-  pick(/^Vai thành viên/, 'REVIEWER', 0);
+  pick(/^Vai trò thành viên/, 'REVIEWER', 0);
   type(/^Họ tên thành viên/, 'Lê Minh Châu', 1);
   type(/^Gmail thành viên/, 'chau.le@gmail.com', 1);
-  pick(/^Vai thành viên/, second, 1);
+  pick(/^Vai trò thành viên/, second, 1);
 }
 
 const send = () => screen.getByRole('button', { name: 'Gửi đơn đăng ký' });
@@ -62,7 +62,7 @@ describe('workspace application form', () => {
     show();
     fillContact();
     fillMembers('REVIEWER');
-    expect(screen.getByText('Còn thiếu vai: Sản xuất')).toBeTruthy();
+    expect(screen.getByText('Còn thiếu vai trò: Producer.')).toBeTruthy();
     expect((send() as HTMLButtonElement).disabled).toBe(true);
     expect(submit).not.toHaveBeenCalled();
   });

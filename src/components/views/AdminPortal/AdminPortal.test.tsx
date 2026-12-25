@@ -5,6 +5,7 @@ import { adminService } from '../../../services/adminService';
 import { workspaceService } from '../../../services/workspaceService';
 import { apiClient } from '../../../services/apiClient';
 import { projectService } from '../../../services/projectService';
+import { answerConfirm, chooseMenu } from '../../../test/select';
 import * as stemClient from '../../../services/stemClient';
 import { workspaceApplicationService } from '../../../services/workspaceApplicationService';
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -28,7 +29,7 @@ it('shows an overview failure without invented CPU or latency and can reload the
   expect(screen.queryByText('14.2%')).toBeNull();
   expect(screen.queryByText('4.3s')).toBeNull();
   expect(screen.getByText('Chưa có số liệu')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Thử tải lại dữ liệu' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
   await screen.findByText('23%');
   expect(screen.queryByText('Overview offline')).toBeNull();
 });
@@ -52,11 +53,11 @@ it('plays an approved video whose MP4 link only comes from the script detail', a
       : []) as any;
   const detail = vi.spyOn(projectService, 'getProjectById').mockResolvedValue({ id: 'p1', videoUrl: 'https://worker.test/videos/p1.mp4' } as any);
 
-  const { container } = render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
-  fireEvent.click(await screen.findByTitle('Xem 1 video bài giảng của nhóm abc'));
+  render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
+  fireEvent.click(await screen.findByTitle('Xem 1 video của abc'));
   fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết' }));
 
-  await waitFor(() => expect(container.querySelector('video')?.getAttribute('src')).toBe('https://worker.test/videos/p1.mp4'));
+  await waitFor(() => expect(document.querySelector('video')?.getAttribute('src')).toBe('https://worker.test/videos/p1.mp4'));
   expect(detail).toHaveBeenCalledWith('p1');
   expect(screen.queryByText(/chưa có URL video MP4/)).toBeNull();
   // The list now knows the link, so the row offers play and download.
@@ -85,14 +86,14 @@ it('reports the real success rate, models and failure reasons from the AI usage 
 
   render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
 
-  expect(await screen.findByText('11.8%')).toBeTruthy();
+  expect(await screen.findByText('11,8%')).toBeTruthy();
   expect(screen.getByText('6/51 lượt đã kết thúc')).toBeTruthy();
-  expect(screen.getByText('98.3% chi phí')).toBeTruthy();
-  expect(screen.getByText('AI_PROVIDER_FAILED · OPENAI_BAD_REQUEST')).toBeTruthy();
+  expect(screen.getByText('98,3% chi phí')).toBeTruthy();
+  expect(screen.getByTitle('Mã lỗi: AI_PROVIDER_FAILED · OPENAI_BAD_REQUEST')).toBeTruthy();
   expect(screen.getByText('Không tốn phí')).toBeTruthy();
   expect(screen.getByText('gpt-4.1 · gpt-4o-mini (OpenAI)')).toBeTruthy();
   expect(screen.queryByText('gemini-2.5-flash')).toBeNull();
-  expect(screen.getByText(/Từ trước tới nay: \$0\.503/)).toBeTruthy();
+  expect(screen.getByText(/Từ trước tới nay: 0,503 USD/)).toBeTruthy();
   expect(summary).toHaveBeenCalledWith({ from: undefined, to: undefined });
 });
 
@@ -116,16 +117,22 @@ it('BR-NEW-D: a workspace is never deleted; the administrator archives it with a
   const change = vi.spyOn(workspaceService, 'updateWorkspaceStatus').mockResolvedValue({} as any);
 
   render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
-  fireEvent.click(await screen.findByRole('button', { name: /Người Dùng & Phân Quyền/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Người dùng' }));
   await screen.findByText('Đang hoạt động');
 
-  expect(screen.queryByTitle('Xóa Không gian làm việc này')).toBeNull();
+  const places = screen.getByRole('combobox', { name: /Không gian làm việc đang xem/ });
+  fireEvent.click(places);
   expect(screen.queryByRole('option', { name: /Tổ Cũ/ })).toBeNull();
-  fireEvent.click(screen.getByLabelText('Hiện nhóm đã lưu trữ trong danh sách'));
+  fireEvent.click(places);
+  fireEvent.click(screen.getByLabelText('Hiện cả nơi đã lưu trữ'));
+  fireEvent.click(places);
   expect(screen.getByRole('option', { name: /Tổ Cũ.*Đã lưu trữ/ })).toBeTruthy();
+  fireEvent.click(places);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Lưu trữ' }));
-  const confirm = screen.getByRole('button', { name: 'Xác nhận: Lưu trữ' });
+  fireEvent.click(screen.getByRole('button', { name: 'Đổi trạng thái không gian làm việc' }));
+  expect(screen.queryByRole('menuitem', { name: /Xóa/ })).toBeNull();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Lưu trữ' }));
+  const confirm = screen.getByRole('button', { name: 'Lưu trữ' });
   expect(confirm.hasAttribute('disabled')).toBe(true);
   fireEvent.change(screen.getByLabelText('Lý do đổi trạng thái'), { target: { value: 'Tổ giải thể cuối năm' } });
   fireEvent.click(confirm);
@@ -148,23 +155,24 @@ it('asks before deactivating an account and never lets an admin lock out or dele
     aiUsage: { avgLatencyMs: 0, monthlyBudgetUsd: 0, estimatedCostUsd: 0 }, recentRenderJobs: [], projectsBySubject: {},
   } as any);
   const update = vi.spyOn(adminService, 'updateUser').mockResolvedValue({ ...user('other', 'Giáo viên'), status: 'INACTIVE' } as any);
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
   render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
-  fireEvent.click(await screen.findByRole('button', { name: /Người Dùng & Phân Quyền/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Người dùng' }));
   await screen.findByText('Giáo viên');
 
-  const ownStatus = screen.getByTitle('Đây là tài khoản bạn đang đăng nhập') as HTMLButtonElement;
-  expect(ownStatus.disabled).toBe(true);
-  expect((screen.getByTitle('Không thể xóa tài khoản bạn đang đăng nhập') as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Thao tác với Quản trị' }));
+  for (const entry of [/^Khóa tài khoản/, /^Xóa tài khoản/])
+    expect(screen.getByRole('menuitem', { name: entry }).getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Thao tác với Quản trị' }));
 
-  const otherStatus = screen.getAllByTitle('Bấm để khóa hoặc mở khóa tài khoản')[0];
-  await act(async () => { fireEvent.click(otherStatus); });
-  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Vô hiệu hóa tài khoản other'));
+  chooseMenu('Thao tác với Giáo viên', 'Khóa tài khoản');
+  expect(await screen.findByText('Khóa tài khoản "other"?')).toBeTruthy();
+  await answerConfirm('Hủy');
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); // the action guard releases
   expect(update).not.toHaveBeenCalled();
 
-  confirm.mockReturnValue(true);
-  fireEvent.click(otherStatus);
+  chooseMenu('Thao tác với Giáo viên', 'Khóa tài khoản');
+  await answerConfirm('Khóa tài khoản');
   await waitFor(() => expect(update).toHaveBeenCalledWith('other', { status: 'INACTIVE' }, 1));
 });
 
@@ -197,8 +205,8 @@ it('lets an admin publish an approved clip from the workspace video list', async
   });
 
   render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
-  fireEvent.click(await screen.findByTitle(/video bài giảng của nhóm abc/));
-  fireEvent.click(await screen.findByRole('button', { name: /Tất cả bài giảng/ }));
+  fireEvent.click(await screen.findByTitle(/video của abc/));
+  fireEvent.click(await screen.findByRole('button', { name: /^Tất cả/ }));
   await screen.findByText('Lực đẩy');
 
   // Only the approved, unpublished clip can be published.
@@ -211,7 +219,7 @@ it('lets an admin publish an approved clip from the workspace video list', async
   const dialog = await screen.findByRole('dialog', { name: 'Xuất bản video' });
   expect(detail).toHaveBeenCalledWith('p1');
   expect(dialog.textContent).toContain('Video: Định luật Ôm');
-  expect(dialog.textContent).not.toContain('Producer hoặc Admin có quyền xuất bản');
+  expect(dialog.textContent).not.toContain('Producer hoặc Quản trị viên xuất bản được');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Xuất bản video' })).toBeNull());
 });
@@ -233,7 +241,7 @@ it('shows the pending application count on its tab and opens the applications', 
   ];
   vi.spyOn(workspaceApplicationService, 'list').mockResolvedValue(pending as any);
   render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
-  const tab = await screen.findByRole('button', { name: 'Đơn đăng ký (2)' });
+  const tab = await screen.findByRole('button', { name: /Đơn đăng ký.*2/ });
   fireEvent.click(tab);
   expect(await screen.findByRole('heading', { name: 'Đơn đăng ký không gian làm việc' })).toBeTruthy();
 });

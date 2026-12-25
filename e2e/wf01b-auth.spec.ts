@@ -41,14 +41,14 @@ test('Google-only login uses the actual FE callback and profile without a passwo
   },{gmail,subject:`ui-sub-${run}`});
   await page.goto('/');
   await page.getByRole('button',{name:'Google test identity'}).click();
-  await expect(page.getByRole('heading',{name:'Đổi Mật Khẩu Lần Đầu'})).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Đổi mật khẩu lần đầu'})).toHaveCount(0);
   await page.getByRole('button',{name:/^Tài khoản:/}).click();
   await page.getByRole('menuitem',{name:'Cài đặt hồ sơ'}).click();
   await expect(page.getByRole('dialog',{name:'Cài đặt hồ sơ'})).toContainText(gmail);
   await expect(page.getByLabel('Mật khẩu hiện tại',{exact:true})).toHaveCount(0);
   await page.getByLabel('Tên hiển thị').fill(`Google ${run}`);
   await page.getByRole('button',{name:'Lưu tên'}).click();
-  await expect(page.getByRole('status')).toContainText('Đã cập nhật tên.');
+  await expect(page.getByRole('status')).toContainText('Đã đổi tên hiển thị.');
 });
 
 test('Google outside whitelist creates no login session',async({request})=>{

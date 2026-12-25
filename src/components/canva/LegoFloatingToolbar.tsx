@@ -1,21 +1,6 @@
 import React from 'react';
-import {
-  AlignCenterHorizontal,
-  AlignCenterVertical,
-  ArrowDown,
-  ArrowUp,
-  Clock,
-  Copy,
-  Layers,
-  Lock,
-  Edit3,
-  Type,
-  Maximize2,
-  RotateCcw,
-  EyeOff,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { AlignCenterHorizontal, AlignCenterVertical, ArrowDown, ArrowUp, Clock, Copy, Edit3, EyeOff, Lock, Maximize2, Minus, Plus, RotateCcw, Trash2, Type, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { LegoComponentLayout } from '../../types/stem';
 import type { LegoPieceDescriptor } from '../../remotion/lego/catalog';
 import { LegoColorPicker } from './LegoColorPicker';
@@ -39,231 +24,61 @@ interface LegoFloatingToolbarProps {
   onClose: () => void;
 }
 
+/** One value of the chosen block, moved a step at a time. */
+const Stepper: React.FC<{ icon: LucideIcon; name: string; shown: string; onStep: (direction: 1 | -1) => void }> = ({ icon: Icon, name, shown, onStep }) => (
+  <div className="flex items-center gap-1" title={name}>
+    <Icon aria-hidden="true" className="h-4 w-4 text-slate-300" />
+    <button type="button" onClick={() => onStep(-1)} aria-label={`Giảm ${name.toLowerCase()}`} className="btn btn-dark btn-sm btn-icon"><Minus aria-hidden="true" className="h-4 w-4" /></button>
+    <span className="min-w-11 text-center tabular-nums">{shown}</span>
+    <button type="button" onClick={() => onStep(1)} aria-label={`Tăng ${name.toLowerCase()}`} className="btn btn-dark btn-sm btn-icon"><Plus aria-hidden="true" className="h-4 w-4" /></button>
+  </div>
+);
+
+const Tool: React.FC<{ icon: LucideIcon; label: string; onClick: () => void; danger?: boolean }> = ({ icon: Icon, label, onClick, danger }) => (
+  <button type="button" onClick={onClick} aria-label={label} title={label} className={`btn btn-dark btn-sm btn-icon ${danger ? '!text-rose-300' : ''}`}><Icon aria-hidden="true" className="h-4 w-4" /></button>
+);
+
+/** What can be done to the block picked on the picture. */
 export const LegoFloatingToolbar: React.FC<LegoFloatingToolbarProps> = ({
-  selectedPiece,
-  selectedLayout,
-  curFontSize,
-  curScale,
-  disabled,
-  canDelete,
-  canDuplicate = false,
-  onOpenTextEdit,
-  onUpdateLayout,
-  onAlignCenterH,
-  onAlignCenterV,
-  onDuplicatePiece,
-  onResetPiece,
-  onHidePiece,
-  onDeletePiece,
-  onClose,
+  selectedPiece, selectedLayout, curFontSize, curScale, disabled, canDelete, canDuplicate = false,
+  onOpenTextEdit, onUpdateLayout, onAlignCenterH, onAlignCenterV, onDuplicatePiece, onResetPiece, onHidePiece, onDeletePiece, onClose,
 }) => {
-  const curDelay = selectedLayout.enterDelaySec ?? 0;
-  const curZ = selectedLayout.zIndex ?? 20;
+  const delay = selectedLayout.enterDelaySec ?? 0;
+  const layer = selectedLayout.zIndex ?? 20;
+  const within = (min: number, max: number, value: number, digits: number) => Number(Math.min(max, Math.max(min, value)).toFixed(digits));
 
   return (
-    <div
-      onPointerDown={(e) => e.stopPropagation()}
-      className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[97%] bg-slate-950/95 border border-brand-500/60 rounded-xl shadow-2xl px-3 py-2 flex flex-wrap items-center gap-2 text-[13px] text-white z-40"
-    >
-      {/* Piece Name */}
-      <div className="flex items-center gap-1.5 pr-2 border-r border-slate-800">
-        <Layers className="w-4 h-4 text-brand-400 shrink-0" />
-        <span className="font-bold text-brand-300 text-[13px] max-w-[165px] truncate">{selectedPiece.label}</span>
-      </div>
-
+    <div onPointerDown={(e) => e.stopPropagation()} role="toolbar" aria-label={`Sửa khối ${selectedPiece.label}`}
+      className="absolute bottom-3 left-1/2 z-40 flex w-max max-w-[97%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-slate-600 bg-slate-950/95 px-3 py-2 text-[13px] text-white shadow-2xl">
+      <span className="max-w-40 truncate font-semibold">{selectedPiece.label}</span>
       {disabled ? (
-        <div className="flex items-center gap-1.5 text-[13px] text-amber-300 px-2 py-0.5">
-          <Lock className="w-4 h-4 text-amber-400" />
-          <span>Chỉ đọc (Bản dựng đang khóa)</span>
-        </div>
+        <span className="flex items-center gap-1.5 text-amber-300"><Lock aria-hidden="true" className="h-4 w-4" /> Chỉ xem được, bản dựng đang khóa.</span>
       ) : (
         <>
-          {/* Edit Text Button */}
           {selectedPiece.buildTextPatch && (
-            <button
-              type="button"
-              onClick={() => onOpenTextEdit(selectedPiece)}
-              className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-semibold flex items-center gap-1 text-[13px] cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Sửa Nội Dung</span>
-            </button>
+            <button type="button" onClick={() => onOpenTextEdit(selectedPiece)} className="btn btn-dark btn-sm"><Edit3 aria-hidden="true" className="h-4 w-4" /> Sửa nội dung</button>
           )}
-
-          {/* Font Size Controls */}
-          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-            <Type className="w-4 h-4 text-slate-400" />
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ fontSize: Math.max(12, curFontSize - 2) })}
-              className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              title="Giảm cỡ chữ khối này (-2px)"
-            >
-              -
-            </button>
-            <span className="font-mono text-[13px] text-brand-300 px-1 min-w-[38px] text-center">{curFontSize}px</span>
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ fontSize: Math.min(96, curFontSize + 2) })}
-              className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              title="Tăng cỡ chữ khối này (+2px)"
-            >
-              +
-            </button>
-          </div>
-
-          {/* Scale Controls */}
-          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-            <Maximize2 className="w-4 h-4 text-brand-400" />
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ scale: Number(Math.max(0.4, curScale - 0.08).toFixed(2)) })}
-              className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              title="Thu nhỏ khối (-8%)"
-            >
-              -
-            </button>
-            <span className="font-mono text-[13px] text-brand-300 px-1 min-w-[42px] text-center">
-              {Math.round(curScale * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ scale: Number(Math.min(2.2, curScale + 0.08).toFixed(2)) })}
-              className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              title="Phóng to khối (+8%)"
-            >
-              +
-            </button>
-          </div>
-
-          {/* Quick Align & Z-Index Layering */}
-          <div className="flex items-center gap-1 border-r border-slate-800 pr-2">
-            {onAlignCenterH && (
-              <button
-                type="button"
-                onClick={onAlignCenterH}
-                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
-                title="Căn giữa theo chiều ngang màn hình (X = 960)"
-              >
-                <AlignCenterHorizontal className="w-4 h-4" />
-              </button>
-            )}
-            {onAlignCenterV && (
-              <button
-                type="button"
-                onClick={onAlignCenterV}
-                className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
-                title="Căn giữa theo chiều dọc màn hình (Y = 540)"
-              >
-                <AlignCenterVertical className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ zIndex: Math.min(60, curZ + 2) })}
-              className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
-              title="Đưa khối lên lớp trên"
-            >
-              <ArrowUp className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ zIndex: Math.max(1, curZ - 2) })}
-              className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
-              title="Đưa khối xuống lớp dưới"
-            >
-              <ArrowDown className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Quick Entrance Delay (Cue Timing) for template pieces */}
+          <Stepper icon={Type} name="Cỡ chữ" shown={`${curFontSize} px`} onStep={(d) => onUpdateLayout({ fontSize: within(12, 96, curFontSize + 2 * d, 0) })} />
+          <Stepper icon={Maximize2} name="Cỡ khối" shown={`${Math.round(curScale * 100)}%`} onStep={(d) => onUpdateLayout({ scale: within(0.4, 2.2, curScale + 0.08 * d, 2) })} />
           {!selectedPiece.isComposedBlock && !selectedPiece.isExtraBlock && (
-            <div className="flex items-center gap-1 border-r border-slate-800 pr-2" title="Hẹn giờ xuất hiện trễ cho khối này">
-              <Clock className="w-4 h-4 text-emerald-400" />
-              <button
-                type="button"
-                onClick={() => onUpdateLayout({ enterDelaySec: Number(Math.max(0, curDelay - 0.5).toFixed(1)) })}
-                className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              >
-                -
-              </button>
-              <span className="font-mono text-xs text-emerald-300 min-w-[32px] text-center">{curDelay.toFixed(1)}s</span>
-              <button
-                type="button"
-                onClick={() => onUpdateLayout({ enterDelaySec: Number(Math.min(15, curDelay + 0.5).toFixed(1)) })}
-                className="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer"
-              >
-                +
-              </button>
-            </div>
+            <Stepper icon={Clock} name="Giây xuất hiện" shown={`${delay.toLocaleString('vi-VN')} giây`} onStep={(d) => onUpdateLayout({ enterDelaySec: within(0, 15, delay + 0.5 * d, 1) })} />
           )}
-
-          {/* Color Picker Popover (16.7M text colors + 16.7M frame colors) */}
-          <LegoColorPicker
-            variant="popover-up"
-            textColor={selectedLayout.textColor}
-            frameColor={selectedLayout.frameColor}
-            theme={selectedLayout.theme}
-            onChange={onUpdateLayout}
-            disabled={disabled}
-          />
-
-          {/* Duplicate / Reset / Hide / Delete */}
           <div className="flex items-center gap-1">
-            {canDuplicate && onDuplicatePiece && (
-              <button
-                type="button"
-                onClick={onDuplicatePiece}
-                className="px-2 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-600/50 text-emerald-300 hover:text-white border border-emerald-500/30 text-[13px] flex items-center gap-1 cursor-pointer"
-                title="Nhân bản khối tự do này"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Nhân bản</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onResetPiece}
-              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[13px] flex items-center gap-1 cursor-pointer"
-              title="Đặt lại khối này về vị trí & cỡ mặc định"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Đặt lại</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onHidePiece}
-              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-amber-600/30 text-slate-300 hover:text-amber-300 text-[13px] flex items-center gap-1 cursor-pointer"
-              title="Ẩn khối này khỏi video"
-            >
-              <EyeOff className="w-3.5 h-3.5" />
-              <span>Ẩn</span>
-            </button>
-
-            {canDelete && (
-              <button
-                type="button"
-                onClick={onDeletePiece}
-                className="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-600 text-rose-300 hover:text-white text-[13px] flex items-center gap-1 cursor-pointer"
-                title="Xóa hẳn khối này khỏi cảnh"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Xóa</span>
-              </button>
-            )}
+            {onAlignCenterH && <Tool icon={AlignCenterHorizontal} label="Căn giữa theo chiều ngang" onClick={onAlignCenterH} />}
+            {onAlignCenterV && <Tool icon={AlignCenterVertical} label="Căn giữa theo chiều dọc" onClick={onAlignCenterV} />}
+            <Tool icon={ArrowUp} label="Đưa lên lớp trên" onClick={() => onUpdateLayout({ zIndex: Math.min(60, layer + 2) })} />
+            <Tool icon={ArrowDown} label="Đưa xuống lớp dưới" onClick={() => onUpdateLayout({ zIndex: Math.max(1, layer - 2) })} />
+          </div>
+          <LegoColorPicker variant="popover-up" textColor={selectedLayout.textColor} frameColor={selectedLayout.frameColor} theme={selectedLayout.theme} onChange={onUpdateLayout} disabled={disabled} />
+          <div className="flex items-center gap-1">
+            {canDuplicate && onDuplicatePiece && <Tool icon={Copy} label="Nhân bản khối" onClick={onDuplicatePiece} />}
+            <Tool icon={RotateCcw} label="Đặt lại vị trí và cỡ" onClick={onResetPiece} />
+            <Tool icon={EyeOff} label="Ẩn khối khỏi video" onClick={onHidePiece} />
+            {canDelete && <Tool icon={Trash2} label="Xóa khối" onClick={onDeletePiece} danger />}
           </div>
         </>
       )}
-
-      <button
-        type="button"
-        onClick={onClose}
-        className="ml-auto p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
-        title="Đóng thanh công cụ (Esc)"
-      >
-        <X className="w-4 h-4" />
-      </button>
+      <Tool icon={X} label="Đóng thanh công cụ" onClick={onClose} />
     </div>
   );
 };
