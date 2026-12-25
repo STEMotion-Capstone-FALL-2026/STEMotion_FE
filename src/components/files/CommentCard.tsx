@@ -57,7 +57,7 @@ export function CommentCard({
           <button type="button" onClick={() => onSeek(comment.timestampSec)} aria-label={`Nhảy tới ${formatDuration(comment.timestampSec)}`} className="btn btn-secondary btn-sm tabular-nums"><Clock aria-hidden="true" className="h-4 w-4" /> {formatDuration(comment.timestampSec)}</button>
         ) : <span className="tabular-nums text-[13px] font-semibold">{formatDuration(comment.timestampSec)}</span>)}
         <StatusBadge status={resolved ? FIXED : OPEN}>{resolved && comment.resolvedByName ? `Đã sửa bởi ${comment.resolvedByName}` : undefined}</StatusBadge>
-        {comment.author && <span className="text-[13px] text-slate-600">{comment.author} · {comment.role || 'Reviewer'}</span>}
+        {comment.author && <span className="text-[13px] text-slate-600">{comment.author}{comment.role ? ` · ${comment.role}` : ''}</span>}
       </header>
       <p className="whitespace-pre-line break-words">{comment.content}</p>
       <CommentAttachment comment={comment} />

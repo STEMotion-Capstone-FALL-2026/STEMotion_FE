@@ -29,8 +29,10 @@ const CHANNEL_LABELS: Record<string, string> = {
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const formatEvidenceRef = (e: StemEvidence): string | null => {
-  if (e.taskKey && !UUID_RE.test(e.taskKey)) return `Nhiệm vụ: ${e.taskKey}`;
+/** Which task or scene a piece of evidence points at, by its number in the brief and never by its key. */
+const formatEvidenceRef = (e: StemEvidence, tasks: { key: string }[] = []): string | null => {
+  const task = e.taskKey ? tasks.findIndex((t) => t.key === e.taskKey) : -1;
+  if (task >= 0) return `Nhiệm vụ ${task + 1}`;
   if (e.sceneId && !UUID_RE.test(e.sceneId)) return `Cảnh ${e.sceneId}`;
   return null;
 };
@@ -373,7 +375,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   const locked = isReadOnly || loadingStem || Boolean(apiError) || !stemData || decisionPending;
   const what = phase === 'VIDEO' ? 'video' : 'kịch bản';
   const evidenceLine = (e: StemEvidence) => {
-    const ref = formatEvidenceRef(e);
+    const ref = formatEvidenceRef(e, stemData?.brief?.studentTasks);
     return <><b>{COMPONENT_LABELS[e.component] ?? e.component}</b>{ref ? ` (${ref})` : ''}: {e.explanation}</>;
   };
   /** Why "Duyệt" cannot be pressed yet. */

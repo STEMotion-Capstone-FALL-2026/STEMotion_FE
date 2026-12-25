@@ -96,4 +96,14 @@ describe('StemRubricPanel questions', () => {
     ]);
     expect(optionsOf(screen.getByRole('combobox', { name: /Bộ tiêu chí/ }))).toContain('rubric-thcs');
   });
+
+  it('names the task behind a piece of evidence by its number, never by its key', async () => {
+    vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({
+      brief: { ...emptyStemBrief(), studentTasks: [{ key: 'task-1' }, { key: 'task-2' }] },
+      evidence: [{ id: 'e1', taskKey: 'task-2', component: 'M', explanation: 'Biểu đồ nhiệt độ' }],
+    }));
+    render(<Drawer />);
+    expect((await screen.findAllByText(/\(Nhiệm vụ 2\): Biểu đồ nhiệt độ/)).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain('task-2');
+  });
 });

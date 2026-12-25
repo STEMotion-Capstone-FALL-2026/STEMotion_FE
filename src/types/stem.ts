@@ -432,7 +432,8 @@ export interface FeedbackComment {
   id: string;
   author: string;
   avatar: string;
-  role: 'Writer' | 'Reviewer' | 'Producer' | 'Admin';
+  /** Shown after the name when it says something, e.g. "Quản trị viên". */
+  role?: string;
   timestampSec: number;
   sceneId?: string;
   content: string;

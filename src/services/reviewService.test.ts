@@ -22,6 +22,11 @@ describe('server-confirmed review workflow', () => {
     expect(post).toHaveBeenCalledWith('/scripts/project/approve-video', {});
   });
 
+  it('names a role after a commenter only when it says something', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue([{ id: 'a', author: 'Hà', systemRole: 'USER' }, { id: 'b', author: 'An', systemRole: 'ADMIN' }]);
+    expect((await reviewService.getComments('project')).map((c) => c.role)).toEqual([undefined, 'Quản trị viên']);
+  });
+
   it('does not manufacture comments, empty lists or successful resolution on failure', async () => {
     const error = new Error('Network unavailable');
     vi.spyOn(apiClient, 'get').mockRejectedValue(error);
