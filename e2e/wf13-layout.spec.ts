@@ -45,7 +45,8 @@ async function expectDialogFits(page: Page, name: string, action: string | RegEx
 for (const size of SIZES) {
   test.describe.serial(`WF-13 layout at ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
-    const run = runId();
+    // Both sizes are set up in the same millisecond, so the size keeps their account names apart.
+    const run = `${runId()}${size.width}`;
     let ws: Awaited<ReturnType<typeof setupWorkspace>>;
 
     test.beforeAll(async ({ request }) => {

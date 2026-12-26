@@ -23,6 +23,6 @@ it('live P6 FE → BE → Python fake suggestion; changed brief rejects accept w
   const brief=await scriptService.getStemBrief(project,version);
   if(!brief.brief)throw new Error('TEST_ONLY expected a seeded draft brief');
   await scriptService.saveStemBrief(project,version,{schemaVersion:'stem.v1',baseRevision:brief.revision,expectedScriptRevision:0,idempotencyKey:'TEST_ONLY-p6-live-'+Date.now(),brief:{...brief.brief,safetyNotes:'TEST_ONLY changed while suggestion open'},evidence:brief.evidence});
-  await act(()=>result.current.handleAiDecision('ACCEPTED'));expect(toast).toHaveBeenLastCalledWith(expect.any(String),'warn');expect(result.current.aiAnalysisResult.decision).toBeUndefined();
+  await act(()=>result.current.handleAiDecision('ACCEPTED'));expect(toast).toHaveBeenLastCalledWith(expect.any(String),'error');expect(result.current.aiAnalysisResult.decision).toBeUndefined();
   const current=await scriptService.getStemTarget(project);expect(current.scriptRevision).toBe(0);
 });
