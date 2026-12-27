@@ -1043,6 +1043,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           onOpenPublishModal={() => setIsPublishModalOpen(true)}
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenProject={openProject}
+          onStartRender={renderJob.startRender}
           isRendering={renderJob.isRendering}
           workspaceReadOnly={isWorkspaceReadOnly}
           showToast={showToast}

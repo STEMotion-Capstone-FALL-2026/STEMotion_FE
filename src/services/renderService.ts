@@ -25,6 +25,7 @@ export interface RenderHistoryEntry {
   videoUrl?: string | null;
   createdAt?: string;
   scriptVersionNo?: number | null;
+  compositionRevision?: number | null;
   errorMessage?: string | null;
 }
 

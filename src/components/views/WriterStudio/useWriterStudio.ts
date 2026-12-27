@@ -5,7 +5,7 @@ import { getContextualTemplateSuggestion } from './suggestTemplate';
 import { useActiveTemplates } from '../../../hooks/useActiveTemplates';
 import { applyTemplateToExistingScene } from '../../../lib/templateCatalog';
 import { formatTemplateDisplayName } from '../../../lib/sceneTypeLabels';
-import { countNarrationWords, estimateNarrationSeconds } from '../../../utils/narration';
+import { WORDS_PER_SECOND, countNarrationWords, estimateNarrationSeconds } from '../../../utils/narration';
 import { confirmAction } from '../../ui/confirm';
 import { useActionGuard } from '../../../hooks/useActionGuard';
 import { useEditLease } from '../../../hooks/useEditLease';
@@ -280,10 +280,10 @@ export function useWriterStudio({
   });
 
   const wordsCount = countNarrationWords(selectedScene?.narration);
-  const estimatedReadSec = wordsCount > 0 ? (wordsCount / 2.5).toFixed(1) : '0';
+  const estimatedReadSec = wordsCount > 0 ? (wordsCount / WORDS_PER_SECOND).toFixed(1) : '0';
   const currentSceneSec = (((selectedScene?.durationInFrames) || 150) / 30).toFixed(1);
   const recommendedSec = estimateNarrationSeconds(wordsCount, 4);
-  const isPacingTight = wordsCount > 0 && Number(currentSceneSec) < Number(estimatedReadSec) + 0.5;
+  const isPacingTight = wordsCount > 0 && Number(currentSceneSec) < wordsCount / WORDS_PER_SECOND + 0.5;
 
   const statusAllowsEdit =
     !workspaceReadOnly &&

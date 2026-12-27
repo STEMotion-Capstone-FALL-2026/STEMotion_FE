@@ -80,7 +80,12 @@ export function StemErrorNotice({
       ? 'Bản dựng đã thay đổi trong lúc bạn chấm'
       : 'Kịch bản đã thay đổi trong lúc bạn chấm';
 
-  const useModal = (Boolean(error) && e.status === 409 && !inline) || isValidationModal;
+  const [modalDismissed, setModalDismissed] = useState(false);
+  useEffect(() => {
+    setModalDismissed(false);
+  }, [error]);
+  const useModal = ((Boolean(error) && e.status === 409 && !inline) || isValidationModal) && !modalDismissed;
+  const dismiss409Modal = onDismiss ?? onRetryReady ?? (() => setModalDismissed(true));
   useEffect(() => {
     if (!error || useModal) return;
     if (isStaleFingerprint) {
@@ -127,7 +132,16 @@ export function StemErrorNotice({
         {technical}
       </div>
     );
-    if (useModal) return <Dialog title={staleTitle} icon={AlertTriangle} footer={reloadButton}>{staleBody}</Dialog>;
+    if (useModal) {
+      return (
+        <Dialog title={staleTitle} icon={AlertTriangle} onClose={dismiss409Modal} closeLabel="Đóng thông báo" footer={<>
+          <button type="button" onClick={dismiss409Modal} className="btn btn-secondary btn-sm">Đóng tạm</button>
+          {reloadButton}
+        </>}>
+          {staleBody}
+        </Dialog>
+      );
+    }
     return (
       <div role="alert" data-stale-fingerprint-notice="true">
         <Notice tone="warn" title={staleTitle} action={<>
@@ -209,6 +223,9 @@ export function StemErrorNotice({
     : null;
 
   return useModal
-    ? <Dialog title={title} label="Xung đột phiên bản STEM" icon={AlertTriangle} footer={action}>{content}</Dialog>
+    ? <Dialog title={title} label="Xung đột phiên bản STEM" icon={AlertTriangle} onClose={dismiss409Modal} closeLabel="Đóng thông báo" footer={<>
+        {e.status === 409 && <button type="button" onClick={dismiss409Modal} className="btn btn-secondary btn-sm">Đóng tạm</button>}
+        {action}
+      </>}>{content}</Dialog>
     : <Notice tone="error" title={title} action={action}>{content}</Notice>;
 }

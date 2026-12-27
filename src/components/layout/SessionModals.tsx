@@ -155,7 +155,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
           projectTitle={teamProject.title}
           workspaceId={cachedWsId}
           currentUserId={currentUser.id}
-          canManage={isLeader || currentUser.systemRole === 'ADMIN'}
+          canManage={!workspaceReadOnly && (isLeader || currentUser.systemRole === 'ADMIN')}
           onClose={() => setTeamProject(null)}
         />
       )}
@@ -175,7 +175,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
           (activeGroup.name || workspaces[0]?.name || 'Không gian làm việc')
         }
         currentUserId={currentUser.id}
-        isAdmin={currentUser.systemRole === 'ADMIN'}
+        isAdmin={!workspaceReadOnly && currentUser.systemRole === 'ADMIN'}
         workspaces={workspaces}
         onSelectWorkspace={(newWsId) => {
           workspaceService.setActiveWorkspaceId(newWsId);
@@ -195,10 +195,14 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         onClose={() => setYoutubeModal(null)}
         workspaceId={youtubeModal?.workspaceId ?? ''}
         workspaceName={workspaces.find((w) => w.id === youtubeModal?.workspaceId)?.name}
-        canManage={
-          currentUser.systemRole === 'ADMIN' ||
-          workspaces.find((w) => w.id === youtubeModal?.workspaceId)?.myRole === 'producer'
-        }
+        canManage={(() => {
+          const targetWs = workspaces.find((w) => w.id === youtubeModal?.workspaceId);
+          const targetReadOnly =
+            targetWs?.status === 'INACTIVE' ||
+            targetWs?.status === 'ARCHIVED' ||
+            (youtubeModal?.workspaceId === cachedWsId && workspaceReadOnly);
+          return !targetReadOnly && (currentUser.systemRole === 'ADMIN' || targetWs?.myRole === 'producer');
+        })()}
         announceReturn={youtubeModal?.announce}
         onNotify={showToast}
       />

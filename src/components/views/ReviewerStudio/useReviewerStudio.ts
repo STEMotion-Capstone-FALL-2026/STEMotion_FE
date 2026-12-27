@@ -90,6 +90,14 @@ export function useReviewerStudio({
   const [seekTimestampSec, setSeekTimestampSec] = useState<number | null>(null);
   const [mp4Ready, setMp4Ready] = useState(false);
 
+  const hasStaleMp4 = useMemo(
+    () =>
+      Boolean(script.videoUrl) &&
+      (qaReport?.findings || []).some((f) => f.check === 'RENDER_FRESHNESS'),
+    [script.videoUrl, qaReport]
+  );
+  const hasCurrentMp4 = Boolean(script.videoUrl) && !hasStaleMp4;
+
   function selectPlayer(source: 'mp4' | 'web') {
     setVideoPlayerSource(source);
     setCurrentSec(0);
@@ -98,8 +106,8 @@ export function useReviewerStudio({
   }
 
   useEffect(() => {
-    selectPlayer(script.videoUrl ? 'mp4' : 'web');
-  }, [script.id, script.videoUrl]);
+    selectPlayer(hasCurrentMp4 ? 'mp4' : 'web');
+  }, [script.id, script.videoUrl, hasCurrentMp4]);
 
   const fetchComposition = useCallback(async () => {
     const request = ++compositionRequest.current;
@@ -161,13 +169,14 @@ export function useReviewerStudio({
   }, [script, composition]);
 
   const videoApprovalBlocked = loadingComposition || !reviewScript;
-  const canPinComment = !loadingComposition && (script.videoUrl && videoPlayerSource === 'mp4' ? mp4Ready : Boolean(reviewScript));
+  const canPinComment = !loadingComposition && (hasCurrentMp4 && videoPlayerSource === 'mp4' ? mp4Ready : Boolean(reviewScript));
 
   const { status: bgRenderStatus, error: bgRenderError, retry: retryRenderProgress } = useRenderProgress(
     script.id,
-    script.videoStatus === 'APPROVED' && !script.videoUrl,
+    script.videoStatus === 'APPROVED' && !hasCurrentMp4,
     (videoUrl) => {
       setScript((prev) => (prev.id === script.id ? { ...prev, videoUrl } : prev));
+      void fetchQaReport();
       showToast('Đã kết xuất xong video.', 'success');
     }
   );
@@ -292,7 +301,7 @@ export function useReviewerStudio({
     setQaError('');
     setQaRefusal(null);
     void fetchQaReport();
-  }, [script.id]);
+  }, [script.id, script.videoStatus]);
 
   const handleOpenQueue = async () => {
     const request = ++queueRequest.current;
@@ -657,6 +666,8 @@ export function useReviewerStudio({
     seekToComment,
     reviewScript,
     videoApprovalBlocked,
+    hasCurrentMp4,
+    hasStaleMp4,
     canPinComment,
     bgRenderStatus,
     bgRenderError,

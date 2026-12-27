@@ -67,7 +67,7 @@ export const ComposedBlocksEditor: React.FC<{
     });
 
   return (
-    <div className="panel !p-3 space-y-3">
+    <fieldset disabled={readOnly} className="panel !p-3 space-y-3 min-w-0">
       <div className="flex items-center justify-between gap-2">
         <span className="heading-group flex items-center gap-1.5">Cảnh tự lắp từ các khối</span>
         <Select size="sm"
@@ -231,6 +231,6 @@ export const ComposedBlocksEditor: React.FC<{
           <Plus className="w-4 h-4" /> Thêm khối chữ
         </button>
       )}
-    </div>
+    </fieldset>
   );
 };

@@ -416,7 +416,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
           <button type="button" aria-pressed={viewMode === 'FULL'} onClick={() => setViewMode('FULL')} className="tab">Cả video</button>
           <button type="button" aria-pressed={viewMode === 'SINGLE'} onClick={() => setViewMode('SINGLE')} title={`Xem riêng cảnh đang chọn (${getSceneTypeLabel(selectedScene?.type)})`} className="tab">Từng cảnh</button>
         </div>
-        {updateSceneProperty && (
+        {updateSceneProperty && !disabled && (
           <label className="flex cursor-pointer items-center gap-2 text-slate-200" title="Bấm thẳng vào hình để sửa chữ, đổi cỡ, kéo vị trí">
             <input type="checkbox" className="check" checked={isCanvaModeEnabled} onChange={() => setIsCanvaModeEnabled(!isCanvaModeEnabled)} /> Sửa trên hình
           </label>
@@ -424,7 +424,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
       </div>
 
       {/* Dedicated Lego Mode Bar above the 16:9 canvas — fixed height prevents vertical jump when playing/scrubbing */}
-      {updateSceneProperty && (
+      {updateSceneProperty && !disabled && (
         <div
           ref={setLegoToolbarHost}
           data-testid="lego-toolbar-slot"

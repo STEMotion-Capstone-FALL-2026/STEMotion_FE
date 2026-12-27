@@ -48,12 +48,19 @@ export function StemReadOnlySummary({
   const [artifact, setArtifact] = useState<StemArtifactStatus | null>(null);
   const [artifactError, setArtifactError] = useState(false);
   const [qa, setQa] = useState<Awaited<ReturnType<typeof reviewService.getQaReport>> | null>(null);
+  const showFinalArtifactCard =
+    Boolean(script.videoUrl) && (script.videoStatus === 'APPROVED' || script.videoStatus === 'PUBLISHED');
 
   useEffect(() => {
     let current = true;
     setArtifact(null);
     setQa(null);
     setArtifactError(false);
+    if (!showFinalArtifactCard) {
+      return () => {
+        current = false;
+      };
+    }
     void getArtifactStatus(script.id)
       .then((result) => {
         if (current) setArtifact(result);
@@ -64,18 +71,16 @@ export function StemReadOnlySummary({
           notifyError('Không kiểm tra được hồ sơ STEM có bị thay đổi hay không. Hãy tải lại trang.');
         }
       });
-    if (script.videoUrl) {
-      void reviewService
-        .getQaReport(script.id)
-        .then((result) => {
-          if (current) setQa(result);
-        })
-        .catch(() => {});
-    }
+    void reviewService
+      .getQaReport(script.id)
+      .then((result) => {
+        if (current) setQa(result);
+      })
+      .catch(() => {});
     return () => {
       current = false;
     };
-  }, [script.id, script.videoUrl, script.videoStatus, script.draftRevision, compositionRevision, reload]);
+  }, [script.id, script.videoUrl, script.videoStatus, script.draftRevision, compositionRevision, reload, showFinalArtifactCard]);
 
   useEffect(() => {
     let current = true;
@@ -96,13 +101,23 @@ export function StemReadOnlySummary({
     };
   }, [script.id, target?.versionId, script.draftRevision, reload]);
 
-  const blocked = artifact?.integrity === 'MISMATCH' || artifact?.publishEligibility.route === 'BLOCKED';
-  const stale = artifact?.freshness === 'NEEDS_REVIEW';
+  const blocked =
+    showFinalArtifactCard &&
+    (artifact?.integrity === 'MISMATCH' || artifact?.publishEligibility.route === 'BLOCKED');
+  const stale = showFinalArtifactCard ? artifact?.freshness === 'NEEDS_REVIEW' : view?.readiness === 'NEEDS_REVIEW';
   const modeChanged = Boolean(
-    artifact?.snapshotOrigin.capturedMode &&
+    showFinalArtifactCard &&
+      artifact?.snapshotOrigin.capturedMode &&
       artifact?.snapshotOrigin.effectiveMode &&
       artifact.snapshotOrigin.capturedMode !== artifact.snapshotOrigin.effectiveMode
   );
+  const qaHasFindings = Boolean(qa && Array.isArray(qa.findings) && qa.findings.length > 0);
+  const qaFailCount = qa
+    ? qaHasFindings
+      ? qa.findings.filter((f) => f.severity === 'FAIL' && f.check !== 'RENDER_FRESHNESS').length
+      : qa.failCount
+    : 0;
+  const qaPassed = qa ? (qaHasFindings ? qaFailCount === 0 : qa.passed) : true;
   const tone = blocked
     ? 'border-rose-200 bg-rose-50/90 text-rose-900 border-l-4 border-l-rose-500'
     : stale
@@ -143,7 +158,13 @@ export function StemReadOnlySummary({
               )}
             </div>
 
-            {artifact ? (
+            {!showFinalArtifactCard ? (
+              <p className="text-slate-600 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 leading-relaxed">
+                {script.videoStatus === 'IN_QA'
+                  ? 'Đang chờ Reviewer duyệt bản dựng trên Web Player — hệ thống sẽ tự động kết xuất và đối chiếu tệp MP4 sau khi được duyệt.'
+                  : 'Chưa tới bước đối chiếu xuất bản — tệp MP4 chính thức sẽ được kết xuất và gắn hồ sơ STEM sau khi duyệt.'}
+              </p>
+            ) : artifact ? (
               <div aria-label="Trạng thái video" className={`rounded-lg border px-3 py-2 space-y-1 leading-relaxed ${tone}`}>
                 <p className="font-bold">
                   {routeLabel(artifact.publishEligibility.route)} · {freshnessLabel(artifact.freshness)}
@@ -174,16 +195,16 @@ export function StemReadOnlySummary({
               <p className="text-slate-600">Đang đọc trạng thái video…</p>
             )}
 
-            {qa && (
+            {showFinalArtifactCard && qa && (
               <p
                 aria-label="Kiểm tra kỹ thuật"
                 className={`rounded-lg px-2.5 py-1.5 border ${
-                  qa.passed
+                  qaPassed
                     ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800'
                     : 'bg-rose-50/70 border-rose-200 text-rose-800'
                 }`}
               >
-                Kiểm tra kỹ thuật video: {qa.passed ? 'Đạt' : 'Chưa đạt'} · {qa.failCount} lỗi · {qa.warnCount} cảnh báo. Phần này không đánh giá nội dung STEM.
+                Kiểm tra kỹ thuật video: {qaPassed ? 'Đạt' : 'Chưa đạt'} · {qaFailCount} lỗi · {qa.warnCount} cảnh báo. Phần này không đánh giá nội dung STEM.
               </p>
             )}
 

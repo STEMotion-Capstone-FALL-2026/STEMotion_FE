@@ -141,7 +141,25 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
               <button
                 type="button"
                 className="btn btn-ghost btn-sm !text-rose-700"
-                onClick={() => onChange({ ...b, objectives: b.objectives.filter((_, n) => n !== i) })}
+                onClick={() => {
+                  const removedKey = o.key;
+                  onChange({
+                    ...b,
+                    objectives: b.objectives.filter((_, n) => n !== i),
+                    contributions: removedKey
+                      ? b.contributions.map((c) => ({
+                          ...c,
+                          objectiveKeys: c.objectiveKeys.filter((k) => k !== removedKey),
+                        }))
+                      : b.contributions,
+                    steps: removedKey && b.steps
+                      ? b.steps.map((s) => ({
+                          ...s,
+                          objectiveKeys: (s.objectiveKeys ?? []).filter((k) => k !== removedKey),
+                        }))
+                      : b.steps,
+                  });
+                }}
               >
                 Xóa mục tiêu {i + 1}
               </button>
@@ -252,7 +270,29 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
             >
               <div className="flex items-center justify-between">
                 <span className="heading-group">Nhiệm vụ {i + 1}</span>
-                <button type="button" className="btn btn-ghost btn-sm !text-rose-700" onClick={() => onChange({ ...b, studentTasks: b.studentTasks.filter((_, n) => n !== i) })}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm !text-rose-700"
+                  onClick={() => {
+                    const removedKey = t.key;
+                    onChange({
+                      ...b,
+                      studentTasks: b.studentTasks.filter((_, n) => n !== i),
+                      contributions: removedKey
+                        ? b.contributions.map((c) => ({
+                            ...c,
+                            taskKeys: c.taskKeys.filter((k) => k !== removedKey),
+                          }))
+                        : b.contributions,
+                      steps: removedKey && b.steps
+                        ? b.steps.map((s) => ({
+                            ...s,
+                            activityKey: s.activityKey === removedKey ? null : s.activityKey,
+                          }))
+                        : b.steps,
+                    });
+                  }}
+                >
                   Xóa nhiệm vụ {i + 1}
                 </button>
               </div>
@@ -330,7 +370,14 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
       </div>
 
       <div data-testid="stem-contributions-section" className="space-y-3">
-        <h3 className="heading-group">Bài học dùng S, T, E, M vào việc gì</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="heading-group">Bài học dùng S, T, E, M vào việc gì</h3>
+          {b.contributions.filter((x) => Boolean(x.explanation?.trim())).length < 2 && (
+            <span className="badge badge-warn">
+              Tích hợp liên môn (BR-ST02): Nên giải trình tối thiểu 2/4 thành tố S - T - E - M
+            </span>
+          )}
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {(['S', 'T', 'E', 'M'] as const).map((component) => {
             const c = b.contributions.find((x) => x.component === component);

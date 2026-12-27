@@ -354,5 +354,36 @@ describe('decision buttons follow the state the server accepts', () => {
     expect(screen.queryByText('Dự án chưa có video đã kết xuất.')).toBeNull();
     videoView.unmount();
   });
+
+  it('switches to live Web Player instead of playing stale MP4 after video send-back and revision edit', async () => {
+    vi.spyOn(compositionService, 'get').mockResolvedValue(composition());
+    vi.spyOn(reviewService, 'getQaReport').mockResolvedValue({
+      projectId: 'p',
+      passed: false,
+      failCount: 1,
+      warnCount: 0,
+      findings: [
+        {
+          check: 'RENDER_FRESHNESS',
+          severity: 'FAIL',
+          sceneId: null,
+          message: 'Video MP4 hiện tại là của bản dựng cũ trước khi chỉnh sửa.',
+        },
+      ],
+    } as any);
+
+    const resubmitted = props();
+    resubmitted.reviewerMode = 'video';
+    resubmitted.script.videoStatus = 'IN_QA' as any;
+    resubmitted.script.videoUrl = '/old-revision-1.mp4';
+
+    const { container } = render(<ReviewerStudio {...resubmitted} />);
+    expect(await screen.findByTestId('review-player')).toBeTruthy();
+    expect(await screen.findByText(/Tệp MP4 trước đó thuộc phiên bản cũ/)).toBeTruthy();
+    expect(container.querySelector('video')).toBeNull();
+    expect(await screen.findByText('Không có lỗi')).toBeTruthy();
+    const approveBtn = screen.getByRole('button', { name: 'Duyệt video' }) as HTMLButtonElement;
+    expect(approveBtn.disabled).toBe(false);
+  });
 });
 

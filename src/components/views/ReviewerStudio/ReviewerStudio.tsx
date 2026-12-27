@@ -110,6 +110,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
     seekToComment,
     reviewScript,
     videoApprovalBlocked,
+    hasCurrentMp4,
+    hasStaleMp4,
     canPinComment,
     bgRenderStatus,
     bgRenderError,
@@ -193,9 +195,9 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
   const reviewQaFindings = React.useMemo(
     () =>
       (qaReport?.findings || []).filter(
-        (f) => f.check !== 'RENDER_FRESHNESS' || (reviewerMode === 'video' && Boolean(script.videoUrl))
+        (f) => f.check !== 'RENDER_FRESHNESS' || (reviewerMode === 'video' && hasCurrentMp4)
       ),
-    [qaReport, reviewerMode, script.videoUrl]
+    [qaReport, reviewerMode, hasCurrentMp4]
   );
   const blockingQaFails = React.useMemo(
     () => reviewQaFindings.filter((f) => f.severity === 'FAIL'),
@@ -305,8 +307,8 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               ? <span role="status" className="badge badge-brand"><Spinner /> {bgRenderStatus === 'QUEUED' ? 'Đang chờ kết xuất MP4' : 'Đang kết xuất MP4'}</span>
               : <StatusBadge status={projectStatus(script)} />}
             {canSendBackApproved && returnToProducer}
-            {script.videoUrl ? <button type="button" onClick={onOpenPublishModal} className="btn btn-secondary btn-sm"><Download aria-hidden="true" className="h-4 w-4" /> Tải MP4</button>
-              : !isRendering && onStartRender ? <button type="button" onClick={onStartRender} className="btn btn-primary btn-sm"><Play aria-hidden="true" className="h-4 w-4" /> Kết xuất MP4</button> : null}
+            {hasCurrentMp4 ? <button type="button" onClick={onOpenPublishModal} className="btn btn-secondary btn-sm"><Download aria-hidden="true" className="h-4 w-4" /> Tải MP4</button>
+              : !isRendering && !approvedRenderRunning && onStartRender ? <button type="button" onClick={onStartRender} className="btn btn-primary btn-sm"><Play aria-hidden="true" className="h-4 w-4" /> Kết xuất MP4</button> : null}
           </> : !videoReviewable ? (
             <span data-testid="video-no-decision" className="text-slate-600">
               {workspaceReadOnly ? 'Không gian làm việc chỉ xem được'
@@ -347,7 +349,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
       {stemTarget&&!isStemUnavailable&&<StemRubricPanel key={`${script.id}:${stemTarget.versionId}:${reviewerMode}`} isOpen={isStemRubricOpen} onClose={()=>setIsStemRubricOpen(false)}
         scriptId={script.id} versionId={stemTarget.versionId} scriptRevision={script.draftRevision??stemTarget.scriptRevision}
         phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} compositionRevision={composition?.revision}
-        isReviewerActive={isReviewerActive && activePhaseReviewable} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
+        isReviewerActive={isReviewerActive} phaseReviewable={activePhaseReviewable} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
         decisionPending={decisionPending}
         strictMode={isStrictMode}
         phaseCompleted={
@@ -425,18 +427,22 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
       ) : (
         <div className="studio-columns flex min-h-0 flex-1 overflow-hidden">
           <main className="player-fill custom-scrollbar flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-slate-900 p-3 lg:p-4">
-            {script.videoUrl && (
+            {hasCurrentMp4 ? (
               <div role="tablist" aria-label="Nguồn video" className="tabs tabs-dark shrink-0">
                 <button type="button" role="tab" aria-selected={videoPlayerSource === 'mp4'} onClick={() => { if (videoPlayerSource !== 'mp4') selectPlayer('mp4'); }} className="tab">Tệp MP4</button>
                 <button type="button" role="tab" aria-selected={videoPlayerSource === 'web'} onClick={() => { if (videoPlayerSource !== 'web') selectPlayer('web'); }} className="tab">Xem trước bản dựng</button>
               </div>
-            )}
+            ) : hasStaleMp4 ? (
+              <Notice tone="info" className="shrink-0 basis-auto">
+                Tệp MP4 trước đó thuộc phiên bản cũ trước khi chỉnh sửa. Bạn đang duyệt bản dựng mới nhất trên Web Player; MP4 mới sẽ tự động kết xuất sau khi duyệt.
+              </Notice>
+            ) : null}
             {compositionError && <Notice tone="error" className="shrink-0 basis-auto" action={<button type="button" onClick={() => void fetchComposition()} disabled={loadingComposition} className="btn btn-secondary btn-sm">Tải lại bản dựng</button>}>{compositionError}</Notice>}
             {loadingComposition ? (
               <p role="status" className="grid aspect-video w-full place-items-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200"><span className="flex items-center gap-2"><Spinner /> Đang tải bản dựng…</span></p>
-            ) : script.videoUrl && videoPlayerSource === 'mp4' ? (
+            ) : hasCurrentMp4 && videoPlayerSource === 'mp4' ? (
               <div className="mx-auto w-full max-w-4xl space-y-3">
-                <video ref={mp4Ref} src={script.videoUrl} controls className="max-h-[60vh] w-full rounded-lg border border-slate-700 bg-black object-contain"
+                <video ref={mp4Ref} src={script.videoUrl ?? undefined} controls className="max-h-[60vh] w-full rounded-lg border border-slate-700 bg-black object-contain"
                   onLoadedMetadata={(e) => { setCurrentSec(e.currentTarget.currentTime); setMp4Ready(true); }}
                   onError={() => setMp4Ready(false)}
                   onTimeUpdate={(e) => setCurrentSec(e.currentTarget.currentTime)} />

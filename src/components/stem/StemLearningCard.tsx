@@ -44,7 +44,11 @@ export function formatSubjectList(subjectKeys?: string[], gradeKey?: string): st
 }
 
 export function isStemVerifiedCard(card?: LearningCard | null): boolean {
-  return Boolean(card?.snapshotId && card.verificationStatus !== 'LEGACY_UNMAPPED');
+  return Boolean(
+    card?.snapshotId &&
+      card.verificationStatus !== 'LEGACY_UNMAPPED' &&
+      card.capturedMode !== 'OFF'
+  );
 }
 
 /** Rubrics without their own wording use the six built-in criteria, stored by key. */

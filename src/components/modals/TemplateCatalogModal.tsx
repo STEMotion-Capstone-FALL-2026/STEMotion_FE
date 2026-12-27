@@ -39,7 +39,7 @@ export const TemplateCatalogModal: React.FC<TemplateCatalogModalProps> = ({
       description="Các mẫu Quản trị viên đang bật. Chèn xong bạn sửa được nội dung của cảnh."
       toolbar={
         <div className="tabs" role="group" aria-label="Lọc theo môn">
-          {([['ALL', 'Tất cả'], ['Math', 'Toán học'], ['Physics', 'Vật lí'], ['Chemistry', 'Hóa học'], ['Biology', 'Sinh học'], ['ComputerScience', 'Tin học']] as const).map(([id, label]) => (
+          {([['ALL', 'Tất cả'], ['Math', 'Toán học'], ['Physics', 'KHTN / Khoa học / Vật lí'], ['Chemistry', 'Hóa học'], ['Biology', 'Sinh học'], ['ComputerScience', 'Tin học & Công nghệ']] as const).map(([id, label]) => (
             <button key={id} type="button" aria-pressed={templateCatalogFilter === id} onClick={() => setTemplateCatalogFilter(id)} className="tab">{label}</button>
           ))}
         </div>

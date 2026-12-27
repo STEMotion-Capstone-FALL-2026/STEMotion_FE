@@ -55,6 +55,8 @@ export interface StemRubricPanelProps {
   approvalBlocked?: boolean;
   /** True when the current review phase (SCRIPT or VIDEO) has already been approved/published. */
   phaseCompleted?: boolean;
+  /** True when the current review phase is actively awaiting Reviewer decision (IN_REVIEW or IN_QA). */
+  phaseReviewable?: boolean;
   decisionPending?: boolean;
   /** Stale fingerprint error (STEM_FINGERPRINT_STALE) displayed inline right inside the rubric drawer. */
   staleFingerprintError?: unknown;
@@ -166,6 +168,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   strictMode = false,
   approvalBlocked = false,
   phaseCompleted = false,
+  phaseReviewable = true,
   decisionPending = false,
   staleFingerprintError = null,
   staleNoticeDismissed = false,
@@ -226,7 +229,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
 
   const savedScriptCriteria = phase === 'VIDEO' && !phaseCompleted ? readCachedCriteria('SCRIPT') : null;
   const savedCompletedCriteria = phaseCompleted ? readCachedCriteria(phase) : null;
-  const isReadOnly = !isReviewerActive || phaseCompleted;
+  const isReadOnly = !isReviewerActive || !phaseReviewable || phaseCompleted;
 
   const [apiError,setApiError]=useState<unknown>(null);
   const [reload,setReload]=useState(0);
@@ -392,7 +395,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
             {rubricCatalog.length > 0 && (
               <div className="flex items-center gap-2">
                 <span className="shrink-0 font-semibold text-slate-800">Bộ tiêu chí</span>
-                <Select aria-label="Bộ tiêu chí" className="min-w-0 flex-1" placeholder="Chưa chọn" value={assessment?.rubricVersionId ?? ''} disabled={!isReviewerActive}
+                <Select aria-label="Bộ tiêu chí" className="min-w-0 flex-1" placeholder="Chưa chọn" value={assessment?.rubricVersionId ?? ''} disabled={locked}
                   onChange={e => {
                     if (!assessment) return;
                     const nextId = e.target.value || null;
@@ -436,6 +439,9 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
           {/* Only an active Reviewer seat may score (P4-Q04). */}
           {!isReviewerActive && !phaseCompleted && (
             <Notice tone="info">Chỉ Reviewer của không gian làm việc này mới chấm được. Bạn chỉ xem được bảng chấm.</Notice>
+          )}
+          {isReviewerActive && !phaseReviewable && !phaseCompleted && (
+            <Notice tone="info">Giai đoạn này hiện chưa ở trạng thái chờ duyệt nên bảng chấm đang khóa chỉnh sửa.</Notice>
           )}
           {Boolean(staleFingerprintError) && !staleNoticeDismissed && (
             <StemErrorNotice inline error={staleFingerprintError} phase={phase} reloading={isReloadingLatest} reloadError={staleReloadError} onReload={openLatest} onDismiss={onDismissStaleNotice} />

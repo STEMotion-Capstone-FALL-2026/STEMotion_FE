@@ -366,7 +366,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
 
               <SceneContentFields scene={selectedScene} update={updateSceneProperty} />
               {statusAllowsEdit && <MetaphorPanel script={script} scene={selectedScene} updateSceneProperty={updateSceneProperty} showToast={showToast} />}
-              {selectedScene.type === 'COMPOSED' && <ComposedBlocksEditor scene={selectedScene} updateSceneProperty={updateSceneProperty} readOnly={!statusAllowsEdit} />}
+              {selectedScene.type === 'COMPOSED' && <ComposedBlocksEditor scene={selectedScene} updateSceneProperty={updateSceneProperty} readOnly={!canEdit} />}
             </fieldset>
           </div>
         </main>

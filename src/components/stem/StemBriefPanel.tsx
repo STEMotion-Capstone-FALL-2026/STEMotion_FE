@@ -229,6 +229,39 @@ export const STANDARD_STEM_STEPS = [
   { key: 'CLOSING_SHARE_REFLECT', label: '6. Chia sẻ, thảo luận, điều chỉnh', description: 'Trình bày sản phẩm, nghe góp ý và cải tiến.', activity: 5 },
 ] as const;
 
+export const PRIMARY_CV909_STEP_LABELS: Record<string, { label: string; description: string; badge: string }> = {
+  OPENING_PROBLEM: {
+    label: 'Bước 1 (CV 909): Mở đầu, xác định vấn đề',
+    description: 'Nêu tình huống thực tế gần gũi để học sinh tiểu học xác định nhiệm vụ bài học.',
+    badge: 'Bước 1 · CV 909',
+  },
+  BACKGROUND_KNOWLEDGE: {
+    label: 'Bước 2 (CV 909): Hình thành kiến thức mới',
+    description: 'Khám phá kiến thức nền tảng (Toán, TN&XH / Khoa học, Tin học & Công nghệ) phục vụ bài học.',
+    badge: 'Bước 2 · CV 909',
+  },
+  PROPOSE_SOLUTION: {
+    label: 'Bước 3a (CV 909): Luyện tập — Đề xuất ý tưởng thực hành',
+    description: 'Gợi mở cách làm sản phẩm hoặc phương án giải quyết nhiệm vụ phù hợp lứa tuổi tiểu học.',
+    badge: 'Bước 3 · CV 909',
+  },
+  SELECT_SOLUTION: {
+    label: 'Bước 3b (CV 909): Thực hành — Chuẩn bị vật liệu & cách làm (Tùy chọn)',
+    description: 'Chọn vật liệu đơn giản, an toàn và phác thảo cách sắp xếp sản phẩm học tập.',
+    badge: 'Bước 3 · Tùy chọn',
+  },
+  BUILD_TEST: {
+    label: 'Bước 3c (CV 909): Thực hành — Làm sản phẩm & Quan sát kết quả',
+    description: 'Thực hành lắp ghép hoặc tạo sản phẩm đơn giản, quan sát và kiểm tra kết quả.',
+    badge: 'Bước 3 · CV 909',
+  },
+  CLOSING_SHARE_REFLECT: {
+    label: 'Bước 4 (CV 909): Vận dụng, giới thiệu sản phẩm & Chia sẻ',
+    description: 'Trưng bày, chia sẻ sản phẩm và liên hệ vận dụng vào đời sống hằng ngày.',
+    badge: 'Bước 4 · CV 909',
+  },
+};
+
 export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>(({projectId,versionId,scriptRevision,scenes,isWriter,workspaceId,effectiveMode='ADVISORY',scriptGradeLevel,scriptSubject,curriculum=null,onBriefSaved,onEvidenceChange,onProgressChange,onSaveAndReturnToSubmit,showToast},ref) => {
   const [activeTab,setActiveTab]=useState<StemBriefTab>('OVERVIEW');
   const [brief,setBrief]=useState<StemBrief>(emptyStemBrief);
@@ -328,18 +361,34 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
         exists.current=true;baseRevision=created.revision;latest.current.revision=baseRevision;
         if(alive.current&&requestEpoch===epoch.current)setRevision(baseRevision);
       }
+      const validObjKeys=new Set(state.brief.objectives.map(o=>o.key).filter((k):k is string=>Boolean(k&&k.trim())));
+      const validTaskKeys=new Set(state.brief.studentTasks.map(t=>t.key).filter((k):k is string=>Boolean(k&&k.trim())));
       const payload={
         schemaVersion:'stem.v1' as const,
         baseRevision,
         expectedScriptRevision,
         brief:{
           ...state.brief,
+          contributions:state.brief.contributions.map(c=>({
+            ...c,
+            objectiveKeys:c.objectiveKeys.filter(k=>validObjKeys.has(k)),
+            taskKeys:c.taskKeys.filter(k=>validTaskKeys.has(k)),
+          })),
           steps:(state.brief.steps??[]).map(s=>({
             ...s,
-            sceneIds:(s.sceneIds??[]).map(id=>sceneSaveQueue.resolveId(projectId,id))
+            sceneIds:(s.sceneIds??[]).map(id=>sceneSaveQueue.resolveId(projectId,id)),
+            objectiveKeys:(s.objectiveKeys??[]).filter(k=>validObjKeys.has(k)),
+            activityKey:s.activityKey&&validTaskKeys.has(s.activityKey)?s.activityKey:null,
           }))
         },
-        evidence:state.evidence.map(e=>({...e,sceneId:e.sceneId?sceneSaveQueue.resolveId(projectId,e.sceneId):null}))
+        evidence:state.evidence
+          .map(e=>({
+            ...e,
+            sceneId:e.sceneId?sceneSaveQueue.resolveId(projectId,e.sceneId):null,
+            objectiveKey:e.objectiveKey&&validObjKeys.has(e.objectiveKey)?e.objectiveKey:null,
+            taskKey:e.taskKey&&validTaskKeys.has(e.taskKey)?e.taskKey:null,
+          }))
+          .filter(e=>Boolean(e.sceneId||e.taskKey))
       };
       const result=await scriptService.saveStemBrief(projectId,versionId,{...payload,idempotencyKey:keyFor(payload)});
       if(!alive.current||requestEpoch!==epoch.current)return result;
@@ -1155,6 +1204,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 const closingErr = stdStep.key === 'CLOSING_SHARE_REFLECT' && findings.find(f => f.ruleId === 'TECH-LESSON-CLOSING' || f.field?.includes('CLOSING_SHARE_REFLECT'));
                 const stepHasError = Boolean(openingErr || closingErr);
 
+                const primaryStep = isPrimarySteps ? PRIMARY_CV909_STEP_LABELS[stdStep.key] : undefined;
+
                 return (
                   <div
                     key={stdStep.key}
@@ -1164,16 +1215,14 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span className="heading-group">
-                          {stdStep.label}
+                          {primaryStep ? primaryStep.label : stdStep.label}
                           {(stdStep.key === 'OPENING_PROBLEM' || stdStep.key === 'CLOSING_SHARE_REFLECT') && <ReqStar />}
                         </span>
-                        <p className="text-[13px] text-slate-600">{stdStep.description}</p>
+                        <p className="text-[13px] text-slate-600">{primaryStep ? primaryStep.description : stdStep.description}</p>
                       </div>
-                      {!isPrimarySteps && (
-                        <span className="badge badge-neutral">
-                          Hoạt động {stdStep.activity}
-                        </span>
-                      )}
+                      <span className="badge badge-neutral shrink-0">
+                        {primaryStep ? primaryStep.badge : `Hoạt động ${stdStep.activity}`}
+                      </span>
                     </div>
 
                     {/* Lỗi cụ thể từng ô */}
@@ -1392,20 +1441,19 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
             )}
           </fieldset>
         )}
-
-        {(() => {
-          const at = TAB_ORDER.indexOf(activeTab);
-          const next = TAB_ORDER[at + 1];
-          return (
-            <div className="flex items-center justify-between gap-2">
-              {at > 0 ? <button type="button" onClick={() => setActiveTab(TAB_ORDER[at - 1])} className="btn btn-ghost btn-sm"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Quay lại</button> : <span />}
-              {next && <button type="button" onClick={() => setActiveTab(next)} className="btn btn-ghost btn-sm">Tiếp theo <ArrowRight aria-hidden="true" className="h-4 w-4" /></button>}
-            </div>
-          );
-        })()}
       </div>
-
       </fieldset>
+
+      {(() => {
+        const at = TAB_ORDER.indexOf(activeTab);
+        const next = TAB_ORDER[at + 1];
+        return (
+          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
+            {at > 0 ? <button type="button" onClick={() => setActiveTab(TAB_ORDER[at - 1])} className="btn btn-ghost btn-sm"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Quay lại</button> : <span />}
+            {next && <button type="button" onClick={() => setActiveTab(next)} className="btn btn-ghost btn-sm">Tiếp theo <ArrowRight aria-hidden="true" className="h-4 w-4" /></button>}
+          </div>
+        );
+      })()}
       {isWriter && (() => {
         const last = activeTab === TAB_ORDER[TAB_ORDER.length - 1];
         const locked = isSaving || isLoading || isBlockingError || rateLimitCountdown !== null || !loaded.current;
