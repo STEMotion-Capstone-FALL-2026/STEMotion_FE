@@ -178,6 +178,16 @@ export function useReviewerStudio({
       setScript((prev) => (prev.id === script.id ? { ...prev, videoUrl } : prev));
       void fetchQaReport();
       showToast('Đã kết xuất xong video.', 'success');
+    },
+    false,
+    {
+      matchJob: (job) =>
+        (composition?.scriptVersionNo == null ||
+          job.scriptVersionNo == null ||
+          job.scriptVersionNo === composition.scriptVersionNo) &&
+        (composition?.revision == null ||
+          job.compositionRevision == null ||
+          job.compositionRevision === composition.revision),
     }
   );
 

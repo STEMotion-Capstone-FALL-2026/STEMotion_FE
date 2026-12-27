@@ -167,4 +167,19 @@ describe('members of a workspace: the Leader manages, the administrator does not
     await waitFor(() => expect(update).toHaveBeenCalledWith('ws-1', 'm2', { isLeader: true }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /làm Trưởng nhóm$/ })).toBeNull());
   });
+
+  it('BR-NEW-D: the Leader only reads the member list when the workspace is INACTIVE or ARCHIVED', async () => {
+    const inactiveList = [{ id: 'ws-1', name: 'Tổ Toán', membersCount: 4, activeProjects: 1, status: 'INACTIVE' as const }];
+    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue(inactiveList);
+    render(
+      <>
+        <AppToaster />
+        <ManageMembersModal isOpen onClose={vi.fn()} workspaceId="ws-1" workspaceName="Tổ Toán" currentUserId="u1" workspaceReadOnly />
+      </>
+    );
+    await screen.findByText(members[0].name);
+    await waitFor(() => expect(screen.queryByLabelText('Đang tải')).toBeNull());
+    expect(screen.queryByRole('form', { name: 'Thêm thành viên' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Thao tác với/ })).toBeNull();
+  });
 });

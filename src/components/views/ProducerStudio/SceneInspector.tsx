@@ -129,7 +129,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
 
         <fieldset
           disabled={disabled}
-          className={`border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none space-y-4' : 'space-y-4'} ${workflowLocked ? '[&_button:not([role=combobox])]:hidden' : ''}`}
+          className={`border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none space-y-4' : 'space-y-4'} ${workflowLocked ? '[&_button:not([role=combobox]):not([aria-pressed])]:hidden [&_[data-edit-action]]:hidden' : ''}`}
         >
           {renderSceneSpecificInspector()}
 

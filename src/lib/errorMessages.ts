@@ -922,6 +922,31 @@ export function formatErrorForUser(error: unknown, fallback = 'Đã xảy ra l�
 }
 
 /**
+ * Dịch nhãn giai đoạn kết xuất (`RenderJob.stage` / `status`) sang tiếng Việt tự nhiên.
+ */
+export function translateRenderStage(stage?: string | null, status?: string | null): string {
+  const raw = (stage || '').trim();
+  if (raw && hasVietnameseChars(raw)) return raw;
+  const lower = raw.toLowerCase();
+  if (lower === 'queued' || lower === 'pending') return 'Đang xếp hàng kết xuất…';
+  if (lower.includes('bundl')) return 'Đang đóng gói bản dựng…';
+  if (lower.includes('tts') || lower.includes('audio') || lower.includes('voice')) return 'Đang tổng hợp giọng đọc…';
+  if (lower.includes('frame') || lower.includes('render')) return 'Đang dựng khung hình video…';
+  if (lower.includes('encod') || lower.includes('stitch') || lower.includes('ffmpeg') || lower.includes('mux')) {
+    return 'Đang ghép âm thanh và nén MP4…';
+  }
+  if (lower.includes('upload')) return 'Đang tải tệp MP4 lên kho lưu trữ…';
+  if (lower === 'completed' || lower === 'done') return 'Đã hoàn tất kết xuất';
+  if (lower === 'failed') return 'Chưa hoàn tất kết xuất';
+  const st = (status || raw).trim().toUpperCase();
+  if (st === 'QUEUED' || st === 'PENDING') return 'Đang xếp hàng kết xuất…';
+  if (st === 'PROCESSING' || st === 'RENDERING') return 'Đang kết xuất video…';
+  if (st === 'COMPLETED') return 'Đã hoàn tất kết xuất';
+  if (st === 'FAILED') return 'Chưa hoàn tất kết xuất';
+  return raw || 'Đang kết xuất video…';
+}
+
+/**
  * Dịch thông báo lỗi lưu trong `RenderJob.errorMessage` (trả về trong JSON status FAILED).
  */
 export function translateRenderJobError(errorMessage?: string | null): string {

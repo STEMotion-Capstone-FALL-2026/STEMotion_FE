@@ -308,7 +308,11 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
               : <StatusBadge status={projectStatus(script)} />}
             {canSendBackApproved && returnToProducer}
             {hasCurrentMp4 ? <button type="button" onClick={onOpenPublishModal} className="btn btn-secondary btn-sm"><Download aria-hidden="true" className="h-4 w-4" /> Tải MP4</button>
-              : !isRendering && !approvedRenderRunning && onStartRender ? <button type="button" onClick={onStartRender} className="btn btn-primary btn-sm"><Play aria-hidden="true" className="h-4 w-4" /> Kết xuất MP4</button> : null}
+              : !isRendering && !approvedRenderRunning ? (
+                !workspaceReadOnly && onStartRender
+                  ? <button type="button" onClick={onStartRender} className="btn btn-primary btn-sm"><Play aria-hidden="true" className="h-4 w-4" /> Kết xuất MP4</button>
+                  : <span className="text-[13px] text-slate-600">Chờ Producer kết xuất MP4</span>
+              ) : null}
           </> : !videoReviewable ? (
             <span data-testid="video-no-decision" className="text-slate-600">
               {workspaceReadOnly ? 'Không gian làm việc chỉ xem được'

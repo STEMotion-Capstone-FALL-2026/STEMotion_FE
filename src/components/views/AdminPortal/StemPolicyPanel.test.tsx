@@ -173,4 +173,40 @@ describe('StemPolicyPanel', () => {
     );
     expect(await screen.findByText(/Đã đổi mức kiểm tra hồ sơ STEM thành "Bắt buộc"/)).toBeTruthy();
   });
+
+  it('filters OUTCOME subjects strictly by CT GDPT 2018 education level and locks read-only workspaces', async () => {
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([
+      { id: 'ws-archived', name: 'Tổ Lưu trữ', membersCount: 3, activeProjects: 0, status: 'ARCHIVED' },
+    ]);
+    vi.spyOn(apiClient, 'get').mockResolvedValue([]);
+    vi.spyOn(scriptService, 'getWorkspaceStemSettings').mockResolvedValue({
+      workspaceId: 'ws-archived',
+      mode: 'ADVISORY',
+      modeRevision: 1,
+      policyVersionIds: [],
+      defaultPolicyVersionId: null,
+    });
+
+    render(
+      <>
+        <AppToaster />
+        <StemPolicyPanel />
+      </>
+    );
+
+    const modeSelect = await screen.findByRole('combobox', { name: /^Mức kiểm tra hồ sơ STEM/ });
+    expect((modeSelect as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm yêu cầu cần đạt' }));
+    const gradeSelect = screen.getByRole('combobox', { name: /^Lớp/ });
+    const subjectSelect = screen.getByRole('combobox', { name: /^Môn học/ });
+
+    // Grade 4 (Primary 4-5): Science, Math, ComputerScience — NO Physics/Chemistry/Biology
+    expect(optionsOf(subjectSelect)).toEqual(['Science', 'Math', 'ComputerScience']);
+
+    // Switch to Grade 7 (Lower Secondary 6-9): Physics (KHTN), Math, ComputerScience, Technology
+    choose(gradeSelect, 'GRADE_7');
+    expect(optionsOf(subjectSelect)).toEqual(['Physics', 'Math', 'ComputerScience', 'Technology']);
+    expect(subjectSelect.textContent).toContain('Khoa học tự nhiên');
+  });
 });

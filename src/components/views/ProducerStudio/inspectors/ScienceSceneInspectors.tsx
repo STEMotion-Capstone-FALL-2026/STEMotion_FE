@@ -85,6 +85,7 @@ export const ChemicalReactionInspector: React.FC<{
             />
           ))}
           <label
+            data-edit-action="true"
             className="btn btn-secondary btn-sm"
             title={`Màu đang dùng: ${currentFlaskColor}`}
           >

@@ -5,6 +5,7 @@ import { apiClient } from '../../../services/apiClient';
 export interface WorkspaceVideoStat {
   workspaceId: string;
   workspaceName: string;
+  workspaceStatus?: WorkspaceSummary['status'];
   department: string;
   membersCount: number;
   totalScripts: number;
@@ -23,6 +24,7 @@ export async function loadWorkspaceVideoStat(ws: WorkspaceSummary): Promise<Work
   const workspace = {
     workspaceId: ws.id,
     workspaceName: ws.name,
+    workspaceStatus: ws.status,
     department: ws.department || 'Chung',
     membersCount: ws.membersCount || 0,
   };

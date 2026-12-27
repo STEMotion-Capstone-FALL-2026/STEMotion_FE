@@ -2,7 +2,7 @@ import type { AppToastType } from '../lib/toast';
 import { useState, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { renderService, type RenderJobStatus } from '../services/renderService';
 import { projectService } from '../services';
-import { formatErrorForUser, translateRenderJobError } from '../lib/errorMessages';
+import { formatErrorForUser, translateRenderJobError, translateRenderStage } from '../lib/errorMessages';
 import type { STEMScript } from '../types/stem';
 
 interface UseRenderJobControllerArgs {
@@ -70,7 +70,7 @@ export function useRenderJobController({
       while (generation === renderGeneration.current) {
         setRenderProgress(job.progressPercentage);
         setRenderPercentageText(`${job.progressPercentage}%`);
-        setRenderStageText(job.stage || job.status);
+        setRenderStageText(translateRenderStage(job.stage, job.status));
         if (job.status === 'FAILED') throw new Error(translateRenderJobError(job.errorMessage));
         if (job.status === 'COMPLETED') {
           if (!job.outputUrl) throw new Error('Máy chủ chưa trả về video.');

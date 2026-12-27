@@ -50,16 +50,47 @@ const GRADE_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
   label: `Lớp ${i + 1}`,
 }));
 
-const SUBJECT_KEY_OPTIONS = [
-  { value: 'Math', label: 'Toán học' },
-  { value: 'NatureAndSociety', label: 'Tự nhiên và Xã hội (lớp 1–3)' },
-  { value: 'Science', label: 'Khoa học (lớp 4–5), Khoa học tự nhiên' },
-  { value: 'Physics', label: 'Vật lí' },
-  { value: 'Chemistry', label: 'Hóa học' },
-  { value: 'Biology', label: 'Sinh học' },
-  { value: 'ComputerScience', label: 'Tin học' },
-  { value: 'Technology', label: 'Công nghệ' },
-];
+/**
+ * CT GDPT 2018 valid subject options per grade level:
+ * - Grades 1–3: Toán, Tự nhiên và Xã hội, Tin học và Công nghệ
+ * - Grades 4–5: Toán, Khoa học, Tin học và Công nghệ
+ * - Grades 6–9: Khoa học tự nhiên, Toán học, Tin học, Công nghệ
+ * - Grades 10–12: Vật lí, Hóa học, Sinh học, Toán học, Tin học, Công nghệ
+ */
+function getSubjectOptionsForGradeKey(gradeKey: string): { value: string; label: string }[] {
+  const match = /^GRADE_(\d{1,2})$/.exec(gradeKey);
+  const grade = match ? Number(match[1]) : 4;
+  if (grade >= 1 && grade <= 3) {
+    return [
+      { value: 'NatureAndSociety', label: 'Tự nhiên và Xã hội (lớp 1–3)' },
+      { value: 'Math', label: 'Toán' },
+      { value: 'ComputerScience', label: 'Tin học và Công nghệ' },
+    ];
+  }
+  if (grade >= 4 && grade <= 5) {
+    return [
+      { value: 'Science', label: 'Khoa học (lớp 4–5)' },
+      { value: 'Math', label: 'Toán' },
+      { value: 'ComputerScience', label: 'Tin học và Công nghệ' },
+    ];
+  }
+  if (grade >= 6 && grade <= 9) {
+    return [
+      { value: 'Physics', label: 'Khoa học tự nhiên (THCS)' },
+      { value: 'Math', label: 'Toán học' },
+      { value: 'ComputerScience', label: 'Tin học' },
+      { value: 'Technology', label: 'Công nghệ' },
+    ];
+  }
+  return [
+    { value: 'Physics', label: 'Vật lí' },
+    { value: 'Chemistry', label: 'Hóa học' },
+    { value: 'Biology', label: 'Sinh học' },
+    { value: 'Math', label: 'Toán học' },
+    { value: 'ComputerScience', label: 'Tin học' },
+    { value: 'Technology', label: 'Công nghệ' },
+  ];
+}
 
 function slugifyKey(raw: string): string {
   return raw
@@ -291,7 +322,13 @@ export const StemPolicyPanel: React.FC = () => {
               </Select>
               {selectedWorkspace && selectedWorkspace.status !== 'ACTIVE' && <span className="badge badge-warn">{WORKSPACE_STATUS_LABELS[selectedWorkspace.status]}, chỉ xem được</span>}
             </div>
-            {selectedWorkspaceId && <StemWorkspaceSettings key={selectedWorkspaceId} workspaceId={selectedWorkspaceId} canChange />}
+            {selectedWorkspaceId && (
+              <StemWorkspaceSettings
+                key={selectedWorkspaceId}
+                workspaceId={selectedWorkspaceId}
+                canChange={!selectedWorkspace || selectedWorkspace.status === 'ACTIVE'}
+              />
+            )}
           </>
         )}
       </section>
@@ -361,9 +398,17 @@ export const StemPolicyPanel: React.FC = () => {
           </>}>
           <div className="grid gap-3 sm:grid-cols-3">
             <div><span className="field-label">Lớp</span>
-              <Select aria-label="Lớp" value={outcomeForm.gradeKey} onChange={(e) => set({ gradeKey: e.target.value })}>{GRADE_OPTIONS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</Select></div>
+              <Select aria-label="Lớp" value={outcomeForm.gradeKey} onChange={(e) => {
+                const nextGradeKey = e.target.value;
+                const validSubjects = getSubjectOptionsForGradeKey(nextGradeKey);
+                const keepSubject = validSubjects.some((s) => s.value === outcomeForm.subjectKey);
+                set({
+                  gradeKey: nextGradeKey,
+                  ...(keepSubject ? {} : { subjectKey: validSubjects[0].value }),
+                });
+              }}>{GRADE_OPTIONS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</Select></div>
             <div><span className="field-label">Môn học</span>
-              <Select aria-label="Môn học" value={outcomeForm.subjectKey} onChange={(e) => set({ subjectKey: e.target.value })}>{SUBJECT_KEY_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</Select></div>
+              <Select aria-label="Môn học" value={outcomeForm.subjectKey} onChange={(e) => set({ subjectKey: e.target.value })}>{getSubjectOptionsForGradeKey(outcomeForm.gradeKey).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</Select></div>
             <label className="block"><span className="field-label field-required">Mã</span>
               <input required value={outcomeForm.code} onChange={(e) => set({ code: e.target.value })} placeholder="Ví dụ: SCI4-WATER-01" className="field" /></label>
           </div>

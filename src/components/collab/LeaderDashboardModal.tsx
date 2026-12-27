@@ -29,13 +29,15 @@ interface Props {
   isOpen: boolean;
   /** D12: a Leader's own join request is decided by an Admin (one Leader per workspace). */
   currentUserId?: string;
+  /** BR-NEW-D: read-only when the active workspace is INACTIVE or ARCHIVED. */
+  workspaceReadOnly?: boolean;
   onClose: () => void;
   onChanged?: () => void;
   onOpenProject?: (projectId: string) => void;
 }
 
 /** UC-33: the Leader's inbox (proposals, join requests) and the board of projects by stage with blockers. */
-export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, onClose, onChanged, onOpenProject }) => {
+export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, workspaceReadOnly = false, onClose, onChanged, onOpenProject }) => {
   const [data, setData] = useState<LeaderDashboard | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -77,22 +79,24 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, o
                     <p className="text-[13px] text-slate-600">{p.proposerName ?? p.proposerId}{p.curriculum ? '' : ` · ${formatSubjectByGrade(p.subject, p.gradeLevel)}${p.gradeLevel ? ` · ${p.gradeLevel}` : ''}`}</p>
                   </div>
                   <CurriculumCard outcome={p.curriculum} />
-                  {rejecting?.id === p.id ? (
-                    <RejectRow label="Lý do từ chối" placeholder="Lý do từ chối" reason={rejecting.reason} required busy={busy}
-                      onChange={reason => setRejecting({ id: p.id, reason })} onCancel={() => setRejecting(null)}
-                      onSend={() => void act(async () => { await collabService.rejectProposal(p.id, rejecting.reason); setRejecting(null); }, `Đã từ chối đề xuất "${p.title}".`)} />
-                  ) : (
-                    <div className="flex justify-end gap-2">
-                      <button type="button" disabled={busy} onClick={() => setRejecting({ id: p.id, reason: '' })} className="btn btn-danger btn-sm">Từ chối</button>
-                      <button type="button" disabled={busy} className="btn btn-primary btn-sm" onClick={async () => {
-                        const yes = await confirmAction({
-                          title: `Duyệt đề xuất "${p.title}"?`,
-                          message: 'Hệ thống sẽ tạo dự án ở dạng bản nháp. Người đề xuất là Writer của dự án.',
-                          confirmLabel: 'Duyệt đề xuất',
-                        });
-                        if (yes) void act(() => collabService.approveProposal(p.id), `Đã duyệt đề xuất và tạo dự án "${p.title}".`);
-                      }}>Duyệt</button>
-                    </div>
+                  {!workspaceReadOnly && (
+                    rejecting?.id === p.id ? (
+                      <RejectRow label="Lý do từ chối" placeholder="Lý do từ chối" reason={rejecting.reason} required busy={busy}
+                        onChange={reason => setRejecting({ id: p.id, reason })} onCancel={() => setRejecting(null)}
+                        onSend={() => void act(async () => { await collabService.rejectProposal(p.id, rejecting.reason); setRejecting(null); }, `Đã từ chối đề xuất "${p.title}".`)} />
+                    ) : (
+                      <div className="flex justify-end gap-2">
+                        <button type="button" disabled={busy} onClick={() => setRejecting({ id: p.id, reason: '' })} className="btn btn-danger btn-sm">Từ chối</button>
+                        <button type="button" disabled={busy} className="btn btn-primary btn-sm" onClick={async () => {
+                          const yes = await confirmAction({
+                            title: `Duyệt đề xuất "${p.title}"?`,
+                            message: 'Hệ thống sẽ tạo dự án ở dạng bản nháp. Người đề xuất là Writer của dự án.',
+                            confirmLabel: 'Duyệt đề xuất',
+                          });
+                          if (yes) void act(() => collabService.approveProposal(p.id), `Đã duyệt đề xuất và tạo dự án "${p.title}".`);
+                        }}>Duyệt</button>
+                      </div>
+                    )
                   )}
                 </div>
               ))}
@@ -105,18 +109,21 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, o
                 return (
                   <div key={r.id} className="space-y-2 rounded-lg border border-slate-200 p-3">
                     <p>{r.userName ?? r.userId} xin làm {roleName(r.role)} ở <b>{r.projectTitle}</b></p>
-                    {rejectingJoin?.id === r.id ? (
-                      <RejectRow label="Lý do từ chối yêu cầu tham gia" placeholder="Lý do từ chối, có thể để trống" reason={rejectingJoin.reason} busy={busy}
-                        onChange={reason => setRejectingJoin({ id: r.id, reason })} onCancel={() => setRejectingJoin(null)}
-                        onSend={() => void act(async () => { await collabService.rejectJoin(r.id, rejectingJoin.reason.trim() || undefined); setRejectingJoin(null); }, 'Đã từ chối yêu cầu tham gia.')} />
-                    ) : (
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        {own && <p className="mr-auto text-[13px] text-slate-600">Yêu cầu của chính bạn do Quản trị viên duyệt.</p>}
-                        <button type="button" disabled={busy} onClick={() => setRejectingJoin({ id: r.id, reason: '' })} className="btn btn-danger btn-sm">Từ chối</button>
-                        <button type="button" disabled={busy || own} title={own ? 'Yêu cầu của chính bạn do Quản trị viên duyệt' : undefined}
-                          onClick={() => void act(() => collabService.approveJoin(r.id), `Đã duyệt ${r.userName ?? 'thành viên'} vào "${r.projectTitle}".`)}
-                          className="btn btn-primary btn-sm">Duyệt</button>
-                      </div>
+                    {!workspaceReadOnly && (
+                      rejectingJoin?.id === r.id ? (
+                        <RejectRow label="Lý do từ chối yêu cầu tham gia" placeholder="Lý do từ chối, có thể để trống" reason={rejectingJoin.reason} busy={busy}
+                          onChange={reason => setRejectingJoin({ id: r.id, reason })} onCancel={() => setRejectingJoin(null)}
+                          onSend={() => void act(async () => { await collabService.rejectJoin(r.id, rejectingJoin.reason.trim() || undefined); setRejectingJoin(null); }, 'Đã từ chối yêu cầu tham gia.')} />
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {own && <p className="mr-auto text-[13px] text-slate-600">Yêu cầu của chính bạn do Quản trị viên duyệt.</p>}
+                          <button type="button" disabled={busy || own} title={own ? 'Yêu cầu của chính bạn do Quản trị viên duyệt' : undefined}
+                            onClick={() => setRejectingJoin({ id: r.id, reason: '' })} className="btn btn-danger btn-sm">Từ chối</button>
+                          <button type="button" disabled={busy || own} title={own ? 'Yêu cầu của chính bạn do Quản trị viên duyệt' : undefined}
+                            onClick={() => void act(() => collabService.approveJoin(r.id), `Đã duyệt ${r.userName ?? 'thành viên'} vào "${r.projectTitle}".`)}
+                            className="btn btn-primary btn-sm">Duyệt</button>
+                        </div>
+                      )
                     )}
                   </div>
                 );
@@ -144,7 +151,7 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, o
             {empty.length > 0 && <p className="text-[13px] text-slate-600">Chưa có dự án ở: {empty.map(stage => stage.label.toLowerCase()).join(', ')}.</p>}
           </section>
 
-          {workspaceService.getCachedWorkspaceId() && <StemWorkspaceSettings workspaceId={workspaceService.getCachedWorkspaceId()!} canChange />}
+          {workspaceService.getCachedWorkspaceId() && <StemWorkspaceSettings workspaceId={workspaceService.getCachedWorkspaceId()!} canChange={!workspaceReadOnly} />}
         </>
       )}
     </Dialog>

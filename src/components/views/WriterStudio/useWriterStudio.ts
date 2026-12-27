@@ -151,7 +151,9 @@ export function useWriterStudio({
         .then((history) => {
           if (activeProject.current !== script.id) return;
           if (Array.isArray(history) && history.length > 0) {
-            const rejectEntry = history.find((h) => h.action === 'REJECT');
+            const rejectEntry = history.find(
+              (h) => h.action === 'REJECT' && (!h.targetType || h.targetType === 'SCRIPT')
+            );
             if (rejectEntry?.note) {
               setRejectionNote(rejectEntry.note);
               if (rejectEntry.scriptVersionNo) {

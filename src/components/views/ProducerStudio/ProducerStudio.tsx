@@ -136,7 +136,6 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const jobActions = useActionGuard();
   const status = script.videoStatus;
   const rendering = isRendering || status === 'RENDERING';
-  const clipFile = useClipFile(script.id, script.videoUrl);
   const withdrawn = status === 'WITHDRAWN';
   const statusEditable =
     !workspaceReadOnly &&
@@ -173,8 +172,24 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       ? 'Video đã duyệt nên bản dựng không sửa được nữa.'
       : production?.lockedReason || 'Bạn không sửa được bản dựng này.';
 
-  // Approving a clip starts its MP4. Publishing needs that file, so the button follows the render.
-  const approvedRender = useRenderProgress(script.id, status === 'APPROVED' && !isRendering, (url) => onVideoReady?.(url), true);
+  // Approving a clip starts its MP4. Publishing needs that file, so the button follows the render of the current revision.
+  const matchesCurrentRevision = useCallback(
+    (job: RenderHistoryEntry) =>
+      (production?.scriptVersionNo == null ||
+        job.scriptVersionNo == null ||
+        job.scriptVersionNo === production.scriptVersionNo) &&
+      (production?.revision == null ||
+        job.compositionRevision == null ||
+        job.compositionRevision === production.revision),
+    [production?.scriptVersionNo, production?.revision]
+  );
+  const approvedRender = useRenderProgress(
+    script.id,
+    status === 'APPROVED' && !isRendering,
+    (url) => onVideoReady?.(url),
+    true,
+    { matchJob: matchesCurrentRevision }
+  );
   const [renderFailure, setRenderFailure] = useState<string | null>(null);
   useEffect(() => {
     setRenderFailure(null);
@@ -182,7 +197,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
     let active = true;
     renderService
       .getHistory(script.id)
-      .then(([latest]) => {
+      .then((jobs) => {
+        const latest = jobs.find(matchesCurrentRevision);
         // A render somebody cancelled is not a fault to report.
         if (active && latest?.status === 'FAILED' && latest.errorMessage !== 'Cancelled by user') {
           setRenderFailure(translateRenderJobError(latest.errorMessage));
@@ -190,9 +206,8 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       })
       .catch(() => {});
     return () => { active = false; };
-  }, [script.id, status, isRendering, approvedRender.status]);
+  }, [script.id, status, isRendering, approvedRender.status, matchesCurrentRevision]);
 
-  const canPublish = status === 'PUBLISHED' || (status === 'APPROVED' && approvedRender.status === 'COMPLETED' && !isRendering);
   const ttsPreview = useTtsPreview(script.id, script.scenes, showToast);
   const narrationReady = ttsPreview.narrationSceneCount === 0 || ttsPreview.readyAudioCount >= ttsPreview.narrationSceneCount;
 
@@ -206,6 +221,20 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const [qaReport, setQaReport] = useState<QaReport | null>(null);
   const [loadingQa, setLoadingQa] = useState(false);
   const [showQaPanel, setShowQaPanel] = useState(false);
+
+  const hasStaleMp4 = useMemo(
+    () =>
+      Boolean(script.videoUrl) &&
+      (qaReport?.findings || []).some((f) => f.check === 'RENDER_FRESHNESS'),
+    [script.videoUrl, qaReport]
+  );
+  const hasCurrentMp4 = Boolean(script.videoUrl) && !hasStaleMp4;
+  const clipFile = useClipFile(script.id, hasStaleMp4 ? null : script.videoUrl);
+  const canPublish =
+    status === 'PUBLISHED' ||
+    (status === 'APPROVED' &&
+      !isRendering &&
+      (approvedRender.status === 'COMPLETED' || (approvedRender.status === 'MISSING' && hasCurrentMp4)));
 
   const refreshQaReport = async () => {
     if (!script.id) return;
@@ -353,7 +382,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   ) : status === 'PUBLISHED' ? <button type="button" onClick={onOpenPublishModal} disabled={!onOpenPublishModal} className="btn btn-primary btn-sm">Xem video đã xuất bản</button>
     : canPublish ? <button type="button" onClick={onOpenPublishModal} disabled={!onOpenPublishModal} className="btn btn-primary btn-sm">Xuất bản</button>
     : status !== 'APPROVED' || workspaceReadOnly ? null
-    : !isRendering && approvedRender.status === 'FAILED' ? <button type="button" onClick={startRender} className="btn btn-primary btn-sm"><RefreshCw aria-hidden="true" className="h-4 w-4" /> Kết xuất lại</button>
+    : !isRendering && (approvedRender.status === 'FAILED' || approvedRender.status === 'MISSING') ? <button type="button" onClick={startRender} className="btn btn-primary btn-sm"><RefreshCw aria-hidden="true" className="h-4 w-4" /> Kết xuất lại</button>
     : <span role="status" className="badge badge-brand"><Spinner /> Đang kết xuất MP4, xong mới xuất bản được</span>;
 
   return (
@@ -430,7 +459,7 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         </Dialog>
       )}
 
-      <ClipNotesBar projectId={script.id} videoStatus={status} canResolve={statusEditable} onSeek={setSeekSec} showToast={showToast}
+      <ClipNotesBar projectId={script.id} videoStatus={status} canResolve={!isLocked} onSeek={setSeekSec} showToast={showToast}
         reason={script.videoStatus === 'NOT_RENDERED' ? historyRejectNote || (script as any).videoReviewNote : null} />
 
       {clipFile && !rendering && <div data-testid="producer-clip-file" className="shrink-0 border-b border-slate-200 bg-white px-4 py-1.5"><ClipFileInfo file={clipFile} /></div>}

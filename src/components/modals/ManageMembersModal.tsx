@@ -17,6 +17,7 @@ export interface WorkspaceItemSummary {
   id: string;
   name: string;
   department?: string;
+  status?: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
 }
 
 interface ManageMembersModalProps {
@@ -26,12 +27,18 @@ interface ManageMembersModalProps {
   workspaceName: string;
   currentUserId: string;
   isAdmin?: boolean;
+  workspaceReadOnly?: boolean;
   onMembersUpdated?: () => void;
   workspaces?: WorkspaceItemSummary[];
   onSelectWorkspace?: (workspaceId: string) => void;
 }
 
-const summary = (w: WorkspaceItemSummary): WorkspaceItemSummary => ({ id: w.id, name: w.name, department: w.department });
+const summary = (w: WorkspaceItemSummary): WorkspaceItemSummary => ({
+  id: w.id,
+  name: w.name,
+  department: w.department,
+  status: w.status,
+});
 
 /** A Leader who can act; a locked account cannot sign in, so the workspace needs another one. */
 const isWorkingLeader = (m: WorkspaceMemberDto) => m.isLeader && m.status === 'ACTIVE' && !m.accountLocked;
@@ -48,6 +55,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   workspaceName,
   currentUserId,
   isAdmin = false,
+  workspaceReadOnly = false,
   onMembersUpdated,
   workspaces,
   onSelectWorkspace,
@@ -112,9 +120,11 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   if (!isOpen) return null;
 
   const workingLeader = members.find(isWorkingLeader) ?? null;
-  const canManage = workingLeader !== null && workingLeader.userId === currentUserId;
-  const canAppoint = isAdmin && !isLoading && members.length > 0 && workingLeader === null;
-  const displayName = workspaceList.find((w) => w.id === activeWorkspaceId)?.name ?? workspaceName;
+  const activeWorkspace = workspaceList.find((w) => w.id === activeWorkspaceId);
+  const isReadOnly = activeWorkspace?.status ? activeWorkspace.status !== 'ACTIVE' : workspaceReadOnly;
+  const canManage = !isReadOnly && workingLeader !== null && workingLeader.userId === currentUserId;
+  const canAppoint = !isReadOnly && isAdmin && !isLoading && members.length > 0 && workingLeader === null;
+  const displayName = activeWorkspace?.name ?? workspaceName;
 
   /** The back end refuses these changes; the button is off up front, with the reason. */
   const blockReason = (member: WorkspaceMemberDto): string | null => {

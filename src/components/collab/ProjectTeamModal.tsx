@@ -19,6 +19,7 @@ interface Props {
   workspaceId?: string;
   currentUserId: string;
   canManage: boolean;
+  workspaceReadOnly?: boolean;
   onClose: () => void;
 }
 
@@ -27,7 +28,7 @@ interface Props {
  * role (BR-NEW-A: the project role is the workspace role), the
  * Leader's approval and revocation, and the contributions of each member.
  */
-export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTitle, workspaceId, currentUserId, canManage, onClose }) => {
+export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTitle, workspaceId, currentUserId, canManage, workspaceReadOnly = false, onClose }) => {
   const [tab, setTab] = useState<'TEAM' | 'CONTRIBUTIONS'>('TEAM');
   const [team, setTeam] = useState<ProjectTeam | null>(null);
   const [wsMembers, setWsMembers] = useState<ProjectMember[]>([]);
@@ -209,9 +210,13 @@ export const ProjectTeamModal: React.FC<Props> = ({ isOpen, projectId, projectTi
               })()}
 
               {!team && (
-                <Notice tone="info">Bạn chưa thuộc dự án này. Hãy xin tham gia, Trưởng nhóm sẽ duyệt yêu cầu.</Notice>
+                <Notice tone="info">
+                  {workspaceReadOnly
+                    ? 'Bạn chưa thuộc dự án này. Không gian làm việc đang chỉ xem nên không thể xin tham gia.'
+                    : 'Bạn chưa thuộc dự án này. Hãy xin tham gia, Trưởng nhóm sẽ duyệt yêu cầu.'}
+                </Notice>
               )}
-              {team?.usesProjectRoles !== false && !isMember && (
+              {!workspaceReadOnly && team?.usesProjectRoles !== false && !isMember && (
                 myPending
                   ? <Notice tone="info">Yêu cầu tham gia với vai trò {roleName(myPending.role)} đang chờ Trưởng nhóm duyệt.</Notice>
                   : (

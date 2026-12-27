@@ -227,11 +227,18 @@ export const PublishModal: React.FC<PublishModalProps> = ({ isOpen, onClose, scr
   const needsAck = Boolean(artifact?.publishEligibility.requiresLegacyAcknowledgement);
   const retryNeedsAck = Boolean(retryArtifact?.publishEligibility.requiresLegacyAcknowledgement);
   const done = published || script.videoStatus === 'PUBLISHED';
+  const hasStaleMp4 = Boolean(
+    script.videoUrl && (qaReport?.findings || []).some((f) => f.check === 'RENDER_FRESHNESS')
+  );
   /** Why the main button cannot be pressed yet; shown next to it. */
   const blocked = done ? null
-    : !script.videoUrl && script.videoStatus !== 'APPROVED' ? 'Chưa có video. Hãy kết xuất ở màn dựng video trước.'
+    : !script.videoUrl
+      ? script.videoStatus === 'APPROVED'
+        ? 'Video đang chờ kết xuất MP4. Hãy kết xuất xong trước khi xuất bản.'
+        : 'Chưa có video. Hãy kết xuất ở màn dựng video trước.'
     : script.videoStatus !== 'APPROVED' ? 'Video cần được Reviewer duyệt trước khi xuất bản.'
     : !canPublish ? 'Producer hoặc Quản trị viên xuất bản được video đã duyệt.'
+    : hasStaleMp4 ? 'Tệp MP4 hiện tại thuộc bản dựng cũ. Hãy đợi kết xuất xong bản dựng mới trước khi xuất bản.'
     : artifact?.integrity === 'MISMATCH' || artifact?.publishEligibility.route === 'BLOCKED' ? 'Tệp video không khớp nội dung đã duyệt.'
     : publicationError ? 'Hãy xử lý lỗi phía trên trước.'
     : needsAck && !acknowledged ? 'Cần tích ô xác nhận nội dung chưa thẩm định.'

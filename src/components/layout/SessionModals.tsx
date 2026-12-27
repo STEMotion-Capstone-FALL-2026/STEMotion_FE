@@ -142,6 +142,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         isOpen={isLeaderDashboardOpen}
         onClose={() => setIsLeaderDashboardOpen(false)}
         currentUserId={currentUser.id}
+        workspaceReadOnly={workspaceReadOnly}
         onChanged={() => void onRefreshProjectsList()}
         onOpenProject={(projectId) => {
           setIsLeaderDashboardOpen(false);
@@ -156,6 +157,7 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
           workspaceId={cachedWsId}
           currentUserId={currentUser.id}
           canManage={!workspaceReadOnly && (isLeader || currentUser.systemRole === 'ADMIN')}
+          workspaceReadOnly={workspaceReadOnly}
           onClose={() => setTeamProject(null)}
         />
       )}
@@ -175,7 +177,8 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
           (activeGroup.name || workspaces[0]?.name || 'Không gian làm việc')
         }
         currentUserId={currentUser.id}
-        isAdmin={!workspaceReadOnly && currentUser.systemRole === 'ADMIN'}
+        isAdmin={currentUser.systemRole === 'ADMIN'}
+        workspaceReadOnly={workspaceReadOnly}
         workspaces={workspaces}
         onSelectWorkspace={(newWsId) => {
           workspaceService.setActiveWorkspaceId(newWsId);

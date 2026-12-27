@@ -69,6 +69,20 @@ describe('an approved clip whose MP4 is rendered in the background', () => {
     expect(props.onOpenPublishModal).toHaveBeenCalledOnce();
     expect(props.onVideoReady).toHaveBeenCalledWith('https://x/v.mp4');
   });
+
+  it('ignores a completed MP4 from an earlier rejected compositionRevision and offers to render again', async () => {
+    vi.spyOn(renderService, 'getHistory').mockResolvedValue([
+      { jobId: 'old-rev1', status: 'COMPLETED', compositionRevision: 1, videoUrl: 'https://x/rev1.mp4' },
+    ]);
+    const props = show('APPROVED', {
+      production: { revision: 2, scriptVersionNo: 1, editable: false, saving: false },
+    });
+    const again = await screen.findByRole('button', { name: 'Kết xuất lại' });
+    expect(screen.queryByRole('button', { name: 'Xuất bản' })).toBeNull();
+    expect(props.onVideoReady).not.toHaveBeenCalled();
+    fireEvent.click(again);
+    expect(props.startRender).toHaveBeenCalledOnce();
+  });
 });
 
 describe('a clip in production', () => {

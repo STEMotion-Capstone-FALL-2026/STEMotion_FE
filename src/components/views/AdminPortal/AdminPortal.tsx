@@ -146,7 +146,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
           setPreviewVideo={setPreviewVideo}
           loadingPreviewUrl={loadingPreviewUrl}
           onPreviewVideo={(script) => void handlePreviewVideo(script)}
-          onPublish={(script) => void handleOpenPublish(script)}
+          onPublish={
+            !selectedWsForVideos.workspaceStatus || selectedWsForVideos.workspaceStatus === 'ACTIVE'
+              ? (script) => void handleOpenPublish(script)
+              : undefined
+          }
           loadingPublishId={loadingPublishId}
           onClose={() => {
             setSelectedWsForVideos(null);
@@ -157,7 +161,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
       {publishTarget && (
         <PublishModal
           isOpen
-          canPublish
+          canPublish={!selectedWsForVideos?.workspaceStatus || selectedWsForVideos.workspaceStatus === 'ACTIVE'}
           script={publishTarget}
           onClose={handleClosePublish}
           onNotify={(message, type) => notify(message, type ?? 'info')}

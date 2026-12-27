@@ -964,7 +964,13 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         <EmptyScriptView
           script={script}
           loading={isBootstrapping}
-          canWrite={currentRole === 'writer' && !isWorkspaceReadOnly}
+          canWrite={
+            currentRole === 'writer' &&
+            !isWorkspaceReadOnly &&
+            Boolean(script.id) &&
+            ['DRAFT', 'CHANGE_REQUESTED'].includes(script.scriptStatus) &&
+            !['IN_QA', 'APPROVED', 'PUBLISHED', 'WITHDRAWN'].includes(script.videoStatus || '')
+          }
           onBack={async () => {
             if (await editor.saveBeforeLeave()) {
               leaveLibraryAndAdmin();
@@ -1043,7 +1049,11 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           onOpenPublishModal={() => setIsPublishModalOpen(true)}
           onOpenVersionDiffModal={() => setIsVersionDiffModalOpen(true)}
           onOpenProject={openProject}
-          onStartRender={renderJob.startRender}
+          onStartRender={
+            !isWorkspaceReadOnly && (currentUser.systemRole === 'ADMIN' || workspaceRole === 'producer')
+              ? renderJob.startRender
+              : undefined
+          }
           isRendering={renderJob.isRendering}
           workspaceReadOnly={isWorkspaceReadOnly}
           showToast={showToast}
