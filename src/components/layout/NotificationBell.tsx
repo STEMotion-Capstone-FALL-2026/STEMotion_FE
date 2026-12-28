@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { Empty } from '../ui/States';
-import { notificationService, timeAgo, type NotificationInbox } from '../../services/notificationService';
+import { notificationService, timeAgo, type AppNotification, type NotificationInbox } from '../../services/notificationService';
 
 const POLL_MS = 60_000;
 
 interface NotificationBellProps {
   /** Opens the project a notice is about (the studio of the user's own role decides the view). */
   onOpenProject: (projectId: string) => void;
+  /** Notices that came in since the last look, so the page can show what they are about. */
+  onNews?: (notices: AppNotification[]) => void;
   /**
    * The account must still change its first password: the server refuses every other call, so the
    * bell asks nothing (no load, poll or focus refresh) until this turns false.
@@ -19,18 +21,26 @@ interface NotificationBellProps {
  * The bell in the app bar: unread count, the 30 newest notices, mark one or all read. It asks the
  * server every minute and whenever the window regains focus; a failed read keeps the last inbox.
  */
-export function NotificationBell({ onOpenProject, paused = false }: NotificationBellProps) {
+export function NotificationBell({ onOpenProject, onNews, paused = false }: NotificationBellProps) {
   const [inbox, setInbox] = useState<NotificationInbox>({ items: [], unread: 0 });
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   /** Bumped by every local change, so an answer that left before it cannot undo it. */
   const changes = useRef(0);
+  /** The notices already seen; null until the first answer, which is not news. */
+  const known = useRef<Set<string> | null>(null);
+  const tellNews = useRef(onNews);
+  tellNews.current = onNews;
 
   const refresh = useCallback(async () => {
     const startedAt = changes.current;
     try {
       const next = await notificationService.inbox();
+      const seen = known.current;
+      const news = seen ? next.items.filter((item) => !seen.has(item.id)) : [];
+      known.current = new Set([...(seen ?? []), ...next.items.map((item) => item.id)]);
+      if (news.length > 0) tellNews.current?.(news);
       if (startedAt !== changes.current) return;
       setInbox(next);
       setFailed(false);

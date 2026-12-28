@@ -44,11 +44,9 @@ export function formatSubjectList(subjectKeys?: string[], gradeKey?: string): st
 }
 
 export function isStemVerifiedCard(card?: LearningCard | null): boolean {
-  return Boolean(
-    card?.snapshotId &&
-      card.verificationStatus !== 'LEGACY_UNMAPPED' &&
-      card.capturedMode !== 'OFF'
-  );
+  if (!card?.snapshotId || card.verificationStatus === 'LEGACY_UNMAPPED') return false;
+  // With the STEM check off nobody had to fill the profile in, but what was written, safety notes included, still counts.
+  return card.capturedMode !== 'OFF' || Boolean(card.objectives?.length || card.studentTasks?.length || card.safetyNotes);
 }
 
 /** Rubrics without their own wording use the six built-in criteria, stored by key. */

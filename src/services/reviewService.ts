@@ -3,6 +3,7 @@ import { stemAssessmentPayload, stemChangePayload } from './stemClient';
 import { apiClient } from './apiClient';
 import { FeedbackComment, STEMScript, StemAssessment, StemChangeTarget } from '../types/stem';
 import { projectService } from './projectService';
+import { workspaceService } from './workspaceService';
 import type { CompositionSaver } from './compositionService';
 
 function toComment(c: any): FeedbackComment {
@@ -212,9 +213,20 @@ export const reviewService = {
     return report && { ...report, findings: (report.findings ?? []).map((finding) => ({ ...finding, message: sayVideo(finding.message), suggestion: finding.suggestion && sayVideo(finding.suggestion) })) };
   },
 
+  /** Everything waiting for the reviewer. `/scripts/review-queue` lists the scripts only, so the videos come from the project lists. */
   async getReviewQueue(): Promise<ReviewQueueItem[]> {
-    const res = await apiClient.get<ReviewQueueItem[]>('/scripts/review-queue');
-    return Array.isArray(res) ? res : [];
+    const [scripts, workspaces] = await Promise.all([
+      apiClient.get<ReviewQueueItem[]>('/scripts/review-queue'),
+      workspaceService.getMyWorkspaces(),
+    ]);
+    // The active workspace is there for an Admin, who reviews without being a member.
+    const workspaceIds = new Set(workspaces.filter((w) => w.myRole === 'reviewer').map((w) => w.id));
+    const active = workspaceService.getCachedWorkspaceId();
+    if (active) workspaceIds.add(active);
+    const lists = await Promise.all([...workspaceIds].map((id) => apiClient.get<ReviewQueueItem[]>(`/workspaces/${id}/scripts`)));
+    const queue = new Map((Array.isArray(scripts) ? scripts : []).map((item) => [item.id, item]));
+    for (const item of lists.flat()) if (item?.videoStatus === 'IN_QA') queue.set(item.id, item);
+    return [...queue.values()];
   },
 };
 

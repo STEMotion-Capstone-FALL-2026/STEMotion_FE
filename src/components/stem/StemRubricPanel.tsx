@@ -1,3 +1,4 @@
+import { inferEducationLevelFromGrade } from '../../lib/stemCurriculum';
 import React, { useState, useEffect, useRef } from 'react';
 import { Layers } from 'lucide-react';
 import {
@@ -47,6 +48,8 @@ export interface StemRubricPanelProps {
   compositionRevision?: number;
   isReviewerActive: boolean;
   userRole?: string;
+  /** The project's grade; the rubric of that education level is chosen first. */
+  gradeLevel?: string;
   assessment: StemAssessment | null;
   onAssessmentChange: (assessment: StemAssessment) => void;
   onRequestChangesWithTarget?: (changeTarget: StemChangeTarget, note: string) => Promise<void | boolean>;
@@ -161,6 +164,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
   compositionRevision,
   isReviewerActive,
   userRole,
+  gradeLevel,
   assessment,
   onAssessmentChange,
   onRequestChangesWithTarget,
@@ -256,9 +260,11 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       }
       if(!current)return;
       setRubricCatalog(rubrics);
+      const level = inferEducationLevelFromGrade(gradeLevel) ?? inferEducationLevelFromGrade(data.brief?.gradeKey);
+      const levelRubricId = (rubrics.find((r) => level && r.data?.levelCode === level) ?? rubrics[0])?.id ?? null;
       const defaultRubricId = data.brief?.policyVersionId ?
-        (policyRubricId ?? rubrics.find(r => r.id === data.brief?.policyVersionId || r.parentId === data.brief?.policyVersionId)?.id ?? rubrics[0]?.id ?? null)
-        : (rubrics[0]?.id ?? null);
+        (policyRubricId ?? rubrics.find(r => r.id === data.brief?.policyVersionId || r.parentId === data.brief?.policyVersionId)?.id ?? levelRubricId)
+        : levelRubricId;
       const currentFp = phase === 'VIDEO' ? (data.compositionFingerprint ?? null) : (data.scriptFingerprint ?? null);
       const validEvidenceIds = new Set((data.evidence || []).map((ev) => ev.id).filter(Boolean));
       const preserved = preservedRef.current;
@@ -322,7 +328,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
       });
     }).catch(err=>{if(current){setApiError(err);setStemError(stemErrorTitle(readStemError(err)));setLoadingStem(false);}});
     return()=>{current=false;};
-  },[isOpen,scriptId,versionId,scriptRevision,phase,compositionRevision,isReviewerActive,reload,refreshKey]);
+  },[isOpen,scriptId,versionId,scriptRevision,phase,compositionRevision,isReviewerActive,gradeLevel,reload,refreshKey]);
 
   const updateCriterion=(key:string,patch:Partial<StemCriterion>)=>{
     if(!isReviewerActive||!assessment||!stemData||apiError)return;
@@ -434,7 +440,9 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         </>}>
         <div data-fingerprint={assessment?.expectedFingerprint ?? ''} className="space-y-3">
           {phaseCompleted && (
-            <Notice tone="success" title={`Đã chấm xong vòng duyệt ${what}.`}>Bảng này chỉ để đối chiếu, không cần chấm lại.</Notice>
+            savedCompletedCriteria?.length
+              ? <Notice tone="success" title={`Đã chấm xong vòng duyệt ${what}.`}>Bảng này chỉ để đối chiếu, không cần chấm lại.</Notice>
+              : <Notice tone="info" title={`Vòng duyệt ${what} đã kết thúc.`}>Không có phiếu chấm STEM nào lưu trên trình duyệt này, nên các tiêu chí để “Chưa chấm”.</Notice>
           )}
           {/* Only an active Reviewer seat may score (P4-Q04). */}
           {!isReviewerActive && !phaseCompleted && (
@@ -480,7 +488,7 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
               const currentJudgment =
                 current?.judgment && current.judgment !== 'NOT_ASSESSED'
                   ? current.judgment
-                  : cachedDone?.judgment || (phaseCompleted ? 'ADEQUATE' : 'NOT_ASSESSED');
+                  : cachedDone?.judgment || 'NOT_ASSESSED';
               const currentRationale = current?.rationale || cachedDone?.rationale || '';
               return (
                 <section key={crit.key} aria-label={`Tiêu chí ${idx + 1}`} className={`space-y-2.5 rounded-lg border border-l-4 border-slate-200 bg-white p-3.5 ${JUDGMENT_LABELS[currentJudgment].accent}`}>
@@ -546,10 +554,10 @@ export const StemRubricPanel: React.FC<StemRubricPanelProps> = ({
         <Dialog title="Yêu cầu sửa hồ sơ và kịch bản STEM" label="Yêu cầu chỉnh sửa STEM" onClose={() => setShowTargetModal(false)} busy={decisionPending}
           footer={<>
             <button type="button" onClick={() => setShowTargetModal(false)} className="btn btn-secondary">Hủy</button>
-            <button type="button" disabled={!stemData || Boolean(apiError)} onClick={handleTriggerChangeRequest} className="btn btn-primary">{decisionPending ? 'Đang gửi…' : 'Gửi yêu cầu sửa'}</button>
+            <button type="button" disabled={!stemData || Boolean(apiError) || !changeTargetNote.trim()} onClick={handleTriggerChangeRequest} className="btn btn-primary">{decisionPending ? 'Đang gửi…' : 'Gửi yêu cầu sửa'}</button>
           </>}>
           <label className="block">
-            <span className="field-label">Các điểm chưa đạt</span>
+            <span className="field-label field-required">Các điểm chưa đạt</span>
             <textarea rows={4} maxLength={4000} value={changeTargetNote} onChange={(e) => setChangeTargetNote(e.target.value)}
               placeholder="Ghi rõ nội dung Writer cần sửa trong kịch bản hoặc hồ sơ STEM" className="field" />
           </label>

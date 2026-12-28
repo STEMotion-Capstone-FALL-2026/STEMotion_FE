@@ -353,7 +353,7 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
       {stemTarget&&!isStemUnavailable&&<StemRubricPanel key={`${script.id}:${stemTarget.versionId}:${reviewerMode}`} isOpen={isStemRubricOpen} onClose={()=>setIsStemRubricOpen(false)}
         scriptId={script.id} versionId={stemTarget.versionId} scriptRevision={script.draftRevision??stemTarget.scriptRevision}
         phase={reviewerMode==='video'?'VIDEO':'SCRIPT'} compositionRevision={composition?.revision}
-        isReviewerActive={isReviewerActive} phaseReviewable={activePhaseReviewable} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
+        isReviewerActive={isReviewerActive} gradeLevel={script.gradeLevel} phaseReviewable={activePhaseReviewable} assessment={stemAssessment} onAssessmentChange={setStemAssessment}
         decisionPending={decisionPending}
         strictMode={isStrictMode}
         phaseCompleted={

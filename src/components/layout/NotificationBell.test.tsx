@@ -96,3 +96,20 @@ describe('NotificationBell', () => {
     expect(screen.queryByRole('dialog', { name: 'Thông báo' })).toBeNull();
   });
 });
+
+describe('news that arrives while the page is open', () => {
+  it('is reported once, and never for what was there at the start', async () => {
+    const news = { ...inbox.items[0], id: 'n9', projectId: 'p9' };
+    vi.spyOn(notificationService, 'inbox').mockResolvedValueOnce(inbox)
+      .mockResolvedValue({ unread: 3, items: [news, ...inbox.items] });
+    const onNews = vi.fn();
+    render(<NotificationBell onOpenProject={vi.fn()} onNews={onNews} />);
+    await screen.findByRole('button', { name: 'Thông báo, 2 chưa đọc' });
+    expect(onNews).not.toHaveBeenCalled();
+
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    await waitFor(() => expect(onNews).toHaveBeenCalledWith([news]));
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(onNews).toHaveBeenCalledTimes(1);
+  });
+});

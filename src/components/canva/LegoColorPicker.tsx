@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { Palette, RotateCcw } from 'lucide-react';
 import type { LegoComponentLayout, LegoTheme } from '../../types/stem';
 import { Chevron } from '../ui/Chevron';
+import { usePopover } from '../ui/usePopover';
 
 export const LEGACY_THEME_HEX: Partial<Record<LegoTheme, string>> = {
   cyan: '#06B6D4',
@@ -57,6 +59,9 @@ export interface LegoColorPickerProps {
   disabled?: boolean;
 }
 
+/** Tall enough for the whole palette, so it only scrolls on a very low window. */
+const PALETTE_MAX_HEIGHT = 440;
+
 const normalizeHex = (raw?: string, fallback = '#7C3AED'): string => {
   if (!raw) return fallback;
   const trimmed = raw.trim();
@@ -79,7 +84,9 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
   const isDark = variant === 'popover-up';
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'text' | 'frame'>('text');
-  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // On top of the page: inside the player the palette was cut off by the player's edge.
+  const { popover, style } = usePopover(open && isDark, triggerRef, () => setOpen(false), 'start', PALETTE_MAX_HEIGHT);
 
   const effectiveFrameHex = frameColor || (theme ? LEGACY_THEME_HEX[theme] : undefined);
   const hasCustom = Boolean(textColor || frameColor || theme);
@@ -96,26 +103,16 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
     }
   };
 
-  // Close popover-up on outside click or Escape
   useEffect(() => {
     if (!open || variant !== 'popover-up') return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, variant]);
 
   const summaryLabel = textColor ? textColor.toUpperCase() : effectiveFrameHex ? effectiveFrameHex.toUpperCase() : 'Mặc định';
@@ -152,7 +149,7 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
 
   const trigger = (
     <>
-      <button type="button" disabled={disabled} aria-label="Mở bảng màu chữ và khung" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Đổi màu chữ hoặc màu khung" className={`btn btn-sm ${isDark ? 'btn-dark' : 'btn-secondary'}`}>
+      <button ref={triggerRef} type="button" disabled={disabled} aria-label="Mở bảng màu chữ và khung" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Đổi màu chữ hoặc màu khung" className={`btn btn-sm ${isDark ? 'btn-dark' : 'btn-secondary'}`}>
         {hasCustom ? <>{textColor && dot(textColor, `Màu chữ: ${textColor}`)}{effectiveFrameHex && dot(effectiveFrameHex, `Màu khung: ${effectiveFrameHex}`)}</> : <Palette aria-hidden="true" className="h-4 w-4" />}
         <span className="font-medium">{summaryLabel}</span> <Chevron open={open} />
       </button>
@@ -166,19 +163,21 @@ export const LegoColorPicker: React.FC<LegoColorPickerProps> = ({
 
   if (isDark) {
     return (
-      <div ref={rootRef} className="relative flex items-center gap-1 border-r border-slate-700 pr-2">
+      <div className="flex items-center gap-1 border-r border-slate-700 pr-2">
         {trigger}
-        {open && (
-          <div role="dialog" aria-label="Bảng chọn màu" className="custom-scrollbar-dark absolute bottom-full left-1/2 z-50 mb-2 max-h-[min(26rem,70vh)] w-[272px] -translate-x-1/2 overflow-y-auto rounded-xl border border-slate-600 bg-slate-900 p-3 shadow-lg">
+        {open && createPortal(
+          <div ref={popover} role="dialog" aria-label="Bảng chọn màu" data-popover="open" style={style} onPointerDown={(e) => e.stopPropagation()}
+            className="custom-scrollbar-dark z-[80] w-[272px] overflow-y-auto rounded-xl border border-slate-600 bg-slate-900 p-3 font-ui text-sm shadow-lg">
             {panelBody}
-          </div>
+          </div>,
+          document.body,
         )}
       </div>
     );
   }
 
   return (
-    <div ref={rootRef}>
+    <div>
       <span className="field-label field-label-sm">Màu chữ và khung</span>
       <div className="flex flex-wrap items-center gap-1">{trigger}</div>
       {open && panelBody}

@@ -273,3 +273,25 @@ describe('P4 conflict/settings UX',()=>{
    expect(optionsOf(screen.getByRole('combobox',{name:/^Lớp/}))).toEqual(['','GRADE_8']);
  });
 });
+
+describe('checking a STEM profile that was never saved',()=>{
+ it('saves it first, because the server has nothing to check yet',async()=>{
+   vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({brief:null,briefId:null}));
+   const create=vi.spyOn(scriptService,'createStemBrief').mockResolvedValue(view());
+   const validate=vi.spyOn(scriptService,'validateStem').mockResolvedValue(view({revision:1,readiness:'READY'}));
+   render(<StemBriefPanel {...props()}/>);
+   await waitFor(()=>expect(screen.getByLabelText('Phạm vi video').hasAttribute('disabled')).toBe(false));
+   fireEvent.click(screen.getByRole('button',{name:/Kiểm tra hồ sơ/}));
+   await waitFor(()=>expect(validate).toHaveBeenCalledWith('TEST_ONLY_project','real-version',expect.objectContaining({expectedBriefRevision:1})));
+   expect(create).toHaveBeenCalledTimes(1);
+   expect(create.mock.invocationCallOrder[0]).toBeLessThan(validate.mock.invocationCallOrder[0]);
+ });
+ it('does not save again when nothing changed since the last save',async()=>{
+   const validate=vi.spyOn(scriptService,'validateStem').mockResolvedValue(view());
+   render(<StemBriefPanel {...props()}/>);
+   await waitFor(()=>expect(screen.getByLabelText('Phạm vi video').hasAttribute('disabled')).toBe(false));
+   fireEvent.click(screen.getByRole('button',{name:/Kiểm tra hồ sơ/}));
+   await waitFor(()=>expect(validate).toHaveBeenCalled());
+   expect(scriptService.saveStemBrief).not.toHaveBeenCalled();
+ });
+});

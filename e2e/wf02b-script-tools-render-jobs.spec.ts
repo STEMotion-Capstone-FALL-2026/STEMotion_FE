@@ -121,11 +121,12 @@ test.describe.serial('WF-02/03 script tools and render jobs', () => {
     const first = await post(request, ws.tokens.PRODUCER, `/render/projects/${failing}/start`);
     await expect.poll(async () => (await getJson(request, ws.tokens.PRODUCER, `/render/status/${first.jobId}`)).status, { timeout: 20_000 }).toBe('FAILED');
     expect((await request.post(`${API_URL}/render/jobs/${first.jobId}/retry`, { headers: authHeader(ws.tokens.REVIEWER) })).status()).toBe(403);
-    // The E2E back end allows one attempt per job (production: 3), so a retry is refused with the
-    // limit; the producer then starts a fresh render, which is how the studio retries.
+    // Retrying a job that used all its attempts starts a new job; so does a fresh render from the studio.
     const retried = await request.post(`${API_URL}/render/jobs/${first.jobId}/retry`, { headers: authHeader(ws.tokens.PRODUCER) });
-    expect(retried.status()).toBe(400);
-    expect((await retried.json()).message).toBe('Render job has already used its 1 attempts');
+    expect(retried.ok(), await retried.text()).toBeTruthy();
+    const again = await retried.json();
+    expect(again.jobId).not.toBe(first.jobId);
+    await expect.poll(async () => (await getJson(request, ws.tokens.PRODUCER, `/render/status/${again.jobId}`)).status, { timeout: 20_000 }).toBe('FAILED');
     const fresh = await post(request, ws.tokens.PRODUCER, `/render/projects/${failing}/start`);
     await expect.poll(async () => (await getJson(request, ws.tokens.PRODUCER, `/render/status/${fresh.jobId}`)).status, { timeout: 20_000 }).toBe('FAILED');
     const jobs = await getJson(request, ws.tokens.PRODUCER, `/render/projects/${failing}/jobs`);

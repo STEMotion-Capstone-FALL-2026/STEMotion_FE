@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from './apiClient';
 import { reviewService } from './reviewService';
+import { workspaceService } from './workspaceService';
 import { createCompositionSaver, type Composition } from './compositionService';
 
 describe('server-confirmed review workflow', () => {
@@ -86,5 +87,28 @@ describe('server-confirmed review workflow', () => {
     const old = { ...failed, flush: vi.fn().mockResolvedValue(2) };
     await expect(reviewService.submitSavedVideoForReview('p', old, () => false)).resolves.toBeNull();
     expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe('the reviewer\'s queue', () => {
+  beforeEach(() => { vi.restoreAllMocks(); workspaceService.clearCache(); });
+
+  it('holds the videos waiting for a decision as well as the scripts', async () => {
+    const row = (id: string, scriptStatus: string, videoStatus: string) => ({ id, title: id, scriptStatus, videoStatus });
+    vi.spyOn(apiClient, 'get').mockImplementation(async (path: string) => {
+      if (path === '/scripts/review-queue') return [row('script', 'IN_REVIEW', 'NOT_RENDERED')] as any;
+      if (path === '/workspaces/mine') {
+        return [
+          { id: 'ws-a', name: 'Tổ A', myRole: 'REVIEWER' }, { id: 'ws-b', name: 'Tổ B', myRole: 'REVIEWER' },
+          { id: 'ws-c', name: 'Tổ C', myRole: 'WRITER' },
+        ] as any;
+      }
+      if (path === '/workspaces/ws-a/scripts') {
+        return [row('script', 'IN_REVIEW', 'NOT_RENDERED'), row('video-a', 'APPROVED', 'IN_QA'), row('done', 'APPROVED', 'APPROVED')] as any;
+      }
+      if (path === '/workspaces/ws-b/scripts') return [row('video-b', 'APPROVED', 'IN_QA')] as any;
+      throw new Error(`unexpected ${path}`);
+    });
+    expect((await reviewService.getReviewQueue()).map((item) => item.id)).toEqual(['script', 'video-a', 'video-b']);
   });
 });

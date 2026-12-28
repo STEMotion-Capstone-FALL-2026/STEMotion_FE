@@ -1,6 +1,7 @@
 import { ChevronRight, LogOut, Menu as MenuIcon, Plus, Settings } from 'lucide-react';
 import { Menu } from '../ui/Menu';
 import { NotificationBell } from './NotificationBell';
+import type { AppNotification } from '../../services/notificationService';
 import { initialsOf } from '../../utils/initials';
 
 interface AppTopBarProps {
@@ -11,6 +12,7 @@ interface AppTopBarProps {
   projectTitle?: string;
   onOpenNav: () => void;
   onOpenProject: (projectId: string) => void;
+  onNews?: (notices: AppNotification[]) => void;
   /** The sidebar is a drawer (studios): show the menu button at every size. */
   navCollapsed?: boolean;
   /** Writers create projects; the button sits here, top right, as on the video platforms. */
@@ -36,6 +38,7 @@ export function AppTopBar({
   projectTitle,
   onOpenNav,
   onOpenProject,
+  onNews,
   navCollapsed = false,
   onCreateProject,
   userName,
@@ -77,7 +80,7 @@ export function AppTopBar({
             <span className="hidden sm:inline">Tạo kịch bản mới</span>
           </button>
         )}
-        <NotificationBell onOpenProject={onOpenProject} paused={notificationsPaused} />
+        <NotificationBell onOpenProject={onOpenProject} onNews={onNews} paused={notificationsPaused} />
         <Menu
           label={`Tài khoản: ${userName}`}
           trigger={initialsOf(userName)}

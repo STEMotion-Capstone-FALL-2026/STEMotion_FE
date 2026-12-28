@@ -942,7 +942,7 @@ export function getSceneLegoPieces(
           : undefined;
         pieces.push({
           id: block.id,
-          label: `Khối [${block.kind.toUpperCase()}] #${idx + 1} (${block.id})`,
+          label: `${blockName(block)} #${idx + 1}`,
           kind: 'composed',
           defaultRect: rect,
           isComposedBlock: true,
@@ -990,7 +990,7 @@ export function getSceneLegoPieces(
       });
       pieces.push({
         id: block.id,
-        label: `Lego Thêm [${block.kind.toUpperCase()}]: ${block.id}`,
+        label: `${blockName(block)} #${idx + 1}`,
         kind: 'extra',
         defaultRect: rect,
         isExtraBlock: true,
@@ -1193,7 +1193,7 @@ function appendComposedSubPieces(
     const opts = (block.options || []).slice(0, 4);
     pieces.push({
       id: `${block.id}__question`,
-      label: `Câu hỏi (${block.id})`,
+      label: 'Câu hỏi',
       kind: 'quiz',
       defaultRect: {
         x: parentRect.x + 24,
@@ -1256,7 +1256,7 @@ function appendComposedSubPieces(
     pieces.push(
       {
         id: `${block.id}__mascot`,
-        label: `Nhân vật dẫn dắt (${block.id})`,
+        label: 'Nhân vật dẫn dắt',
         kind: 'diagram',
         defaultRect: {
           x: parentRect.x + 16,
@@ -1274,7 +1274,7 @@ function appendComposedSubPieces(
       },
       {
         id: `${block.id}__speech`,
-        label: `Lời thoại dẫn dắt (${block.id})`,
+        label: 'Lời thoại dẫn dắt',
         kind: 'subtitle',
         defaultRect: {
           x: parentRect.x + Math.min(236, Math.round(parentRect.w * 0.32)),
@@ -1433,6 +1433,27 @@ export const LEGO_BLOCK_PRESET_CATALOG: readonly { id: LegoBlockPresetId; label:
   { id: 'list', label: 'Danh sách ý chính' },
   { id: 'guide', label: 'Người dẫn cú mèo' },
 ] as const;
+
+const BLOCK_KIND_NAMES: Record<ComposedBlock['kind'], string> = {
+  title: 'Tiêu đề',
+  text: 'Văn bản',
+  list: 'Danh sách',
+  formula: 'Công thức',
+  icon: 'Biểu tượng',
+  icons: 'Nhóm biểu tượng',
+  number: 'Con số',
+  chart: 'Biểu đồ',
+  choice: 'Trắc nghiệm',
+  arrow: 'Mũi tên',
+  highlight: 'Tô sáng',
+  guide: 'Người dẫn',
+};
+
+/** What people call the block: its name in the "Thêm khối" menu, else its kind in Vietnamese. */
+function blockName(block: ComposedBlock): string {
+  const preset = /^lego_([a-z]+)_/.exec(block.id)?.[1];
+  return LEGO_BLOCK_PRESET_CATALOG.find((item) => item.id === preset)?.label ?? BLOCK_KIND_NAMES[block.kind] ?? 'Khối';
+}
 
 /**
  * Factory to create a new freeform `ComposedBlock` when the user clicks "+ Thêm Khối Lego".
