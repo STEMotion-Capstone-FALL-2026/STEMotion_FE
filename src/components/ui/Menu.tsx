@@ -43,9 +43,11 @@ export const Menu: React.FC<MenuProps> = ({ label, items, trigger: content, trig
   const { popover, style } = usePopover(open, trigger, () => setOpen(false), align);
   const shown = items.filter(Boolean) as (MenuItem | MenuHeading)[];
 
+  // The list is hidden until it has been placed, and a hidden entry cannot take the focus.
+  const placed = open && style.visibility !== 'hidden';
   useEffect(() => {
-    if (open) popover.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus();
-  }, [open, popover]);
+    if (placed) popover.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus();
+  }, [placed, popover]);
 
   // On the document, before anything behind the menu: the focus may have stayed on the button or left it.
   useEffect(() => {
