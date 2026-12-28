@@ -236,16 +236,19 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
       !isRendering &&
       (approvedRender.status === 'COMPLETED' || (approvedRender.status === 'MISSING' && hasCurrentMp4)));
 
+  const qaRequest = React.useRef(0);
   const refreshQaReport = async () => {
     if (!script.id) return;
+    // Only the newest answer counts: an older one may still list an error that was just fixed.
+    const request = ++qaRequest.current;
     setLoadingQa(true);
     try {
       const rep = await reviewService.getQaReport(script.id);
-      setQaReport(rep);
+      if (request === qaRequest.current) setQaReport(rep);
     } catch {
-      setQaReport(null);
+      if (request === qaRequest.current) setQaReport(null);
     } finally {
-      setLoadingQa(false);
+      if (request === qaRequest.current) setLoadingQa(false);
     }
   };
 
@@ -370,12 +373,14 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
   const syncLabel = isSyncingDurations ? 'Đang khớp giọng đọc…' : SYNC_NARRATION;
   const syncIcon = isSyncingDurations ? <Spinner /> : <AudioLines aria-hidden="true" className="h-4 w-4" />;
   const notSynced = unsyncedScenes.length > 0;
+  /** The reviewer cannot approve a video with these, so sending it would only bring it back. */
+  const hasTechnicalErrors = actionableQaFails.length > 0;
   /** The one step the producer takes next; everything else is quieter or in the "⋯" menu. */
   const nextStep = statusEditable ? (
     notSynced && onSyncDurations
       ? <button type="button" disabled={isLocked} aria-busy={isSyncingDurations} onClick={() => void onSyncDurations()} className="btn btn-primary btn-sm">{syncIcon} {syncLabel}</button>
       : onSubmitForReview && (
-        <button type="button" onClick={onSubmitForReview} aria-busy={isSubmittingForReview} disabled={isLocked} className="btn btn-primary btn-sm">
+        <button type="button" onClick={onSubmitForReview} aria-busy={isSubmittingForReview} disabled={isLocked || hasTechnicalErrors} title={hasTechnicalErrors ? 'Cần sửa hết lỗi kỹ thuật trước' : undefined} className="btn btn-primary btn-sm">
           {isSubmittingForReview ? <Spinner /> : <Send aria-hidden="true" className="h-4 w-4" />} {isSubmittingForReview ? 'Đang gửi…' : 'Gửi duyệt'}
         </button>
       )
@@ -431,6 +436,12 @@ export const ProducerStudio: React.FC<ProducerStudioProps> = ({
         {notSynced && (
           <Notice bar tone="warn" title="Chưa gửi duyệt được:" data-testid="narration-not-synced">
             {unsyncedScenes.length === script.scenes.length ? 'các cảnh' : `cảnh ${unsyncedScenes.join(', ')}`} chưa có giọng đọc và phụ đề khớp lời thoại.
+          </Notice>
+        )}
+        {statusEditable && !notSynced && hasTechnicalErrors && (
+          <Notice bar tone="warn" title="Chưa gửi duyệt được:" data-testid="technical-errors"
+            action={<button type="button" onClick={() => setShowQaPanel(true)} className="btn btn-secondary btn-sm">Xem lỗi</button>}>
+            còn {actionableQaFails.length} lỗi kỹ thuật cần sửa.
           </Notice>
         )}
         {isLocked && (

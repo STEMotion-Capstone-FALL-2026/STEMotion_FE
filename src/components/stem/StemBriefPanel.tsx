@@ -755,7 +755,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const handleValidate=async()=>{
     if(isValidating||error||rateLimitCountdown!==null||!loaded.current)return;
     setIsValidating(true);
-    try{const saved=dirty?await persist():await scriptService.getStemBrief(projectId,versionId);
+    // A profile that was never saved does not exist on the server, which then has nothing to check.
+    try{const saved=dirty||(!exists.current&&!unavailable.current)?await persist():await scriptService.getStemBrief(projectId,versionId);
       const result=await scriptService.validateStem(projectId,versionId,{expectedBriefRevision:saved.revision,expectedScriptRevision:sceneSaveQueue.getDraftRevision(projectId)??scriptRevision,phase:'SCRIPT'});
       setFindings(result.findings);setReadiness(result.readiness);
     }catch(err){fail(err);}finally{setIsValidating(false);}

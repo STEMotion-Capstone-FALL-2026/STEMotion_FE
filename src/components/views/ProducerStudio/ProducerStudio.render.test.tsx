@@ -116,3 +116,31 @@ describe('a clip in production', () => {
     expect(resolve).toHaveBeenCalledWith('p1', 'Chữ nhỏ');
   });
 });
+
+describe('sending a video with technical errors', () => {
+  const finding = (check: string) => ({ check, severity: 'FAIL', sceneId: 's1', message: 'Phụ đề dài hơn cảnh' });
+  const send = () => screen.getByRole('button', { name: 'Gửi duyệt' }) as HTMLButtonElement;
+  beforeEach(() => { vi.spyOn(renderService, 'getHistory').mockResolvedValue([]); });
+
+  it('is held back, since the reviewer could not approve it, and says where the errors are', async () => {
+    vi.mocked(reviewService.getQaReport).mockResolvedValue({ passed: false, findings: [finding('CAPTIONS')] } as any);
+    const onSubmitForReview = vi.fn();
+    show('NOT_RENDERED', { onSubmitForReview });
+    expect(await screen.findByTestId('technical-errors')).toBeTruthy();
+    expect(send().disabled).toBe(true);
+    fireEvent.click(send());
+    expect(onSubmitForReview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem lỗi' }));
+    expect(await screen.findByRole('dialog', { name: 'Các lỗi kỹ thuật cần sửa' })).toBeTruthy();
+  });
+
+  it('goes through when only the optional MP4 is out of date', async () => {
+    vi.mocked(reviewService.getQaReport).mockResolvedValue({ passed: false, findings: [finding('RENDER_FRESHNESS')] } as any);
+    const onSubmitForReview = vi.fn();
+    show('NOT_RENDERED', { onSubmitForReview });
+    await waitFor(() => expect(reviewService.getQaReport).toHaveBeenCalled());
+    await waitFor(() => expect(send().disabled).toBe(false));
+    fireEvent.click(send());
+    expect(onSubmitForReview).toHaveBeenCalledOnce();
+  });
+});
