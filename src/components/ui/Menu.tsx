@@ -47,12 +47,26 @@ export const Menu: React.FC<MenuProps> = ({ label, items, trigger: content, trig
     if (open) popover.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus();
   }, [open, popover]);
 
+  // On the document, before anything behind the menu: the focus may have stayed on the button or left it.
+  useEffect(() => {
+    if (!open) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    document.addEventListener('keydown', onEscape, true);
+    return () => document.removeEventListener('keydown', onEscape, true);
+  }, [open]);
+
   if (!shown.length) return null;
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (!open) return;
     event.stopPropagation();
-    if (event.key === 'Escape' || event.key === 'Tab') { if (event.key === 'Escape') event.preventDefault(); setOpen(false); trigger.current?.focus(); return; }
+    if (event.key === 'Tab') { setOpen(false); trigger.current?.focus(); return; }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     const rows = Array.from(popover.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);

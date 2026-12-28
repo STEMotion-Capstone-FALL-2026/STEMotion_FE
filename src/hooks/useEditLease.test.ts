@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiError } from '../services/apiClient';
 import { collabService, type Lease } from '../services/collabService';
-import { useEditLease } from './useEditLease';
+import { releaseEditLeases, useEditLease } from './useEditLease';
 
 const grant: Lease = { projectId: 'p', resourceType: 'composition', held: true, mine: true, required: true };
 afterEach(() => vi.restoreAllMocks());
@@ -31,4 +31,15 @@ it('returns a late grant before a reopened studio acquires the same lease', asyn
   expect(release.mock.invocationCallOrder[0]).toBeLessThan(acquire.mock.invocationCallOrder[1]);
   await act(async () => reopened.unmount());
   expect(release).toHaveBeenCalledTimes(2);
+});
+
+it('gives a held lease back at once on sign-out, while the session can still do it', async () => {
+  vi.spyOn(collabService, 'acquireLease').mockResolvedValue(grant);
+  const release = vi.spyOn(collabService, 'releaseLease').mockResolvedValue(grant);
+  const hook = renderHook(() => useEditLease('p', 'composition'));
+  await waitFor(() => expect(hook.result.current.canEdit).toBe(true));
+  releaseEditLeases();
+  expect(release).toHaveBeenCalledWith('p', 'composition');
+  await act(async () => hook.unmount());
+  expect(release).toHaveBeenCalledTimes(1);
 });

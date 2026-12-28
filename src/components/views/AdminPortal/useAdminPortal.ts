@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { roleName } from '../../../lib/roles';
 import { formatTemplateDisplayName } from '../../../lib/sceneTypeLabels';
 import { useActionGuard } from '../../../hooks/useActionGuard';
-import { confirmAction } from '../../ui/confirm';
+import { confirmAction, type ConfirmRequest } from '../../ui/confirm';
 import { parseTemplateSlots, validateTemplateDraft } from '../../../lib/templateCatalog';
 import { workspaceService, WorkspaceMemberDto, WorkspaceSummary, WORKSPACE_STATUS_LABELS } from '../../../services/workspaceService';
 import {
@@ -26,6 +26,16 @@ export type AdminTab = 'MONITORING' | 'USERS' | 'APPLICATIONS' | 'TEMPLATES' | '
 
 export function useAdminPortal() {
   const actions = useActionGuard();
+  /** An action waiting for its confirmation is pending, but nothing is being saved yet. */
+  const [asking, setAsking] = useState(false);
+  const saving = actions.pending && !asking;
+  const ask = async (request: ConfirmRequest) => {
+    setAsking(true);
+    const yes = await confirmAction(request);
+    if (yes) setAsking(false);
+    return yes;
+  };
+  useEffect(() => { if (!actions.pending) setAsking(false); }, [actions.pending]);
   const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
   const loadSequence = useRef<Record<string, number>>({});
   const reportLoad = (area: string, message = '') => {
@@ -376,7 +386,7 @@ export function useAdminPortal() {
   const handleRoleChange = actions.wrap(async (user: AdminUserDto, newRole: SystemUserRole) => {
     if (newRole === user.systemRole) return;
     const admin = newRole === 'ADMIN';
-    const yes = await confirmAction({
+    const yes = await ask({
       title: admin ? `Cấp quyền Quản trị viên cho "${user.fullName}"?` : `Thu hồi quyền Quản trị viên của "${user.fullName}"?`,
       message: admin ? 'Người này sẽ quản lý được mọi tài khoản, không gian làm việc và cấu hình.' : 'Người này trở thành thành viên thường.',
       confirmLabel: admin ? 'Cấp quyền' : 'Thu hồi quyền', danger: true,
@@ -419,7 +429,7 @@ export function useAdminPortal() {
         notify('Bạn không tự khóa tài khoản của mình được.', 'warn');
         return;
       }
-      const yes = await confirmAction({
+      const yes = await ask({
         title: `Khóa tài khoản "${label}"?`, message: 'Người này không đăng nhập được cho tới khi được mở khóa.', confirmLabel: 'Khóa tài khoản', danger: true,
       });
       if (!yes) return;
@@ -439,7 +449,7 @@ export function useAdminPortal() {
       return;
     }
     const label = user.username || user.googleEmail || user.email || user.id;
-    const yes = await confirmAction({
+    const yes = await ask({
       title: `Xóa tài khoản "${label}"?`, message: `Tài khoản của ${user.fullName} bị xóa hẳn. Nếu chỉ muốn ngăn đăng nhập, hãy khóa tài khoản.`, confirmLabel: 'Xóa tài khoản', danger: true,
     });
     if (!yes) return;
@@ -549,7 +559,7 @@ export function useAdminPortal() {
   });
 
   const handleDeleteTemplate = actions.wrap(async (tpl: AdminTemplateDto) => {
-    const yes = await confirmAction({
+    const yes = await ask({
       title: `Xóa mẫu "${formatTemplateDisplayName(tpl.name)}"?`, message: 'Writer không chèn được mẫu này nữa. Các cảnh đã tạo từ mẫu vẫn giữ nguyên.', confirmLabel: 'Xóa mẫu', danger: true,
     });
     if (!yes) return;
@@ -727,6 +737,7 @@ export function useAdminPortal() {
     handlePublished,
     notify,
     actions,
+    saving,
     loadErrors,
     activeTab,
     setActiveTab,

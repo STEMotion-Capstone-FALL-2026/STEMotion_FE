@@ -9,7 +9,7 @@ const MAX_HEIGHT = 360;
  * Places a list next to its button, on top of everything (dialogs and tables cannot clip it), opens
  * upwards near the bottom edge, and closes on a click elsewhere. Used by Select and Menu.
  */
-export function usePopover(open: boolean, trigger: RefObject<HTMLElement>, onClose: () => void, align: 'start' | 'end' = 'start') {
+export function usePopover(open: boolean, trigger: RefObject<HTMLElement>, onClose: () => void, align: 'start' | 'end' = 'start', maxListHeight = MAX_HEIGHT) {
   const popover = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<CSSProperties>({ position: 'fixed', visibility: 'hidden' });
   const close = useRef(onClose);
@@ -20,7 +20,7 @@ export function usePopover(open: boolean, trigger: RefObject<HTMLElement>, onClo
     if (!anchor) return;
     const below = window.innerHeight - anchor.bottom - GAP - MARGIN;
     const above = anchor.top - GAP - MARGIN;
-    const wanted = Math.min(MAX_HEIGHT, popover.current?.scrollHeight ?? MAX_HEIGHT);
+    const wanted = Math.min(maxListHeight, popover.current?.scrollHeight ?? maxListHeight);
     const up = below < wanted && above > below;
     const width = Math.max(anchor.width, popover.current?.offsetWidth ?? 0);
     const left = align === 'end' ? anchor.right - width : anchor.left;
@@ -30,9 +30,9 @@ export function usePopover(open: boolean, trigger: RefObject<HTMLElement>, onClo
       ...(up ? { bottom: window.innerHeight - anchor.top + GAP } : { top: anchor.bottom + GAP }),
       minWidth: anchor.width,
       maxWidth: Math.min(440, window.innerWidth - 2 * MARGIN),
-      maxHeight: Math.max(140, Math.min(MAX_HEIGHT, up ? above : below)),
+      maxHeight: Math.max(140, Math.min(maxListHeight, up ? above : below)),
     });
-  }, [align, trigger]);
+  }, [align, maxListHeight, trigger]);
 
   useLayoutEffect(() => {
     if (open) place();

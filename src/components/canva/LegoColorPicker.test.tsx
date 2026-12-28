@@ -212,3 +212,22 @@ describe('LegoColorPicker (16.7M text colors + 16.7M frame colors across all 13 
     }
   });
 });
+
+describe('the palette of the bar over the picture', () => {
+  it('is laid over the page, where the player cannot cut it off, and stays open while it is used', () => {
+    const onChange = vi.fn();
+    const { container } = render(<LegoColorPicker variant="popover-up" onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mở bảng màu chữ và khung' }));
+    const dialog = screen.getByRole('dialog', { name: 'Bảng chọn màu' });
+    expect(container.contains(dialog)).toBe(false);
+    expect(dialog.style.position).toBe('fixed');
+
+    const white = screen.getByRole('button', { name: 'Chọn màu chữ Trắng tinh' });
+    fireEvent.mouseDown(white);
+    fireEvent.click(white);
+    expect(onChange).toHaveBeenCalledWith({ textColor: '#FFFFFF' });
+    expect(screen.getByRole('dialog', { name: 'Bảng chọn màu' })).toBeTruthy();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('dialog', { name: 'Bảng chọn màu' })).toBeNull();
+  });
+});

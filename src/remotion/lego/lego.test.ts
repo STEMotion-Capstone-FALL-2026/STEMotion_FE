@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { getSceneLegoPieces, createLegoBlockPreset } from './catalog';
+import { LEGO_BLOCK_PRESET_CATALOG, getSceneLegoPieces, createLegoBlockPreset } from './catalog';
 import { decomposeSceneToComposed } from './decompose';
 import { layoutBlocks, timeBlocks } from '../composed/layout';
-import type { MathFormulaProps, TitleHeroProps, ComposedProps, ComposedBlock } from '../../types/stem';
+import type { MathFormulaProps, TitleHeroProps, ComposedProps, ComposedBlock, SceneData } from '../../types/stem';
 
 describe('Remotion Lego Modularization System', () => {
   it('extracts modular Lego pieces for TITLE_HERO and supports inline text patching', () => {
@@ -191,5 +191,25 @@ describe('Remotion Lego Modularization System', () => {
       'b_list__item-0',
       'b_list__item-1',
     ]);
+  });
+});
+
+describe('names of the blocks a producer adds', () => {
+  it('are the names of the menu, never the internal kind or id', () => {
+    const scene = {
+      id: 's', type: 'TITLE_HERO', title: 'Bài', narration: '', durationInFrames: 90,
+      extraBlocks: LEGO_BLOCK_PRESET_CATALOG.map(({ id }, i) => createLegoBlockPreset(id, i)),
+    } as unknown as SceneData;
+    const labels = getSceneLegoPieces(scene).filter((piece) => /lego_/.test(piece.id)).map((piece) => piece.label);
+    for (const { label } of LEGO_BLOCK_PRESET_CATALOG) expect(labels.some((name) => name.startsWith(label))).toBe(true);
+    expect(labels.filter((name) => /lego|\[|_/i.test(name))).toEqual([]);
+  });
+
+  it('say what a block of a composed scene is', () => {
+    const scene = {
+      id: 's', type: 'COMPOSED', title: 'Bài', narration: '', durationInFrames: 90,
+      blocks: [{ id: 'b_1', kind: 'title', text: 'A' }, { id: 'b_2', kind: 'formula', text: 'E=mc^2' }],
+    } as unknown as SceneData;
+    expect(getSceneLegoPieces(scene).map((piece) => piece.label)).toEqual(['Tiêu đề #1', 'Công thức #2']);
   });
 });
