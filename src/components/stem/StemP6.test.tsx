@@ -3,7 +3,7 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {render,renderHook,act,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {readFileSync, existsSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {StemLearningCard} from './StemLearningCard';
+import {StemLearningCard,isStemVerifiedCard} from './StemLearningCard';
 import {replaceSentence,useAiScriptAssistant} from '../../hooks/useAiScriptAssistant';
 import {libraryService} from '../../services/libraryService';
 import {scriptService} from '../../services/scriptService';
@@ -74,4 +74,15 @@ for(const scene of specimens.scenes)it(`F09 valid DTO through FE AI scene valida
 });
 for(const block of specimens.blocks)it(`F10 composed and extraBlocks DTO through FE validator: ${block.kind}`,async()=>{
   vi.spyOn(apiClient,'post').mockResolvedValue({result:{scenes:[block.scene,block.extraScene]}});const result=await scriptService.generateScriptWithAI('TEST_ONLY','Math','4');expect(result.scenes).toHaveLength(2);
+});
+
+it('shows what was written for the lesson even when the group had the STEM check turned off',()=>{
+  const card={...item.learningCard!,capturedMode:'OFF'};
+  render(<StemLearningCard item={{...item,learningCard:card}}/>);
+  expect(screen.getByText(/^Nhiệm vụ 1:/)).toBeTruthy();
+  expect(isStemVerifiedCard(card)).toBe(true);
+});
+it('claims no STEM profile for a video made with the check off and nothing written',()=>{
+  expect(isStemVerifiedCard({schemaVersion:'stem-learning-card.v1',publicationId:'p',snapshotId:'s',verificationStatus:'UNVERIFIED',
+    capturedMode:'OFF',objectives:[],studentTasks:[]})).toBe(false);
 });
