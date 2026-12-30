@@ -121,7 +121,7 @@ test.describe.serial('WF-01 team setup and onboarding', () => {
     await expect(lastProducer).toContainText('là Producer duy nhất đang hoạt động');
     await page.keyboard.press('Escape');
 
-    // Hiding the buttons is not the control (BR-20): the API refuses the Admin and the last PRODUCER's removal.
+    // Hiding the buttons is not the control (BR-17): the API refuses the Admin and the last PRODUCER's removal.
     const members = await (await request.get(`${API_URL}/workspaces/${workspace.id}/members`, { headers: auth })).json();
     const producer = members.find((m: { userId: string }) => m.userId === team.producer.id);
     const adminAuth = { Authorization: `Bearer ${admin}` };
