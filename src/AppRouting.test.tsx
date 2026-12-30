@@ -1,10 +1,13 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from './App';
 import { buildAppRoute, parseAppRoute } from './lib/appRoutes';
 import { resetYouTubeReturnForTest, youtubeService } from './services/youtubeService';
 import { dismissAppToast } from './lib/toast';
+import { notificationService } from './services/notificationService';
+import { sceneSaveQueue } from './services/sceneSaveQueue';
+import { releaseEditLeases } from './hooks/useEditLease';
 import {
   apiClient,
   authService,
@@ -22,6 +25,10 @@ vi.mock('./components/layout/HeaderNav', () => ({
     </div>
   ),
 }));
+vi.mock('./hooks/useEditLease', async (load) => ({
+  ...(await load<typeof import('./hooks/useEditLease')>()),
+  releaseEditLeases: vi.fn(),
+}));
 vi.mock('./components/LoginScreen', () => ({
   LoginScreen: (p: any) => <button onClick={p.onAuthenticated}>Login</button>,
 }));
@@ -34,7 +41,7 @@ vi.mock('./components/views/ProjectDashboard/ProjectDashboardView', () => ({
   ),
 }));
 vi.mock('./components/views/WriterStudio/WriterStudio', () => ({
-  WriterStudio: (p: any) => <div>WriterStudio: {p.script.title}</div>,
+  WriterStudio: (p: any) => <div>WriterStudio: {p.script.title} <output aria-label="status">{p.script.scriptStatus}</output></div>,
 }));
 vi.mock('./components/views/MediaLibrary/MediaLibraryView', () => ({
   MediaLibraryView: () => <div>MediaLibraryView</div>,
@@ -150,5 +157,80 @@ describe('React Router integration (AppRoutes)', () => {
 
     expect(await screen.findByText('Đã kết nối: Kênh STEM Router Test')).toBeTruthy();
     expect(await screen.findByText('Đã kết nối kênh YouTube "Kênh STEM Router Test".')).toBeTruthy();
+  });
+});
+
+describe('a notification that arrives while the page is open', () => {
+  const notice = { id: 'n1', projectId: 'proj-99', type: 'SCRIPT_CHANGES_REQUESTED', title: 'Cần chỉnh sửa', body: null,
+    createdAt: new Date().toISOString(), read: false };
+  const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>);
+  const arrive = async () => {
+    vi.mocked(notificationService.inbox).mockResolvedValue({ unread: 1, items: [notice] });
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+  };
+  beforeEach(() => { vi.spyOn(notificationService, 'inbox').mockResolvedValue({ unread: 0, items: [] }); });
+
+  it('refreshes the project list', async () => {
+    open('/dashboard');
+    await screen.findByText(/Dashboard View/);
+    await waitFor(() => expect(notificationService.inbox).toHaveBeenCalled());
+    const before = vi.mocked(projectService.getProjects).mock.calls.length;
+    await arrive();
+    await waitFor(() => expect(vi.mocked(projectService.getProjects).mock.calls.length).toBe(before + 1));
+  });
+
+  it('brings the open project to its new status', async () => {
+    vi.mocked(projectService.getProjectById).mockResolvedValue({ ...project99, scriptStatus: 'IN_REVIEW' });
+    open('/writer/proj-99');
+    await waitFor(() => expect(screen.getByLabelText('status').textContent).toBe('IN_REVIEW'));
+    vi.mocked(projectService.getProjectById).mockResolvedValue({ ...project99, scriptStatus: 'CHANGE_REQUESTED' });
+    await arrive();
+    await waitFor(() => expect(screen.getByLabelText('status').textContent).toBe('CHANGE_REQUESTED'));
+  });
+
+  it('leaves unsaved writing alone', async () => {
+    open('/writer/proj-99');
+    await waitFor(() => expect(screen.getByLabelText('status').textContent).toBe('DRAFT'));
+    vi.spyOn(sceneSaveQueue, 'isDirty').mockReturnValue(true);
+    vi.mocked(projectService.getProjectById).mockResolvedValue({ ...project99, scriptStatus: 'IN_REVIEW' });
+    const loads = vi.mocked(projectService.getProjectById).mock.calls.length;
+    await arrive();
+    await waitFor(() => expect(vi.mocked(projectService.getProjectById).mock.calls.length).toBe(loads + 1));
+    await act(async () => {});
+    expect(screen.getByLabelText('status').textContent).toBe('DRAFT');
+  });
+});
+
+describe('signing out', () => {
+  it('gives the edit locks back before the session ends', async () => {
+    const logout = vi.spyOn(authService, 'logout').mockImplementation(() => {});
+    render(<MemoryRouter initialEntries={['/dashboard']}><AppRoutes /></MemoryRouter>);
+    await screen.findByText(/Dashboard View/);
+    vi.mocked(releaseEditLeases).mockClear();
+    fireEvent.click(await screen.findByRole('button', { name: 'Tài khoản: Writer' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }));
+    await screen.findByRole('button', { name: 'Login' });
+    expect(vi.mocked(releaseEditLeases).mock.invocationCallOrder[0]).toBeLessThan(logout.mock.invocationCallOrder[0]);
+  });
+});
+
+describe('moving between the library, the project list and administration', () => {
+  it('takes an administrator to the project list, not back to administration', async () => {
+    const admin = { id: 'a', name: 'Admin', email: 'a@stem.vn', systemRole: 'ADMIN' } as any;
+    vi.mocked(authService.getCurrentUser).mockReturnValue(admin);
+    vi.mocked(authService.fetchCurrentUser).mockResolvedValue(admin);
+    vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([{ id: 'ws-1', name: 'Tổ Vật Lý' }] as any);
+    render(<MemoryRouter initialEntries={['/admin']}><AppRoutes /></MemoryRouter>);
+    await screen.findByText('AdminPortal');
+    fireEvent.click(screen.getByRole('button', { name: 'Go Dashboard' }));
+    expect(await screen.findByText(/Dashboard View/)).toBeTruthy();
+    expect(screen.queryByText('AdminPortal')).toBeNull();
+  });
+
+  it('still knows the role when the library is opened by its address', async () => {
+    render(<MemoryRouter initialEntries={['/library']}><AppRoutes /></MemoryRouter>);
+    await screen.findByText('MediaLibraryView');
+    fireEvent.click(await screen.findByRole('button', { name: 'Tài khoản: Writer' }));
+    await waitFor(() => expect(screen.getByText(/^Vai trò:/).textContent).toBe('Vai trò: Writer'));
   });
 });

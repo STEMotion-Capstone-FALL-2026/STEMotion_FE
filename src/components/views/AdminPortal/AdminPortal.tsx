@@ -43,6 +43,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
   useEffect(() => { refreshPendingApplications(); }, [refreshPendingApplications]);
   const {
     actions,
+    saving,
     loadErrors,
     activeTab,
     setActiveTab,
@@ -85,7 +86,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
 
   useEffect(() => {
     const ADMIN_SAVING_TOAST_ID = 'stemotion-admin-saving';
-    if (actions.pending) {
+    if (saving) {
       showAppToast('Đang lưu thay đổi…', 'info', {
         id: ADMIN_SAVING_TOAST_ID,
         loading: true,
@@ -95,7 +96,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
       dismissAppToast(ADMIN_SAVING_TOAST_ID);
     }
     return () => dismissAppToast(ADMIN_SAVING_TOAST_ID);
-  }, [actions.pending]);
+  }, [saving]);
 
   return (
     <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-4 text-sm text-slate-900">

@@ -5,9 +5,11 @@ import { dismissAppToast, notifyError, notifySuccess, showAppToast } from './lib
 import { formatErrorForUser } from './lib/errorMessages';
 import { useToasts } from './hooks/useToasts';
 import { useCompositionEditor } from './hooks/useCompositionEditor';
+import { releaseEditLeases } from './hooks/useEditLease';
 import { useRenderJobController } from './hooks/useRenderJobController';
 import { useAiScriptAssistant } from './hooks/useAiScriptAssistant';
 import { sceneSaveQueue } from './services/sceneSaveQueue';
+import type { AppNotification } from './services/notificationService';
 import { STEMScript, FeedbackComment } from './types/stem';
 import { LoginScreen } from './components/LoginScreen';
 import { WorkspaceApplicationForm } from './components/WorkspaceApplicationForm';
@@ -69,6 +71,8 @@ export function AppRoutes() {
   const endSession = useCallback(() => {
     dismissAppToast();
     clearYouTubeReturn();
+    // While the token still works: the server would otherwise keep the project locked until the lease expires.
+    if (apiClient.getAuthToken()) releaseEditLeases();
     authService.logout();
     sceneSaveQueue.clearSession();
     setIsAuthenticated(false);
@@ -160,6 +164,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const [script, setScript] = useState<STEMScript>(EMPTY_SCRIPT);
   const activeProjectId = useRef(script.id);
   activeProjectId.current = script.id;
+  const openScript = useRef(script);
+  openScript.current = script;
 
   const [projectsList, setProjectsList] = useState<STEMScript[]>([]);
   const [isInStudio, setIsInStudio] = useState<boolean>(false);
@@ -249,13 +255,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       navigate(buildAppRoute(nextRole));
       return;
     }
-    if (currentUser.systemRole === 'ADMIN') {
-      setCurrentRole('admin');
-      navigate('/admin');
-      return;
-    }
     const studioRole =
-      workspaceRole && workspaceRole !== 'admin' && workspaceRole !== 'library' ? workspaceRole : 'dashboard';
+      currentUser.systemRole !== 'ADMIN' && workspaceRole && workspaceRole !== 'admin' && workspaceRole !== 'library'
+        ? workspaceRole
+        : 'dashboard';
     setCurrentRole(studioRole);
     navigate(buildAppRoute(studioRole));
   };
@@ -478,20 +481,40 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
     }
   };
 
-  const refreshProjectsList = async (overrideScope?: 'WORKSPACE' | 'MINE') => {
+  const refreshProjectsList = async (overrideScope?: 'WORKSPACE' | 'MINE', quiet = false) => {
     const scopeToUse = overrideScope || dashboardScope;
     const request = ++projectListRequest.current;
-    setIsFetchingProjects(true);
+    if (!quiet) setIsFetchingProjects(true);
     try {
       const list =
         scopeToUse === 'MINE' ? await projectService.getMyScripts() : await projectService.getProjects();
       if (request === projectListRequest.current) setProjectsList(list);
     } catch (e: any) {
-      if (request === projectListRequest.current) {
+      if (!quiet && request === projectListRequest.current) {
         showToast(formatErrorForUser(e, 'Không làm mới được danh sách. Hãy thử lại.'), 'error');
       }
     } finally {
       if (request === projectListRequest.current) setIsFetchingProjects(false);
+    }
+  };
+
+  /** Someone else moved a project on: show it in the list and in the open studio, without a reload. */
+  const showNews = async (notices: AppNotification[]) => {
+    void refreshProjectsList(undefined, true);
+    const id = script.id;
+    if (!isInStudio || !id || !notices.some((notice) => notice.projectId === id)) return;
+    try {
+      const [full, loadedComments] = await Promise.all([projectService.getProjectById(id), reviewService.getComments(id)]);
+      if (activeProjectId.current !== id) return;
+      setComments(loadedComments);
+      // Unsaved writing stays on screen; saving it reports the conflict.
+      if (sceneSaveQueue.isDirty(id)) return;
+      const { scriptStatus, videoStatus } = openScript.current;
+      if (scriptStatus === full.scriptStatus && videoStatus === full.videoStatus) return;
+      setScript(full);
+      setActiveSceneId((sceneId) => (full.scenes.some((sc) => sc.id === sceneId) ? sceneId : full.scenes[0]?.id || ''));
+    } catch {
+      // The notice itself is on the bell; opening it loads the project and reports any error.
     }
   };
 
@@ -613,6 +636,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
     if (parsed.view === 'library') {
       setIsLibraryView(true);
+      if (currentUser.systemRole !== 'ADMIN' && workspaceRole) setCurrentRole(workspaceRole);
       setIsInStudio(false);
       lastAutoLoadedProjectRef.current = null;
       return;
@@ -892,6 +916,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           if (!(await editor.saveBeforeLeave())) return;
           onLogout();
         }}
+        onNews={(notices) => void showNews(notices)}
         onOpenProject={(projectId) => {
           const studio = (role: AppView | null): role is AppView =>
             role === 'writer' || role === 'reviewer' || role === 'producer';

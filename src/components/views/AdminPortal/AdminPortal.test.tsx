@@ -245,3 +245,34 @@ it('shows the pending application count on its tab and opens the applications', 
   fireEvent.click(tab);
   expect(await screen.findByRole('heading', { name: 'Đơn đăng ký không gian làm việc' })).toBeTruthy();
 });
+
+it('says it is saving only once the change is confirmed', async () => {
+  const toast = await import('../../../lib/toast');
+  const say = vi.spyOn(toast, 'showAppToast');
+  const saving = () => say.mock.calls.filter(([text]) => String(text).startsWith('Đang lưu')).length;
+  const user = { id: 'other', fullName: 'Giáo viên', username: 'other', email: null, systemRole: 'USER', status: 'ACTIVE', createdAt: '2026-12-01', version: 1 };
+  vi.spyOn(adminService, 'getAllUsers').mockResolvedValue([user] as any);
+  vi.spyOn(adminService, 'getAdminTemplates').mockResolvedValue([]);
+  vi.spyOn(workspaceService, 'getAllWorkspaces').mockResolvedValue([]);
+  vi.spyOn(workspaceService, 'resolveActiveWorkspaceId').mockResolvedValue(null);
+  vi.spyOn(adminService, 'getAiUsageHistory').mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 } as any);
+  vi.spyOn(adminService, 'getAiUsageSummary').mockResolvedValue(EMPTY_SUMMARY);
+  vi.spyOn(adminService, 'getDashboardOverview').mockRejectedValue(new Error('offline'));
+  let finish!: (value: any) => void;
+  vi.spyOn(adminService, 'updateUser').mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+
+  render(<AdminPortal onOpenManageMembersModal={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Người dùng' }));
+  await screen.findByText('Giáo viên');
+  chooseMenu('Thao tác với Giáo viên', 'Khóa tài khoản');
+  await screen.findByText('Khóa tài khoản "other"?');
+  expect(saving()).toBe(0);
+  await answerConfirm('Hủy');
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  expect(saving()).toBe(0);
+
+  chooseMenu('Thao tác với Giáo viên', 'Khóa tài khoản');
+  await answerConfirm('Khóa tài khoản');
+  await waitFor(() => expect(saving()).toBe(1));
+  await act(async () => finish({ ...user, status: 'INACTIVE' }));
+});

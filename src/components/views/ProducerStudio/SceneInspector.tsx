@@ -82,7 +82,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
       </div>
 
       <div className="space-y-4">
-        <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none space-y-4' : 'space-y-4'}`}>
+        <fieldset disabled={disabled} className={`min-w-0 border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none space-y-4' : 'space-y-4'}`}>
           <div>
             <label htmlFor="scene-inspector-title" className="field-label">Tiêu đề cảnh</label>
             <input
@@ -116,7 +116,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
           )}
         </fieldset>
 
-        <fieldset disabled={disabled} className={`border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none' : ''}`}>
+        <fieldset disabled={disabled} className={`min-w-0 border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none' : ''}`}>
           <label htmlFor="scene-inspector-narration" className="field-label">Lời thoại</label>
           <textarea
             id="scene-inspector-narration"
@@ -129,7 +129,7 @@ export const SceneInspector: React.FC<SceneInspectorProps> = ({
 
         <fieldset
           disabled={disabled}
-          className={`border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none space-y-4' : 'space-y-4'} ${workflowLocked ? '[&_button:not([role=combobox]):not([aria-pressed])]:hidden [&_[data-edit-action]]:hidden' : ''}`}
+          className={`min-w-0 border-none p-0 m-0 ${disabled ? 'pointer-events-none select-none space-y-4' : 'space-y-4'} ${workflowLocked ? '[&_button:not([role=combobox]):not([aria-pressed])]:hidden [&_[data-edit-action]]:hidden' : ''}`}
         >
           {renderSceneSpecificInspector()}
 

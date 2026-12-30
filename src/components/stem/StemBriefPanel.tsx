@@ -229,37 +229,14 @@ export const STANDARD_STEM_STEPS = [
   { key: 'CLOSING_SHARE_REFLECT', label: '6. Chia sẻ, thảo luận, điều chỉnh', description: 'Trình bày sản phẩm, nghe góp ý và cải tiến.', activity: 5 },
 ] as const;
 
-export const PRIMARY_CV909_STEP_LABELS: Record<string, { label: string; description: string; badge: string }> = {
-  OPENING_PROBLEM: {
-    label: 'Bước 1 (CV 909): Mở đầu, xác định vấn đề',
-    description: 'Nêu tình huống thực tế gần gũi để học sinh tiểu học xác định nhiệm vụ bài học.',
-    badge: 'Bước 1 · CV 909',
-  },
-  BACKGROUND_KNOWLEDGE: {
-    label: 'Bước 2 (CV 909): Hình thành kiến thức mới',
-    description: 'Khám phá kiến thức nền tảng (Toán, TN&XH / Khoa học, Tin học & Công nghệ) phục vụ bài học.',
-    badge: 'Bước 2 · CV 909',
-  },
-  PROPOSE_SOLUTION: {
-    label: 'Bước 3a (CV 909): Luyện tập — Đề xuất ý tưởng thực hành',
-    description: 'Gợi mở cách làm sản phẩm hoặc phương án giải quyết nhiệm vụ phù hợp lứa tuổi tiểu học.',
-    badge: 'Bước 3 · CV 909',
-  },
-  SELECT_SOLUTION: {
-    label: 'Bước 3b (CV 909): Thực hành — Chuẩn bị vật liệu & cách làm (Tùy chọn)',
-    description: 'Chọn vật liệu đơn giản, an toàn và phác thảo cách sắp xếp sản phẩm học tập.',
-    badge: 'Bước 3 · Tùy chọn',
-  },
-  BUILD_TEST: {
-    label: 'Bước 3c (CV 909): Thực hành — Làm sản phẩm & Quan sát kết quả',
-    description: 'Thực hành lắp ghép hoặc tạo sản phẩm đơn giản, quan sát và kiểm tra kết quả.',
-    badge: 'Bước 3 · CV 909',
-  },
-  CLOSING_SHARE_REFLECT: {
-    label: 'Bước 4 (CV 909): Vận dụng, giới thiệu sản phẩm & Chia sẻ',
-    description: 'Trưng bày, chia sẻ sản phẩm và liên hệ vận dụng vào đời sống hằng ngày.',
-    badge: 'Bước 4 · CV 909',
-  },
+/** What each step means for primary pupils. The steps and their names stay the same: CV 909 lists none of its own. */
+const PRIMARY_STEP_DESCRIPTIONS: Record<string, string> = {
+  OPENING_PROBLEM: 'Nêu tình huống thực tế gần gũi để học sinh tiểu học xác định nhiệm vụ bài học.',
+  BACKGROUND_KNOWLEDGE: 'Khám phá kiến thức nền tảng (Toán, TN&XH / Khoa học, Tin học & Công nghệ) phục vụ bài học.',
+  PROPOSE_SOLUTION: 'Gợi mở cách làm sản phẩm hoặc phương án giải quyết nhiệm vụ phù hợp lứa tuổi tiểu học.',
+  SELECT_SOLUTION: 'Chọn vật liệu đơn giản, an toàn và phác thảo cách sắp xếp sản phẩm học tập.',
+  BUILD_TEST: 'Thực hành lắp ghép hoặc tạo sản phẩm đơn giản, quan sát và kiểm tra kết quả.',
+  CLOSING_SHARE_REFLECT: 'Trưng bày, chia sẻ sản phẩm và liên hệ vận dụng vào đời sống hằng ngày.',
 };
 
 export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>(({projectId,versionId,scriptRevision,scenes,isWriter,workspaceId,effectiveMode='ADVISORY',scriptGradeLevel,scriptSubject,curriculum=null,onBriefSaved,onEvidenceChange,onProgressChange,onSaveAndReturnToSubmit,showToast},ref) => {
@@ -756,7 +733,8 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
     if(isValidating||error||rateLimitCountdown!==null||!loaded.current)return;
     setIsValidating(true);
     if(dirty){setLegacyPending(false);setPrefillPending(false);}
-    try{const saved=dirty?await persist():await scriptService.getStemBrief(projectId,versionId);
+    // A profile that was never saved does not exist on the server, which then has nothing to check.
+    try{const saved=dirty||(!exists.current&&!unavailable.current)?await persist():await scriptService.getStemBrief(projectId,versionId);
       const result=await scriptService.validateStem(projectId,versionId,{expectedBriefRevision:saved.revision,expectedScriptRevision:sceneSaveQueue.getDraftRevision(projectId)??scriptRevision,phase:'SCRIPT'});
       setFindings(result.findings);setReadiness(result.readiness);
       setActiveTab('OVERVIEW');
@@ -1215,8 +1193,6 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 const closingErr = stdStep.key === 'CLOSING_SHARE_REFLECT' && !isStepBound && findings.find(f => f.ruleId === 'TECH-LESSON-CLOSING' || f.field?.includes('CLOSING_SHARE_REFLECT'));
                 const stepHasError = Boolean(openingErr || closingErr);
 
-                const primaryStep = isPrimarySteps ? PRIMARY_CV909_STEP_LABELS[stdStep.key] : undefined;
-
                 return (
                   <div
                     key={stdStep.key}
@@ -1226,14 +1202,12 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span className="heading-group">
-                          {primaryStep ? primaryStep.label : stdStep.label}
+                          {stdStep.label}
                           {(stdStep.key === 'OPENING_PROBLEM' || stdStep.key === 'CLOSING_SHARE_REFLECT') && <ReqStar />}
                         </span>
-                        <p className="text-[13px] text-slate-600">{primaryStep ? primaryStep.description : stdStep.description}</p>
+                        <p className="text-[13px] text-slate-600">{isPrimarySteps ? PRIMARY_STEP_DESCRIPTIONS[stdStep.key] : stdStep.description}</p>
                       </div>
-                      <span className="badge badge-neutral shrink-0">
-                        {primaryStep ? primaryStep.badge : `Hoạt động ${stdStep.activity}`}
-                      </span>
+                      {!isPrimarySteps && <span className="badge badge-neutral shrink-0">Hoạt động {stdStep.activity}</span>}
                     </div>
 
                     {/* Lỗi cụ thể từng ô */}

@@ -107,3 +107,70 @@ describe('StemRubricPanel questions', () => {
     expect(document.body.textContent).not.toContain('task-2');
   });
 });
+
+describe('StemRubricPanel after the review is over', () => {
+  const Finished = () => {
+    const [assessment, setAssessment] = useState<StemAssessment | null>(null);
+    return (
+      <StemRubricPanel isOpen onClose={() => {}} scriptId="done" versionId="v1" scriptRevision={0} isReviewerActive
+        phaseCompleted phaseReviewable={false} assessment={assessment} onAssessmentChange={setAssessment} />
+    );
+  };
+  afterEach(() => window.localStorage.clear());
+
+  it('shows criteria nobody scored as not scored, never as passed', async () => {
+    render(<Finished />);
+    await screen.findByText(/Tiến trình thiết kế kỹ thuật/);
+    const checked = (name: string) => (screen.getAllByRole('radio', { name }) as HTMLInputElement[]).filter((r) => r.checked).length;
+    expect(checked('Đạt yêu cầu')).toBe(0);
+    expect(checked('Chưa chấm')).toBe(3);
+    expect(screen.queryByText(/Đã chấm xong/)).toBeNull();
+    expect(screen.getByText(/Không có phiếu chấm STEM/)).toBeTruthy();
+  });
+
+  it('still shows the scores this browser kept', async () => {
+    window.localStorage.setItem('stemotion_rubric_cache:done:v1:SCRIPT', JSON.stringify([
+      { key: 'CRIT_ENGINEERING_DESIGN', judgment: 'NEEDS_CHANGES', rationale: 'Thiếu bước đo', evidenceIds: [] },
+    ]));
+    render(<Finished />);
+    expect(await screen.findByDisplayValue('Thiếu bước đo')).toBeTruthy();
+    expect((screen.getAllByRole('radio', { name: 'Cần sửa' }) as HTMLInputElement[]).filter((r) => r.checked)).toHaveLength(1);
+    expect(screen.getByText(/Đã chấm xong vòng duyệt/)).toBeTruthy();
+  });
+});
+
+describe('StemRubricPanel default rubric', () => {
+  const atLevel = (entry: CatalogVersionEntry, levelCode: string) => ({ ...entry, data: { ...entry.data, levelCode } });
+  const chosen = async (gradeLevel: string) => {
+    vi.mocked(scriptService.getCatalog).mockImplementation(async (kind) =>
+      (kind === 'RUBRIC' ? [atLevel(THCS, 'LOWER_SECONDARY'), atLevel(PRIMARY, 'PRIMARY')] : []));
+    const onAssessmentChange = vi.fn();
+    render(<StemRubricPanel isOpen onClose={() => {}} scriptId="p" versionId="v1" scriptRevision={0} isReviewerActive
+      gradeLevel={gradeLevel} assessment={null} onAssessmentChange={onAssessmentChange} />);
+    await waitFor(() => expect(onAssessmentChange).toHaveBeenCalled());
+    return onAssessmentChange.mock.calls[0][0].rubricVersionId;
+  };
+
+  it('is the one of the project\'s education level', async () => {
+    expect(await chosen('Lớp 4')).toBe('rubric-primary');
+    cleanup();
+    expect(await chosen('Lớp 8')).toBe('rubric-thcs');
+  });
+});
+
+describe('asking for STEM changes', () => {
+  it('cannot be sent without saying what to change', async () => {
+    const onRequest = vi.fn().mockResolvedValue(true);
+    render(<StemRubricPanel isOpen onClose={() => {}} scriptId="p" versionId="v1" scriptRevision={0} isReviewerActive
+      assessment={null} onAssessmentChange={() => {}} onRequestChangesWithTarget={onRequest} />);
+    const ask = await screen.findByRole('button', { name: 'Yêu cầu sửa' }) as HTMLButtonElement;
+    await waitFor(() => expect(ask.disabled).toBe(false));
+    fireEvent.click(ask);
+    const send = () => screen.getByRole('button', { name: 'Gửi yêu cầu sửa' }) as HTMLButtonElement;
+    expect(send().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Các điểm chưa đạt'), { target: { value: 'Bổ sung bước đo' } });
+    expect(send().disabled).toBe(false);
+    fireEvent.click(send());
+    await waitFor(() => expect(onRequest).toHaveBeenCalledWith(expect.anything(), 'Bổ sung bước đo'));
+  });
+});

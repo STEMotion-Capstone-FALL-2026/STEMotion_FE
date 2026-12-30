@@ -24,6 +24,17 @@ function enqueue(key: string, operation: () => Promise<void>) {
   void next.finally(() => { if (pending.get(key) === next) pending.delete(key); });
 }
 
+/** Gives back every lease this page holds. */
+const held = new Set<() => void>();
+
+/**
+ * Releases the leases straight away, for sign-out: the clean-up of a closing studio runs after the
+ * session is gone, when the server no longer accepts it.
+ */
+export function releaseEditLeases(): void {
+  for (const release of [...held]) release();
+}
+
 export function useEditLease(projectId: string | null | undefined, type: LeaseType, enabled = true): EditLeaseState {
   const [attempt, setAttempt] = useState(0);
   const session = useMemo(() => ({ projectId, type, enabled, attempt }), [projectId, type, enabled, attempt]);
@@ -56,6 +67,12 @@ export function useEditLease(projectId: string | null | undefined, type: LeaseTy
       if (active) timer = window.setTimeout(acquire, LEASE_RENEW_MS);
     });
     acquire();
+    const releaseNow = () => {
+      if (!mine) return;
+      mine = false;
+      void collabService.releaseLease(id, session.type).catch(() => undefined);
+    };
+    held.add(releaseNow);
     const stop = () => {
       if (!active) return;
       active = false;
@@ -70,6 +87,7 @@ export function useEditLease(projectId: string | null | undefined, type: LeaseTy
     };
     window.addEventListener('pageshow', resume);
     return () => {
+      held.delete(releaseNow);
       window.removeEventListener('pageshow', resume);
       window.removeEventListener('pagehide', stop);
       stop();
