@@ -9,6 +9,7 @@ declare global {
       initialize(options: { client_id: string; nonce: string; auto_select: boolean; callback: (r: { credential: string }) => void }): void;
       renderButton(element: HTMLElement, options: Record<string, unknown>): void;
       disableAutoSelect?(): void;
+      cancel?(): void;
     } } };
   }
 }
@@ -76,13 +77,20 @@ export const GoogleSignInButton: React.FC<{
                 }
               });
           } });
-        window.google.accounts.id.renderButton(holder.current, { theme:'outline',size:'large',text:challenge ? 'continue_with' : 'signin_with',width:320 });
+        if ( holder.current.isConnected ) {
+          window.google.accounts.id.renderButton(holder.current, { theme: 'outline', size: 'large', text: challenge ? 'continue_with' : 'signin_with', width: '320' });
+        }
         expiry = window.setTimeout(() => { submitted = true; holder.current?.replaceChildren(); failPassive('Phiên Google đã hết hạn.'); }, c.expiresInSeconds * 1000);
       } catch (err: any) { failPassive(err?.message || 'Không kết nối được Google.'); }
       finally { if (!cancelled) setLoading(false); }
     };
     void start();
-    return () => { cancelled = true; if (expiry) clearTimeout(expiry); };
+    return () => {
+      cancelled = true;
+      if (expiry) clearTimeout(expiry);
+      window.google?.accounts?.id?.cancel?.();
+      holder.current?.replaceChildren();
+    };
   }, [challenge, retry]);
   return <div className="space-y-2 text-center text-sm text-slate-600">
     {loading && <Loading what="nút Google" className="py-2" />}

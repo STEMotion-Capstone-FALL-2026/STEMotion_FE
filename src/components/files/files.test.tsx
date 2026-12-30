@@ -14,11 +14,12 @@ const note: FeedbackComment = { id: 'c1', author: 'Reviewer', avatar: 'RV', role
   status: 'OPEN', createdAt: '', attachment: { name: 'Phiếu góp ý.pdf', type: 'application/pdf', size: 245_760 } };
 
 describe('clip file', () => {
-  it('shows name, length, picture and size, and says when the size is unknown', () => {
+  it('shows name, length, picture and size, and says when the size is unknown unless hideUnknownSize is requested', () => {
     render(<ClipFileInfo file={clip} />);
     expect(screen.getByText('Lực ma sát.mp4')).toBeTruthy();
     expect(screen.getByText('2:14 · 1920×1080 · 30 fps · 18,4 MB')).toBeTruthy();
     expect(clipFacts({ ...clip, sizeBytes: null })).toBe('2:14 · 1920×1080 · 30 fps · chưa đọc được dung lượng');
+    expect(clipFacts({ ...clip, sizeBytes: null }, { hideUnknownSize: true })).toBe('2:14 · 1920×1080 · 30 fps');
   });
 
   it('reads the file again when the project gets another video', async () => {

@@ -68,6 +68,7 @@ export function AppRoutes() {
 
   const endSession = useCallback(() => {
     dismissAppToast();
+    clearYouTubeReturn();
     authService.logout();
     sceneSaveQueue.clearSession();
     setIsAuthenticated(false);
@@ -301,6 +302,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       if (request !== bootstrapRequest.current) return;
       setCurrentUser(profile);
       if (profile.requiresPasswordChange) {
+        setActiveGroup((prev) => (prev.name ? prev : { name: 'Đang chờ đổi mật khẩu', code: '------' }));
         setIsChangePasswordModalOpen(true);
         return;
       }
@@ -314,8 +316,13 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       if (request !== bootstrapRequest.current) return;
       if (myWorkspaces.length > 0) {
         setHasNoWorkspace(false);
-        const active = myWorkspaces.find((w) => w.id === remembered) ?? myWorkspaces[0];
-        workspaceService.setActiveWorkspaceId(active.id);
+        const rememberedMatch = remembered ? myWorkspaces.find((w) => w.id === remembered) : undefined;
+        const active = rememberedMatch ?? myWorkspaces.find((w) => w.status === 'ACTIVE') ?? myWorkspaces[0];
+        const needsWorkspacePicker =
+          profile.systemRole !== 'ADMIN' && myWorkspaces.length > 1 && !rememberedMatch;
+        if (!needsWorkspacePicker) {
+          workspaceService.setActiveWorkspaceId(active.id);
+        }
         const wsList = myWorkspaces.map((w) => ({
           id: w.id,
           name: w.name,
@@ -338,7 +345,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           else showToast('Bạn không thuộc không gian làm việc vừa kết nối kênh YouTube.', 'warn');
         }
 
-        if (profile.systemRole !== 'ADMIN' && myWorkspaces.length > 1 && !remembered) {
+        if (needsWorkspacePicker) {
           setWorkspaceChoices(myWorkspaces);
           return;
         }

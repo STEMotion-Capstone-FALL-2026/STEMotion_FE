@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { StemotionMark } from './brand/StemotionLogo';
 import { TitleCard } from './brand/TitleCard';
-import { LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { Spinner } from './ui/States';
 import { authService, UserProfile } from '../services';
 import { formatErrorForUser } from '../lib/errorMessages';
@@ -41,14 +41,27 @@ const SAMPLE_CARDS = [
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  /** Shown beside what was just tried: the password, or the Google button. */
-  const [error, setError] = useState<{ at: 'password' | 'google'; text: string } | null>(null);
+  /** Shown beside what was just tried: the username, password, or the Google button. */
+  const [error, setError] = useState<{ at: 'username' | 'password' | 'google'; text: string } | null>(null);
   const busy = useRef(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy.current) return;
+    if (!username.trim()) {
+      setError({ at: 'username', text: 'Hãy nhập tài khoản hoặc email.' });
+      return;
+    }
+    if (!password) {
+      setError({ at: 'password', text: 'Hãy nhập mật khẩu.' });
+      return;
+    }
+    if (password.length < 8) {
+      setError({ at: 'password', text: 'Mật khẩu cần tối thiểu 8 ký tự.' });
+      return;
+    }
     busy.current = true;
     setIsSubmitting(true);
     setError(null);
@@ -78,17 +91,49 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
           <h1 className="text-[40px] leading-tight tracking-tight font-semibold text-slate-900">Đăng nhập</h1>
           <p className="mt-2 text-base text-slate-600">Nền tảng sản xuất video giáo dục STEM có hỗ trợ AI</p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
             <label className="block">
               <span className="field-label">Tài khoản</span>
-              <input type="text" autoComplete="username" maxLength={254} required value={username} onChange={(e) => setUsername(e.target.value)} className="field field-lg" />
+              <input
+                type="text"
+                autoComplete="username"
+                maxLength={254}
+                required
+                value={username}
+                onChange={(e) => { setUsername(e.target.value); if (error?.at === 'username') setError(null); }}
+                aria-invalid={error?.at === 'username' || undefined}
+                aria-describedby={error?.at === 'username' ? 'login-username-error' : undefined}
+                className="field field-lg"
+              />
+              {error?.at === 'username' && <span id="login-username-error" role="alert" className="field-error block">{error.text}</span>}
             </label>
-            <label className="block">
-              <span className="field-label">Mật khẩu</span>
-              <input type="password" autoComplete="current-password" required minLength={8} value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }}
-                aria-invalid={error?.at === 'password' || undefined} aria-describedby={error?.at === 'password' ? 'login-error' : undefined} className="field field-lg" />
+            <div className="block">
+              <label htmlFor="login-password" className="field-label">Mật khẩu</label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); if (error?.at === 'password') setError(null); }}
+                  aria-invalid={error?.at === 'password' || undefined}
+                  aria-describedby={error?.at === 'password' ? 'login-error' : undefined}
+                  className="field field-lg pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="btn btn-ghost btn-sm btn-icon absolute right-2 top-2"
+                >
+                  {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
+                </button>
+              </div>
               {error?.at === 'password' && <span id="login-error" role="alert" className="field-error block">{error.text}</span>}
-            </label>
+            </div>
             <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg w-full">
               {isSubmitting ? <Spinner className="h-[18px] w-[18px]" /> : <LogIn aria-hidden="true" className="h-[18px] w-[18px]" />} Đăng nhập
             </button>
@@ -111,7 +156,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthenticated }) => 
           </div>
         </div>
         </div>
-        <p className="text-[13px] text-slate-600">Chương trình GDPT 2018 · Vật lí, Hóa học, Sinh học, Tin học, Toán học</p>
+        <p className="text-[13px] text-slate-600">Chương trình GDPT 2018 · Toán, Tự nhiên và Xã hội, Khoa học, Khoa học tự nhiên, Vật lí, Hóa học, Sinh học, Tin học, Công nghệ</p>
       </main>
 
       {/* What STEMotion makes: lesson videos, shown as the title cards the dashboard uses,

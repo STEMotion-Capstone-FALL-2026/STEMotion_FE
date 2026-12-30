@@ -144,7 +144,7 @@ export class SceneErrorBoundary extends React.Component<
 }
 
 export const FullSTEMVideo: React.FC<{ script: STEMScript }> = ({ script }) => {
-  const scenes = script?.scenes || [];
+  const scenes = (script?.scenes || []).filter((s): s is SceneData => Boolean(s));
   const stem = React.useMemo(() => readStemOverlay(script?.stem), [script?.stem]);
   const rawWorkspaceId = script?.workspaceId || '';
   const presetTheme = (scenes[0] as any)?.visualThemePreset as string | undefined;

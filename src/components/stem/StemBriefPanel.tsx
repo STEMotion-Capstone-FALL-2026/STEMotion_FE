@@ -755,9 +755,18 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
   const handleValidate=async()=>{
     if(isValidating||error||rateLimitCountdown!==null||!loaded.current)return;
     setIsValidating(true);
+    if(dirty){setLegacyPending(false);setPrefillPending(false);}
     try{const saved=dirty?await persist():await scriptService.getStemBrief(projectId,versionId);
       const result=await scriptService.validateStem(projectId,versionId,{expectedBriefRevision:saved.revision,expectedScriptRevision:sceneSaveQueue.getDraftRevision(projectId)??scriptRevision,phase:'SCRIPT'});
       setFindings(result.findings);setReadiness(result.readiness);
+      setActiveTab('OVERVIEW');
+      if(result.findings.length>0){
+        showToast(`Đã kiểm tra hồ sơ STEM: có ${result.findings.length} mục cần xem lại.`,'warn');
+      }else if(!isOptional&&totalMissingCount>0){
+        showToast(`Đã kiểm tra hồ sơ STEM: còn thiếu ${totalMissingCount} mục.`,'warn');
+      }else{
+        showToast('Đã kiểm tra hồ sơ STEM: không có mục nào cần sửa.','success');
+      }
     }catch(err){fail(err);}finally{setIsValidating(false);}
   };
   const handleAcceptLegacy=()=>{
@@ -1200,8 +1209,10 @@ export const StemBriefPanel = forwardRef<StemBriefHandle, StemBriefPanelProps>((
                 const activityKey = currentStep?.activityKey ?? '';
                 const objectiveKeys = currentStep?.objectiveKeys ?? [];
 
-                const openingErr = stdStep.key === 'OPENING_PROBLEM' && findings.find(f => f.ruleId === 'TECH-LESSON-OPENING' || f.field?.includes('OPENING_PROBLEM'));
-                const closingErr = stdStep.key === 'CLOSING_SHARE_REFLECT' && findings.find(f => f.ruleId === 'TECH-LESSON-CLOSING' || f.field?.includes('CLOSING_SHARE_REFLECT'));
+                const isStepBound =
+                  sceneIds.some((id) => Boolean(id && id.trim())) || Boolean(activityKey && activityKey.trim());
+                const openingErr = stdStep.key === 'OPENING_PROBLEM' && !isStepBound && findings.find(f => f.ruleId === 'TECH-LESSON-OPENING' || f.field?.includes('OPENING_PROBLEM'));
+                const closingErr = stdStep.key === 'CLOSING_SHARE_REFLECT' && !isStepBound && findings.find(f => f.ruleId === 'TECH-LESSON-CLOSING' || f.field?.includes('CLOSING_SHARE_REFLECT'));
                 const stepHasError = Boolean(openingErr || closingErr);
 
                 const primaryStep = isPrimarySteps ? PRIMARY_CV909_STEP_LABELS[stdStep.key] : undefined;

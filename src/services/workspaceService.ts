@@ -80,6 +80,11 @@ export const workspaceService = {
   clearCache(): void {
     cacheGeneration++;
     cachedWorkspaces = null;
+    try {
+      localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
+    } catch {
+      /* Storage may be unavailable. */
+    }
   },
 
   /**

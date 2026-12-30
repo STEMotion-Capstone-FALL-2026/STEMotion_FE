@@ -8,7 +8,7 @@ import { STEMScript, SceneData } from '../../../types/stem';
 import { getSceneTypeLabel } from '../../../lib/sceneTypeLabels';
 import { formatSeconds } from '../../../lib/format';
 import { projectStatus } from '../../../lib/status';
-import { formatSubjectByGrade } from '../../../lib/stemCurriculum';
+import { formatGradeDisplay, formatSubjectByGrade } from '../../../lib/stemCurriculum';
 import { projectService } from '../../../services';
 import { sceneSaveQueue } from '../../../services/sceneSaveQueue';
 import { ComposedBlocksEditor } from './ComposedBlocksEditor';
@@ -85,6 +85,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
     activeProject,
     rejectionNote,
     rejectionVersion,
+    loadingRejectionNote,
     comments,
     commentsError,
     fetchComments,
@@ -214,7 +215,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
       <div className="studio-toolbar flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-4 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <StatusBadge status={projectStatus(script)} />
-          <span className="text-[13px] text-slate-600">{[formatSubjectByGrade(script.subject, script.gradeLevel), script.gradeLevel && (/lớp/i.test(script.gradeLevel) ? script.gradeLevel : `Lớp ${script.gradeLevel}`)].filter(Boolean).join(' · ')}</span>
+          <span className="text-[13px] text-slate-600">{[formatSubjectByGrade(script.subject, script.gradeLevel), formatGradeDisplay(script.gradeLevel)].filter(Boolean).join(' · ')}</span>
           {script.id && !script.curriculum && <span className="badge badge-warn">Chưa đối chiếu chương trình</span>}
         </div>
         <div role="tablist" aria-label="Phần đang soạn" className="tabs mx-auto">
@@ -242,7 +243,7 @@ export const WriterStudio: React.FC<WriterStudioProps> = ({
       <NoticeStack>
         {script.scriptStatus === 'CHANGE_REQUESTED' && (
           <Notice bar tone="warn" title={`Reviewer yêu cầu sửa${rejectionVersion ? ` (phiên bản ${rejectionVersion})` : ''}:`}>
-            {rejectionNote ? `“${rejectionNote}”` : 'Hãy xem nhận xét ở từng cảnh, sửa rồi gửi duyệt lại.'}
+            {rejectionNote ? `“${rejectionNote}”` : loadingRejectionNote ? 'Đang tải nội dung góp ý của Reviewer…' : 'Hãy xem nhận xét ở từng cảnh, sửa rồi gửi duyệt lại.'}
           </Notice>
         )}
         {statusAllowsEdit && lease.error && <Notice bar tone="error" action={<button type="button" onClick={lease.retry} className="btn btn-secondary btn-sm">Thử lại</button>}>{lease.error}</Notice>}

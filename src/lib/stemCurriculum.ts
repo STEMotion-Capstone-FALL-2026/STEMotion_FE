@@ -10,6 +10,12 @@ export function parseGradeNumber(grade?: string | null): number | null {
   return num >= 1 && num <= 12 ? num : null;
 }
 
+export function formatGradeDisplay(grade?: string | null): string {
+  if (!grade || !grade.trim()) return '';
+  const num = parseGradeNumber(grade);
+  return num != null ? `Lớp ${num}` : grade.trim();
+}
+
 export function inferEducationLevelFromGrade(grade?: string | null): EducationLevelCode | null {
   const num = parseGradeNumber(grade);
   if (num == null) return null;

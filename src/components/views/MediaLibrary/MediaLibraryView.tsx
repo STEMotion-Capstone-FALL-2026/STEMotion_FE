@@ -171,7 +171,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
                   </div>
                   <div className="flex flex-1 flex-col gap-3 p-4">
                     <StemLearningSummaryBadge item={clip} onOpenDetail={setSelectedStemClip} />
-                    {clip.videoUrl && clip.file && <ClipFileInfo file={clip.file} />}
+                    {clip.videoUrl && clip.file && <ClipFileInfo file={clip.file} hideUnknownSize />}
                     {clip.publishedAt && <p className="text-[13px] text-slate-600">Xuất bản ngày {formatDate(clip.publishedAt)}</p>}
                     <div className="mt-auto flex flex-wrap items-center gap-2">
                       {clip.videoUrl

@@ -52,10 +52,10 @@ export function unsyncedNarrationMessage(scenes: number[]): string {
  * client-side TTS blob fetched for their current narration. Same object when there is none.
  */
 export function withPreviewAudio<T extends Pick<STEMScript, 'scenes'>>(script: T, previewAudioBySceneId: Record<string, string>): T {
-  if (Object.keys(previewAudioBySceneId).length === 0) return script;
+  if (!script?.scenes?.length || Object.keys(previewAudioBySceneId).length === 0) return script;
   return {
     ...script,
-    scenes: script.scenes.map((sc) => {
+    scenes: script.scenes.filter(Boolean).map((sc) => {
       const previewUrl = previewAudioBySceneId[sc.id];
       if (!previewUrl || sc.narrationAudioUrl) return sc;
       return { ...sc, narrationAudioUrl: previewUrl };

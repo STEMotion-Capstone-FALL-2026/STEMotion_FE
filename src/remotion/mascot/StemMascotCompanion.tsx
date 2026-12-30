@@ -39,11 +39,12 @@ export function resolveMascotMood(
  * falling back to a natural syllable cadence when `narrationAudioUrl` is active.
  */
 export function computeLipSyncOpenness(
-  scene: SceneData,
+  scene: SceneData | undefined,
   frame: number,
   fps: number,
   durationInFrames: number
 ): number {
+  if (!scene) return 0.08;
   const t = frame / Math.max(1, fps);
   const words = scene.captionWords;
 
@@ -93,6 +94,7 @@ export const StemMascotCompanion: React.FC<StemMascotCompanionProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const theme = useVisualTheme();
+  if (!scene) return null;
   const mode = getSceneDirector(scene).mascotMode || 'auto';
 
   if (mode === 'hidden') return null;

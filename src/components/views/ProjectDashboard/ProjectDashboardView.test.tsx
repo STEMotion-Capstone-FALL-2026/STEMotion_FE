@@ -94,3 +94,23 @@ describe('project card colour', () => {
     expect(card('APPROVED', 'WITHDRAWN')).toBe('light');
   });
 });
+
+describe('grade formatting and producer CTA', () => {
+  it('formats GRADE_8 as Lớp 8 and differentiates producer CTA with vs without videoUrl', () => {
+    render(
+      <ProjectDashboardView
+        {...base}
+        scripts={[
+          { id: 'no-mp4', title: 'Chưa kết xuất', subject: 'Physics', gradeLevel: 'GRADE_8', curriculumCode: 'KHTN8.49.10', scriptStatus: 'APPROVED', videoStatus: 'APPROVED', scenes: [] } as any,
+          { id: 'has-mp4', title: 'Đã có MP4', subject: 'Physics', gradeLevel: 'GRADE_8', curriculumCode: 'KHTN8.49.10', scriptStatus: 'APPROVED', videoStatus: 'APPROVED', videoUrl: 'https://cdn.example/clip.mp4', scenes: [] } as any,
+        ]}
+        currentRole="producer"
+        onOpenCreateProjectModal={vi.fn()}
+      />
+    );
+    expect(screen.getAllByText('Lớp 8 · 0 cảnh')).toHaveLength(2);
+    expect(screen.queryByText(/GRADE_8/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Kết xuất & xuất bản: Chưa kết xuất' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Xuất bản video: Đã có MP4' })).toBeTruthy();
+  });
+});

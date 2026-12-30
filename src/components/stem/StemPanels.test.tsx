@@ -146,6 +146,23 @@ describe('P4 Writer panel',()=>{
    ));
    await waitFor(()=>expect(onReturn).toHaveBeenCalledTimes(1));
  });
+ it('jumps to OVERVIEW and shows toast feedback when clicking Kiểm tra hồ sơ from another tab, and syncs primary context from task executionContextKey',async()=>{
+   vi.spyOn(scriptService,'validateStem').mockResolvedValue({
+     findings:[{ruleId:'TECH-SCOPE',severity:'ERROR',field:'brief.scopeOfClip',message:'Thiếu phạm vi video'}],
+     readiness:'INCOMPLETE',
+   } as any);
+   const p=props();
+   render(<StemBriefPanel {...p}/>);
+   await waitFor(()=>expect(screen.getByLabelText('Phạm vi video').hasAttribute('disabled')).toBe(false));
+   fireEvent.click(screen.getByRole('button',{name:'Mục tiêu và nhiệm vụ'}));
+   fireEvent.click(screen.getByRole('button',{name:'Thêm nhiệm vụ'}));
+   choose(screen.getByRole('combobox',{name:/Bối cảnh thực hiện/}),'IN_CLASS_SCREEN');
+   fireEvent.click(screen.getByRole('button',{name:'Bối cảnh'}));
+   expect(screen.getByRole('combobox',{name:/Bối cảnh học tập chính/}).textContent).toContain('Chiếu chung trong lớp');
+   fireEvent.click(screen.getByRole('button',{name:/Kiểm tra hồ sơ/}));
+   expect(await screen.findByRole('region',{name:'Kết quả kiểm tra hồ sơ'})).toBeTruthy();
+   expect(p.showToast).toHaveBeenCalledWith(expect.stringContaining('Đã kiểm tra hồ sơ STEM'), 'warn');
+ });
 });
 describe('P4 Reviewer Drawer',()=>{
  function Drawer({active=true}:{active?:boolean}){

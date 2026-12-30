@@ -42,9 +42,9 @@ export function useDialog(open: boolean, label: string, onClose?: () => void, bu
         event.preventDefault(); first.focus();
       }
     };
-    document.addEventListener('keydown', handleKey, true);
+    window.addEventListener('keydown', handleKey, true);
     return () => {
-      document.removeEventListener('keydown', handleKey, true);
+      window.removeEventListener('keydown', handleKey, true);
       if (previous?.isConnected) previous.focus();
     };
   }, [open, label]);

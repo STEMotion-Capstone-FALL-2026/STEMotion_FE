@@ -289,17 +289,18 @@ export function computeSceneSfxCues(
  * scene transition bridges or silent visual moments.
  */
 export function computeAutoDuckedBgmVolume(
-  scenes: SceneData[],
+  rawScenes: SceneData[],
   globalFrame: number,
   totalDurationInFrames: number,
   getSoundMode: (scene: SceneData) => string | undefined
 ): number {
+  const scenes = (rawScenes || []).filter((s): s is SceneData => Boolean(s));
   if (!scenes.length || totalDurationInFrames <= 0) return 0;
 
   let cursor = 0;
   let activeScene = scenes[scenes.length - 1];
   let localFrame = 0;
-  let sceneDur = activeScene.durationInFrames || 150;
+  let sceneDur = activeScene?.durationInFrames || 150;
 
   for (const sc of scenes) {
     const d = Math.max(1, sc.durationInFrames || 150);
@@ -312,6 +313,7 @@ export function computeAutoDuckedBgmVolume(
     cursor += d;
   }
 
+  if (!activeScene) return 0;
   const mode = getSoundMode(activeScene) || 'auto';
   if (mode === 'muted' || mode === 'sfx-only') return 0;
 

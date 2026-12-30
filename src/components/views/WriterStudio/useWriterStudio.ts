@@ -73,6 +73,9 @@ export function useWriterStudio({
 
   const [rejectionNote, setRejectionNote] = useState<string | null>(script.reviewNote || null);
   const [rejectionVersion, setRejectionVersion] = useState<number | null>(null);
+  const [loadingRejectionNote, setLoadingRejectionNote] = useState<boolean>(
+    () => script.scriptStatus === 'CHANGE_REQUESTED' && !script.reviewNote
+  );
 
   const [comments, setComments] = useState<FeedbackComment[]>([]);
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
@@ -145,7 +148,10 @@ export function useWriterStudio({
     if (script.scriptStatus === 'CHANGE_REQUESTED') {
       if (script.reviewNote) {
         setRejectionNote(script.reviewNote);
+        setLoadingRejectionNote(false);
+        return;
       }
+      setLoadingRejectionNote(true);
       reviewService
         .getReviewHistory(script.id)
         .then((history) => {
@@ -176,7 +182,12 @@ export function useWriterStudio({
             }
           });
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (activeProject.current === script.id) setLoadingRejectionNote(false);
+        });
+    } else {
+      setLoadingRejectionNote(false);
     }
   }, [script.id, script.scriptStatus, script.reviewNote]);
 
@@ -327,6 +338,7 @@ export function useWriterStudio({
     activeProject,
     rejectionNote,
     rejectionVersion,
+    loadingRejectionNote,
     comments,
     commentsError,
     fetchComments,

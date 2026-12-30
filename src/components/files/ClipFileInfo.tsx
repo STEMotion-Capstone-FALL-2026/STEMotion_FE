@@ -4,13 +4,21 @@ import { videoMetadataService } from '../../services/videoMetadataService';
 import { clipFacts, type ClipFile } from '../../utils/fileInfo';
 
 /** Name, length, picture and size of a clip's file, so people know what they are about to download. */
-export function ClipFileInfo({ file, className = '' }: { file: ClipFile; className?: string }) {
+export function ClipFileInfo({
+  file,
+  className = '',
+  hideUnknownSize = false,
+}: {
+  file: ClipFile;
+  className?: string;
+  hideUnknownSize?: boolean;
+}) {
   return (
     <p className={`flex items-start gap-2 text-[13px] text-slate-600 ${className}`}>
       <FileVideo aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
       <span className="min-w-0">
         <span className="font-semibold text-slate-800 break-words">{file.name}</span>
-        <span className="block">{clipFacts(file)}</span>
+        <span className="block">{clipFacts(file, { hideUnknownSize })}</span>
       </span>
     </p>
   );

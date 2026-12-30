@@ -4,7 +4,7 @@ import { blockerLabel, collabService, LeaderDashboard } from '../../services/col
 import { CurriculumCard } from '../curriculum/CurriculumCard';
 import { StemWorkspaceSettings } from '../stem/StemWorkspaceSettings';
 import { workspaceService } from '../../services/workspaceService';
-import { formatSubjectByGrade } from '../../lib/stemCurriculum';
+import { formatGradeDisplay, formatSubjectByGrade } from '../../lib/stemCurriculum';
 import { roleName } from '../../lib/roles';
 import { STAGE_STATUS } from '../../lib/status';
 import { notifyError, notifySuccess } from '../../lib/toast';
@@ -76,7 +76,7 @@ export const LeaderDashboardModal: React.FC<Props> = ({ isOpen, currentUserId, w
                 <div key={p.id} className="space-y-2 rounded-lg border border-slate-200 p-3">
                   <div>
                     <p className="font-semibold text-slate-900">{p.title}</p>
-                    <p className="text-[13px] text-slate-600">{p.proposerName ?? p.proposerId}{p.curriculum ? '' : ` · ${formatSubjectByGrade(p.subject, p.gradeLevel)}${p.gradeLevel ? ` · ${p.gradeLevel}` : ''}`}</p>
+                    <p className="text-[13px] text-slate-600">{p.proposerName ?? p.proposerId}{p.curriculum ? '' : ` · ${formatSubjectByGrade(p.subject, p.gradeLevel)}${p.gradeLevel ? ` · ${formatGradeDisplay(p.gradeLevel)}` : ''}`}</p>
                   </div>
                   <CurriculumCard outcome={p.curriculum} />
                   {!workspaceReadOnly && (

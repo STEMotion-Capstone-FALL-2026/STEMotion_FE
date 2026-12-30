@@ -303,14 +303,19 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
                     <Select
                       name="brief.studentTasks.executionContextKey"
                       value={t.executionContextKey ?? ''}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const nextCtx = (e.target.value || null) as 'IN_CLASS_SCREEN' | 'GROUP_PRACTICE' | null;
                         onChange({
                           ...b,
+                          context:
+                            !b.context.primary && nextCtx
+                              ? { ...b.context, primary: { key: nextCtx, condition: '' } }
+                              : b.context,
                           studentTasks: b.studentTasks.map((x, n) =>
-                            n === i ? { ...x, executionContextKey: e.target.value || null } : x
+                            n === i ? { ...x, executionContextKey: nextCtx } : x
                           ),
-                        })
-                      }
+                        });
+                      }}
                     >
                       <option value="">Chưa chọn</option>
                       <option value="IN_CLASS_SCREEN">

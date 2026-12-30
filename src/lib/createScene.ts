@@ -8,13 +8,11 @@ export function createScene(currentScript: STEMScript, type: SceneType): SceneDa
     return {
       ...common,
       type: 'MATH_FORMULA',
-      title: `Cảnh ${sceneNum}: Công thức mở rộng`,
+      title: `Cảnh ${sceneNum}: Công thức trọng tâm`,
       latex: 'y = a x^2 + b x + c',
-      narration: 'Chúng ta khảo sát tọa độ đỉnh và trục đối xứng của hàm số bậc hai.',
+      narration: 'Chúng ta cùng tìm hiểu ý nghĩa các đại lượng trong công thức của bài học.',
       durationInFrames: 150,
-      steps: [
-        { label: 'Tọa độ đỉnh I', latexSnippet: 'I\\left(-\\frac{b}{2a}, -\\frac{\\Delta}{4a}\\right)', explanation: 'Điểm cực trị của đồ thị parabol' },
-      ],
+      steps: [],
     };
   }
 

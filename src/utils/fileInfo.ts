@@ -29,13 +29,13 @@ export interface ClipFile {
   fps: number | null;
 }
 
-/** "2:14 · 1920×1080 · 30 fps · 18,4 MB". An unknown size is said, never left out. */
-export function clipFacts(file: Omit<ClipFile, 'name'>): string {
+/** "2:14 · 1920×1080 · 30 fps · 18,4 MB". Unknown size is stated unless hideUnknownSize is requested. */
+export function clipFacts(file: Omit<ClipFile, 'name'>, options?: { hideUnknownSize?: boolean }): string {
   return [
     file.durationSec != null ? formatDuration(file.durationSec) : null,
     file.width != null && file.height != null ? `${file.width}×${file.height}` : null,
     file.fps ? `${file.fps} fps` : null,
-    file.sizeBytes != null ? formatBytes(file.sizeBytes) : 'chưa đọc được dung lượng',
+    file.sizeBytes != null ? formatBytes(file.sizeBytes) : options?.hideUnknownSize ? null : 'chưa đọc được dung lượng',
   ].filter(Boolean).join(' · ');
 }
 

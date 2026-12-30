@@ -3,7 +3,7 @@ import { Archive, ArrowUp, CheckCircle2, Clapperboard, PencilLine, PlayCircle, R
 import { STEMScript, AppView } from '../../../types/stem';
 import { pipelineStage, PipelineStage, canRoleSeeProject, canRoleOpenProject } from '../../../lib/pipeline';
 import { STAGE_STATUS, projectStatus } from '../../../lib/status';
-import { formatSubjectByGrade, SUBJECT_FILTERS } from '../../../lib/stemCurriculum';
+import { formatGradeDisplay, formatSubjectByGrade, SUBJECT_FILTERS } from '../../../lib/stemCurriculum';
 import { formatDuration } from '../../../utils/fileInfo';
 import { TitleCard, type TitleCardTone } from '../../brand/TitleCard';
 import { Menu } from '../../ui/Menu';
@@ -63,7 +63,9 @@ const nextStep = (role: AppView, sc: STEMScript): { label: string; Icon?: typeof
   if (role === 'writer' && stage === 'DRAFT') return { label: 'Soạn tiếp', Icon: PencilLine };
   if (role === 'reviewer' && stage === 'SCRIPT_REVIEW') return { label: 'Duyệt kịch bản', Icon: CheckCircle2 };
   if (role === 'reviewer' && turnOf(role, sc) === 0) return { label: 'Duyệt video', Icon: PlayCircle };
-  if (role === 'producer' && sc.scriptStatus === 'APPROVED' && sc.videoStatus === 'APPROVED') return { label: 'Xuất bản video', Icon: PlayCircle };
+  if (role === 'producer' && sc.scriptStatus === 'APPROVED' && sc.videoStatus === 'APPROVED') {
+    return { label: sc.videoUrl ? 'Xuất bản video' : 'Kết xuất & xuất bản', Icon: PlayCircle };
+  }
   if (role === 'producer' && (stage === 'APPROVED' || stage === 'IN_PRODUCTION')) return { label: 'Dựng video', Icon: Clapperboard };
   return { label: role === 'writer' || role === 'admin' ? 'Xem kịch bản' : stage === 'SCRIPT_REVIEW' || stage === 'DRAFT' ? 'Xem kịch bản' : 'Xem video' };
 };
@@ -109,7 +111,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
     return projects.filter((sc) =>
       (selectedSubject === 'ALL' || sc.subject === selectedSubject)
       && (selectedStage === 'ALL' || pipelineStage(sc) === selectedStage)
-      && [sc.title, sc.gradeLevel, formatSubjectByGrade(sc.subject, sc.gradeLevel)].some((text) => text?.toLowerCase().includes(words)));
+      && [sc.title, sc.gradeLevel, formatGradeDisplay(sc.gradeLevel), formatSubjectByGrade(sc.subject, sc.gradeLevel)].some((text) => text?.toLowerCase().includes(words)));
   }, [projects, searchTerm, selectedSubject, selectedStage]);
 
   useEffect(() => { setPage(0); }, [searchTerm, selectedSubject, selectedStage, currentRole, scope]);
@@ -216,7 +218,14 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
               <nav aria-label="Lọc theo giai đoạn" className="tabs mr-auto">
                 <button type="button" onClick={() => setSelectedStage('ALL')} aria-pressed={selectedStage === 'ALL'} className="tab">Tất cả <span className="font-normal tabular-nums">{projects.length}</span></button>
                 {stages.map(({ id, count }) => (
-                  <button key={id} type="button" onClick={() => setSelectedStage(id)} aria-pressed={selectedStage === id} className="tab">
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setSelectedStage(id)}
+                    aria-pressed={selectedStage === id}
+                    title={id === 'CLIP_REVIEW' ? 'Video đang chờ Reviewer duyệt hoặc đã duyệt chờ xuất bản' : undefined}
+                    className="tab"
+                  >
                     {STAGE_STATUS[id].label} <span className="font-normal tabular-nums">{count}</span>
                   </button>
                 ))}
@@ -263,7 +272,7 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                       </div>
                       <div className="mt-2 flex items-center gap-2">
                         <p className="min-w-0 flex-1 text-[13px] text-slate-600">
-                          <span className="block">{[sc.gradeLevel, `${sceneCount} cảnh`].filter(Boolean).join(' · ')}</span>
+                          <span className="block">{[formatGradeDisplay(sc.gradeLevel), `${sceneCount} cảnh`].filter(Boolean).join(' · ')}</span>
                           {sc.ownerName && <span className="block truncate" title={`Người viết: ${sc.ownerName}`}>{sc.ownerName}</span>}
                           {!sc.curriculumCode && <span className="block font-medium text-amber-800">Chưa đối chiếu chương trình</span>}
                         </p>

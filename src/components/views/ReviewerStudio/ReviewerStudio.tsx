@@ -231,6 +231,12 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
       <RotateCcw aria-hidden="true" className="h-4 w-4" /> Yêu cầu Producer sửa
     </button>
   );
+  const qaScenes = reviewerMode === 'video' && reviewScript?.scenes?.length ? reviewScript.scenes : script.scenes;
+  const qaScenePrefix = (findingSceneId?: string | null) => {
+    if (!findingSceneId) return null;
+    const idx = qaScenes.findIndex((s) => s.id === findingSceneId);
+    return idx >= 0 ? `Cảnh ${idx + 1}: ` : null;
+  };
   /** What the automatic check found, the same block on both tabs. */
   const qaCard = (
     <section aria-label="Kiểm tra tự động" className="panel space-y-2 p-3">
@@ -246,11 +252,14 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             {reviewQaPassed ? <span className="badge badge-success"><Check aria-hidden="true" className="h-3.5 w-3.5" /> Không có lỗi</span> : <span className="badge badge-danger">{blockingQaFails.length} lỗi cần sửa</span>}
             {reviewQaWarns.length > 0 && <span className="badge badge-warn">{reviewQaWarns.length} lưu ý</span>}
           </div>
-          {[...blockingQaFails, ...reviewQaWarns].map((finding, i) => (
-            <Notice key={i} tone={finding.severity === 'FAIL' ? 'error' : 'warn'}>
-              {finding.message}{finding.suggestion && <span className="block text-[13px] text-slate-600">Cách sửa: {finding.suggestion}</span>}
-            </Notice>
-          ))}
+          {[...blockingQaFails, ...reviewQaWarns].map((finding, i) => {
+            const prefix = qaScenePrefix(finding.sceneId);
+            return (
+              <Notice key={i} tone={finding.severity === 'FAIL' ? 'error' : 'warn'}>
+                {prefix && <b>{prefix}</b>}{finding.message}{finding.suggestion && <span className="block text-[13px] text-slate-600">Cách sửa: {finding.suggestion}</span>}
+              </Notice>
+            );
+          })}
         </>}
     </section>
   );
@@ -334,7 +343,10 @@ export const ReviewerStudio: React.FC<ReviewerStudioProps> = ({
             Còn các lỗi sau thì không xuất bản được. Hãy bấm “Yêu cầu Producer sửa”.
             {qaRefusal.length > 0 && (
               <ul className="mt-1 list-disc space-y-0.5 pl-5">
-                {qaRefusal.map((f, i) => <li key={i}>{f.message}{f.suggestion && <span className="block text-[13px] text-slate-600">Cách sửa: {f.suggestion}</span>}</li>)}
+                {qaRefusal.map((f, i) => {
+                  const prefix = qaScenePrefix((f as { sceneId?: string | null }).sceneId);
+                  return <li key={i}>{prefix && <b>{prefix}</b>}{f.message}{f.suggestion && <span className="block text-[13px] text-slate-600">Cách sửa: {f.suggestion}</span>}</li>;
+                })}
               </ul>
             )}
           </Notice>

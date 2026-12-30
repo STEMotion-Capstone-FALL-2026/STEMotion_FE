@@ -42,6 +42,63 @@ export const SceneContentFields: React.FC<{ scene: SceneData; update: Update }> 
         <Group title="Công thức">
           <Field label="Mã công thức (LaTeX)" code rows={2} value={s.latex} onChange={(latex) => set({ latex })} placeholder="f(x) = ax^2 + bx + c" />
           <Formula label="Công thức trên video" latex={s.latex} />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="field-label mb-0">Các bước giải thích công thức ({(s.steps ?? []).length})</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() =>
+                  set({
+                    steps: [
+                      ...(s.steps ?? []),
+                      { label: `Bước ${(s.steps ?? []).length + 1}`, latexSnippet: '', explanation: '' },
+                    ],
+                  })
+                }
+              >
+                Thêm bước giải thích
+              </button>
+            </div>
+            {(s.steps ?? []).map((step: any, index: number) => (
+              <div key={index} className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-slate-800">Bước {index + 1}</span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm !text-rose-700"
+                    onClick={() => set({ steps: (s.steps ?? []).filter((_: any, i: number) => i !== index) })}
+                  >
+                    Xóa bước {index + 1}
+                  </button>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label="Nhãn bước"
+                    value={step.label}
+                    onChange={(label) =>
+                      set({ steps: (s.steps ?? []).map((item: any, i: number) => (i === index ? { ...item, label } : item)) })
+                    }
+                  />
+                  <Field
+                    label="Biểu thức phụ (LaTeX)"
+                    code
+                    value={step.latexSnippet}
+                    onChange={(latexSnippet) =>
+                      set({ steps: (s.steps ?? []).map((item: any, i: number) => (i === index ? { ...item, latexSnippet } : item)) })
+                    }
+                  />
+                </div>
+                <Field
+                  label="Giải thích"
+                  value={step.explanation}
+                  onChange={(explanation) =>
+                    set({ steps: (s.steps ?? []).map((item: any, i: number) => (i === index ? { ...item, explanation } : item)) })
+                  }
+                />
+              </div>
+            ))}
+          </div>
         </Group>
       );
     case 'STEM_QUIZ':
@@ -155,9 +212,14 @@ export const SceneContentView: React.FC<{ scene: SceneData }> = ({ scene }) => {
         <Group title="Công thức">
           <Formula label="Kiểm tra công thức có đúng không" latex={s.latex} />
           {(s.steps ?? []).map((step: any, i: number) => (
-            <div key={i} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div key={i} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
               <p><b>{step.label}:</b> {step.explanation}</p>
-              <span className="shrink-0 font-mono text-[13px]">{step.latexSnippet}</span>
+              {step.latexSnippet && (
+                <span
+                  className="shrink-0 overflow-x-auto text-sm"
+                  dangerouslySetInnerHTML={renderLatexToString(step.latexSnippet)}
+                />
+              )}
             </div>
           ))}
         </Group>

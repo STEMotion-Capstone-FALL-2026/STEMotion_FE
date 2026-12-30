@@ -98,12 +98,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenManageMembersMod
   }, [actions.pending]);
 
   return (
-    <main className="flex-1 overflow-y-auto bg-slate-50 p-4 text-sm text-slate-900">
-      <fieldset disabled={actions.pending} aria-busy={actions.pending} className="min-w-0">
+    <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-4 text-sm text-slate-900">
+      <fieldset disabled={actions.pending} aria-busy={actions.pending} className="m-0 min-w-0 max-w-full border-0 p-0">
         <div className="mx-auto w-full max-w-7xl space-y-4 pb-10">
           <h1 className="sr-only">Quản trị hệ thống</h1>
           <div className="flex flex-wrap items-center gap-2">
-            <nav aria-label="Điều hướng quản trị" className="tabs min-w-0 !gap-0.5">
+            <nav aria-label="Điều hướng quản trị" className="tabs min-w-0 flex-1 gap-1">
               {TABS.map(({ id, label, icon: Icon }) => (
                 <button key={id} type="button" aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)} className="tab">
                   <Icon aria-hidden="true" className="h-4 w-4" /> {label}

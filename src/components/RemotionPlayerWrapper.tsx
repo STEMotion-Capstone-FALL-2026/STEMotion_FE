@@ -12,8 +12,9 @@ import { Notice } from './ui/Notice';
 import { CanvaInteractiveOverlay } from './CanvaInteractiveOverlay';
 import { getSceneTypeLabel } from '../lib/sceneTypeLabels';
 
-const SingleSceneRenderer: React.FC<{ scene: SceneData; workspaceId?: string }> = ({ scene, workspaceId }) => {
-  const narrationUrl = (scene as any).narrationAudioUrl;
+const SingleSceneRenderer: React.FC<{ scene?: SceneData; workspaceId?: string }> = ({ scene, workspaceId }) => {
+  if (!scene) return null;
+  const narrationUrl = (scene as any)?.narrationAudioUrl;
 
   return (
     <VideoSeedContext.Provider value={workspaceId || ''}>
@@ -76,6 +77,8 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
   const [viewMode, setViewMode] = useState<'FULL' | 'SINGLE'>('FULL');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [playerResetKey, setPlayerResetKey] = useState(0);
+  const playerCrashedRef = useRef(false);
 
   const fps = script.fps && script.fps > 0 ? script.fps : 30;
   const editingCanvas = Boolean(updateSceneProperty && !disabled && isCanvaModeEnabled);
@@ -231,7 +234,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
       current.removeEventListener('pause', onPause);
       current.removeEventListener('ended', onPause);
     };
-  }, [fps, hasScenes, timelineOffset]);
+  }, [fps, hasScenes, timelineOffset, viewMode, playerResetKey]);
 
   const getPreviewFrameForScene = (sceneIndex: number, mode: 'FULL' | 'SINGLE') => {
     const sc = scenes[sceneIndex] || scenes[0];
@@ -298,13 +301,24 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
     }
   };
 
-  const renderPlayerErrorFallback = () => (
-    <div className="grid h-full w-full place-items-center bg-slate-950 p-4 font-ui">
-      <Notice tone="error" className="max-w-md" action={<button type="button" className="btn btn-secondary btn-sm" onClick={() => { playerRef.current?.seekTo(0); setCurrentFrame(0); }}>Phát lại từ đầu</button>}>
-        Không hiển thị được cảnh này. Hãy thử phát lại hoặc kiểm tra nội dung cảnh.
-      </Notice>
-    </div>
-  );
+  const handleRecoverPlayer = () => {
+    playerCrashedRef.current = false;
+    setPlayerResetKey((k) => k + 1);
+    syncSceneToFrame(0);
+    setCurrentFrame(0);
+    setIsPlaying(false);
+  };
+
+  const renderPlayerErrorFallback = () => {
+    playerCrashedRef.current = true;
+    return (
+      <div className="grid h-full w-full place-items-center bg-slate-950 p-4 font-ui">
+        <Notice tone="error" className="max-w-md" action={<button type="button" className="btn btn-secondary btn-sm" onClick={handleRecoverPlayer}>Phát lại từ đầu</button>}>
+          Không hiển thị được cảnh này. Hãy thử phát lại hoặc kiểm tra nội dung cảnh.
+        </Notice>
+      </div>
+    );
+  };
 
   const formatTime = (frameNum: number) => {
     const totalSec = Math.floor(frameNum / fps);
@@ -336,6 +350,10 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
 
   // Seek player to active scene's settled frame when switching mode or scene so all Lego blocks are visible
   useEffect(() => {
+    if (playerCrashedRef.current) {
+      playerCrashedRef.current = false;
+      setPlayerResetKey((k) => k + 1);
+    }
     const viewModeChanged = prevViewModeRef.current !== viewMode;
     const editingChanged = prevEditingCanvasRef.current !== editingCanvas;
     prevViewModeRef.current = viewMode;
@@ -437,6 +455,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
       <div ref={canvasStageRef} className="player-stage">
         {viewMode === 'FULL' ? (
           <Player
+            key={`full-${playerResetKey}`}
             ref={playerRef}
             component={FullSTEMVideo}
             durationInFrames={totalFrames}
@@ -455,6 +474,7 @@ export const RemotionPlayerWrapper: React.FC<RemotionPlayerWrapperProps> = ({
           />
         ) : (
           <Player
+            key={`single-${playerResetKey}`}
             ref={playerRef}
             component={SingleSceneRenderer}
             durationInFrames={selectedScene?.durationInFrames || 150}
