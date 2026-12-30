@@ -274,6 +274,16 @@ describe('P4 conflict/settings UX',()=>{
  });
 });
 
+describe('the lesson steps of a primary class',()=>{
+ it('keep their usual names: letter 909 lists no steps, so none is put in its mouth',async()=>{
+   render(<StemBriefPanel {...props()} scriptGradeLevel="Lớp 4"/>);
+   fireEvent.click(await screen.findByRole('button',{name:/Tiến trình bài học/}));
+   const steps=(await screen.findAllByTestId(/^lesson-step-/)).map(s=>s.textContent??'');
+   expect(steps).toHaveLength(6);
+   steps.forEach((text,i)=>{expect(text).toMatch(new RegExp(`^${i+1}\\. `));expect(text).not.toMatch(/CV 909|Hoạt động \d/);});
+   expect(steps[0]).toContain('học sinh tiểu học');
+ });
+});
 describe('checking a STEM profile that was never saved',()=>{
  it('saves it first, because the server has nothing to check yet',async()=>{
    vi.mocked(scriptService.getStemBrief).mockResolvedValue(view({brief:null,briefId:null}));

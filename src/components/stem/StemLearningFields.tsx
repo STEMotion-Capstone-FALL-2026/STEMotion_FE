@@ -374,7 +374,7 @@ export function StemLearningFields({ brief: b, onChange, catalog: propCatalog, h
           <h3 className="heading-group">Bài học dùng S, T, E, M vào việc gì</h3>
           {b.contributions.filter((x) => Boolean(x.explanation?.trim())).length < 2 && (
             <span className="badge badge-warn">
-              Tích hợp liên môn (BR-ST02): Nên giải trình tối thiểu 2/4 thành tố S - T - E - M
+              Nên giải thích ít nhất 2 trong 4 phần S, T, E, M
             </span>
           )}
         </div>
