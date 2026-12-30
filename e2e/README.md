@@ -41,7 +41,7 @@ Never set `E2E_API_URL` to the shared or production API: the tests create users 
   every email so specs never collide; drive the UI only for the steps under test.
 - Select by role and label (`getByRole`, `getByLabel`); add a `data-testid` only where neither works.
 - Wait on what the user sees (`expect(...).toBeVisible()`), never on fixed sleeps.
-- Check the server rule as well as the hidden button (BR-20), as the Leader test does.
+- Check the server rule as well as the hidden button (BR-17), as the Leader test does.
 - AI drafting, TTS and rendering never leave the E2E back end: `E2eFakes` answers them (a fixed AI draft titled
   after the topic; a render worker that reports PROCESSING then COMPLETED through the real callback). A project
   whose title contains `[render-fail]` gets a render that fails.
