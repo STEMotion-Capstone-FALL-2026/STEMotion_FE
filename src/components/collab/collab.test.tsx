@@ -27,6 +27,17 @@ describe('proposing a project (UC-29)', () => {
     expect(propose).toHaveBeenCalledWith('ws1', { title: 'Bình giữ nhiệt mini', curriculumCode: 'KHTN8.49.8' });
   });
 
+  it('a name of spaces only does not count; the name is sent without its outer spaces', async () => {
+    const propose = vi.spyOn(collabService, 'propose').mockResolvedValue({ id: 'p1', status: 'PENDING' } as any);
+    render(<ProposeProjectModal isOpen workspaceId="ws1" onClose={() => undefined} />);
+    await pickHeatOutcome();
+    fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: '   ' } });
+    expect(screen.getByRole('button', { name: 'Gửi đề xuất' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText('Tên dự án'), { target: { value: '  B  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi đề xuất' }));
+    await waitFor(() => expect(propose).toHaveBeenCalledWith('ws1', { title: 'B', curriculumCode: 'KHTN8.49.8' }));
+  });
+
   it('keeps the form and shows the error when sending fails', async () => {
     vi.spyOn(collabService, 'propose').mockRejectedValue(new Error('Offline'));
     const close = vi.fn();
@@ -91,6 +102,24 @@ describe('Leader dashboard (UC-33)', () => {
     fireEvent.change(screen.getByLabelText('Lý do từ chối yêu cầu tham gia'), { target: { value: 'Đủ người' } });
     await answerConfirm('Từ chối');
     await waitFor(() => expect(reject).toHaveBeenCalledWith('j2', 'Đủ người'));
+  });
+
+  it('a reason of spaces only cannot reject a proposal; one character can', async () => {
+    vi.spyOn(collabService, 'leaderDashboard').mockResolvedValue({
+      pendingProposals: [{ id: 'p1', title: 'Đòn bẩy', subject: 'Physics', status: 'PENDING' } as any], pendingJoinRequests: [], board: {},
+    });
+    const reject = vi.spyOn(collabService, 'rejectProposal').mockResolvedValue({} as any);
+    render(<LeaderDashboardModal isOpen onClose={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Từ chối' }));
+    const send = screen.getByRole('button', { name: 'Từ chối' });
+    fireEvent.change(screen.getByLabelText('Lý do từ chối'), { target: { value: '   ' } });
+    expect(send.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(send);
+    expect(reject).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Lý do từ chối'), { target: { value: 'x' } });
+    expect(send.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(send);
+    await waitFor(() => expect(reject).toHaveBeenCalledWith('p1', 'x'));
   });
 
   it('asks for a reason before rejecting a proposal', async () => {
