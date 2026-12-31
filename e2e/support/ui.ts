@@ -6,7 +6,7 @@ export async function signIn(page: Page, username: string, password: string) {
   await page.route('https://accounts.google.com/gsi/client', route => route.abort());
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Tài khoản').fill(username);
-  await page.getByLabel('Mật khẩu').fill(password);
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 }
 

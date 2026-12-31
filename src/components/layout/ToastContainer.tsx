@@ -20,13 +20,13 @@ interface ToastContainerProps {
  */
 export const AppToaster: React.FC = () => (
   <Toaster
-    position="top-center"
+    position="bottom-right"
     theme="light"
     expand
     visibleToasts={4}
     gap={10}
-    offset={14}
-    swipeDirections={['top', 'right']}
+    offset={20}
+    swipeDirections={['right']}
     style={{ zIndex: 9999 }}
     toastOptions={{
       unstyled: true,
