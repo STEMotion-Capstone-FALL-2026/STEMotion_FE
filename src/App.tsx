@@ -41,6 +41,7 @@ import { WriterStudio } from './components/views/WriterStudio/WriterStudio';
 import { ReviewerStudio } from './components/views/ReviewerStudio/ReviewerStudio';
 import { AdminPortal } from './components/views/AdminPortal/AdminPortal';
 import { MediaLibraryView } from './components/views/MediaLibrary/MediaLibraryView';
+import { WorkspaceMembersView } from './components/views/Members/WorkspaceMembersView';
 import { ProjectDashboardView } from './components/views/ProjectDashboard/ProjectDashboardView';
 
 // Modals & Helpers
@@ -112,6 +113,7 @@ export function AppRoutes() {
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/dashboard" element={<SessionWorkspace onLogout={endSession} />} />
         <Route path="/library" element={<SessionWorkspace onLogout={endSession} />} />
+        <Route path="/members" element={<SessionWorkspace onLogout={endSession} />} />
         <Route path="/admin" element={<SessionWorkspace onLogout={endSession} />} />
         <Route path="/writer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
         <Route path="/reviewer/:projectId?" element={<SessionWorkspace onLogout={endSession} />} />
@@ -172,9 +174,10 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const isInStudioRef = useRef(isInStudio);
   isInStudioRef.current = isInStudio;
   const [isLibraryView, setIsLibraryView] = useState(false);
+  const [isMembersView, setIsMembersView] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
   /** A studio with its script open gets the full width; the sidebar becomes a drawer. */
-  const studioOpen = isInStudio && !isLibraryView && currentRole !== 'admin' && script.scenes.length > 0;
+  const studioOpen = isInStudio && !isLibraryView && !isMembersView && currentRole !== 'admin' && script.scenes.length > 0;
   const openProjectRequest = useRef(0);
   const [isFetchingProjects, setIsFetchingProjects] = useState<boolean>(false);
   const [activeSceneId, setActiveSceneId] = useState<string>('');
@@ -192,7 +195,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
   const [isLeaderDashboardOpen, setIsLeaderDashboardOpen] = useState(false);
   const [teamProject, setTeamProject] = useState<{ id: string; title: string } | null>(null);
   const [isCreateWorkspaceModalOpen, setIsCreateWorkspaceModalOpen] = useState(false);
-  const [isManageMembersModalOpen, setIsManageMembersModalOpen] = useState(false);
   const [youtubeModal, setYoutubeModal] = useState<{ workspaceId: string; announce: boolean } | null>(null);
 
   useEffect(() => {
@@ -248,6 +250,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
   const leaveLibraryAndAdmin = (nextRole?: AppView) => {
     setIsLibraryView(false);
+    setIsMembersView(false);
     setIsInStudio(false);
     lastAutoLoadedProjectRef.current = null;
     if (nextRole) {
@@ -256,25 +259,45 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       return;
     }
     const studioRole =
-      currentUser.systemRole !== 'ADMIN' && workspaceRole && workspaceRole !== 'admin' && workspaceRole !== 'library'
+      currentUser.systemRole !== 'ADMIN' &&
+      workspaceRole &&
+      workspaceRole !== 'admin' &&
+      workspaceRole !== 'library' &&
+      workspaceRole !== 'members'
         ? workspaceRole
         : 'dashboard';
     setCurrentRole(studioRole);
     navigate(buildAppRoute(studioRole));
   };
 
+  const openMembersView = async () => {
+    if (hasNoWorkspace) return;
+    if (!(await editor.saveBeforeLeave())) return;
+    setIsLibraryView(false);
+    setIsMembersView(true);
+    setIsInStudio(false);
+    lastAutoLoadedProjectRef.current = null;
+    navigate('/members');
+  };
+
   const handleRoleChange = async (role: AppView) => {
     if (role === 'library') {
       if (!(await editor.saveBeforeLeave())) return;
       setIsLibraryView(true);
+      setIsMembersView(false);
       setIsInStudio(false);
       lastAutoLoadedProjectRef.current = null;
       navigate('/library');
       return;
     }
+    if (role === 'members') {
+      await openMembersView();
+      return;
+    }
     if (currentUser.systemRole !== 'ADMIN' && role !== workspaceRole) return;
     if (!(await editor.saveBeforeLeave())) return;
     setIsLibraryView(false);
+    setIsMembersView(false);
     setCurrentRole(role);
     if (role === 'admin') {
       setIsInStudio(false);
@@ -578,6 +601,8 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       setNewCommentInput('');
       setActiveSceneId(full.scenes?.[0]?.id || '');
       setComments(loadedComments);
+      setIsLibraryView(false);
+      setIsMembersView(false);
       setIsInStudio(true);
       lastAutoLoadedProjectRef.current = full.id;
 
@@ -636,6 +661,16 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
     if (parsed.view === 'library') {
       setIsLibraryView(true);
+      setIsMembersView(false);
+      if (currentUser.systemRole !== 'ADMIN' && workspaceRole) setCurrentRole(workspaceRole);
+      setIsInStudio(false);
+      lastAutoLoadedProjectRef.current = null;
+      return;
+    }
+
+    if (parsed.view === 'members') {
+      setIsLibraryView(false);
+      setIsMembersView(true);
       if (currentUser.systemRole !== 'ADMIN' && workspaceRole) setCurrentRole(workspaceRole);
       setIsInStudio(false);
       lastAutoLoadedProjectRef.current = null;
@@ -644,6 +679,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
     if (parsed.view === 'admin') {
       setIsLibraryView(false);
+      setIsMembersView(false);
       setIsInStudio(false);
       setCurrentRole('admin');
       lastAutoLoadedProjectRef.current = null;
@@ -652,6 +688,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
     if (parsed.view === 'dashboard') {
       setIsLibraryView(false);
+      setIsMembersView(false);
       setIsInStudio(false);
       setCurrentRole(workspaceRole || 'dashboard');
       lastAutoLoadedProjectRef.current = null;
@@ -660,6 +697,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
 
     // Studio role route: /writer/:projectId? | /reviewer/:projectId? | /producer/:projectId?
     setIsLibraryView(false);
+    setIsMembersView(false);
     setCurrentRole(parsed.view);
     if (parsed.projectId) {
       const alreadyOpen = isInStudioRef.current && activeProjectId.current === parsed.projectId;
@@ -862,15 +900,15 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           setScript(EMPTY_SCRIPT);
           setComments([]);
           setActiveSceneId('');
+          const stayOnMembers = isMembersView;
           setIsInStudio(false);
           setIsLibraryView(false);
+          setIsMembersView(stayOnMembers);
           lastAutoLoadedProjectRef.current = null;
-          navigate('/dashboard', { replace: true });
+          navigate(stayOnMembers ? '/members' : '/dashboard', { replace: true });
           void bootstrapFromApi();
         }}
-        onOpenManageMembersModal={hasNoWorkspace ? undefined : async () => {
-          if (await editor.saveBeforeLeave()) setIsManageMembersModalOpen(true);
-        }}
+        onOpenManageMembersModal={hasNoWorkspace ? undefined : () => void openMembersView()}
         onOpenYouTubeChannel={
           workspaces.length > 0
             ? () => {
@@ -890,22 +928,24 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         }}
         isInStudio={isInStudio}
         isLibraryView={isLibraryView}
+        isMembersView={isMembersView}
       />
       <div className="flex-1 min-w-0 flex flex-col">
       <AppTopBar
         workspaceName={activeGroup.name}
         section={
-          isLibraryView ? 'Thư viện video'
+          isMembersView ? 'Thành viên'
+            : isLibraryView ? 'Thư viện video'
             : currentRole === 'admin' ? 'Quản trị hệ thống'
             : isInStudio && currentRole === 'writer' ? 'Soạn kịch bản'
             : isInStudio && currentRole === 'reviewer' ? 'Thẩm định'
             : isInStudio && currentRole === 'producer' ? 'Dựng video'
             : 'Kho kịch bản'
         }
-        projectTitle={isInStudio && !isLibraryView && currentRole !== 'admin' ? script.title || undefined : undefined}
+        projectTitle={isInStudio && !isLibraryView && !isMembersView && currentRole !== 'admin' ? script.title || undefined : undefined}
         onOpenNav={() => setIsNavOpen(true)}
         navCollapsed={studioOpen}
-        onCreateProject={!isWorkspaceReadOnly && currentRole === 'writer' && !isLibraryView && !isInStudio && !hasNoWorkspace ? () => openCreateProject() : undefined}
+        onCreateProject={!isWorkspaceReadOnly && currentRole === 'writer' && !isLibraryView && !isMembersView && !isInStudio && !hasNoWorkspace ? () => openCreateProject() : undefined}
         userName={currentUser.name}
         userEmail={currentUser.accountLabel || currentUser.username || currentUser.googleEmail || currentUser.email}
         roleText={roleLabel(currentUser.systemRole, currentRole, isLeader)}
@@ -935,7 +975,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         );
       })()}
 
-      {isInStudio && !isLibraryView && script.id && (
+      {isInStudio && !isLibraryView && !isMembersView && script.id && (
         <WithdrawPublicationBar
           projectId={script.id}
           videoStatus={script.videoStatus}
@@ -970,7 +1010,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
       )}
 
       {/* Main Role View Container */}
-      {!hasNoWorkspace && currentRole !== 'admin' && !isLibraryView && !isInStudio && (
+      {!hasNoWorkspace && currentRole !== 'admin' && !isLibraryView && !isMembersView && !isInStudio && (
         <ProjectDashboardView
           scripts={projectsList}
           currentRole={currentRole}
@@ -992,7 +1032,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         />
       )}
 
-      {!hasNoWorkspace && isInStudio && script.scenes.length === 0 && currentRole !== 'admin' && !isLibraryView && (
+      {!hasNoWorkspace && isInStudio && script.scenes.length === 0 && currentRole !== 'admin' && !isLibraryView && !isMembersView && (
         <EmptyScriptView
           script={script}
           loading={isBootstrapping}
@@ -1018,7 +1058,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         />
       )}
 
-      {isInStudio && !isLibraryView && script.scenes.length > 0 && currentRole === 'producer' && (
+      {isInStudio && !isLibraryView && !isMembersView && script.scenes.length > 0 && currentRole === 'producer' && (
         <ProducerStudio
           key={script.id}
           loadingComposition={editor.inProduction && !editor.composition}
@@ -1063,7 +1103,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         />
       )}
 
-      {isInStudio && !isLibraryView && script.scenes.length > 0 && currentRole === 'reviewer' && (
+      {isInStudio && !isLibraryView && !isMembersView && script.scenes.length > 0 && currentRole === 'reviewer' && (
         <ReviewerStudio
           key={script.id}
           script={script}
@@ -1092,7 +1132,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         />
       )}
 
-      {isInStudio && !isLibraryView && script.scenes.length > 0 && currentRole === 'writer' && (
+      {isInStudio && !isLibraryView && !isMembersView && script.scenes.length > 0 && currentRole === 'writer' && (
         <WriterStudio
           script={script}
           setScript={setScript}
@@ -1113,9 +1153,9 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         />
       )}
 
-      {currentRole === 'admin' && !isLibraryView && (
+      {currentRole === 'admin' && !isLibraryView && !isMembersView && (
         <AdminPortal
-          onOpenManageMembersModal={() => setIsManageMembersModalOpen(true)}
+          onOpenManageMembersModal={() => void openMembersView()}
           onWorkspaceCreated={(workspace) => {
             workspaceService.setActiveWorkspaceId(workspace.id);
             void bootstrapFromApi();
@@ -1123,7 +1163,32 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         />
       )}
 
-      {isLibraryView && (
+      {!hasNoWorkspace && isMembersView && (
+        <WorkspaceMembersView
+          workspaceId={activeGroup.id || workspaceService.getCachedWorkspaceId() || workspaces[0]?.id || ''}
+          workspaceName={
+            workspaces.find((w) => w.id === (activeGroup.id || workspaceService.getCachedWorkspaceId() || workspaces[0]?.id))?.name ||
+            (activeGroup.name || workspaces[0]?.name || 'Không gian làm việc')
+          }
+          currentUserId={currentUser.id}
+          isAdmin={currentUser.systemRole === 'ADMIN'}
+          workspaceReadOnly={isWorkspaceReadOnly}
+          workspaces={workspaces}
+          onSelectWorkspace={(newWsId) => {
+            workspaceService.setActiveWorkspaceId(newWsId);
+            const found = workspaces.find((w) => w.id === newWsId);
+            if (found) {
+              setActiveGroup({ id: found.id, name: found.name, code: found.id.slice(0, 6) });
+            }
+            void bootstrapFromApi();
+          }}
+          onMembersUpdated={() => {
+            void bootstrapFromApi();
+          }}
+        />
+      )}
+
+      {isLibraryView && !isMembersView && (
         <MediaLibraryView
           script={script}
           canPublish={canPublishCurrent}
@@ -1141,8 +1206,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         setCurrentUser={setCurrentUser}
         isLeader={isLeader}
         workspaces={workspaces}
-        activeGroup={activeGroup}
-        setActiveGroup={setActiveGroup}
         workspaceChoices={workspaceChoices}
         setWorkspaceChoices={setWorkspaceChoices}
         isProposeOpen={isProposeOpen}
@@ -1154,8 +1217,6 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         isCreateProjectModalOpen={isCreateProjectModalOpen}
         setIsCreateProjectModalOpen={setIsCreateProjectModalOpen}
         createProjectTopic={createProjectTopic}
-        isManageMembersModalOpen={isManageMembersModalOpen}
-        setIsManageMembersModalOpen={setIsManageMembersModalOpen}
         youtubeModal={youtubeModal}
         setYoutubeModal={setYoutubeModal}
         isCreateWorkspaceModalOpen={isCreateWorkspaceModalOpen}

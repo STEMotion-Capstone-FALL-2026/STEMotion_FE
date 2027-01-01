@@ -7,7 +7,6 @@ import { ProfileSettingsModal } from '../modals/ProfileSettingsModal';
 import { TemplateCatalogModal } from '../modals/TemplateCatalogModal';
 import { PublishModal } from '../modals/PublishModal';
 import { CreateProjectModal } from '../modals/CreateProjectModal';
-import { ManageMembersModal } from '../modals/ManageMembersModal';
 import { ChangePasswordModal } from '../modals/ChangePasswordModal';
 import { DraftReviewModal, type PendingDraft } from '../modals/DraftReviewModal';
 import { WorkspacePickerModal } from '../modals/WorkspacePickerModal';
@@ -28,8 +27,6 @@ interface SessionModalsProps {
   setCurrentUser: React.Dispatch<React.SetStateAction<ReturnType<typeof authService.getCurrentUser>>>;
   isLeader: boolean;
   workspaces: any[];
-  activeGroup: { id?: string; name: string; code: string };
-  setActiveGroup: React.Dispatch<React.SetStateAction<{ id?: string; name: string; code: string }>>;
   workspaceChoices: WorkspaceSummary[] | null;
   setWorkspaceChoices: React.Dispatch<React.SetStateAction<WorkspaceSummary[] | null>>;
   isProposeOpen: boolean;
@@ -41,8 +38,6 @@ interface SessionModalsProps {
   isCreateProjectModalOpen: boolean;
   setIsCreateProjectModalOpen: (open: boolean) => void;
   createProjectTopic?: string;
-  isManageMembersModalOpen: boolean;
-  setIsManageMembersModalOpen: (open: boolean) => void;
   youtubeModal: { workspaceId: string; announce: boolean } | null;
   setYoutubeModal: (m: { workspaceId: string; announce: boolean } | null) => void;
   isCreateWorkspaceModalOpen: boolean;
@@ -87,8 +82,6 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
   setCurrentUser,
   isLeader,
   workspaces,
-  activeGroup,
-  setActiveGroup,
   workspaceChoices,
   setWorkspaceChoices,
   isProposeOpen,
@@ -100,8 +93,6 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
   isCreateProjectModalOpen,
   setIsCreateProjectModalOpen,
   createProjectTopic,
-  isManageMembersModalOpen,
-  setIsManageMembersModalOpen,
   youtubeModal,
   setYoutubeModal,
   isCreateWorkspaceModalOpen,
@@ -166,31 +157,6 @@ export const SessionModals: React.FC<SessionModalsProps> = ({
         onClose={() => setIsCreateProjectModalOpen(false)}
         onCreate={onCreateProject}
         initialTitle={createProjectTopic}
-      />
-
-      <ManageMembersModal
-        isOpen={isManageMembersModalOpen}
-        onClose={() => setIsManageMembersModalOpen(false)}
-        workspaceId={cachedWsId}
-        workspaceName={
-          workspaces.find((w) => w.id === cachedWsId)?.name ||
-          (activeGroup.name || workspaces[0]?.name || 'Không gian làm việc')
-        }
-        currentUserId={currentUser.id}
-        isAdmin={currentUser.systemRole === 'ADMIN'}
-        workspaceReadOnly={workspaceReadOnly}
-        workspaces={workspaces}
-        onSelectWorkspace={(newWsId) => {
-          workspaceService.setActiveWorkspaceId(newWsId);
-          const found = workspaces.find((w) => w.id === newWsId);
-          if (found) {
-            setActiveGroup({ id: found.id, name: found.name, code: found.id.slice(0, 6) });
-          }
-          void onBootstrapFromApi();
-        }}
-        onMembersUpdated={() => {
-          void onBootstrapFromApi();
-        }}
       />
 
       <YouTubeChannelModal

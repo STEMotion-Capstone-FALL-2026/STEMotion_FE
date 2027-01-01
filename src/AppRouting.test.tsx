@@ -21,6 +21,7 @@ vi.mock('./components/layout/HeaderNav', () => ({
   HeaderNav: (p: any) => (
     <div>
       <button onClick={() => p.onRoleChange('library')}>Go Library</button>
+      <button onClick={p.onOpenManageMembersModal}>Go Members</button>
       <button onClick={p.onNavigateToDashboard}>Go Dashboard</button>
     </div>
   ),
@@ -45,6 +46,9 @@ vi.mock('./components/views/WriterStudio/WriterStudio', () => ({
 }));
 vi.mock('./components/views/MediaLibrary/MediaLibraryView', () => ({
   MediaLibraryView: () => <div>MediaLibraryView</div>,
+}));
+vi.mock('./components/views/Members/WorkspaceMembersView', () => ({
+  WorkspaceMembersView: () => <div>WorkspaceMembersView</div>,
 }));
 vi.mock('./components/views/AdminPortal/AdminPortal', () => ({
   AdminPortal: () => <div>AdminPortal</div>,
@@ -74,6 +78,7 @@ beforeEach(() => {
   vi.spyOn(projectService, 'getProjects').mockResolvedValue([project99]);
   vi.spyOn(projectService, 'getProjectById').mockResolvedValue(project99);
   vi.spyOn(reviewService, 'getComments').mockResolvedValue([]);
+  vi.spyOn(notificationService, 'inbox').mockResolvedValue({ unread: 0, items: [] });
   vi.spyOn(compositionService, 'get').mockRejectedValue(new Error('No composition'));
 });
 
@@ -108,10 +113,12 @@ describe('React Router integration (AppRoutes)', () => {
   it('parses and builds canonical route paths cleanly', () => {
     expect(parseAppRoute('/writer/proj-99')).toEqual({ view: 'writer', projectId: 'proj-99' });
     expect(parseAppRoute('/library')).toEqual({ view: 'library' });
+    expect(parseAppRoute('/members')).toEqual({ view: 'members' });
     expect(parseAppRoute('/admin')).toEqual({ view: 'admin' });
     expect(parseAppRoute('/unknown')).toBeNull();
     expect(buildAppRoute('producer', 'p1')).toBe('/producer/p1');
     expect(buildAppRoute('library')).toBe('/library');
+    expect(buildAppRoute('members')).toBe('/members');
   });
 
   it('automatically loads project on F5 / deep-link to /writer/proj-99', async () => {
@@ -232,5 +239,18 @@ describe('moving between the library, the project list and administration', () =
     await screen.findByText('MediaLibraryView');
     fireEvent.click(await screen.findByRole('button', { name: 'Tài khoản: Writer' }));
     await waitFor(() => expect(screen.getByText(/^Vai trò:/).textContent).toBe('Vai trò: Writer'));
+  });
+
+  it('opens the full-page members view directly instead of a modal', async () => {
+    render(<MemoryRouter initialEntries={['/dashboard']}><AppRoutes /></MemoryRouter>);
+    await screen.findByText(/Dashboard View/);
+    fireEvent.click(screen.getByRole('button', { name: 'Go Members' }));
+    expect(await screen.findByText('WorkspaceMembersView')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('renders WorkspaceMembersView directly on /members deep-link', async () => {
+    render(<MemoryRouter initialEntries={['/members']}><AppRoutes /></MemoryRouter>);
+    expect(await screen.findByText('WorkspaceMembersView')).toBeTruthy();
   });
 });

@@ -6,6 +6,7 @@ export const APP_ROUTE_PATHS = {
   login: '/login',
   dashboard: '/dashboard',
   library: '/library',
+  members: '/members',
   admin: '/admin',
   writer: '/writer/:projectId?',
   reviewer: '/reviewer/:projectId?',
@@ -21,6 +22,9 @@ export interface ParsedAppRoute {
 export function parseAppRoute(pathname: string): ParsedAppRoute | null {
   if (matchPath({ path: '/library', end: true }, pathname)) {
     return { view: 'library' };
+  }
+  if (matchPath({ path: '/members', end: true }, pathname)) {
+    return { view: 'members' };
   }
   if (matchPath({ path: '/admin', end: true }, pathname)) {
     return { view: 'admin' };
@@ -45,6 +49,7 @@ export function parseAppRoute(pathname: string): ParsedAppRoute | null {
 /** Builds a canonical URL path for a given view and optional projectId. */
 export function buildAppRoute(view: AppView, projectId?: string | null): string {
   if (view === 'library') return '/library';
+  if (view === 'members') return '/members';
   if (view === 'admin') return '/admin';
   if (view === 'dashboard') return '/dashboard';
   return projectId ? `/${view}/${encodeURIComponent(projectId)}` : `/${view}`;

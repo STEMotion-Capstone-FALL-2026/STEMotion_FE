@@ -2,7 +2,7 @@ export type SystemRole = 'ADMIN' | 'USER';
 export type WorkspaceRole = 'producer' | 'reviewer' | 'writer';
 /** Mirrors StemEnums.WorkspaceStatus: a workspace is never deleted; anything but ACTIVE is read-only (BR-NEW-D). */
 export type WorkspaceStatus = 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
-export type AppView = WorkspaceRole | 'admin' | 'library' | 'dashboard';
+export type AppView = WorkspaceRole | 'admin' | 'library' | 'members' | 'dashboard';
 
 export type STEMSubject = 'Math' | 'Physics' | 'Chemistry' | 'Biology' | 'ComputerScience';
 

@@ -26,6 +26,8 @@ interface HeaderNavProps {
   isInStudio?: boolean;
   /** Library is a view, not a workspace role — keep the working role underneath. */
   isLibraryView?: boolean;
+  /** Members is a full-page workspace view, not a workspace role. */
+  isMembersView?: boolean;
   /** Below the lg breakpoint the sidebar is a drawer; these open and close it. */
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -59,6 +61,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   onNavigateToDashboard,
   isInStudio = false,
   isLibraryView = false,
+  isMembersView = false,
   mobileOpen = false,
   onCloseMobile,
   onOpenMobile,
@@ -71,10 +74,10 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   const visibleGroups = groups.filter((g) => showArchived || g.status !== 'ARCHIVED' || isActiveGroup(g.id));
   const hasArchived = groups.some((g) => g.status === 'ARCHIVED');
 
-  /** The workspace's Leader manages its members (the member window checks it again). */
+  /** The workspace's Leader manages its members (the member view checks it again). */
   const canManageMembers = isLeader;
-  const onBoard = !isInStudio && !isLibraryView && currentRole !== 'admin';
-  const onAdmin = currentRole === 'admin' && !isLibraryView;
+  const onBoard = !isInStudio && !isLibraryView && !isMembersView && currentRole !== 'admin';
+  const onAdmin = currentRole === 'admin' && !isLibraryView && !isMembersView;
 
   const loading = !activeGroup.name;
 
@@ -111,7 +114,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             <Library className="h-[22px] w-[22px]" />
           </button>
           {onOpenManageMembersModal && (
-            <button type="button" onClick={onOpenManageMembersModal} aria-label="Thành viên" title="Thành viên của không gian làm việc" className={railItem(false)}>
+            <button type="button" onClick={onOpenManageMembersModal} aria-label="Thành viên" aria-current={isMembersView ? 'page' : undefined} title="Thành viên của không gian làm việc" className={railItem(isMembersView)}>
               <Users className="h-[22px] w-[22px]" />
             </button>
           )}
@@ -213,7 +216,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
               <button
                 onClick={go(onOpenManageMembersModal)}
                 title="Thành viên của không gian làm việc"
-                className={navItem(false)}
+                aria-current={isMembersView ? 'page' : undefined}
+                className={navItem(isMembersView)}
               >
                 <Users className="w-[18px] h-[18px] text-slate-600" />
                 <span>Thành viên</span>
