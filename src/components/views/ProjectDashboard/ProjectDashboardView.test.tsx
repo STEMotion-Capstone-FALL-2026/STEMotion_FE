@@ -113,4 +113,19 @@ describe('grade formatting and producer CTA', () => {
     expect(screen.getByRole('button', { name: 'Kết xuất & xuất bản: Chưa kết xuất' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Xuất bản video: Đã có MP4' })).toBeTruthy();
   });
+
+  it('shows matching skeleton placeholders instead of a false empty state while loading', () => {
+    render(
+      <ProjectDashboardView
+        {...base}
+        scripts={[]}
+        currentRole="dashboard"
+        isLoading
+        onOpenCreateProjectModal={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('status').textContent).toContain('Đang tải danh sách dự án');
+    expect(screen.queryByText('Chưa có dự án nào.')).toBeNull();
+    expect(screen.queryByText(/Toàn bộ dự án của/)).toBeNull();
+  });
 });

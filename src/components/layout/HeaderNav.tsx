@@ -28,6 +28,8 @@ interface HeaderNavProps {
   isLibraryView?: boolean;
   /** Members is a full-page workspace view, not a workspace role. */
   isMembersView?: boolean;
+  /** True while workspace & role details are still loading from the server. */
+  isBootstrapping?: boolean;
   /** Below the lg breakpoint the sidebar is a drawer; these open and close it. */
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -62,6 +64,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   isInStudio = false,
   isLibraryView = false,
   isMembersView = false,
+  isBootstrapping = false,
   mobileOpen = false,
   onCloseMobile,
   onOpenMobile,
@@ -244,9 +247,13 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         {/* The working role; the account itself (profile, sign-out) is in the top bar's menu. */}
         {!loading && (
           <div className="shrink-0 p-3">
-            <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-600">
-              Vai trò: <span className="font-semibold text-slate-900">{roleLabel(accountRole, currentRole, isLeader)}</span>
-            </p>
+            {isBootstrapping && accountRole !== 'ADMIN' && currentRole === 'dashboard' ? (
+              <div aria-hidden="true" className="h-[38px] animate-pulse rounded-lg border border-slate-200 bg-white" />
+            ) : (
+              <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-600">
+                Vai trò: <span className="font-semibold text-slate-900">{roleLabel(accountRole, currentRole, isLeader)}</span>
+              </p>
+            )}
           </div>
         )}
       </aside>

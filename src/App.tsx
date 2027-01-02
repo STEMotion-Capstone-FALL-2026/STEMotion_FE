@@ -929,6 +929,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
         isInStudio={isInStudio}
         isLibraryView={isLibraryView}
         isMembersView={isMembersView}
+        isBootstrapping={isBootstrapping}
       />
       <div className="flex-1 min-w-0 flex flex-col">
       <AppTopBar
@@ -1019,6 +1020,7 @@ function SessionWorkspace({ onLogout }: { onLogout: () => void }) {
           onOpenCreateProjectModal={openCreateProject}
           onRefresh={() => void refreshProjectsList()}
           isRefreshing={isFetchingProjects}
+          isLoading={isBootstrapping}
           scope={dashboardScope}
           onScopeChange={handleScopeChange}
           onProposeProject={isWorkspaceReadOnly ? undefined : () => setIsProposeOpen(true)}

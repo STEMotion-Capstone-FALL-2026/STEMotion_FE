@@ -21,6 +21,8 @@ interface ProjectDashboardViewProps {
   onOpenCreateProjectModal: (topic?: string) => void;
   onRefresh: () => void;
   isRefreshing?: boolean;
+  /** True while the initial workspace role and project list are loading. */
+  isLoading?: boolean;
   scope?: 'WORKSPACE' | 'MINE';
   onScopeChange?: (scope: 'WORKSPACE' | 'MINE') => void;
   /** UC-29: propose a project for a Leader to approve. */
@@ -83,7 +85,7 @@ const TOPIC_EXAMPLES = [
 ];
 
 export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
-  scripts, currentRole, activeGroupName, onSelectProject, onOpenCreateProjectModal, onRefresh, isRefreshing = false, scope = 'WORKSPACE', onScopeChange,
+  scripts, currentRole, activeGroupName, onSelectProject, onOpenCreateProjectModal, onRefresh, isRefreshing = false, isLoading = false, scope = 'WORKSPACE', onScopeChange,
   onProposeProject, onOpenLeaderDashboard, onOpenTeam, canArchiveProject, onArchiveProject, workspaceReadOnly = false,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -161,10 +163,18 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
     </section>
   );
 
+  const showListSkeleton = isLoading || (isRefreshing && projects.length === 0);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white text-sm text-slate-800">
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-10 pt-5 sm:px-6 lg:px-8">
         {/* Where the work starts: a writer types a topic, everyone else sees what waits for them. */}
+        {isLoading ? (
+          <section aria-label="Đang tải kho kịch bản" aria-busy="true" className="flex flex-col items-center rounded-3xl bg-brand-50 px-5 py-6 text-center">
+            <div aria-hidden="true" className="h-8 w-72 max-w-full animate-pulse rounded-lg bg-brand-200/60" />
+            <div aria-hidden="true" className="mt-4 h-[92px] w-full max-w-2xl animate-pulse rounded-2xl border border-brand-200/60 bg-white/80" />
+          </section>
+        ) : (
         <section aria-labelledby="dashboard-hero" className={`flex flex-col items-center rounded-3xl bg-brand-50 px-5 text-center ${projects.length ? 'py-5' : 'py-9'}`}>
           <h1 id="dashboard-hero" className={`max-w-2xl font-semibold leading-tight text-slate-900 ${projects.length ? 'text-2xl' : 'text-[26px] sm:text-[32px]'}`}>{heroTitle}</h1>
           {canCreate ? (
@@ -191,8 +201,9 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
             </>
           ) : <p className="mt-1.5 max-w-xl text-slate-700">{heroText}</p>}
         </section>
+        )}
 
-        {projects.length === 0 && shortcuts}
+        {!isLoading && projects.length === 0 && shortcuts}
 
         <section aria-labelledby="dashboard-projects" className="mt-6 flex flex-1 flex-col">
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -203,15 +214,53 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
                 <button type="button" onClick={() => onScopeChange('MINE')} aria-pressed={scope === 'MINE'} className="tab" title="Dự án bạn tạo hoặc tham gia">Của tôi</button>
               </div>
             )}
-            <button type="button" onClick={onRefresh} disabled={isRefreshing} aria-label="Làm mới danh sách" title="Làm mới danh sách" className="btn btn-ghost btn-sm btn-icon">
-              {isRefreshing ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />}
+            <button type="button" onClick={onRefresh} disabled={isRefreshing || isLoading} aria-label="Làm mới danh sách" title="Làm mới danh sách" className="btn btn-ghost btn-sm btn-icon">
+              {isRefreshing || isLoading ? <Spinner /> : <RefreshCw aria-hidden="true" className="h-4 w-4" />}
             </button>
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              {canCreate && onProposeProject && <button type="button" onClick={onProposeProject} className="btn btn-secondary">Đề xuất dự án</button>}
-              {onOpenLeaderDashboard && <button type="button" onClick={onOpenLeaderDashboard} className="btn btn-secondary">Bảng điều phối</button>}
+              {isLoading ? (
+                <div aria-hidden="true" className="h-9 w-32 animate-pulse rounded-lg bg-slate-100" />
+              ) : (
+                <>
+                  {canCreate && onProposeProject && <button type="button" onClick={onProposeProject} className="btn btn-secondary">Đề xuất dự án</button>}
+                  {onOpenLeaderDashboard && <button type="button" onClick={onOpenLeaderDashboard} className="btn btn-secondary">Bảng điều phối</button>}
+                </>
+              )}
             </div>
           </div>
 
+          {showListSkeleton ? (
+            <div role="status" aria-busy="true" className="space-y-4">
+              <span className="sr-only">Đang tải danh sách dự án</span>
+              <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
+                <div className="mr-auto flex flex-wrap gap-1.5">
+                  <div className="h-8 w-20 animate-pulse rounded-lg bg-slate-100" />
+                  <div className="h-8 w-24 animate-pulse rounded-lg bg-slate-100" />
+                  <div className="h-8 w-28 animate-pulse rounded-lg bg-slate-100" />
+                  <div className="h-8 w-24 animate-pulse rounded-lg bg-slate-100" />
+                </div>
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <div className="h-10 w-full animate-pulse rounded-lg bg-slate-100 sm:w-60" />
+                  <div className="h-10 w-36 animate-pulse rounded-lg bg-slate-100 sm:w-44" />
+                </div>
+              </div>
+              <div aria-hidden="true" className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div key={idx} className="flex flex-col">
+                    <div className="aspect-video w-full animate-pulse rounded-xl bg-slate-100 ring-1 ring-slate-200/70" />
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="h-3.5 w-24 animate-pulse rounded bg-slate-100" />
+                        <div className="h-3.5 w-36 animate-pulse rounded bg-slate-100" />
+                      </div>
+                      <div className="h-8 w-24 shrink-0 animate-pulse rounded-lg bg-slate-100" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+          <>
           {projects.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {/* The pipeline in the order work moves; a stage nobody is in is left out. */}
@@ -296,9 +345,11 @@ export const ProjectDashboardView: React.FC<ProjectDashboardViewProps> = ({
               )}
             </>
           )}
+          </>
+          )}
         </section>
 
-        {projects.length > 0 && shortcuts}
+        {!isLoading && projects.length > 0 && shortcuts}
       </div>
     </div>
   );
