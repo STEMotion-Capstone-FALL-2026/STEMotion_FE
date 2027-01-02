@@ -10,6 +10,9 @@ import { FlatStage } from '../flat/FlatStage';
 import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
 
+/** Height of a bar's value badge and the gap below it, in pixels. */
+const VALUE_ROW = 30;
+
 export const DataChartVisual: React.FC<DataChartProps> = (props) => {
   const {
     motionVersion,
@@ -96,8 +99,7 @@ export const DataChartVisual: React.FC<DataChartProps> = (props) => {
             ? sceneBeat(frame, durationInFrames, idx, safeDataPoints.length)
             : spring({ frame: frame - barDelay, fps, config: { damping: 12, stiffness: 100 } });
 
-          const heightPercent = Math.min((Math.abs(point.value) / maxValue) * 100, 100);
-          const animatedHeight = Math.max(0, barSpring * heightPercent);
+          const heightShare = Math.max(0, barSpring * Math.min(Math.abs(point.value) / maxValue, 1));
 
           return (
             <LegoBlock
@@ -107,21 +109,24 @@ export const DataChartVisual: React.FC<DataChartProps> = (props) => {
               kind="step"
               className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
             >
-              <div
-                style={{ opacity: barSpring, fontSize: `var(--lego-font-size, ${Math.max(11, Math.round(baseSize * 0.45))}px)` }}
-                className="text-xs font-mono font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40"
-              >
-                {point.value}
+              {/* Bars are measured against the space above the label, less the value's own row, so the tallest one keeps its full height. */}
+              <div className="w-full flex-1 min-h-0 flex flex-col items-center justify-end gap-2">
+                <div
+                  style={{ opacity: barSpring, fontSize: `var(--lego-font-size, ${Math.max(11, Math.round(baseSize * 0.45))}px)` }}
+                  className="shrink-0 text-xs font-mono font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40"
+                >
+                  {point.value}
+                </div>
+                <div
+                  data-chart-bar="true"
+                  style={{
+                    height: `calc((100% - ${VALUE_ROW}px) * ${heightShare.toFixed(4)})`,
+                    background: `var(--lego-frame-color, ${point.color || 'linear-gradient(to top, #059669, #34d399)'})`,
+                  }}
+                  className="shrink-0 w-full max-w-[64px] rounded-t-lg shadow-lg relative"
+                />
               </div>
-              <div
-                data-chart-bar="true"
-                style={{
-                  height: `${animatedHeight}%`,
-                  background: `var(--lego-frame-color, ${point.color || 'linear-gradient(to top, #059669, #34d399)'})`,
-                }}
-                className="w-full max-w-[64px] rounded-t-lg shadow-lg relative"
-              />
-              <span className="text-xs font-medium text-slate-300 font-mono mt-2 text-center truncate w-full" style={{ fontSize: `var(--lego-font-size, ${Math.max(12, Math.round(baseSize * 0.45))}px)` }}>
+              <span className="shrink-0 text-xs font-medium text-slate-300 font-mono mt-2 text-center truncate w-full" style={{ fontSize: `var(--lego-font-size, ${Math.max(12, Math.round(baseSize * 0.45))}px)` }}>
                 {point.label}
               </span>
             </LegoBlock>
