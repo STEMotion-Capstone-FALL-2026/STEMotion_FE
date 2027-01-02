@@ -7,6 +7,7 @@ import { getSceneDirector } from './sceneDirector';
 import { FLAT_FONT, FlatAmbience, paletteFor } from './theme';
 import { arrivalTransform, useVariation, useVisualTheme } from './variation';
 import { useLegoScene } from '../lego/LegoBlock';
+import { captionSpace } from '../captions/captionSpace';
 import './flat-stage.css';
 
 /**
@@ -23,8 +24,10 @@ export const FlatStage: React.FC<{
   /** Layout and padding classes from the template's former outer frame. */
   className?: string;
   cardTheme?: string;
+  /** Off for a scene whose single card sits in the middle of the frame, far from the captions. */
+  reserveCaptionSpace?: boolean;
   children: React.ReactNode;
-}> = ({ ambience, className = '', cardTheme: propCardTheme, children }) => {
+}> = ({ ambience, className = '', cardTheme: propCardTheme, reserveCaptionSpace = true, children }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const arrive = spring({ frame, fps, config: { damping: 200 }, durationInFrames: 22 });
@@ -80,6 +83,7 @@ export const FlatStage: React.FC<{
         fontFamily: FLAT_FONT,
         color: palette.text,
         transform: contentTransform,
+        ...(reserveCaptionSpace ? captionSpace(director.captionStyle) : {}),
       }}
     >
       {children}

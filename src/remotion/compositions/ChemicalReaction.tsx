@@ -5,7 +5,7 @@ import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ChemicalReactionProps } from '@/types/stem';
-import { renderLatexToString } from '@/utils/latex';
+import { FitFormula } from './FitFormula';
 import { FlatStage } from '../flat/FlatStage';
 import { HandDrawnHighlight } from '../flat/HandDrawnHighlight';
 import { mix } from '../flat/theme';
@@ -61,8 +61,6 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
   const textFontSize = Math.max(13, Math.round(baseSize * 0.52));
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-
-  const renderLatex = renderLatexToString;
 
   const cardScale = spring({
     frame,
@@ -301,10 +299,10 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
                   </span>
                 )}
               </div>
-              <div
+              <FitFormula
                 style={{ fontSize: `var(--lego-font-size, ${Math.round(equationFontSize * 1.1)}px)` }}
-                className="text-indigo-100 font-bold py-2 font-serif overflow-x-auto"
-                dangerouslySetInnerHTML={renderLatex(equation)}
+                className="text-indigo-100 font-bold py-2 font-serif"
+                latex={equation}
               />
             </div>
           </LegoBlock>
@@ -379,10 +377,10 @@ export const ChemicalReaction: React.FC<ChemicalReactionProps> = (props) => {
               <span className="text-[11px] font-mono text-indigo-300 uppercase tracking-widest block mb-1">
                 Phương Trình Hóa Học
               </span>
-              <div
+              <FitFormula
                 style={{ fontSize: `var(--lego-font-size, ${equationFontSize}px)` }}
-                className="text-indigo-100 font-bold py-2 font-serif overflow-x-auto"
-                dangerouslySetInnerHTML={renderLatex(equation)}
+                className="text-indigo-100 font-bold py-2 font-serif"
+                latex={equation}
               />
               <div className="flex justify-center">
                 <HandDrawnHighlight kind="underline" color="#818cf8" startFrame={18} width={250} height={14} />

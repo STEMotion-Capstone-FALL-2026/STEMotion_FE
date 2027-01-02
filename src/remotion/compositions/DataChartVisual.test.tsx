@@ -38,3 +38,16 @@ it('places negative bars below zero and positive bars above it', () => {
   expect(parseFloat(bar(0).height)).toBeGreaterThan(0);
   expect(parseFloat(bar(1).top) + parseFloat(bar(1).height)).toBe(zero);
 });
+
+it('keeps bar heights in proportion, with room left for the value and the label', () => {
+  clock.frame = 149;
+  const { container } = render(<DataChartVisual {...scene} chartType="bar" dataPoints={[
+    { label: 't=3s', value: 10.5 },
+    { label: 't=4s', value: 14 },
+  ]} />);
+  const bars = [...container.querySelectorAll<HTMLElement>('[data-chart-bar]')];
+  const shares = bars.map((bar) => Number(/([\d.]+) \* \(100% - \d+px\)/.exec(bar.style.height)?.[1]));
+  expect(shares[0] / shares[1]).toBeCloseTo(0.75);
+  // A bar that may shrink loses height only when it is the tallest, which hides the difference.
+  bars.forEach((bar) => expect(bar.className).toContain('shrink-0'));
+});

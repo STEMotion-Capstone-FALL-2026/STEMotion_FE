@@ -237,7 +237,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
 
   if (variant === 'split-poster') {
     return (
-      <FlatStage ambience="space" className="flex items-center justify-center p-16">
+      <FlatStage ambience="space" className="flex items-center justify-center p-16" reserveCaptionSpace={false}>
         {parallaxDepthLayer}
         <div
           style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
@@ -371,7 +371,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
 
   if (variant === 'chalk-banner') {
     return (
-      <FlatStage ambience="lab" className="flex items-center justify-center p-14">
+      <FlatStage ambience="lab" className="flex items-center justify-center p-14" reserveCaptionSpace={false}>
         {parallaxDepthLayer}
         <div
           style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
@@ -425,7 +425,7 @@ export const TitleHeroReveal: React.FC<TitleHeroProps> = (props) => {
   }
 
   return (
-    <FlatStage ambience="space" className="flex flex-col items-center justify-center p-16">
+    <FlatStage ambience="space" className="flex flex-col items-center justify-center p-16" reserveCaptionSpace={false}>
       {parallaxDepthLayer}
       {/* Glowing Orb */}
       <div

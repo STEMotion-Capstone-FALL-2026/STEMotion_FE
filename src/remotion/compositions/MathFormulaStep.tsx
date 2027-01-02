@@ -5,7 +5,7 @@ import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { MathFormulaProps } from '@/types/stem';
-import { renderLatexToString } from '@/utils/latex';
+import { FitFormula } from './FitFormula';
 import { FlatStage } from '../flat/FlatStage';
 import { HandDrawnHighlight } from '../flat/HandDrawnHighlight';
 import { getSceneDirector, resolveLayoutVariant } from '../flat/sceneDirector';
@@ -72,8 +72,6 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
       ? 'grid-cols-4'
       : 'grid-cols-3';
 
-  const renderLatex = renderLatexToString;
-
   const mainFormulaScale = spring({
     frame,
     fps,
@@ -106,7 +104,7 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
         {headerNode}
         <div
           style={{ transform: `scale(${cardScale || 1.0})`, transformOrigin: 'center center' }}
-          className={`flex-1 my-5 mx-auto ${cardWidthClass('broad', cardWidth)} w-full grid grid-cols-12 gap-8 items-center relative z-10 min-h-0`}
+          className={`flex-1 my-5 mx-auto ${cardWidthClass('broad', cardWidth)} w-full grid grid-cols-12 gap-8 items-center relative z-10`}
         >
           {/* Left 5 cols: Pinned Core Formula */}
           <LegoBlock id="formula-card" label="Khung Công thức Cốt lõi" kind="formula" className="col-span-5 h-full">
@@ -117,10 +115,10 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
               <span className="px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-xs uppercase font-mono text-blue-300 font-bold mb-5 tracking-widest">
                 Biểu thức Gốc
               </span>
-              <div
+              <FitFormula
                 style={{ fontSize: `var(--lego-font-size, ${Math.round(formulaFontSize * 0.95)}px)` }}
-                className="text-blue-200 font-serif py-3 overflow-x-auto max-w-full"
-                dangerouslySetInnerHTML={renderLatex(latex)}
+                className="text-blue-200 font-serif py-3"
+                latex={latex}
               />
               {plotted && (
                 <LegoBlock id="live-plot" label="Đồ thị hàm số" kind="diagram" className="mt-4">
@@ -152,10 +150,10 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
                         <span className="text-xs font-bold text-amber-300 uppercase font-mono">{step.label}</span>
                         <span className="text-xs text-slate-400 truncate">{step.explanation}</span>
                       </div>
-                      <div
+                      <FitFormula
                         style={{ fontSize: `var(--lego-font-size, ${stepFormulaFontSize}px)` }}
-                        className="text-slate-100 font-mono overflow-x-auto max-w-full"
-                        dangerouslySetInnerHTML={renderLatex(step.latexSnippet)}
+                        className="text-slate-100 font-mono"
+                        latex={step.latexSnippet}
                       />
                     </div>
                   </div>
@@ -185,10 +183,10 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
               <span className="text-xs uppercase font-mono text-blue-300 font-bold tracking-widest shrink-0">
                 Công thức nền tảng
               </span>
-              <div
+              <FitFormula
                 style={{ fontSize: `var(--lego-font-size, ${Math.round(formulaFontSize * 0.85)}px)` }}
-                className="text-blue-200 font-serif overflow-x-auto"
-                dangerouslySetInnerHTML={renderLatex(latex)}
+                className="text-blue-200 font-serif"
+                latex={latex}
               />
             </div>
           </LegoBlock>
@@ -217,10 +215,10 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
                         </span>
                         <span className="text-xs text-slate-300 font-semibold">{step.label}</span>
                       </div>
-                      <div
+                      <FitFormula
                         style={{ fontSize: `var(--lego-font-size, ${Math.round(stepFormulaFontSize * 1.12)}px)` }}
-                        className="text-slate-50 font-mono py-3 overflow-x-auto max-w-full"
-                        dangerouslySetInnerHTML={renderLatex(step.latexSnippet)}
+                        className="text-slate-50 font-mono py-3"
+                        latex={step.latexSnippet}
                       />
                     </div>
                     <p
@@ -252,10 +250,10 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
               <span className="px-3 py-1 rounded bg-blue-500/20 text-blue-300 font-mono text-xs font-bold uppercase">
                 Đề bài / Công thức
               </span>
-              <div
+              <FitFormula
                 style={{ fontSize: `var(--lego-font-size, ${Math.round(formulaFontSize * 0.92)}px)` }}
-                className="text-blue-200 font-serif overflow-x-auto"
-                dangerouslySetInnerHTML={renderLatex(latex)}
+                className="text-blue-200 font-serif"
+                latex={latex}
               />
             </div>
           </LegoBlock>
@@ -274,10 +272,10 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
                       <span className="font-mono text-xs font-bold text-amber-400">({idx + 1})</span>
                       <span className="text-xs font-semibold text-slate-300 truncate">{step.label}</span>
                     </div>
-                    <div
+                    <FitFormula
                       style={{ fontSize: `var(--lego-font-size, ${stepFormulaFontSize}px)` }}
-                      className="col-span-5 text-slate-100 font-mono overflow-x-auto"
-                      dangerouslySetInnerHTML={renderLatex(step.latexSnippet)}
+                      className="col-span-5 text-slate-100 font-mono"
+                      latex={step.latexSnippet}
                     />
                     <p
                       style={{ fontSize: `var(--lego-font-size, ${stepTextFontSize}px)` }}
@@ -309,10 +307,10 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
             <div className="text-xs uppercase text-blue-400 font-semibold mb-3 tracking-widest">
               Công thức cốt lõi
             </div>
-            <div
+            <FitFormula
               style={{ fontSize: `var(--lego-font-size, ${formulaFontSize}px)` }}
-              className="text-blue-300 font-serif py-2 overflow-x-auto max-w-full"
-              dangerouslySetInnerHTML={renderLatex(latex)}
+              className="text-blue-300 font-serif py-2"
+              latex={latex}
             />
             <HandDrawnHighlight kind="underline" color="#38bdf8" startFrame={16} width={260} height={14} className="mt-1" />
           </div>
@@ -355,10 +353,10 @@ export const MathFormulaStep: React.FC<MathFormulaProps> = (props) => {
                     <span className="text-xs font-bold text-amber-400 font-mono">BƯỚC {idx + 1}</span>
                     <span className="text-xs text-slate-400">{step.label}</span>
                   </div>
-                  <div
+                  <FitFormula
                     style={{ fontSize: `var(--lego-font-size, ${stepFormulaFontSize}px)` }}
-                    className="text-slate-100 font-mono py-1.5 overflow-x-auto max-w-full"
-                    dangerouslySetInnerHTML={renderLatex(step.latexSnippet)}
+                    className="text-slate-100 font-mono py-1.5"
+                    latex={step.latexSnippet}
                   />
                   <p
                     style={{ fontSize: `var(--lego-font-size, ${stepTextFontSize}px)` }}

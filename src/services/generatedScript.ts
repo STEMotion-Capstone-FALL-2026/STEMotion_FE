@@ -1,5 +1,6 @@
 import type { SceneData, STEMScript, STEMSubject } from '../types/stem';
 import { getSceneTypeLabel } from '../lib/sceneTypeLabels';
+import { formatSubjectByGrade } from '../lib/stemCurriculum';
 import { ComposedContentError, composedPropsFrom } from './composed';
 
 function validateGeneratedScene(scene: any, index: number) {
@@ -62,7 +63,7 @@ function readGeneratedScene(sc: any, idx: number, subject: STEMSubject, gradeLev
   if (type === 'TITLE_HERO') {
     return {
       ...base,
-      subtitle: sc.subtitle || sc.props?.subtitle || `Chuyên đề ${subject} ${gradeLevel}`,
+      subtitle: sc.subtitle || sc.props?.subtitle || `Chuyên đề ${formatSubjectByGrade(subject, gradeLevel)} ${gradeLevel}`,
       badgeText: sc.badgeText || sc.props?.badgeText || 'STEMotion',
       subject,
       gradeLevel,

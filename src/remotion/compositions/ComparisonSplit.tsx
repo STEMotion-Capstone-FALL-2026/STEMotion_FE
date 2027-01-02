@@ -318,7 +318,7 @@ export const ComparisonSplit: React.FC<ComparisonSplitProps> = (props) => {
           transform: `scale(${cardScale || 1.0})`,
           transformOrigin: 'center center',
         }}
-        className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full grid grid-cols-11 gap-4 items-center relative z-10 min-h-0`}
+        className={`flex-1 my-4 ${cardWidthClass('broad', cardWidth)} mx-auto w-full grid grid-cols-11 gap-4 items-center relative z-10`}
       >
         {/* Left Side: Topic A */}
         <LegoBlock id="left-column" label={`Cột Trái: ${safeTopicA.title}`} kind="card" className="col-span-5 h-full">

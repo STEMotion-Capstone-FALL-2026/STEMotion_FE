@@ -5,7 +5,7 @@ import { cardWidthClass } from './cardWidth';
 import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { GeometrySpaceProps } from '@/types/stem';
-import { renderLatexToString } from '@/utils/latex';
+import { FitFormula } from './FitFormula';
 import { FlatStage } from '../flat/FlatStage';
 import { resolveLayoutVariant } from '../flat/sceneDirector';
 import { LegoBlock } from '../lego/LegoBlock';
@@ -63,8 +63,6 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
     b: typeof dimensions?.b === 'number' ? dimensions.b : 4,
     c: typeof dimensions?.c === 'number' ? dimensions.c : 5,
   };
-
-  const renderLatex = renderLatexToString;
 
   const geomSpring = spring({
     frame,
@@ -323,10 +321,10 @@ export const GeometrySpace: React.FC<GeometrySpaceProps> = (props) => {
               <span className="text-sm font-mono text-cyan-300 uppercase tracking-widest block mb-1" style={{ fontSize: `${Math.max(12, Math.round(baseSize * 0.5))}px` }}>
                 {theoremName}
               </span>
-              <div
-                className="text-3xl text-cyan-100 font-bold py-2 font-serif overflow-x-auto"
+              <FitFormula
+                className="text-3xl text-cyan-100 font-bold py-2 font-serif"
                 style={{ fontSize: `var(--lego-font-size, ${Math.round(baseSize * 1.15)}px)` }}
-                dangerouslySetInnerHTML={renderLatex(formulaLatex)}
+                latex={formulaLatex}
               />
             </div>
           </LegoBlock>
